@@ -3,6 +3,10 @@ import express from 'express'
 import supertest, { Session } from 'supertest-session'
 
 import { createLoggerWithLabel } from '../../../config/logger'
+import {
+  adminFormErrorKey,
+  attachAdminFormErrorI18n,
+} from '../../../modules/form/admin-form/admin-form.i18n'
 import { errorHandlerMiddlewares } from '../error-handler'
 import parserMiddlewares from '../parser'
 
@@ -83,9 +87,12 @@ describe('error-handler.loader', () => {
         '/',
         celebrate({
           [Segments.BODY]: Joi.object({
-            buttonLink: Joi.string()
-              .uri({ scheme: ['http', 'https'] })
-              .message('Please enter a valid HTTP or HTTPS URI'),
+            buttonLink: attachAdminFormErrorI18n(
+              Joi.string()
+                .uri({ scheme: ['http', 'https'] })
+                .message('Please enter a valid HTTP or HTTPS URI'),
+              adminFormErrorKey('endPage.invalidUrl'),
+            ),
           }),
         }),
         (_req, res) => res.sendStatus(200),
