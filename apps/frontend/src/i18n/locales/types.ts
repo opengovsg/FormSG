@@ -1,6 +1,12 @@
 import { RequiredDeep } from 'type-fest'
 
-import { EmailSourceInput, Pagination } from './components'
+import {
+  Calendar,
+  DatePicker,
+  EmailSourceInput,
+  Pagination,
+  SecretKeyVerificationInput,
+} from './components'
 import { ValidationConstants } from './constants'
 import {
   App,
@@ -86,8 +92,11 @@ interface Translation {
       workspaceValidation?: WorkspaceValidation
     }
     components: {
+      calendar?: Calendar
+      datePicker?: DatePicker
       emailSourceInput?: EmailSourceInput
       pagination?: Pagination
+      secretKeyVerificationInput?: SecretKeyVerificationInput
     }
     constants: {
       validationConstants?: ValidationConstants

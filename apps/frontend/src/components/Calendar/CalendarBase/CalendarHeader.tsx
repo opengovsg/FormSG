@@ -1,4 +1,5 @@
 import { ChangeEvent, memo, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Flex,
   HStack,
@@ -49,6 +50,7 @@ const MonthYearSelect = ({
 }
 
 const SelectableMonthYear = memo(() => {
+  const { t } = useTranslation()
   const { currMonth, setCurrMonth, currYear, setCurrYear, yearOptions } =
     useCalendar()
 
@@ -94,14 +96,14 @@ const SelectableMonthYear = memo(() => {
         pl={{ base: '0.5rem', md: '1rem' }}
         value={currMonth}
         onChange={handleMonthChange}
-        aria-label="Change displayed month"
+        aria-label={t('components.calendar.ariaLabel.changeDisplayedMonth')}
       >
         {memoizedMonthOptions}
       </MonthYearSelect>
       <MonthYearSelect
         value={currYear}
         onChange={handleYearChange}
-        aria-label="Change displayed year"
+        aria-label={t('components.calendar.ariaLabel.changeDisplayedYear')}
       >
         {memoizedYearOptions}
       </MonthYearSelect>
@@ -146,6 +148,7 @@ const MonthYear = memo(({ monthOffset }: CalendarHeaderProps) => {
 
 export const CalendarHeader = memo(
   ({ monthOffset }: CalendarHeaderProps): JSX.Element => {
+    const { t } = useTranslation()
     const styles = useCalendarStyles()
     const {
       renderProps: { calendars, getBackProps, getForwardProps },
@@ -164,14 +167,14 @@ export const CalendarHeader = memo(
               variant="clear"
               colorScheme="secondary"
               icon={<BxChevronLeft />}
-              aria-label="Back one month"
+              aria-label={t('components.calendar.ariaLabel.backOneMonth')}
               {...getBackProps({ calendars })}
             />
             <IconButton
               variant="clear"
               colorScheme="secondary"
               icon={<BxChevronRight />}
-              aria-label="Forward one month"
+              aria-label={t('components.calendar.ariaLabel.forwardOneMonth')}
               {...getForwardProps({ calendars })}
             />
           </Flex>

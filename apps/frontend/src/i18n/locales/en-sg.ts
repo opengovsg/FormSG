@@ -1,5 +1,8 @@
+import { enSG as calendar } from './components/calendar'
+import { enSG as datePicker } from './components/date-picker'
 import { enSG as emailSourceInput } from './components/email-source-input'
 import { enSG as pagination } from './components/pagination'
+import { enSG as secretKeyVerificationInput } from './components/secret-key-verification-input'
 import { enSG as validationConstants } from './constants/validation'
 import { enSG as adminForm } from './features/admin-form'
 import { enSG as app } from './features/app'
@@ -36,8 +39,11 @@ export const enSG: FallbackTranslation = {
       fieldValidation,
     },
     components: {
+      calendar,
+      datePicker,
       emailSourceInput,
       pagination,
+      secretKeyVerificationInput,
     },
     constants: {
       validationConstants,

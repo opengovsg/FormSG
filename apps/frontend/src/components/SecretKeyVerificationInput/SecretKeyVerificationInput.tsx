@@ -5,6 +5,7 @@ import {
   UseFormSetError,
   UseFormSetValue,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { BiUpload } from 'react-icons/bi'
 import {
   FormControl,
@@ -50,6 +51,7 @@ export const SecretKeyVerificationInput = ({
   buttonText,
   prefillSecretKey,
 }: SecretKeyVerificationInputProps) => {
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
 
   const {
@@ -71,46 +73,57 @@ export const SecretKeyVerificationInput = ({
     'secretKey'
   > = useMemo(() => {
     return {
-      required: "Please enter the form's secret key",
+      required: t('components.secretKeyVerificationInput.errors.required'),
       validate: (secretKey: string) => {
         // Should not see this error message.
-        if (!publicKey) return 'Unexpected form mode'
+        if (!publicKey)
+          return t(
+            'components.secretKeyVerificationInput.errors.unexpectedFormMode',
+          )
 
         const isValid = isKeypairValid(publicKey, secretKey)
-        return isValid || 'The secret key provided is invalid'
+        return (
+          isValid ||
+          t('components.secretKeyVerificationInput.errors.invalidKey')
+        )
       },
     }
-  }, [publicKey])
+  }, [publicKey, t])
 
   const handleVerifyKeypair = handleSubmit(({ secretKey }) => {
     return setSecretKey(secretKey.trim())
   })
 
-  const processFile = (
-    file: File,
-    setError: UseFormSetError<SecretKeyFormInputs>,
-    setValue: UseFormSetValue<SecretKeyFormInputs>,
-  ) => {
-    const reader = new FileReader()
-    reader.onload = async (e) => {
-      if (!e.target) return
-      const text = e.target.result?.toString()
+  const processFile = useCallback(
+    (
+      file: File,
+      setError: UseFormSetError<SecretKeyFormInputs>,
+      setValue: UseFormSetValue<SecretKeyFormInputs>,
+    ) => {
+      const reader = new FileReader()
+      reader.onload = async (e) => {
+        if (!e.target) return
+        const text = e.target.result?.toString()
 
-      if (!text || !SECRET_KEY_REGEX.test(text)) {
-        return setError(
-          SECRET_KEY_NAME,
-          {
-            type: 'invalidFile',
-            message: 'Selected file seems to be invalid',
-          },
-          { shouldFocus: true },
-        )
+        if (!text || !SECRET_KEY_REGEX.test(text)) {
+          return setError(
+            SECRET_KEY_NAME,
+            {
+              type: 'invalidFile',
+              message: t(
+                'components.secretKeyVerificationInput.errors.invalidFile',
+              ),
+            },
+            { shouldFocus: true },
+          )
+        }
+
+        setValue(SECRET_KEY_NAME, text, { shouldValidate: true })
       }
-
-      setValue(SECRET_KEY_NAME, text, { shouldValidate: true })
-    }
-    reader.readAsText(file)
-  }
+      reader.readAsText(file)
+    },
+    [t],
+  )
 
   const preventDefaults = (e: React.DragEvent) => {
     e.preventDefault()
@@ -127,7 +140,7 @@ export const SecretKeyVerificationInput = ({
 
       processFile(file, setError, setValue)
     },
-    [setError, setValue],
+    [processFile, setError, setValue],
   )
 
   const handleDragEnter = (e: React.DragEvent) => {
@@ -157,7 +170,7 @@ export const SecretKeyVerificationInput = ({
 
       processFile(file, setError, setValue)
     },
-    [setError, setValue],
+    [processFile, setError, setValue],
   )
 
   return (
@@ -187,8 +200,8 @@ export const SecretKeyVerificationInput = ({
               onDrop={handleDrop}
               placeholder={
                 dragging
-                  ? 'Drop your Secret Key here'
-                  : 'Enter or upload your Secret Key here to continue'
+                  ? t('components.secretKeyVerificationInput.dropzone.active')
+                  : t('components.secretKeyVerificationInput.dropzone.idle')
               }
               {...register(SECRET_KEY_NAME, secretKeyValidationRules)}
             />
@@ -197,7 +210,9 @@ export const SecretKeyVerificationInput = ({
             <IconButton
               isDisabled={isLoading}
               variant="outline"
-              aria-label="Pass secret key from file"
+              aria-label={t(
+                'components.secretKeyVerificationInput.uploadAriaLabel',
+              )}
               icon={<BiUpload />}
               onClick={() => fileUploadRef.current?.click()}
             />
