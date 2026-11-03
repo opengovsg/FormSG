@@ -186,6 +186,14 @@ export interface IOneVarsSchema {
   clientJwksSecret: string
 }
 
+export interface IMcpVarsSchema {
+  // RATIONALE: SPKI PEM public key of the formsg-mcp service JWT keypair.
+  // Empty means MCP access is off regardless of the feature flag.
+  jwtPublicKey: string
+  jwtIssuer: string
+  jwtAudience: string
+}
+
 export interface IWogadVarsSchema {
   clientId: string
   clientSecret: string

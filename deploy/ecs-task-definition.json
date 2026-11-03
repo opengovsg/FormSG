@@ -457,6 +457,10 @@
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONE_OIDC_RP_JWKS_SECRET"
         },
         {
+          "name": "MCP_JWT_PUBLIC_KEY",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/mcp/JWT_PUBLIC_KEY"
+        },
+        {
           "name": "ONE_DISCOVERY_URL",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONE_DISCOVERY_URL"
         },
