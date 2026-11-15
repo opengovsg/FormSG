@@ -12,6 +12,7 @@ export type AttachmentAnswerV4 = {
   value: string
   hasBeenScanned?: boolean
   md5Hash?: string
+  filenames?: string[]
 }
 export type TableRowV4 = {
   rowNum: number
