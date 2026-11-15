@@ -1,8 +1,7 @@
 import { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import { BasicField } from 'formsg-shared/types/field'
-
-const UNSAFE_ZIP_NAME_CHARACTERS = /[/\\:*?"<>|]/g
+import { UNSAFE_ZIP_NAME_CHARACTERS } from 'formsg-shared/utils/multi-attachment'
 
 const MAX_FOLDER_NAME_ANSWER_LENGTH = 50
 
@@ -16,9 +15,6 @@ export const FOLDER_NAME_FIELD_TYPES: BasicField[] = [
 
 const truncateToCodePoints = (text: string, max: number): string =>
   Array.from(text).slice(0, max).join('')
-
-export const toSafeZipEntryName = (name: string): string =>
-  name.replace(UNSAFE_ZIP_NAME_CHARACTERS, '')
 
 export const getFolderNameAnswer = (
   responses: FormField[] | undefined,

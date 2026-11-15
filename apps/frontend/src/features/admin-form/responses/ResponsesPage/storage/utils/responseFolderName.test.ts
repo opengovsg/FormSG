@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import {
   getFolderNameAnswer,
   getResponseFolderName,
-  toSafeZipEntryName,
 } from './responseFolderName'
 
 describe('getResponseFolderName', () => {
@@ -52,13 +51,5 @@ describe('getFolderNameAnswer', () => {
   it('returns nothing when no field is chosen or it is missing', () => {
     expect(getFolderNameAnswer(responses, undefined)).toBeUndefined()
     expect(getFolderNameAnswer(responses, 'deleted')).toBeUndefined()
-  })
-})
-
-describe('toSafeZipEntryName', () => {
-  it('removes characters that would break a zip entry name', () => {
-    expect(toSafeZipEntryName('Tan / Wei: "Ming"?.csv')).toBe(
-      'Tan  Wei Ming.csv',
-    )
   })
 })

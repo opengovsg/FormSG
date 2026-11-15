@@ -6,6 +6,7 @@ import { formatInTimeZone } from 'date-fns-tz'
 import PQueue from 'p-queue'
 
 import { SubmissionStreamDto, SubmissionType } from 'formsg-shared/types'
+import { isMultiAttachmentAnswer } from 'formsg-shared/utils/multi-attachment'
 import { TRANSACTION_EXPIRE_AFTER_SECONDS } from 'formsg-shared/utils/verification'
 
 import {
@@ -272,6 +273,7 @@ async function _downloadAndDecryptSubmissionAttachments(
       attachmentDownloadUrls.set(questionCount, {
         url: attachmentMetadata[field._id],
         filename: field.answer,
+        isZipOfFiles: isMultiAttachmentAnswer(field),
       })
     }
   })
