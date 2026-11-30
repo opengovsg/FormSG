@@ -21,10 +21,6 @@ vi.mock('~features/analytics/AnalyticsEventService', () => ({
   logAnalyticsEvent: (...args: unknown[]) => mockLogAnalyticsEvent(...args),
 }))
 
-vi.mock('@growthbook/growthbook-react', () => ({
-  useFeatureIsOn: () => true,
-}))
-
 vi.mock('../../../hooks/useIsDelightfulDashboard', () => ({
   useResultsDashboardVersion: () => [mockVersion, mockSetVersion],
 }))

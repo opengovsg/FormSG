@@ -5,11 +5,9 @@ import {
   RouterProvider,
 } from 'react-router'
 import { Box } from '@chakra-ui/react'
-import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
-import { featureFlags } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types/form'
 
 import {
@@ -23,6 +21,7 @@ import {
 } from '~/mocks/msw/handlers/admin-form'
 import { getUser } from '~/mocks/msw/handlers/user'
 
+import { RESULTS_DASHBOARD_VERSION_KEY_PREFIX } from '~constants/localStorage'
 import {
   ADMINFORM_RESULTS_SUBROUTE,
   ADMINFORM_ROUTE,
@@ -139,6 +138,12 @@ const storageFormHandlers = [
   getAdminFormCollaborators(),
 ]
 
+const chooseV1Dashboard = () => {
+  const key = `${RESULTS_DASHBOARD_VERSION_KEY_PREFIX}61540ece3d4a6e50ac0cc6ff`
+  window.localStorage.setItem(key, JSON.stringify('v1'))
+  return () => window.localStorage.removeItem(key)
+}
+
 export const StorageForm = Template.bind({})
 StorageForm.parameters = {
   argos: { modes: viewportModes('tablet', 'mobile') },
@@ -154,6 +159,7 @@ StorageFormUnlocked.parameters = {
     modes: viewportModes('tablet', 'mobile'),
   },
 }
+StorageFormUnlocked.beforeEach = chooseV1Dashboard
 const unlockResponses = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
 
@@ -169,7 +175,7 @@ const unlockResponses = async (canvasElement: HTMLElement) => {
     canvas.getByRole('button', { name: /unlock responses/i }),
   )
 }
-StorageFormUnlocked.play = async ({ canvasElement }) => {
+const expectUnlocked = async (canvasElement: HTMLElement) => {
   await unlockResponses(canvasElement)
   await expect(
     await within(canvasElement).findByRole('button', {
@@ -177,10 +183,13 @@ StorageFormUnlocked.play = async ({ canvasElement }) => {
     }),
   ).toBeVisible()
 }
-
-const delightfulDashboardGrowthBook = new GrowthBook({
-  features: { [featureFlags.delightfulDashboard]: { defaultValue: true } },
-})
+const DASHBOARD_TOGGLE = { name: 'Use the new results dashboard' }
+StorageFormUnlocked.play = async ({ canvasElement }) => {
+  await expectUnlocked(canvasElement)
+  await expect(
+    within(canvasElement).getByRole('checkbox', DASHBOARD_TOGGLE),
+  ).not.toBeChecked()
+}
 
 export const StorageFormUnlockedV2 = Template.bind({})
 StorageFormUnlockedV2.parameters = {
@@ -197,23 +206,15 @@ StorageFormUnlockedV2.parameters = {
 }
 // Asserting the v2 toolbar guards against a local v1 toggle in localStorage
 // silently rendering v1 under this story's name.
-StorageFormUnlockedV2.play = async (context) => {
-  await StorageFormUnlocked.play?.(context)
-  await within(context.canvasElement).findByRole('button', {
+StorageFormUnlockedV2.play = async ({ canvasElement }) => {
+  await expectUnlocked(canvasElement)
+  await within(canvasElement).findByRole('button', {
     name: /columns/i,
   })
 }
-StorageFormUnlockedV2.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={delightfulDashboardGrowthBook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
 
 // Real page states retain the toolbar, table and count lifecycle together.
 export const StorageFormCountLoading = Template.bind({})
-StorageFormCountLoading.decorators = StorageFormUnlockedV2.decorators
 StorageFormCountLoading.parameters = {
   msw: {
     handlers: {
@@ -235,7 +236,6 @@ StorageFormCountLoading.play = async ({ canvasElement }) => {
 }
 
 export const StorageFormCountLimitedScope = Template.bind({})
-StorageFormCountLimitedScope.decorators = StorageFormUnlockedV2.decorators
 StorageFormCountLimitedScope.parameters = {
   msw: {
     handlers: {
@@ -267,7 +267,6 @@ StorageFormCountLimitedScope.play = async (context) => {
 }
 
 export const StorageFormCountFilteredZero = Template.bind({})
-StorageFormCountFilteredZero.decorators = StorageFormUnlockedV2.decorators
 StorageFormCountFilteredZero.parameters = StorageFormUnlockedV2.parameters
 StorageFormCountFilteredZero.play = async (context) => {
   await StorageFormUnlockedV2.play?.(context)
@@ -329,6 +328,7 @@ MultiRespondentFormUnlocked.parameters = {
     },
   },
 }
+MultiRespondentFormUnlocked.beforeEach = chooseV1Dashboard
 MultiRespondentFormUnlocked.play = StorageFormUnlocked.play
 
 const MOCK_SUBMISSION_ID = '62a8a7476f4f3e005bcd5ab7'
@@ -388,6 +388,7 @@ StorageFormResponseDrawer.parameters = {
     },
   },
 }
+StorageFormResponseDrawer.beforeEach = chooseV1Dashboard
 StorageFormResponseDrawer.play = async ({ canvasElement }) => {
   await unlockResponses(canvasElement)
   const drawer = await screen.findByRole('dialog')
@@ -403,6 +404,8 @@ StorageFormResponseDrawerLongNumber.parameters =
   StorageFormResponseDrawer.parameters
 StorageFormResponseDrawerLongNumber.decorators =
   StorageFormResponseDrawer.decorators
+StorageFormResponseDrawerLongNumber.beforeEach =
+  StorageFormResponseDrawer.beforeEach
 StorageFormResponseDrawerLongNumber.play = StorageFormResponseDrawer.play
 
 export const Loading = Template.bind({})
@@ -419,11 +422,6 @@ Loading.parameters = {
   },
 }
 
-const labelledNavGrowthbook = new GrowthBook({
-  features: {
-    [featureFlags.delightfulDashboard]: { defaultValue: true },
-  },
-})
 export const LabelledNavigation = Template.bind({})
 LabelledNavigation.parameters = {
   ...StorageForm.parameters,
@@ -431,10 +429,8 @@ LabelledNavigation.parameters = {
 }
 LabelledNavigation.decorators = [
   (Story) => (
-    <GrowthBookProvider growthbook={labelledNavGrowthbook}>
-      <Box h="100vh">
-        <Story />
-      </Box>
-    </GrowthBookProvider>
+    <Box h="100vh">
+      <Story />
+    </Box>
   ),
 ]

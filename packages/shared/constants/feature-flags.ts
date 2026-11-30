@@ -20,7 +20,6 @@ export const featureFlags = {
   isNricFieldEnabled: 'is-nric-field-enabled' as const,
   mrfStepLogin: 'mrf-singpass-all-steps' as const,
   mrfStepLoginKillSwitch: 'mrf-step-login-kill-switch' as const,
-  delightfulDashboard: 'delightful-dashboard' as const,
   escapeHatch: 'mrf-cutover-escape-hatch' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
