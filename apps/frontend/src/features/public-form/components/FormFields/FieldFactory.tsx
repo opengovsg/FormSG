@@ -48,6 +48,7 @@ interface FieldFactoryProps {
   disableRequiredValidation?: boolean
   prefill?: PrefillMap[string]
   colorTheme?: FormColorTheme
+  sourceBadge?: 'Myinfo'
   isHighContrast?: boolean
 }
 
@@ -58,13 +59,19 @@ const FIELD_KEYS_AFFECTING_RENDER = [
 ] as const
 
 const PROP_KEYS_AFFECTING_RENDER = [
+  'sourceBadge',
   'isHighContrast',
   'disableRequiredValidation',
 ] as const
 
 export const FieldFactory = memo(
-  ({ field, ...rest }: FieldFactoryProps) => {
+  ({ field, ...fieldProps }: FieldFactoryProps) => {
     const { myInfoChildrenBirthRecords, form } = usePublicFormContext()
+    const rest = {
+      ...fieldProps,
+      hasVerifiedMyinfoValue:
+        fieldProps.sourceBadge === 'Myinfo' && field.disabled,
+    }
     switch (field.fieldType) {
       case BasicField.Section:
         return <SectionField schema={field} {...rest} />

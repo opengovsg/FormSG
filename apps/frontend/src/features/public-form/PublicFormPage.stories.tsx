@@ -3,7 +3,7 @@ import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { DateString, ErrorCode } from 'formsg-shared/types'
-import { BasicField } from 'formsg-shared/types/field'
+import { BasicField, MyInfoAttribute } from 'formsg-shared/types/field'
 import {
   FormAuthType,
   FormColorTheme,
@@ -769,6 +769,60 @@ WithMyInfo.parameters = {
     },
   },
 }
+
+// Each story represents a different respondent visiting the same form.
+// Myinfo permits one instance of the Occupation attribute per form.
+const occupationProfile = (
+  fieldValue: string | undefined,
+  disabled: boolean,
+) => ({
+  msw: {
+    handlers: {
+      default: [
+        getPublicFormWithoutSectionsResponse({
+          overrides: {
+            spcpSession: { userName: 'S1234567A' },
+            form: {
+              title: 'Employment details',
+              startPage: { estTimeTaken: 1 },
+              responseMode: FormResponseMode.Encrypt,
+              authType: FormAuthType.MyInfo,
+              form_fields: [
+                {
+                  _id: '61540ece3d4a6e50ac0cc611',
+                  fieldType: BasicField.Dropdown,
+                  title: 'Occupation',
+                  required: true,
+                  disabled,
+                  description: '',
+                  fieldOptions: [],
+                  myInfo: { attr: MyInfoAttribute.Occupation },
+                  fieldValue,
+                },
+              ],
+            },
+          },
+        }),
+        ...DEFAULT_MSW_HANDLERS,
+      ],
+    },
+  },
+})
+
+export const MyinfoOccupationVerified = Template.bind({})
+MyinfoOccupationVerified.parameters = occupationProfile(
+  'ACCOUNTING BOOKKEEPER',
+  true,
+)
+
+export const MyinfoOccupationEditable = Template.bind({})
+MyinfoOccupationEditable.parameters = occupationProfile(
+  'ACCOUNTING BOOKKEEPER',
+  false,
+)
+
+export const MyinfoOccupationBlank = Template.bind({})
+MyinfoOccupationBlank.parameters = occupationProfile(undefined, false)
 
 export const WithPayment = Template.bind({})
 WithPayment.parameters = {

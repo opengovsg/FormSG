@@ -21,6 +21,10 @@ import { MyInfoDataSource } from '~features/myinfo/types'
 
 import { CreatePageDrawerContentContainer } from '../../../../common'
 
+import {
+  FieldAssignmentSection,
+  useAssignedSteps,
+} from './common/FieldAssignmentSection'
 import { FormFieldDrawerActions } from './common/FormFieldDrawerActions'
 import { EditFieldProps } from './common/types'
 import { useEditFieldForm } from './common/useEditFieldForm'
@@ -49,6 +53,7 @@ export const EditLoginIdentity = ({
   const { t: tIdentity } = useTranslation('translation', {
     keyPrefix: 'features.adminForm.sidebar.fields.loginIdentity',
   })
+  const assignedSteps = useAssignedSteps()
   const fieldBuilderState = useFieldBuilderStore(fieldBuilderStateSelector)
   const attr = getLoginIdentityAttr(field) ?? MyInfoAttribute.UinFin
   // Login identity fields are not editable, so save the field as it is.
@@ -90,6 +95,7 @@ export const EditLoginIdentity = ({
         <Text textStyle="subhead-1">{t('fieldDetails')}</Text>
         <Text>{tIdentity(`details.${attr}`)}</Text>
       </VStack>
+      {assignedSteps && <FieldAssignmentSection steps={assignedSteps} />}
       {fieldBuilderState === FieldBuilderState.CreatingField && (
         <FormFieldDrawerActions
           isLoading={isLoading}

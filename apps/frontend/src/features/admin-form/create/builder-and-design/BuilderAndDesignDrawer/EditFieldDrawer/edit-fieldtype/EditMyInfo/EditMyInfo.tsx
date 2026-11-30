@@ -14,6 +14,10 @@ import {
 } from '~features/admin-form/create/builder-and-design/useFieldBuilderStore'
 
 import { CreatePageDrawerContentContainer } from '../../../../../common'
+import {
+  FieldAssignmentSection,
+  useAssignedSteps,
+} from '../common/FieldAssignmentSection'
 import { FormFieldDrawerActions } from '../common/FormFieldDrawerActions'
 import { EditFieldProps } from '../common/types'
 import { useEditFieldForm } from '../common/useEditFieldForm'
@@ -35,6 +39,7 @@ type EditMyInfoProps = EditFieldProps<MyInfoField>
 export const EditMyInfo = ({ field }: EditMyInfoProps): JSX.Element => {
   const { t } = useTranslation()
   const extendedField = extendWithMyInfo(field)
+  const assignedSteps = useAssignedSteps()
   const fieldBuilderState = useFieldBuilderStore(fieldBuilderStateSelector)
   const { buttonText, handleUpdateField, isLoading, handleCancel } =
     useEditFieldForm<EditMyInfoProps, MyInfoField>({
@@ -100,6 +105,7 @@ export const EditMyInfo = ({ field }: EditMyInfoProps): JSX.Element => {
         </Text>
         <Text>{extendedField.details}</Text>
       </VStack>
+      {assignedSteps && <FieldAssignmentSection steps={assignedSteps} />}
       {fieldBuilderState === FieldBuilderState.CreatingField && (
         <FormFieldDrawerActions
           isLoading={isLoading}

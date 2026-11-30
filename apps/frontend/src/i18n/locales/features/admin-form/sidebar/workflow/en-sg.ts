@@ -11,6 +11,7 @@ import { Workflow } from '.'
 export const enSG: Workflow = {
   title: 'Add workflow',
   aria: {
+    navigateSteps: 'Workflow steps',
     deleteWorkflow: 'Delete workflow',
   },
   respondentBlock: {

@@ -12,9 +12,22 @@ export const enSG: Fields = {
       chooseField: 'These fields require {loginName} login.',
       settings: 'Enable {loginName} in Login Settings to use this field.',
       workflow:
-        'At least one of your Workflow steps must be using {loginName} logins. Go to your Workflow to set it up.',
+        'To use this field, turn on {loginName} login for at least one workflow step.',
       settingsAction: 'Go to Login Settings',
-      workflowAction: 'Go to Workflow',
+      workflowAction: 'Open step in Workflow',
+      manualSetup:
+        'To use both Singpass and Corppass on this form, first set up a workflow.',
+      manualSetupAction: 'Set up workflow',
+      pickerTitle: 'Choose a step to edit',
+      selectStep: 'Select a step',
+      selectionRequired: 'Select a step to continue.',
+      stepOption: '{step} · {login}',
+      addStep: 'Add a new step',
+      newStepAction: 'Set up new step',
+      saveStep: 'Save step',
+      finishDraft: 'Save or cancel this new step before leaving.',
+      deletedStep:
+        'This step was deleted. Choose another step or add a new one.',
     },
     convertedToast: {
       singpass: 'The field "NRIC/FIN" was created.',
@@ -76,6 +89,11 @@ export const enSG: Fields = {
     dragFromBuilderToStart: 'Drag a field from the left to start',
   },
   fieldRowContainer: {
+    assignedTooltip: 'Assigned to {{steps}}',
+    unassigned: 'No step assigned',
+    assignedTo: 'Assigned to',
+    assign: 'Assign in Workflow',
+    reassign: 'Reassign in Workflow',
     hiddenByLogicTooltip: 'This field may be hidden by your form logic',
   },
   commonFieldComponents: {

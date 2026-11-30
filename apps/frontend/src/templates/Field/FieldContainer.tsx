@@ -4,9 +4,17 @@
  * component as this component relies on methods the FormProvider component
  * provides.
  */
+import { useRef } from 'react'
 import { FieldError, useFormState } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { FormControl, Grid, HStack } from '@chakra-ui/react'
+import {
+  Box,
+  chakra,
+  FormControl,
+  Grid,
+  HStack,
+  useDisclosure,
+} from '@chakra-ui/react'
 import { get } from 'lodash'
 
 import { FormColorTheme, Language } from 'formsg-shared/types/form'
@@ -15,6 +23,7 @@ import { getValueInSelectedLanguage } from '~utils/multiLanguage'
 import Badge from '~components/Badge'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
+import Tooltip from '~components/Tooltip'
 
 import { FormFieldWithQuestionNo } from '~features/form/types'
 
@@ -50,6 +59,7 @@ export type BaseFieldProps = {
    * question name, e.g. "Myinfo", also used for login identity fields.
    */
   sourceBadge?: string
+  hasVerifiedMyinfoValue?: boolean
 
   /**
    * Badge naming the login that fills the field, shown before `sourceBadge`,
@@ -76,11 +86,14 @@ export const FieldContainer = ({
   children,
   errorKey,
   sourceBadge,
+  hasVerifiedMyinfoValue,
   loginBadge,
   errorVariant,
   isHighContrast,
 }: FieldContainerProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const badgeRef = useRef<HTMLButtonElement>(null)
+  const { isOpen, onOpen, onClose } = useDisclosure()
   const { errors, isSubmitting, isValid } = useFormState({ name: schema._id })
 
   const error: FieldError | undefined = get(errors, errorKey ?? schema._id) as
@@ -98,6 +111,12 @@ export const FieldContainer = ({
     translations: schema.descriptionTranslations,
     selectedLanguage,
   })
+
+  const sourceTag = sourceBadge && (
+    <Badge variant="subtle" colorScheme="secondary">
+      {sourceBadge}
+    </Badge>
+  )
 
   return (
     <FormControl
@@ -129,15 +148,41 @@ export const FieldContainer = ({
                 {loginBadge}
               </Badge>
             )}
-            {sourceBadge && (
-              <Badge variant="subtle" colorScheme="secondary">
-                {sourceBadge}
-              </Badge>
+            {hasVerifiedMyinfoValue ? (
+              <Tooltip
+                label={t(
+                  'features.publicForm.components.formFields.verifiedMyinfoExplanation',
+                )}
+                isOpen={isOpen}
+                onOpen={onOpen}
+                onClose={onClose}
+                closeOnClick={false}
+              >
+                <chakra.button type="button" ref={badgeRef} onClick={onOpen}>
+                  {sourceTag}
+                </chakra.button>
+              </Tooltip>
+            ) : (
+              sourceTag
             )}
           </HStack>
         )}
       </Grid>
-      {children}
+      {hasVerifiedMyinfoValue ? (
+        <Box
+          onMouseEnter={onOpen}
+          onMouseLeave={onClose}
+          onClick={() => {
+            badgeRef.current?.focus()
+            onOpen()
+          }}
+          sx={{ '& :disabled': { pointerEvents: 'none' } }}
+        >
+          {children}
+        </Box>
+      ) : (
+        children
+      )}
       <FormErrorMessage variant={errorVariant}>
         {error?.message}
       </FormErrorMessage>

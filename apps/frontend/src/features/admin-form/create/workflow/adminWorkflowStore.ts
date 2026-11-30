@@ -6,6 +6,7 @@ import { AdminEditWorkflowState, CreateOrEditData, GuidedWrapUp } from './types'
 type AdminWorkflowStore = {
   setToCreating: () => void
   setToEditing: (stepNumber: number) => void
+  openForFieldLogin: (stepNumber?: number) => void
   setToEditingEmailCard: () => void
   continueToEmailCard: () => void
   setToInactive: () => void
@@ -139,6 +140,18 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
           state: AdminEditWorkflowState.EditingStep,
           stepNumber,
         },
+        completedStepNumber: null,
+      }),
+    openForFieldLogin: (stepNumber) =>
+      set({
+        createOrEditData:
+          stepNumber === undefined
+            ? { state: AdminEditWorkflowState.CreatingStep, openLogin: true }
+            : {
+                state: AdminEditWorkflowState.EditingStep,
+                stepNumber,
+                openLogin: true,
+              },
         completedStepNumber: null,
       }),
     setToEditingEmailCard: () =>

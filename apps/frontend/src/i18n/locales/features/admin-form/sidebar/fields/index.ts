@@ -12,6 +12,17 @@ export interface Fields {
       workflow: string
       settingsAction: string
       workflowAction: string
+      manualSetup: string
+      manualSetupAction: string
+      pickerTitle: string
+      selectStep: string
+      selectionRequired: string
+      stepOption: string
+      addStep: string
+      newStepAction: string
+      saveStep: string
+      finishDraft: string
+      deletedStep: string
     }
     // Keyed by login, since Singpass adds one field and Corppass two.
     convertedToast: {
@@ -71,6 +82,11 @@ export interface Fields {
     dragFromBuilderToStart: string
   }
   fieldRowContainer: {
+    assignedTooltip: string
+    unassigned: string
+    assignedTo: string
+    assign: string
+    reassign: string
     hiddenByLogicTooltip: string
   }
   commonFieldComponents: {
