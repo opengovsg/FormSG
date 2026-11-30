@@ -283,6 +283,9 @@ describe('step login accordions', () => {
     render(<StepLoginMixedProviders />)
     await act(async () => useAdminWorkflowStore.getState().openForFieldLogin(1))
     await findOpenCard()
+    expect(
+      screen.getByRole('button', { name: 'Choose who fills in this step' }),
+    ).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
       'aria-expanded',
       'true',

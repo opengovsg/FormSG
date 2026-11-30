@@ -1,3 +1,5 @@
+import '~/i18n/i18n'
+
 import { render } from '@testing-library/react'
 
 import { FormResponseMode, FormStatus } from 'formsg-shared/types'
@@ -10,18 +12,16 @@ import { FieldLoginHandoffOnArrival } from './FieldLoginHandoffOnArrival'
 const form = {
   responseMode: FormResponseMode.Multirespondent,
   status: FormStatus.Private,
+  payments_field: { enabled: false },
+  webhook: { url: '' },
   workflow: [{ _id: 'vendor' }, { _id: 'applicant' }],
 }
 const originalSteps = form.workflow
-const restrictions = { isPaymentEnabled: false, isLegacyWebhookEnabled: false }
 const toast = vi.fn()
 const setGuidedSetup = vi.fn()
-const query = { isFetching: false }
+const query = { isFetching: false, isError: false }
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminForm: () => ({ data: form, ...query }),
-}))
-vi.mock('../hooks/useAdminFormWorkflow', () => ({
-  useAdminFormWorkflow: () => restrictions,
 }))
 vi.mock('../hooks/useGuidedSetupPreference', () => ({
   useGuidedSetupPreference: () => ({ setGuidedSetup }),
@@ -38,8 +38,9 @@ afterEach(() => {
   query.isFetching = false
   form.status = FormStatus.Private
   form.workflow = originalSteps
-  restrictions.isPaymentEnabled = false
-  restrictions.isLegacyWebhookEnabled = false
+  form.payments_field.enabled = false
+  form.webhook.url = ''
+  query.isError = false
 })
 
 it('waits for fresh data and opens the chosen ID at its current position', () => {
@@ -115,10 +116,14 @@ it('respects the live form edit restriction', () => {
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
 })
 
-it.each(['isPaymentEnabled', 'isLegacyWebhookEnabled'] as const)(
-  'does not add a step when %s applies',
-  (restriction) => {
-    restrictions[restriction] = true
+it.each([
+  ['payment', 'Remove the payment field to add workflow steps.'],
+  ['webhook', 'This webhook supports only one workflow step.'],
+])(
+  'explains why a newly enabled %s prevents adding a step on arrival',
+  (restriction, error) => {
+    if (restriction === 'payment') form.payments_field.enabled = true
+    else form.webhook.url = 'https://example.com/hook'
     render(
       <FieldLoginHandoffOnArrival
         handoff={{ kind: 'newStep' }}
@@ -126,5 +131,24 @@ it.each(['isPaymentEnabled', 'isLegacyWebhookEnabled'] as const)(
       />,
     )
     expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining(error) }),
+    )
   },
 )
+
+it('reports a failed refresh instead of opening an editor with stale data', () => {
+  query.isError = true
+  render(
+    <FieldLoginHandoffOnArrival
+      handoff={{ kind: 'existingStep', stepId: 'vendor' }}
+      onHandled={vi.fn()}
+    />,
+  )
+  expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
+  expect(toast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      description: expect.stringContaining('Refresh the page'),
+    }),
+  )
+})

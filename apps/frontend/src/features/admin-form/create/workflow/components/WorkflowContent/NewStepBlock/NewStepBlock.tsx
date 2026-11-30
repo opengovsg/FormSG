@@ -27,6 +27,7 @@ import {
 import { useAdminFormWorkflow } from '../../../hooks/useAdminFormWorkflow'
 import { useIsWorkflowEditBlocked } from '../../../hooks/useIsWorkflowEditBlocked'
 import { useWorkflowMutations } from '../../../mutations'
+import { getStepCreationRestriction } from '../../../utils/getStepCreationRestriction'
 import { CloseFormToEditModal } from '../../CloseFormToEditModal'
 import { EditStepBlock } from '../EditStepBlock'
 
@@ -65,8 +66,7 @@ const WebhookBlockedStep = () => {
 
 export const NewStepBlock = () => {
   const { t } = useTranslation()
-  const { formWorkflow, isPaymentEnabled, isLegacyWebhookEnabled } =
-    useAdminFormWorkflow()
+  const { form, formWorkflow, isPaymentEnabled } = useAdminFormWorkflow()
   const { createStepMutation, updateStepMutation } = useWorkflowMutations()
   const creationStepNumber = useRef<number>()
   const createdStep = useRef<{ stepNumber: number; id: string }>()
@@ -105,7 +105,8 @@ export const NewStepBlock = () => {
   }
   const newStepNumber = creationStepNumber.current ?? formWorkflow?.length ?? 0
 
-  const isWebhookBlocked = isLegacyWebhookEnabled && newStepNumber >= 1
+  const isWebhookBlocked =
+    getStepCreationRestriction(form, newStepNumber) === 'webhook'
 
   const handleAddStep = () => {
     if (isEditBlocked) {

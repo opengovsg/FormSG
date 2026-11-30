@@ -26,6 +26,14 @@ export const enSG: Fields = {
       newStepAction: 'Set up new step',
       saveStep: 'Save step',
       finishDraft: 'Save or cancel this new step before leaving.',
+      webhookBlocked:
+        'This webhook supports only one workflow step. Update your webhook settings to add another step.',
+      refreshFailed:
+        'The workflow could not be loaded. Refresh the page and try again.',
+      setupUnavailable:
+        'Step login setup is no longer available for this form.',
+      workflowAlreadyExists:
+        'This form now has a workflow. Choose a step to edit or add a new one.',
       deletedStep:
         'This step was deleted. Choose another step or add a new one.',
     },
@@ -89,7 +97,7 @@ export const enSG: Fields = {
     dragFromBuilderToStart: 'Drag a field from the left to start',
   },
   fieldRowContainer: {
-    assignedTooltip: 'Assigned to {{steps}}',
+    assignedTooltip: 'Assigned to {steps}',
     unassigned: 'No step assigned',
     assignedTo: 'Assigned to',
     assign: 'Assign in Workflow',

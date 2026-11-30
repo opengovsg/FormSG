@@ -11,12 +11,17 @@ import { render } from '~/test-utils'
 import { LoginFieldSetupModal } from './LoginFieldSetupModal'
 
 const openWorkflow = vi.fn()
+const restrictions = {
+  payments_field: { enabled: false },
+  webhook: { url: '' },
+}
 vi.mock('~features/admin-form/create/common/CreatePageSidebarContext', () => ({
   useCreatePageSidebar: () => ({ handleWorkflowClick: openWorkflow }),
 }))
 vi.mock('../../../useCreateTabForm', () => ({
   useCreateTabForm: () => ({
     data: {
+      ...restrictions,
       responseMode: FormResponseMode.Multirespondent,
       authType: FormAuthType.MyInfo,
       workflow: [{ _id: 'one', step_name: 'Applicant' }, { _id: 'two' }],
@@ -44,7 +49,11 @@ const openModal = (destination: 'workflow' | 'manualSetup' = 'workflow') =>
     </MemoryRouter>,
   )
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+  restrictions.payments_field.enabled = false
+  restrictions.webhook.url = ''
+})
 
 it('keeps an empty picker open, focuses the error, and submits the selected saved step ID', async () => {
   openModal()
@@ -88,4 +97,37 @@ it('goes directly to manual setup when the form needs its first workflow', async
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Set up workflow' }))
   expect(openWorkflow).toHaveBeenCalledWith(false, { kind: 'manualSetup' })
+})
+
+it('keeps manual setup open and explains a payment restriction', async () => {
+  restrictions.payments_field.enabled = true
+  openModal('manualSetup')
+  await userEvent.click(screen.getByRole('button', { name: 'Set up workflow' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Remove the payment field',
+  )
+  expect(openWorkflow).not.toHaveBeenCalled()
+})
+
+it('explains a blocked additional step and still allows choosing an existing step', async () => {
+  restrictions.webhook.url = 'https://example.com/hook'
+  openModal()
+  const picker = screen.getByRole('combobox')
+  await userEvent.click(picker)
+  await userEvent.click(screen.getByRole('option', { name: 'Add a new step' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Set up new step' }))
+  expect(screen.getByText(/this webhook supports only one/i)).toBeVisible()
+  expect(picker).toHaveFocus()
+  expect(openWorkflow).not.toHaveBeenCalled()
+  await userEvent.click(picker)
+  await userEvent.click(
+    screen.getByRole('option', { name: 'Applicant · Singpass' }),
+  )
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Open step in Workflow' }),
+  )
+  expect(openWorkflow).toHaveBeenCalledWith(false, {
+    kind: 'existingStep',
+    stepId: 'one',
+  })
 })

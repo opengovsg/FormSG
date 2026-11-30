@@ -8,10 +8,13 @@ import { useToast } from '~hooks/useToast'
 import { useAdminForm } from '~features/admin-form/common/queries'
 
 import { useAdminWorkflowStore } from '../adminWorkflowStore'
-import { useAdminFormWorkflow } from '../hooks/useAdminFormWorkflow'
 import { useGuidedSetupPreference } from '../hooks/useGuidedSetupPreference'
 import { useIsMrfStepLoginEnabled } from '../hooks/useIsMrfStepLoginEnabled'
 import { FieldLoginHandoff } from '../types'
+import {
+  getStepCreationRestriction,
+  STEP_CREATION_ERROR_KEYS,
+} from '../utils/getStepCreationRestriction'
 import { isLaterStepLoginAvailable } from '../utils/stepLoginAvailability'
 
 import { CloseFormToEditModal } from './CloseFormToEditModal'
@@ -25,7 +28,6 @@ export const FieldLoginHandoffOnArrival = ({
   onHandled: () => void
 }) => {
   const { data: form, isFetching, isError } = useAdminForm({ staleTime: 0 })
-  const { isPaymentEnabled, isLegacyWebhookEnabled } = useAdminFormWorkflow()
   const { setGuidedSetup } = useGuidedSetupPreference()
   const isFlagOn = useIsMrfStepLoginEnabled()
   const { t } = useTranslation()
@@ -37,12 +39,27 @@ export const FieldLoginHandoffOnArrival = ({
     if (handled.current || isFetching || (isPublic && !isError)) return
     handled.current = true
     onHandled()
-    if (
-      isError ||
-      form?.responseMode !== FormResponseMode.Multirespondent ||
-      !isLaterStepLoginAvailable(form, isFlagOn)
-    )
+    const warn = (description: string) =>
+      toast({ status: 'warning', description })
+    if (isError || !form) {
+      warn(
+        t(
+          'features.adminForm.sidebar.fields.loginIdentity.setup.refreshFailed',
+        ),
+      )
       return
+    }
+    if (
+      form.responseMode !== FormResponseMode.Multirespondent ||
+      !isLaterStepLoginAvailable(form, isFlagOn)
+    ) {
+      warn(
+        t(
+          'features.adminForm.sidebar.fields.loginIdentity.setup.setupUnavailable',
+        ),
+      )
+      return
+    }
     const steps = form.workflow ?? []
     const { setToCreating, openForFieldLogin } =
       useAdminWorkflowStore.getState()
@@ -60,9 +77,20 @@ export const FieldLoginHandoffOnArrival = ({
       openForFieldLogin(index)
       return
     }
-    if (isPaymentEnabled || (isLegacyWebhookEnabled && steps.length > 0)) return
+    const restriction = getStepCreationRestriction(form)
+    if (restriction) {
+      warn(t(STEP_CREATION_ERROR_KEYS[restriction]))
+      return
+    }
     if (handoff.kind === 'manualSetup') {
-      if (steps.length) return
+      if (steps.length) {
+        warn(
+          t(
+            'features.adminForm.sidebar.fields.loginIdentity.setup.workflowAlreadyExists',
+          ),
+        )
+        return
+      }
       setGuidedSetup(false)
       setToCreating()
     } else {
@@ -74,8 +102,6 @@ export const FieldLoginHandoffOnArrival = ({
     isError,
     isFetching,
     isFlagOn,
-    isLegacyWebhookEnabled,
-    isPaymentEnabled,
     isPublic,
     onHandled,
     setGuidedSetup,

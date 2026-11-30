@@ -20,9 +20,14 @@ import { getStepAuthType } from 'formsg-shared/utils/step-login'
 import { ADMINFORM_SETTINGS_SINGPASS_SUBROUTE } from '~constants/routes'
 import Button from '~components/Button'
 import { SingleSelect } from '~components/Dropdown'
+import InlineMessage from '~components/InlineMessage'
 import { ModalCloseButton } from '~components/Modal'
 
 import { useCreatePageSidebar } from '~features/admin-form/create/common/CreatePageSidebarContext'
+import {
+  getStepCreationRestriction,
+  STEP_CREATION_ERROR_KEYS,
+} from '~features/admin-form/create/workflow/utils/getStepCreationRestriction'
 import { getWorkflowStepLabel } from '~features/admin-form/create/workflow/utils/getWorkflowStepLabel'
 import { LOGIN_OPTION_COPY } from '~features/admin-form/settings/components/AuthSettingsSection/constants'
 
@@ -53,7 +58,7 @@ export const LoginFieldSetupModal = ({
   const isDirty = useDirtyFieldStore(isDirtySelector)
   const { data: form } = useCreateTabForm()
   const [selection, setSelection] = useState('')
-  const [hasError, setHasError] = useState(false)
+  const [error, setError] = useState('')
   const pickerRef = useRef<HTMLInputElement>(null)
   const showPicker = destination === 'workflow'
   const items =
@@ -77,9 +82,20 @@ export const LoginFieldSetupModal = ({
   items.push({ value: 'new-step', label: t('addStep') })
   const handleContinue = () => {
     if (showPicker && !selection) {
-      setHasError(true)
+      setError(t('selectionRequired'))
       pickerRef.current?.focus()
       return
+    }
+    if (
+      destination === 'manualSetup' ||
+      (showPicker && selection === 'new-step')
+    ) {
+      const restriction = getStepCreationRestriction(form)
+      if (restriction) {
+        setError(tCommon(STEP_CREATION_ERROR_KEYS[restriction]))
+        pickerRef.current?.focus()
+        return
+      }
     }
     onClose()
     if (destination === 'settings') {
@@ -107,7 +123,7 @@ export const LoginFieldSetupModal = ({
           <Stack spacing="1rem">
             <Text>{t(destination, { loginName })}</Text>
             {showPicker && (
-              <FormControl id="field-login-step" isInvalid={hasError}>
+              <FormControl id="field-login-step" isInvalid={!!error}>
                 <SingleSelect
                   name="field-login-step"
                   ref={pickerRef}
@@ -119,13 +135,16 @@ export const LoginFieldSetupModal = ({
                   placeholder={t('selectStep')}
                   onChange={(value) => {
                     setSelection(value)
-                    setHasError(false)
+                    setError('')
                   }}
                 />
-                {hasError && (
-                  <FormErrorMessage>{t('selectionRequired')}</FormErrorMessage>
-                )}
+                {error && <FormErrorMessage>{error}</FormErrorMessage>}
               </FormControl>
+            )}
+            {!showPicker && error && (
+              <InlineMessage role="alert" variant="error">
+                {error}
+              </InlineMessage>
             )}
           </Stack>
         </ModalBody>

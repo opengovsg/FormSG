@@ -220,7 +220,9 @@ export const EditStepBlock = ({
   })
   const { activeSection } = reveal
   const isGuideUnfinished = isGuided && !reveal.isOnLastSection
-  const [peopleExpanded, setPeopleExpanded] = useState(true)
+  const [peopleExpanded, setPeopleExpanded] = useState(
+    !openLogin || isCreatingState,
+  )
   const [expandedSections, setExpandedSections] = useState<AccordionSection[]>(
     () => (openLogin ? ['login'] : isGuided ? [] : ['fields']),
   )
