@@ -23,6 +23,7 @@ import { useToast } from '~hooks/useToast'
 import InlineMessage from '~components/InlineMessage'
 
 import { updateWorkflowStep } from '~features/admin-form/create/workflow/FormWorkflowService'
+import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/hooks/useIsMrfStepLoginEnabled'
 import {
   StepLoginSwitch,
   useStepLoginSwitch,
@@ -88,6 +89,7 @@ export const StepAuthSettingsEditor = ({
   const [isParsing, setIsParsing] = useState(false)
   const [error, setError] = useState('')
   const isPublic = form.status === FormStatus.Public
+  const isStepLoginOn = useIsMrfStepLoginEnabled()
   const disabled = isPublic || isDisabled
   useEffect(() => setEsrvcId(savedEsrvcId), [savedEsrvcId])
 
@@ -179,12 +181,9 @@ export const StepAuthSettingsEditor = ({
       )
       return false
     }
+    if (!isValidEsrvcId(esrvcId)) return false
     const trimmed = esrvcId.trim()
-    if (
-      !isValidEsrvcId(esrvcId) ||
-      authType !== FormAuthType.CP ||
-      trimmed === savedEsrvcId
-    ) {
+    if (authType !== FormAuthType.CP || trimmed === savedEsrvcId) {
       discardEsrvcIdDraft()
       return true
     }
@@ -199,8 +198,14 @@ export const StepAuthSettingsEditor = ({
         { ...restrictions, ...patch },
       ),
     )
+  const idPrefix = `settings-step-${stepIndex}-login`
+  const saveBeforeLeaving = () => {
+    if (isValidEsrvcId(esrvcId)) return saveText()
+    document.getElementById(`${idPrefix}-esrvc-id`)?.focus()
+    return Promise.resolve(false)
+  }
   const latestActions = {
-    saveText,
+    saveBeforeLeaving,
     selectProvider: loginSwitch.requestSwitch,
     saveRestrictions,
   }
@@ -213,7 +218,7 @@ export const StepAuthSettingsEditor = ({
     registerDraft(step._id, {
       dirty,
       pending,
-      save: () => latestActionsRef.current.saveText(),
+      save: () => latestActionsRef.current.saveBeforeLeaving(),
     })
     return () => registerDraft(step._id, null)
   }, [registerDraft, step._id, dirty, pending])
@@ -235,7 +240,7 @@ export const StepAuthSettingsEditor = ({
       <StepLoginControls
         isHeading
         commitOnActivation
-        idPrefix={`settings-step-${stepIndex}-login`}
+        idPrefix={idPrefix}
         authType={authType}
         savedAuthType={authType}
         esrvcId={esrvcId}
@@ -251,7 +256,11 @@ export const StepAuthSettingsEditor = ({
           void saveText()
         }}
         isDisabled={disabled || isParsing}
-        disabledReason={isPublic ? t(`${COPY_KEY}.closeFormToEdit`) : undefined}
+        disabledReason={
+          isPublic && !isStepLoginOn
+            ? t(`${COPY_KEY}.closeFormToEdit`)
+            : undefined
+        }
       />
       {stepIndex === 0 && authType !== FormAuthType.NIL ? (
         <StepOneLoginRestrictions

@@ -27,6 +27,7 @@ export interface SingpassSettingsStrings extends HasTitle {
   description: string
   learnMore: string
   learnMoreMyinfo: string
+  closeFormToEditLogin: string
   submitterIdCollection: {
     toggleLabel: string
     addNricField: string
