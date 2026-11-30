@@ -11,7 +11,8 @@ name: Release
 #
 #   release ─┬─► build (build-release-image.yml)
 #            │      └─► deploy-stg ─► smoke-stg ─► deploy-prod (deploy-ecs-*.yml)
-#            ├─► deploy-pdf-gen-stg      └──────► all other -prod deploys
+#            ├─► deploy-pdf-gen-stg      ├──────► all other -prod deploys
+#            │                           └──────► notify-prod-approval (Slack)
 #            ├─► deploy-virus-scanner-stg
 #            ├─► deploy-scheduled-closure-stg
 #            └─► publish-sdk          (only when the SDK was bumped)
@@ -259,6 +260,36 @@ jobs:
     with:
       version: ${{ needs.release.outputs.version }}
     secrets: inherit
+
+  notify-prod-approval:
+    name: Notify Slack of production approval
+    needs: [release, smoke-stg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.run_id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      VERSION: ${{ needs.release.outputs.version }}
+      RELEASER: ${{ github.triggering_actor }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_RELEASE_BOT_TOKEN }}
+      SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
+      SLACK_MENTION_GROUP_ID: S0408EGKLJX
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Watch for production approval
+        run: ./scripts/notify_prod_approval.sh watch
+
+      - name: Mark the Slack message as cancelled
+        if: cancelled()
+        run: ./scripts/notify_prod_approval.sh cancelled
 
   # SDK publishing is scoped to the `publish-sdk` GitHub Environment, not the
   # whole release workflow. Configure npm's trusted publisher as:
