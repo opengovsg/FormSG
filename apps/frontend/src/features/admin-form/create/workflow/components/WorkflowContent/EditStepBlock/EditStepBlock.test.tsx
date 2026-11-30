@@ -1,11 +1,18 @@
 import { composeStories } from '@storybook/react-vite'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { describe } from 'vitest'
+
+import { FormAuthType, WorkflowType } from 'formsg-shared/types'
+
+import * as SettingsService from '~features/admin-form/settings/SettingsService'
 
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
 import { AdminEditWorkflowState } from '../../../types'
 import { SPOTLIGHT_TEST_ID } from '../../Spotlight'
+
+import * as editorStories from './EditStepBlock.stories'
 
 const {
   NoWorkflow,
@@ -14,15 +21,22 @@ const {
   StepLoginMixedProviders,
 } = composeStories(pageStories)
 
+const { GuidedFirstStepLogin, GuidedLaterStepLogin } =
+  composeStories(editorStories)
+
 const STEP_NAME_LABEL = /step name/i
 const PEOPLE_LABEL = /who should fill in this step/i
 const WHAT_THEY_DO_LABEL = /make this person approve/i
 const FIELDS_LABEL = /choose the fields this person fills in/i
 
+const LOGIN = { name: 'Choose how this person logs in' }
+const FIELDS = { name: 'Assign fields to this person' }
+const APPROVALS = { name: 'Choose an approval role' }
 const CONTINUE = { name: /^continue$/i }
 const BACK = { name: /^back$/i }
 const CANCEL = { name: /^cancel$/i }
 const DONE = { name: /^done$/i }
+const SAVE_STEP = { name: /^(save|add) step$/i }
 
 const bandCount = () => screen.queryAllByTestId(SPOTLIGHT_TEST_ID).length
 
@@ -132,6 +146,26 @@ describe('one decision at a time', () => {
       expect(bandCount()).toBe(3)
       expect(screen.getByRole('button', CONTINUE)).toBeInTheDocument()
     })
+
+    it('keeps the original stacked Approvals then Fields flow when the login flag is off', async () => {
+      const user = await openNewStepCard(NewStepOnPrivateForm)
+      await user.click(screen.getByRole('button', CONTINUE))
+      await user.click(screen.getByRole('button', CONTINUE))
+      expect(screen.getByText(WHAT_THEY_DO_LABEL)).toBeVisible()
+      expect(screen.queryByText(FIELDS_LABEL)).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', CONTINUE))
+      expect(screen.getByText(FIELDS_LABEL)).toBeVisible()
+      await user.click(screen.getByRole('button', BACK))
+      expect(screen.queryByText(FIELDS_LABEL)).not.toBeInTheDocument()
+      await act(async () =>
+        useAdminWorkflowStore.getState().setGuidedSetup(false),
+      )
+      expect(screen.getByText(WHAT_THEY_DO_LABEL)).toBeVisible()
+      expect(screen.getByText(FIELDS_LABEL)).toBeVisible()
+      await act(async () =>
+        useAdminWorkflowStore.getState().setGuidedSetup(true),
+      )
+    })
   })
 
   describe('re-opening a saved step', () => {
@@ -185,9 +219,9 @@ describe('what an unfinished step is allowed to save as', () => {
       await user.click(screen.getByRole('checkbox', WHAT_THEY_DO))
     })
     expect(screen.getByRole('checkbox', WHAT_THEY_DO)).toBeChecked()
-    await advance()
 
-    expect(screen.getByText(FIELDS_LABEL)).toBeInTheDocument()
+    await advance()
+    expect(screen.getByText(FIELDS_LABEL)).toBeVisible()
     await act(async () => {
       await user.click(screen.getByRole('button', DONE))
     })
@@ -235,7 +269,7 @@ describe('a guided step card that has not reached its last section', () => {
   })
 })
 
-describe('step login tabs', () => {
+describe('step login accordions', () => {
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn()
   })
@@ -244,55 +278,424 @@ describe('step login tabs', () => {
       .scrollIntoView
   })
   afterEach(() => useAdminWorkflowStore.getState().reset())
-  it('shows only Login and Fields to fill for the first step', async () => {
-    await act(async () => {
-      render(<StepLoginMixedProviders />)
-    })
-    await act(async () => {
-      useAdminWorkflowStore.getState().setToEditing(0)
-    })
+  it('opens only Assigned fields for Step 1, in fields-first order', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().setToEditing(0))
     await findOpenCard()
     expect(
-      (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
-    ).toEqual(['Login', 'Fields to fill'])
-    expect(screen.getByRole('tab', { name: 'Login' })).toHaveAttribute(
-      'aria-selected',
+      screen.getByText('Choose who fills in this step'),
+    ).toBeInTheDocument()
+    const fields = screen.getByRole('button', FIELDS)
+    const login = screen.getByRole('button', LOGIN)
+    expect(fields).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('combobox', FIELDS)).toBeInTheDocument()
+    expect(screen.getAllByText(FIELDS.name)).toHaveLength(1)
+    expect(login).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      fields.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', APPROVALS)).not.toBeInTheDocument()
+  })
+  it('preserves drafts across independent collapse and opens errors without closing other sections', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().setToEditing(1))
+    await findOpenCard()
+    const user = userEvent.setup()
+    const fields = screen.getByRole('button', FIELDS)
+    const login = screen.getByRole('button', LOGIN)
+    const approvals = screen.getByRole('button', APPROVALS)
+    await user.click(login)
+    expect(fields).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      await screen.findByRole('radio', { name: /^Corppass/ }),
+    ).toBeChecked()
+    const id = screen.getByRole('textbox', { name: /Corppass e-service ID/i })
+    await user.type(id, 'invalid id')
+    await user.click(login)
+    expect(login).toHaveAttribute('aria-expanded', 'false')
+    await user.click(approvals)
+    expect(screen.getByRole('radio', { name: 'Approver' })).toBeChecked()
+    const approvalField = { name: 'Approval field' }
+    expect(screen.getByRole('combobox', approvalField)).toBeInTheDocument()
+    const rejectionHint =
+      'If they reject the submission, the workflow stops here.'
+    expect(screen.getByText(rejectionHint)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Not an approver' }))
+    expect(
+      screen.queryByRole('combobox', approvalField),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('radio', { name: 'Approver' }),
+    ).toHaveAccessibleDescription(rejectionHint)
+    await user.click(screen.getByRole('radio', { name: 'Approver' }))
+    expect(screen.getByRole('combobox', approvalField)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save step' }))
+    expect(login).toHaveAttribute('aria-expanded', 'true')
+    expect(fields).toHaveAttribute('aria-expanded', 'true')
+    expect(approvals).toHaveAttribute('aria-expanded', 'true')
+    expect(id).toHaveValue('invalid id')
+    await waitFor(() => expect(id).toHaveFocus())
+  })
+})
+
+describe('guided Login accordions', { timeout: 20000 }, () => {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+  afterAll(() => {
+    delete (Element.prototype as Partial<Pick<Element, 'scrollIntoView'>>)
+      .scrollIntoView
+  })
+  afterEach(() => {
+    useAdminWorkflowStore.getState().reset()
+    useAdminWorkflowStore.getState().setGuidedSetup(true)
+  })
+
+  const reachLogin = async () => {
+    render(
+      <GuidedLaterStepLogin
+        defaultValues={{
+          workflow_type: WorkflowType.Static,
+          emails: [],
+          edit: [],
+          auth: { auth_type: FormAuthType.NIL },
+        }}
+      />,
+    )
+    await screen.findByRole('textbox', { name: /step name/i })
+    const user = userEvent.setup()
+    for (let index = 0; index < 3; index++) {
+      await user.click(screen.getByRole('button', CONTINUE))
+    }
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
       'true',
     )
-    await userEvent.click(screen.getByRole('tab', { name: 'Fields to fill' }))
+    return user
+  }
+
+  const reopenLogin = async (user: ReturnType<typeof userEvent.setup>) => {
+    const radio = await screen.findByRole('radio', { name: /^Corppass/ })
+    await user.click(screen.getByRole('button', LOGIN))
+    await waitFor(() => expect(radio).not.toBeVisible())
+    await user.click(screen.getByRole('button', LOGIN))
+    await waitFor(() => expect(radio).toBeVisible())
+  }
+
+  it('shows empty summaries and retains them across independent expansion', async () => {
+    const user = await reachLogin()
+    await user.click(screen.getByRole('button', FIELDS))
     expect(
-      screen.getByRole('tabpanel', { name: 'Fields to fill' }),
+      within(screen.getByRole('button', FIELDS)).getByText(
+        'No fields assigned',
+      ),
     ).toBeVisible()
-  })
-  it('opens on Login and preserves the saved provider when editing a later step', async () => {
-    await act(async () => {
-      render(<StepLoginMixedProviders />)
-    })
-    await act(async () => {
-      useAdminWorkflowStore.getState().setToEditing(1)
-    })
-    await findOpenCard()
-    const tabs = await screen.findAllByRole('tab')
-    expect(tabs[0]).toHaveTextContent('Login')
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('radio', { name: /^Corppass/ })).toBeChecked()
-    await userEvent.click(screen.getByRole('tab', { name: 'Approvals' }))
+    await user.click(screen.getByRole('button', LOGIN))
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
     expect(
-      screen.getByRole('checkbox', { name: /make this person approve/i }),
+      within(screen.getByRole('button', LOGIN)).getByText('No login required'),
+    ).toBeVisible()
+    await user.click(screen.getByRole('button', LOGIN))
+    await user.click(screen.getByRole('button', CONTINUE))
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('moves the spotlight back to Login when its open section is reopened after Back', async () => {
+    const user = await reachLogin()
+    await user.click(screen.getByRole('button', BACK))
+    await reopenLogin(user)
+    await user.click(screen.getByRole('button', CONTINUE))
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  it('reopens a collapsed recipient section when Back returns to it', async () => {
+    const user = await reachLogin()
+    const people = screen.getByRole('button', {
+      name: 'Choose who fills in this step',
+    })
+    await user.click(people)
+    expect(people).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', BACK))
+    await user.click(screen.getByRole('button', BACK))
+    expect(people).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('announces locked sections by keyboard without activating them', async () => {
+    const user = await reachLogin()
+    const login = screen.getByRole('button', LOGIN)
+    const approvals = screen.getByRole('button', APPROVALS)
+    login.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(approvals).toHaveFocus()
+    expect(approvals).toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Enter} ')
+    expect(login).toHaveAttribute('aria-expanded', 'true')
+    expect(approvals).toHaveAttribute('aria-expanded', 'false')
+    await user.click(approvals)
+    expect(login).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('unlocks sections in order and keeps reached sections available after Back', async () => {
+    const user = await reachLogin()
+    expect(screen.getByRole('button', FIELDS)).toBeEnabled()
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await user.click(await screen.findByRole('radio', { name: /^Corppass/ }))
+    expect(
+      screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
+    ).toHaveValue('')
+    await user.click(screen.getByRole('button', CONTINUE))
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await user.click(screen.getByRole('button', BACK))
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toBeEnabled()
+    await reopenLogin(user)
+    expect(
+      await screen.findByRole('radio', { name: /^Corppass/ }),
     ).toBeChecked()
-    await userEvent.click(screen.getByRole('tab', { name: 'Login' }))
-    await userEvent.type(
+  })
+
+  it('blocks malformed IDs on Continue and focuses Login errors discovered at Save', async () => {
+    const user = await reachLogin()
+    await user.click(await screen.findByRole('radio', { name: /^Corppass/ }))
+    const id = screen.getByRole('textbox', { name: /Corppass e-service ID/i })
+    await user.type(id, 'invalid id')
+    await user.click(screen.getByRole('button', LOGIN))
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await waitFor(() => expect(id).not.toBeVisible())
+    await user.click(screen.getByRole('button', CONTINUE))
+    await waitFor(() => expect(id).toBeVisible())
+    await waitFor(() => expect(id).toHaveFocus())
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await user.clear(id)
+    await user.click(screen.getByRole('button', CONTINUE))
+    await reopenLogin(user)
+    await user.type(
       screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
       'invalid id',
     )
-    await userEvent.click(screen.getByRole('tab', { name: 'Fields to fill' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save step' }))
-    expect(screen.getByRole('tab', { name: 'Login' })).toHaveAttribute(
-      'aria-selected',
+    await user.click(screen.getByRole('button', APPROVALS))
+    await user.click(screen.getByRole('button', APPROVALS))
+    await user.click(screen.getByRole('button', SAVE_STEP))
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
       'true',
     )
+    await waitFor(() =>
+      expect(
+        screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
+      ).toHaveFocus(),
+    )
+    expect(screen.getByRole('button', APPROVALS)).toBeEnabled()
+  })
+
+  it('keeps reached name and respondent answers editable above the accordions', async () => {
+    const user = await reachLogin()
+    const name = screen.getByRole('textbox', { name: /step name/i })
+    await user.type(name, 'New reviewer')
+    await user.click(
+      await screen.findByRole('radio', { name: /Specific emails/i }),
+    )
+    await user.type(
+      screen.getByPlaceholderText('me@example.com'),
+      'reviewer@example.gov.sg{Enter}',
+    )
+    await user.click(screen.getByRole('button', CONTINUE))
+    expect(name).toHaveValue('New reviewer')
+    expect(screen.getByText('reviewer@example.gov.sg')).toBeVisible()
+    await waitFor(() =>
+      expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      ),
+    )
+  })
+
+  it('reopens the recipient section and focuses the input when Continue fails again', async () => {
+    render(<GuidedLaterStepLogin />)
+    const user = userEvent.setup()
+    await screen.findByRole('textbox', { name: /step name/i })
+    const next = screen.getByRole('button', CONTINUE)
+    await user.click(next)
+    const recipientSection = { name: 'Choose who fills in this step' }
+    const people = await screen.findByRole('button', recipientSection)
+    await user.click(
+      await screen.findByRole('radio', { name: /Specific emails/i }),
+    )
+    const email = screen.getByPlaceholderText('me@example.com')
+    await user.type(email, 'invalid-email{Enter}')
+    await user.click(next)
+    const error = await screen.findByText(
+      /enter valid emails separated by commas/i,
+    )
+    await waitFor(() => expect(error).toBeVisible())
+    await user.click(people)
+    await waitFor(() =>
+      expect(screen.queryByRole('region', recipientSection)).toBeNull(),
+    )
+
+    await user.click(next)
+    await waitFor(() => expect(people).toHaveAttribute('aria-expanded', 'true'))
+    const reopened = await screen.findByRole('region', recipientSection)
+    await waitFor(() => expect(error).toBeVisible())
+    await waitFor(() =>
+      expect(within(reopened).getByRole('textbox')).toHaveFocus(),
+    )
+  })
+
+  it('routes a server recipient error to the people spotlight and focuses its input', async () => {
+    const submit = vi.fn(async () => {
+      throw new Error('"emails[0]" must be a valid email')
+    })
+    render(<GuidedLaterStepLogin onSubmit={submit} />)
+    const user = userEvent.setup()
+    await screen.findByRole('textbox', { name: /step name/i })
+    await user.click(screen.getByRole('button', CONTINUE))
+    await user.click(
+      await screen.findByRole('radio', { name: /Specific emails/i }),
+    )
+    expect(screen.getByPlaceholderText('me@example.com')).toBeVisible()
+    for (let index = 0; index < 3; index++) {
+      await user.click(screen.getByRole('button', CONTINUE))
+    }
+    await user.click(screen.getByRole('button', SAVE_STEP))
+    expect(submit).toHaveBeenCalled()
+    expect(
+      await screen.findByText(/enter valid emails separated by commas/i),
+    ).toBeVisible()
+    expect(
+      screen.getByText(/choose who formsg sends the form to/i),
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('me@example.com')).toHaveFocus(),
+    )
+    expect(screen.getByRole('button', APPROVALS)).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+  })
+
+  it('preserves answers and resumes the guided position after toggling guidance', async () => {
+    const user = await reachLogin()
+    await user.click(await screen.findByRole('radio', { name: /^Corppass/ }))
+    await user.type(
+      screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
+      'agency-id',
+    )
+    await act(async () =>
+      useAdminWorkflowStore.getState().setGuidedSetup(false),
+    )
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toBeEnabled()
+    await reopenLogin(user)
     expect(
       screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
-    ).toHaveValue('invalid id')
+    ).toHaveValue('agency-id')
+    await act(async () => useAdminWorkflowStore.getState().setGuidedSetup(true))
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await reopenLogin(user)
+    expect(
+      await screen.findByRole('radio', { name: /^Corppass/ }),
+    ).toBeChecked()
+    expect(
+      screen.getByRole('textbox', { name: /Corppass e-service ID/i }),
+    ).toHaveValue('agency-id')
+  })
+})
+
+describe('guided first-step restriction save failures', () => {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+  afterAll(() => {
+    delete (Element.prototype as Partial<Pick<Element, 'scrollIntoView'>>)
+      .scrollIntoView
+  })
+  afterEach(() => useAdminWorkflowStore.getState().reset())
+
+  it('focuses the error on Login when saving first-step restrictions fails', async () => {
+    const updateRestrictions = vi
+      .spyOn(SettingsService, 'updateIsSingleSubmission')
+      .mockRejectedValueOnce(new Error('Restrictions unavailable'))
+    render(
+      <GuidedFirstStepLogin
+        onSubmit={async (_inputs, afterSave) => {
+          await afterSave?.()
+        }}
+      />,
+    )
+    const user = userEvent.setup()
+    await screen.findByRole('textbox', { name: /step name/i })
+    const next = () => user.click(screen.getByRole('button', CONTINUE))
+    await next()
+    await next()
+    await next()
+    expect(screen.queryByRole('button', APPROVALS)).not.toBeInTheDocument()
+    await user.click(
+      await screen.findByRole('checkbox', { name: /limit each unique/i }),
+    )
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await user.click(screen.getByRole('button', SAVE_STEP))
+    await waitFor(() =>
+      expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      ),
+    )
+    expect(screen.getByRole('button', FIELDS)).toBeEnabled()
+    expect(
+      await screen.findByText(/step was saved.*Step 1 restrictions/i),
+    ).toBeInTheDocument()
+    expect(updateRestrictions).toHaveBeenCalledWith('12345', true)
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus())
+    updateRestrictions.mockRestore()
   })
 })

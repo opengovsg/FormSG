@@ -17,7 +17,7 @@ export const useResultsDashboardVersion = () => {
 }
 
 export const useIsDelightfulDashboard = (): boolean => {
-  const isEnabled = useFeatureIsOn(featureFlags.delightfulDashboard)
+  const canToggle = useFeatureIsOn(featureFlags.delightfulDashboardToggle)
   const [version] = useResultsDashboardVersion()
-  return isEnabled && version !== 'v1'
+  return !canToggle || version !== 'v1'
 }

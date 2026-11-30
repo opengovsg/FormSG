@@ -20,7 +20,7 @@ export const featureFlags = {
   isNricFieldEnabled: 'is-nric-field-enabled' as const,
   mrfStepLogin: 'mrf-singpass-all-steps' as const,
   mrfStepLoginKillSwitch: 'mrf-step-login-kill-switch' as const,
-  delightfulDashboard: 'delightful-dashboard' as const,
+  delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
   escapeHatch: 'mrf-cutover-escape-hatch' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
@@ -32,6 +32,7 @@ export const featureFlags = {
     'attachments-multi-upload-and-one-zip' as const,
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
+  mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {

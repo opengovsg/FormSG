@@ -15,11 +15,11 @@ import { useResultsDashboardVersion } from '../../../hooks/useIsDelightfulDashbo
 
 export const DashboardVersionToggle = (): JSX.Element | null => {
   const { t } = useTranslation()
-  const isEnabled = useFeatureIsOn(featureFlags.delightfulDashboard)
+  const canToggle = useFeatureIsOn(featureFlags.delightfulDashboardToggle)
   const { formId } = useParams()
   const [version, setVersion] = useResultsDashboardVersion()
 
-  if (!isEnabled) return null
+  if (!canToggle) return null
 
   return (
     <Flex align="center" gap="0.5rem" flexShrink={0}>
