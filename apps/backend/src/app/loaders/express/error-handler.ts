@@ -81,6 +81,14 @@ export const genericErrorHandlerMiddleware: ErrorRequestHandler = (
 ) => {
   // If headers have already been sent, don't send again
   if (res.headersSent) {
+    logger.error({
+      message: 'Error after response was sent',
+      meta: {
+        action: 'genericErrorHandlerMiddleware',
+        ...createReqMeta(req),
+      },
+      error: err,
+    })
     return
   }
 
