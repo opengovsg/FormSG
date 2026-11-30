@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.87.0](https://github.com/opengovsg/formsg/compare/v9.86.0...v9.87.0) (2026-11-30)
+
+
+### Features
+
+* **responses:** show the dashboard toggle only to allowlisted admins (#10690) ([#10690](https://github.com/opengovsg/formsg/commit/b4261dbd0832a9b409c9a93cd3539fd4ca640161))
+
+
+### Chores
+
+* **flags:** remove the delightful-dashboard flag (#10689) ([#10689](https://github.com/opengovsg/formsg/commit/158765166c076fff51442ac58570dac0953d3e2e))
+
 ## [9.86.0](https://github.com/opengovsg/formsg/compare/v9.85.0...v9.86.0) (2026-11-30)
 
 
