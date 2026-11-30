@@ -181,12 +181,9 @@ export const StepAuthSettingsEditor = ({
       )
       return false
     }
+    if (!isValidEsrvcId(esrvcId)) return false
     const trimmed = esrvcId.trim()
-    if (
-      !isValidEsrvcId(esrvcId) ||
-      authType !== FormAuthType.CP ||
-      trimmed === savedEsrvcId
-    ) {
+    if (authType !== FormAuthType.CP || trimmed === savedEsrvcId) {
       discardEsrvcIdDraft()
       return true
     }
@@ -201,8 +198,14 @@ export const StepAuthSettingsEditor = ({
         { ...restrictions, ...patch },
       ),
     )
+  const idPrefix = `settings-step-${stepIndex}-login`
+  const saveBeforeLeaving = () => {
+    if (isValidEsrvcId(esrvcId)) return saveText()
+    document.getElementById(`${idPrefix}-esrvc-id`)?.focus()
+    return Promise.resolve(false)
+  }
   const latestActions = {
-    saveText,
+    saveBeforeLeaving,
     selectProvider: loginSwitch.requestSwitch,
     saveRestrictions,
   }
@@ -215,7 +218,7 @@ export const StepAuthSettingsEditor = ({
     registerDraft(step._id, {
       dirty,
       pending,
-      save: () => latestActionsRef.current.saveText(),
+      save: () => latestActionsRef.current.saveBeforeLeaving(),
     })
     return () => registerDraft(step._id, null)
   }, [registerDraft, step._id, dirty, pending])
@@ -237,7 +240,7 @@ export const StepAuthSettingsEditor = ({
       <StepLoginControls
         isHeading
         commitOnActivation
-        idPrefix={`settings-step-${stepIndex}-login`}
+        idPrefix={idPrefix}
         authType={authType}
         savedAuthType={authType}
         esrvcId={esrvcId}
