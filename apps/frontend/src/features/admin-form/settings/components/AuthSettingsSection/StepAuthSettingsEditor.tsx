@@ -23,6 +23,7 @@ import { useToast } from '~hooks/useToast'
 import InlineMessage from '~components/InlineMessage'
 
 import { updateWorkflowStep } from '~features/admin-form/create/workflow/FormWorkflowService'
+import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/hooks/useIsMrfStepLoginEnabled'
 import {
   StepLoginSwitch,
   useStepLoginSwitch,
@@ -88,6 +89,7 @@ export const StepAuthSettingsEditor = ({
   const [isParsing, setIsParsing] = useState(false)
   const [error, setError] = useState('')
   const isPublic = form.status === FormStatus.Public
+  const isStepLoginOn = useIsMrfStepLoginEnabled()
   const disabled = isPublic || isDisabled
   useEffect(() => setEsrvcId(savedEsrvcId), [savedEsrvcId])
 
@@ -251,7 +253,11 @@ export const StepAuthSettingsEditor = ({
           void saveText()
         }}
         isDisabled={disabled || isParsing}
-        disabledReason={isPublic ? t(`${COPY_KEY}.closeFormToEdit`) : undefined}
+        disabledReason={
+          isPublic && !isStepLoginOn
+            ? t(`${COPY_KEY}.closeFormToEdit`)
+            : undefined
+        }
       />
       {stepIndex === 0 && authType !== FormAuthType.NIL ? (
         <StepOneLoginRestrictions

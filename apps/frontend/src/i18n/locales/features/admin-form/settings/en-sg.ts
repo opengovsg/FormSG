@@ -12,6 +12,8 @@ export const enSG = {
     description: 'Authenticate respondents via Singpass.',
     learnMore: 'Learn more about Singpass authentication',
     learnMoreMyinfo: 'Learn more about Singpass and Myinfo',
+    closeFormToEditLogin:
+      'To change login settings, close your form to new responses.',
     submitterIdCollection: {
       toggleLabel: 'Collect NRIC/FIN/UENs with form submissions',
       addNricField: 'Add an NRIC/FIN Field',
