@@ -5,9 +5,11 @@ import {
   RouterProvider,
 } from 'react-router'
 import { Box } from '@chakra-ui/react'
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
+import { featureFlags } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types/form'
 
 import {
@@ -138,6 +140,18 @@ const storageFormHandlers = [
   getAdminFormCollaborators(),
 ]
 
+const v1DashboardGrowthBook = new GrowthBook({
+  features: {
+    [featureFlags.delightfulDashboardToggle]: { defaultValue: true },
+  },
+})
+const v1DashboardDecorators: StoryFn['decorators'] = [
+  (Story) => (
+    <GrowthBookProvider growthbook={v1DashboardGrowthBook}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
 const chooseV1Dashboard = () => {
   const key = `${RESULTS_DASHBOARD_VERSION_KEY_PREFIX}61540ece3d4a6e50ac0cc6ff`
   window.localStorage.setItem(key, JSON.stringify('v1'))
@@ -159,6 +173,7 @@ StorageFormUnlocked.parameters = {
     modes: viewportModes('tablet', 'mobile'),
   },
 }
+StorageFormUnlocked.decorators = v1DashboardDecorators
 StorageFormUnlocked.beforeEach = chooseV1Dashboard
 const unlockResponses = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
@@ -204,13 +219,13 @@ StorageFormUnlockedV2.parameters = {
     },
   },
 }
-// Asserting the v2 toolbar guards against a local v1 toggle in localStorage
-// silently rendering v1 under this story's name.
 StorageFormUnlockedV2.play = async ({ canvasElement }) => {
   await expectUnlocked(canvasElement)
-  await within(canvasElement).findByRole('button', {
-    name: /columns/i,
-  })
+  const canvas = within(canvasElement)
+  await canvas.findByRole('button', { name: /columns/i })
+  await expect(
+    canvas.queryByRole('checkbox', DASHBOARD_TOGGLE),
+  ).not.toBeInTheDocument()
 }
 
 // Real page states retain the toolbar, table and count lifecycle together.
@@ -328,6 +343,7 @@ MultiRespondentFormUnlocked.parameters = {
     },
   },
 }
+MultiRespondentFormUnlocked.decorators = v1DashboardDecorators
 MultiRespondentFormUnlocked.beforeEach = chooseV1Dashboard
 MultiRespondentFormUnlocked.play = StorageFormUnlocked.play
 
@@ -388,6 +404,7 @@ StorageFormResponseDrawer.parameters = {
     },
   },
 }
+StorageFormResponseDrawer.decorators = v1DashboardDecorators
 StorageFormResponseDrawer.beforeEach = chooseV1Dashboard
 StorageFormResponseDrawer.play = async ({ canvasElement }) => {
   await unlockResponses(canvasElement)

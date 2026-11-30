@@ -16,9 +16,14 @@ const FORM_ID = '0123456789abcdef01234567'
 const mockLogAnalyticsEvent = vi.fn()
 const mockSetVersion = vi.fn()
 let mockVersion: 'v1' | 'v2' = 'v2'
+let mockCanToggle = true
 
 vi.mock('~features/analytics/AnalyticsEventService', () => ({
   logAnalyticsEvent: (...args: unknown[]) => mockLogAnalyticsEvent(...args),
+}))
+
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: () => mockCanToggle,
 }))
 
 vi.mock('../../../hooks/useIsDelightfulDashboard', () => ({
@@ -40,6 +45,25 @@ const renderToggle = (version: 'v1' | 'v2') => {
     </ChakraProvider>,
   )
 }
+
+describe('DashboardVersionToggle visibility', () => {
+  afterEach(() => {
+    mockCanToggle = true
+  })
+
+  it('is hidden from admins who cannot toggle', () => {
+    mockCanToggle = false
+    renderToggle('v2')
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('is shown to admins who can toggle', () => {
+    renderToggle('v2')
+
+    expect(screen.getByRole('checkbox')).toBeInTheDocument()
+  })
+})
 
 describe('DashboardVersionToggle analytics events', () => {
   beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
