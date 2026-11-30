@@ -15,6 +15,7 @@ import { ApiRouter } from '../../routes/api'
 import { LegacyRedirectRouter } from '../../routes/legacy-redirect'
 import { SpOidcJwksRouter } from '../../routes/singpass'
 
+import { forwardAsyncRejections } from './async-errors'
 import {
   catchNonExistentStaticRoutesMiddleware,
   errorHandlerMiddlewares,
@@ -27,6 +28,8 @@ import parserMiddlewares from './parser'
 import sessionMiddlewares from './session'
 
 const loadExpressApp = async (connection: Connection) => {
+  forwardAsyncRejections()
+
   // Initialize express app.
   let app = express()
   app.locals = appLocals
