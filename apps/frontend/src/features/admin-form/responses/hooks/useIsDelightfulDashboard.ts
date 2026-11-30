@@ -1,7 +1,4 @@
 import { useParams } from 'react-router'
-import { useFeatureIsOn } from '@growthbook/growthbook-react'
-
-import { featureFlags } from 'formsg-shared/constants'
 
 import { RESULTS_DASHBOARD_VERSION_KEY_PREFIX } from '~constants/localStorage'
 import { useLocalStorage } from '~hooks/useLocalStorage'
@@ -17,7 +14,6 @@ export const useResultsDashboardVersion = () => {
 }
 
 export const useIsDelightfulDashboard = (): boolean => {
-  const isEnabled = useFeatureIsOn(featureFlags.delightfulDashboard)
   const [version] = useResultsDashboardVersion()
-  return isEnabled && version !== 'v1'
+  return version !== 'v1'
 }

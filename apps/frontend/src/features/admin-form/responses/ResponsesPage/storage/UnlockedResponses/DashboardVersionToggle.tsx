@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { Badge, Flex } from '@chakra-ui/react'
-import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
-import { featureFlags } from 'formsg-shared/constants'
 import { AnalyticsEventType } from 'formsg-shared/types'
 
 import { Switch } from '~components/Toggle/Switch'
@@ -13,13 +11,10 @@ import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 import { V1Icon, V2Icon } from '../../../components/versionIcons'
 import { useResultsDashboardVersion } from '../../../hooks/useIsDelightfulDashboard'
 
-export const DashboardVersionToggle = (): JSX.Element | null => {
+export const DashboardVersionToggle = (): JSX.Element => {
   const { t } = useTranslation()
-  const isEnabled = useFeatureIsOn(featureFlags.delightfulDashboard)
   const { formId } = useParams()
   const [version, setVersion] = useResultsDashboardVersion()
-
-  if (!isEnabled) return null
 
   return (
     <Flex align="center" gap="0.5rem" flexShrink={0}>
