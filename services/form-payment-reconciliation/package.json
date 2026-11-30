@@ -1,6 +1,6 @@
 {
   "name": "formsg-payment-reconciliation",
-  "version": "9.84.7",
+  "version": "9.84.8",
   "private": true,
   "description": "Lambda function for payment reconciliation",
   "main": "index.js",

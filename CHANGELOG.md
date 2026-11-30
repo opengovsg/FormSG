@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.84.8](https://github.com/opengovsg/formsg/compare/v9.84.7...v9.84.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bounce:** ignore Undetermined bounces when flagging recipients (#10687) ([#10687](https://github.com/opengovsg/formsg/commit/c87bb336c6bedcfb6ad3b334a6a9a5dc13892199))
+* **mrf:** reject non-editable field with no previous response (#10667) ([#10667](https://github.com/opengovsg/formsg/commit/e954e169c842eb3adf85428eb0a2be9fb4739b8f))
+
+
+### CI
+
+* **sdk:** run every sdk suite so the coverage threshold holds (#10678) ([#10678](https://github.com/opengovsg/formsg/commit/9ed609e62e8d3d8ae6e1178f3a3c13520fba7824))
+
 ## [9.84.7](https://github.com/opengovsg/formsg/compare/v9.84.6...v9.84.7) (2026-11-27)
 
 ## [9.84.6](https://github.com/opengovsg/formsg/compare/v9.84.5...v9.84.6) (2026-11-26)
