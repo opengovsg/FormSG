@@ -1,4 +1,9 @@
-import express, { ErrorRequestHandler, RequestHandler } from 'express'
+import express, {
+  ErrorRequestHandler,
+  NextFunction,
+  RequestHandler,
+} from 'express'
+import Layer from 'express/lib/router/layer'
 import supertest from 'supertest'
 
 import { forwardAsyncRejections } from '../async-errors'
@@ -7,16 +12,44 @@ import { genericErrorHandlerMiddleware } from '../error-handler'
 const GENERIC_ERROR_MESSAGE =
   'Apologies, something odd happened. Please try again later!'
 
-const createApp = (...handlers: (RequestHandler | ErrorRequestHandler)[]) => {
+const createApp = (...handlers: RequestHandler[]) => {
   const app = express()
   app.get('/', ...handlers)
   app.use(genericErrorHandlerMiddleware)
   return app
 }
 
+type Dispatch = (this: Layer, ...args: unknown[]) => unknown
+
+const tracedErrors: unknown[] = []
+
+const traceDispatch = (dispatch: Dispatch): Dispatch =>
+  function (...args) {
+    const next = args[args.length - 1] as NextFunction
+    args[args.length - 1] = (error?: unknown) => {
+      if (error) tracedErrors.push(error)
+      next(error)
+    }
+    return dispatch.apply(this, args)
+  }
+
 describe('forwardAsyncRejections', () => {
+  let patchedHandleRequest: Layer['handle_request']
+
   beforeAll(() => {
+    Layer.prototype.handle_request = traceDispatch(
+      Layer.prototype.handle_request as Dispatch,
+    ) as Layer['handle_request']
+    Layer.prototype.handle_error = traceDispatch(
+      Layer.prototype.handle_error as Dispatch,
+    ) as Layer['handle_error']
     forwardAsyncRejections()
+    patchedHandleRequest = Layer.prototype.handle_request
+    forwardAsyncRejections()
+  })
+
+  beforeEach(() => {
+    tracedErrors.length = 0
   })
 
   it('should return 500 when an async handler rejects', async () => {
@@ -96,5 +129,22 @@ describe('forwardAsyncRejections', () => {
     const response = await supertest(app).get('/')
 
     expect(response.status).toEqual(204)
+  })
+
+  it('should pass the rejection through an existing dispatch wrapper', async () => {
+    const error = new Error('traced')
+    const app = createApp(async () => {
+      await Promise.resolve()
+      throw error
+    })
+
+    const response = await supertest(app).get('/')
+
+    expect(response.status).toEqual(500)
+    expect(tracedErrors).toContain(error)
+  })
+
+  it('should not wrap dispatch again when applied twice', () => {
+    expect(Layer.prototype.handle_request).toBe(patchedHandleRequest)
   })
 })

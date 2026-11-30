@@ -1,40 +1,54 @@
-import { ErrorRequestHandler, NextFunction, RequestHandler } from 'express'
+import { NextFunction } from 'express'
 import Layer from 'express/lib/router/layer'
 
-const forwardRejection = (result: unknown, next: NextFunction) => {
-  if (result instanceof Promise) {
-    result.then(undefined, (error: unknown) =>
-      next(error || new Error('Rejected promise')),
-    )
+const FORWARDS_REJECTIONS = Symbol('forwardsRejections')
+
+type Marked<F> = F & { [FORWARDS_REJECTIONS]?: true }
+type Handler = Marked<(...args: unknown[]) => unknown>
+type Dispatch = Marked<(this: Layer, ...args: unknown[]) => unknown>
+
+const withRejectionForwarding = (handle: Handler): Handler => {
+  if (handle[FORWARDS_REJECTIONS]) {
+    return handle
   }
+  const forwarding: Handler = function (this: unknown, ...args: unknown[]) {
+    const result = handle.apply(this, args)
+    if (result instanceof Promise) {
+      const next = args[args.length - 1] as NextFunction
+      result.then(undefined, (error: unknown) =>
+        next(error || new Error('Rejected promise')),
+      )
+    }
+    return result
+  }
+  Object.defineProperties(forwarding, {
+    length: { value: handle.length },
+    name: { value: handle.name },
+  })
+  forwarding[FORWARDS_REJECTIONS] = true
+  return forwarding
+}
+
+const withForwardingHandle = (dispatch: Dispatch): Dispatch => {
+  const forwarding: Dispatch = function (this: Layer, ...args: unknown[]) {
+    this.handle = withRejectionForwarding(
+      this.handle as Handler,
+    ) as Layer['handle']
+    return dispatch.apply(this, args)
+  }
+  forwarding[FORWARDS_REJECTIONS] = true
+  return forwarding
 }
 
 export const forwardAsyncRejections = () => {
-  Layer.prototype.handle_request = function (req, res, next) {
-    const fn = this.handle as RequestHandler
-    if (fn.length > 3) {
-      return next()
-    }
-    let result: unknown
-    try {
-      result = fn(req, res, next)
-    } catch (err) {
-      return next(err)
-    }
-    forwardRejection(result, next)
+  const { prototype } = Layer
+  if ((prototype.handle_request as Dispatch)[FORWARDS_REJECTIONS]) {
+    return
   }
-
-  Layer.prototype.handle_error = function (error, req, res, next) {
-    const fn = this.handle as ErrorRequestHandler
-    if (fn.length !== 4) {
-      return next(error)
-    }
-    let result: unknown
-    try {
-      result = fn(error, req, res, next)
-    } catch (err) {
-      return next(err)
-    }
-    forwardRejection(result, next)
-  }
+  prototype.handle_request = withForwardingHandle(
+    prototype.handle_request as Dispatch,
+  ) as Layer['handle_request']
+  prototype.handle_error = withForwardingHandle(
+    prototype.handle_error as Dispatch,
+  ) as Layer['handle_error']
 }
