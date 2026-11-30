@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.86.0](https://github.com/opengovsg/formsg/compare/v9.85.0...v9.86.0) (2026-11-30)
+
+
+### Features
+
+* **settings:** save step logins as you go and point the field list to login setup (#10682) ([#10682](https://github.com/opengovsg/formsg/commit/c9620deee86e52f3a8f4b43d3bb36ef10ebc62e6))
+* **workflow:** clarify step headings, approval roles and recipients (#10681) ([#10681](https://github.com/opengovsg/formsg/commit/6b80f33e24e9ee041076cb0309536c880c234fb8))
+* **workflow:** guide step setup through accordions (#10683) ([#10683](https://github.com/opengovsg/formsg/commit/0512954645cd9a8bee5c9dedfc6090b6d3e0b1b3))
+
 ## [9.85.0](https://github.com/opengovsg/formsg/compare/v9.84.8...v9.85.0) (2026-11-30)
 
 
