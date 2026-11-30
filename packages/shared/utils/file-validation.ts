@@ -2,6 +2,8 @@ import JSZip from 'jszip'
 import flattenDeep from 'lodash/flattenDeep'
 import uniq from 'lodash/uniq'
 
+import { MB } from '../constants/file'
+
 // Note: Guide should be updated if the list of valid extensions is changed.
 // https://guide.form.gov.sg/faq/faq/attachments
 export const VALID_EXTENSIONS = [
@@ -137,27 +139,63 @@ export const isAllowedFileType = (
   (!hasControlCharacters(filename) &&
     allowedFileTypes.includes(getFileExtension(filename).toLowerCase()))
 
+export const MAX_ZIP_NESTING_DEPTH = 3
+export const MAX_ZIP_ENTRY_COUNT = 1000
+export const MAX_ZIP_INFLATED_BYTES = 200 * MB
+
+type StreamableZipObject = JSZip.JSZipObject & {
+  internalStream: (type: 'uint8array') => JSZip.JSZipStreamHelper<Uint8Array>
+}
+
+/** Returns a reader that unpacks nested zips against one shared byte budget, counting streamed bytes as a zip's declared sizes can be forged */
+export const createNestedZipReader = () => {
+  let inflatedBytes = 0
+  return (entry: JSZip.JSZipObject): Promise<Uint8Array> =>
+    new Promise((resolve, reject) => {
+      const chunks: Uint8Array[] = []
+      let length = 0
+      const stream = (entry as StreamableZipObject).internalStream('uint8array')
+      stream
+        .on('data', (chunk) => {
+          inflatedBytes += chunk.length
+          if (inflatedBytes > MAX_ZIP_INFLATED_BYTES) {
+            stream.pause()
+            reject(new Error('Zip file is too large when unpacked'))
+            return
+          }
+          chunks.push(chunk)
+          length += chunk.length
+        })
+        .on('error', reject)
+        .on('end', () => {
+          const nested = new Uint8Array(length)
+          let offset = 0
+          for (const chunk of chunks) {
+            nested.set(chunk, offset)
+            offset += chunk.length
+          }
+          resolve(nested)
+        })
+        .resume()
+    })
+}
+
 /**
  * Dives into a zip file and recursively checks if it contains
  * any invalid files. A file is deemed invalid if its file extension
  * is not valid as checked by isInvalidFileExtension.
  *
- * @param dataFormat the format of the file to use in JSZip. Should be `'blob'` for `Blob` file type, and `nodebuffer` for `Buffer` file type.
  * @param file the file to check
  * @return array of invalid file extensions in given zip file
+ * @throws when nesting exceeds MAX_ZIP_NESTING_DEPTH, entries exceed MAX_ZIP_ENTRY_COUNT, or nested zips unpack past MAX_ZIP_INFLATED_BYTES
  */
-export const MAX_ZIP_NESTING_DEPTH = 3
-export const MAX_ZIP_ENTRY_COUNT = 1000
-
 export const getInvalidFileExtensionsInZip = (
-  dataFormat: 'blob' | 'nodebuffer',
   file: Blob | Buffer,
 ): Promise<string[]> => {
-  // We wrap this checker into a closure because the data format
-  // needs to be different for frontend vs backend.
   let entryCount = 0
+  const readNestedZip = createNestedZipReader()
   const checkZipForInvalidFiles = async (
-    file: Blob | Buffer,
+    file: Blob | Buffer | Uint8Array,
     depth: number,
   ): Promise<string[]> => {
     if (depth > MAX_ZIP_NESTING_DEPTH) {
@@ -177,9 +215,9 @@ export const getInvalidFileExtensionsInZip = (
       }
       if (fileExt === '.zip') {
         return invalidFileExtensions.push(
-          fileEntry
-            .async(dataFormat)
-            .then((nested) => checkZipForInvalidFiles(nested, depth + 1)),
+          readNestedZip(fileEntry).then((nested) =>
+            checkZipForInvalidFiles(nested, depth + 1),
+          ),
         )
       }
     })

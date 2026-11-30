@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { flattenDeep, uniq } from 'lodash'
 
 import {
+  createNestedZipReader,
   MAX_ZIP_ENTRY_COUNT,
   MAX_ZIP_NESTING_DEPTH,
 } from 'formsg-shared/utils/file-validation'
@@ -38,10 +39,10 @@ export const getInvalidFileExtensionsInZip = (
   file: File,
   accept: AttachmentProps['accept'],
 ): Promise<string[]> => {
-  // We wrap this checker into a closure for recursive calls.
   let entryCount = 0
+  const readNestedZip = createNestedZipReader()
   const checkZipForInvalidFiles = async (
-    file: Blob,
+    file: Blob | Uint8Array,
     depth: number,
   ): Promise<string[]> => {
     if (depth > MAX_ZIP_NESTING_DEPTH) {
@@ -61,9 +62,9 @@ export const getInvalidFileExtensionsInZip = (
       }
       if (fileExt === '.zip') {
         return invalidFileExtensions.push(
-          fileEntry
-            .async('blob')
-            .then((nested) => checkZipForInvalidFiles(nested, depth + 1)),
+          readNestedZip(fileEntry).then((nested) =>
+            checkZipForInvalidFiles(nested, depth + 1),
+          ),
         )
       }
     })
