@@ -5,6 +5,7 @@ import { describe } from 'vitest'
 
 import { FormAuthType, WorkflowType } from 'formsg-shared/types'
 
+import { useNavigationDraft } from '~features/admin-form/common/navigationSave'
 import * as SettingsService from '~features/admin-form/settings/SettingsService'
 
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
@@ -454,6 +455,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
 
   it('unlocks sections in order and keeps reached sections available after Back', async () => {
     const user = await reachLogin()
+    expect(useNavigationDraft.getState().draft).toBeNull()
     expect(screen.getByRole('button', FIELDS)).toBeEnabled()
     expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
       'aria-disabled',
@@ -468,6 +470,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
       'aria-expanded',
       'true',
     )
+    expect(useNavigationDraft.getState().draft).not.toBeNull()
     await user.click(screen.getByRole('button', BACK))
     expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
       'aria-expanded',

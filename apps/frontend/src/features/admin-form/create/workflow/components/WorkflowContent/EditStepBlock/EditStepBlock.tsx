@@ -213,6 +213,7 @@ export const EditStepBlock = ({
     isEnabled: isGuided,
   })
   const { activeSection } = reveal
+  const isGuideUnfinished = isGuided && !reveal.isOnLastSection
   const [peopleExpanded, setPeopleExpanded] = useState(true)
   const [expandedSections, setExpandedSections] = useState<AccordionSection[]>(
     () => (isGuided ? [] : ['fields']),
@@ -378,7 +379,7 @@ export const EditStepBlock = ({
   }
 
   useRegisterNavigationSave({
-    enabled: isLoginShown,
+    enabled: isLoginShown && !isGuideUnfinished,
     isDirty,
     isSaving: _isLoading,
     save: saveForNavigation,
@@ -561,7 +562,7 @@ export const EditStepBlock = ({
 
     if (isLoading || hasSubmittedForPendingSwitch.current) return
 
-    if (isGuided && !reveal.isOnLastSection) {
+    if (isGuideUnfinished) {
       cancelPendingSwitch()
       return
     }
