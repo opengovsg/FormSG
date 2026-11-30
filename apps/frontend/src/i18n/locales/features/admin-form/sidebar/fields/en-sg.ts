@@ -16,7 +16,7 @@ export const enSG: Fields = {
     details: {
       uinfin:
         'The NRIC/FIN of the respondent. This field is verified by ICA for Singaporeans/PRs & foreigners on Long-Term Visit Pass, and by MOM for Employment Pass holders.',
-      uen: "The UEN of the respondent's organisation. This field is verified by Corppass.",
+      uen: "The UEN of the respondent's organisation. If the organisation doesn't have a UEN, such as a foreign company, this is its Entity ID in Corppass. This field is verified by Corppass.",
       uid: 'The NRIC/FIN or foreign ID of the respondent. This field is verified by Corppass.',
     },
   },
@@ -241,6 +241,17 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    restrictFileTypes: {
+      title: 'Restrict file types',
+      inputLabel: 'File types allowed',
+      placeholder: '.pdf\n.docx\n.jpg',
+      error: {
+        duplicate: 'Please remove duplicate file types',
+        empty: 'Please enter at least one file type',
+        invalid:
+          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+      },
+    },
     error: {
       exceedSize:
         "You have exceeded your form's attachment size limit of {maxTotalSizeMb} MB",

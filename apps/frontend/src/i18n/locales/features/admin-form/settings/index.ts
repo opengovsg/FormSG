@@ -23,8 +23,10 @@ type SubmitterIdCollectionLoginStrings = {
 }
 
 export interface SingpassSettingsStrings extends HasTitle {
+  loginTitle: string
   submitterIdCollection: {
     toggleLabel: string
+    addNricField: string
     convert: string
     learnMore: string
     stopCollecting: string
@@ -104,6 +106,10 @@ export interface SettingsMutationsStrings {
     disabled: string
   }
   issueNotification: {
+    enabled: string
+    disabled: string
+  }
+  emailJson: {
     enabled: string
     disabled: string
   }

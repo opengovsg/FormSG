@@ -33,6 +33,7 @@ import {
   FormStatus,
   FormWebhook,
   FormWorkflowDto,
+  FormWorkflowStep,
   FormWorkflowStepWriteDto,
   LogicDto,
   MultirespondentFormSettings,
@@ -535,6 +536,28 @@ export const transferAllFormsOwnership = (
   )
 }
 
+const getHybridStepFieldError = (
+  step: FormWorkflowStep | FormWorkflowStepWriteDto,
+  formFields: FormFieldSchema[] = [],
+): MalformedParametersError | undefined => {
+  if (step.workflow_type !== WorkflowType.Hybrid) return
+  const isFieldOfType = (fieldType: BasicField) => (id: string) =>
+    formFields.some(
+      (field) =>
+        field.fieldType === fieldType && String(field._id) === String(id),
+    )
+  if (!step.email_fields.every(isFieldOfType(BasicField.Email))) {
+    return new MalformedParametersError(
+      'Respondent field must be a valid email field',
+    )
+  }
+  if (!step.dropdown_fields.every(isFieldOfType(BasicField.Dropdown))) {
+    return new MalformedParametersError(
+      'Routing field must be a valid dropdown field',
+    )
+  }
+}
+
 type MultirespondentFormToCreate = Merge<
   IMultirespondentForm,
   { admin: string }
@@ -566,8 +589,12 @@ const omitWorkflowStepAuth = <T extends object>(params: T): T => {
 
 export const createForm = (
   // isSaveDraftEnabled omitted: creation decides it, not the caller.
-  formParams: Omit<Merge<IForm, { admin: string }>, 'isSaveDraftEnabled'>,
+  formParams: Omit<
+    Merge<IForm, { admin: string }>,
+    'isSaveDraftEnabled' | 'isEmailJsonDisabled'
+  >,
   workspaceId?: string,
+  startWithEmailJsonOff = false,
 ): ResultAsync<
   IFormDocument,
   | DatabaseError
@@ -598,6 +625,13 @@ export const createForm = (
           'All respondent fields in workflow must be email fields',
         ),
       )
+    }
+    for (const step of workflow) {
+      const hybridStepFieldError = getHybridStepFieldError(
+        step,
+        formParams.form_fields,
+      )
+      if (hybridStepFieldError) return errAsync(hybridStepFieldError)
     }
 
     const isFirstStepApproval = workflow[0] && workflow[0].approval_field
@@ -653,10 +687,11 @@ export const createForm = (
   }
 
   // Copied forms bypass createForm, so they keep inheriting their source's
-  // setting; the schema default stays false for forms predating the field.
+  // settings; the schema defaults stay false for forms predating the fields.
   const newFormParams = {
     ...omitWorkflowStepAuth(formParams),
     isSaveDraftEnabled: true,
+    isEmailJsonDisabled: startWithEmailJsonOff,
   }
 
   if (workspaceId)
@@ -804,9 +839,11 @@ export const duplicateForm = (
   const duplicateParams = originalForm.getDuplicateParams(overrideProps)
 
   if (overrideEmails) {
-    // override emails for static workflow steps
     duplicateParams.workflow?.forEach((step) => {
-      if (step.workflow_type === WorkflowType.Static) {
+      if (
+        step.workflow_type === WorkflowType.Static ||
+        step.workflow_type === WorkflowType.Hybrid
+      ) {
         step.emails = overrideEmails
       }
     })
@@ -1897,6 +1934,14 @@ export const createWorkflowStep = (
     )
   }
 
+  if (originalForm.status === FormStatus.Public) {
+    return errAsync(
+      new FormOpenToResponsesError(
+        'Close your form to new responses before adding workflow steps',
+      ),
+    )
+  }
+
   if ((originalForm as IPopulatedMultirespondentForm).payments_field?.enabled) {
     return errAsync(
       new MalformedParametersError(
@@ -1921,6 +1966,12 @@ export const createWorkflowStep = (
       )
     }
   }
+
+  const hybridStepFieldError = getHybridStepFieldError(
+    newWorkflowStep,
+    originalForm.form_fields,
+  )
+  if (hybridStepFieldError) return errAsync(hybridStepFieldError)
 
   const isFirstStep =
     (originalForm as IPopulatedMultirespondentForm).workflow.length === 0
@@ -2095,6 +2146,12 @@ export const updateFormWorkflowStep = (
       )
     }
   }
+
+  const hybridStepFieldError = getHybridStepFieldError(
+    updatedWorkflowStep,
+    originalForm.form_fields,
+  )
+  if (hybridStepFieldError) return errAsync(hybridStepFieldError)
 
   const isFirstStep = stepNumber === 0
   if (isFirstStep && updatedWorkflowStep.approval_field) {

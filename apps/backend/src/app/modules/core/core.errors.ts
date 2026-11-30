@@ -109,6 +109,8 @@ export enum ErrorCodes {
   SUBMISSION_MRF_SNAPSHOT_SUPERSEDED = 100253,
   SUBMISSION_MRF_STALE = 100254,
   SUBMISSION_MRF_STEP_LOGIN_SUSPENDED = 100255,
+  SUBMISSION_MRF_SEND_BACK_CLEAR_FAILED = 100256,
+  SUBMISSION_MRF_FIX_CHANGES_WORKFLOW_PATH = 100257,
   // [100300 - 100399] Receiver Errors (/modules/submission/receiver)
   RECEIVER_INITIALISE_MULTIPART_RECEIVER = 100301,
   RECEIVER_MULTIPART_CONTENT_LIMIT = 100302,
@@ -292,6 +294,8 @@ export enum ErrorCodes {
   // [190200 - 190299] Verified Content Errors (/modules/verified-content)
   VERIFIED_CONTENT_MALFORMED = 190200,
   VERIFIED_CONTENT_ENCRYPT_FAILURE = 190201,
+  // [190300 - 190399] OneMap Errors (/modules/onemap)
+  ONEMAP_REQUEST_FAILURE = 190300,
   // End of Other Errors -------------------------------------------------------
 }
 

@@ -19,35 +19,45 @@ export interface ResponsesResponsesPage {
         }
         confirmationScreen: {
           downloadTitle: string
-          csvTitle: string
+          filesToDownload: string
+          filtersApplyToDownload: string
           csvAppliesTableView: string
-          responsesText: string
+          csvDescription: string
+          csvText: string
           pdfsText: string
           attachmentsText: string
           andText: string
           attachmentsDescription: string
           pdfsDescription: string
+          downloadVersionLabel: string
+          zipDescription: string
+          howFilesAreSaved: string
           numberOfResponses: string
           estimatedTime: string
           estimatedTimeReference: string
-          filterResponsesCountHelperText: string
           intensiveOperationWarning: {
             title: string
-            doNotUseIE: string
-            ensureStrongNetworkConnectivity: string
-            ensureEnoughDiskSpace: string
+            reduceDownloadsWithFilters: string
+            ensureInternetAndStorage: string
           }
           noResponsesInSelectedDateRange: string
           startDownload: string
         }
         modal: {
           progressMessage: string
+          zipProgressMessage: string
         }
       }
       progressModal: {
         completeScreen: {
           downloadComplete: string
+          allFilesDownloaded: string
           backToResponses: string
+          allResponsesSomeFilesFailed: string
+          someResponsesSomeFilesFailed: string
+          failedFilesTitle: string
+          failedFileItem: string
+          otherFailedFiles: string
         }
         content: {
           title: string
@@ -115,10 +125,12 @@ export interface ResponsesResponsesPage {
           attachments: string
           pdfs: string
         }
+        toast: {
+          storageFull: string
+          startFailed: string
+        }
       }
       unlockedResponses: {
-        resultsFound: string
-        responsesToDate: string
         noMatchingResponses: string
         recentOnly: string
         recentOnlyWithView: string

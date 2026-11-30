@@ -1,10 +1,7 @@
-import { MemoryRouter, Route } from 'react-router'
-import { Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { Box } from '@chakra-ui/react'
-import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 
-import { featureFlags } from 'formsg-shared/constants'
 import {
   FormAuthType,
   FormResponseMode,
@@ -32,7 +29,7 @@ export default {
   component: SettingsPage,
   decorators: [
     (storyFn, { parameters }) => {
-      // MemoryRouter is used so react-router-dom#Link components can work
+      // MemoryRouter is used so react-router#Link components can work
       // (and also to force the initial tab the page renders to be the settings tab).
       const page = (
         <MemoryRouter
@@ -153,34 +150,7 @@ SaveDraftEnabled.parameters = {
   },
 }
 
-const legacyNavGrowthbook = new GrowthBook({
-  features: { [featureFlags.sidebarNavLabels]: { defaultValue: false } },
-})
-
-const labelledNavGrowthbook = new GrowthBook({
-  features: {
-    [featureFlags.sidebarNavLabels]: { defaultValue: true },
-    charts: { defaultValue: true },
-  },
-})
 export const LabelledNavigation = Template.bind({})
-
-LabelledNavigation.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={labelledNavGrowthbook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-export const LegacyNavigation = Template.bind({})
-LegacyNavigation.parameters = { ...Desktop.parameters, sideNavViewport: true }
-LegacyNavigation.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={legacyNavGrowthbook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
 
 LabelledNavigation.parameters = {
   ...Desktop.parameters,

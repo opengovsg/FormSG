@@ -1,6 +1,6 @@
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { screen, userEvent } from 'storybook/test'
 
 import { featureFlags } from 'formsg-shared/constants'
 import {
@@ -32,7 +32,6 @@ import { StoryRouter, viewportModes } from '~utils/storybook'
 
 import { CreatePageSidebarProvider } from '~features/admin-form/create/common'
 
-import { useAdminWorkflowStore } from './adminWorkflowStore'
 import { CreatePageWorkflowTab } from './CreatePageWorkflowTab'
 
 const withCreatePageSidebar = (Story: StoryFn) => (
@@ -278,9 +277,32 @@ NoWorkflow.parameters = {
   argos: { modes: viewportModes('mobile') },
   msw: {
     handlers: {
-      default: buildMswRoutes({ ...FORM_WITH_WORKFLOW, workflow: [] }),
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Private,
+      }),
     },
   },
+}
+
+export const NoWorkflowFormOpen = Template.bind({})
+NoWorkflowFormOpen.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Public,
+      }),
+    },
+  },
+}
+NoWorkflowFormOpen.play = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /start with guided setup/i }),
+  )
+  await screen.findByText(/you can only edit your workflow/i)
 }
 
 export const WithWorkflow = Template.bind({})
@@ -421,6 +443,22 @@ Step2AllFieldsDeleted.parameters = {
       default: buildMswRoutes({
         ...FORM_WITH_WORKFLOW,
         workflow: [workflow_step_1, workflow_step_2_with_all_fields_deleted],
+      }),
+    },
+  },
+}
+
+export const Step1FieldsPickedOutOfOrder = Template.bind({})
+Step1FieldsPickedOutOfOrder.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        status: FormStatus.Private,
+        workflow: [
+          { ...workflow_step_1, edit: [form_field_2._id, form_field_1._id] },
+          workflow_step_2,
+        ],
       }),
     },
   },
@@ -614,7 +652,6 @@ StepLoginMixedProviders.parameters = {
           ...FORM_WITH_WORKFLOW,
           status: FormStatus.Private,
           authType: FormAuthType.MyInfo,
-          hasUsedGuidedMode: true,
           form_fields: stepLoginFields,
           workflow: [
             {
@@ -658,35 +695,4 @@ StepLoginMixedProviders.parameters = {
       ],
     },
   },
-}
-
-/** Closed form: every decision uses the existing permissive draft-save rules. */
-export const GuidedLoginTabs = Template.bind({})
-GuidedLoginTabs.decorators = StepLoginMixedProviders.decorators
-GuidedLoginTabs.parameters = StepLoginMixedProviders.parameters
-GuidedLoginTabs.play = async ({ canvasElement }) => {
-  const canvas = within(canvasElement)
-  await canvas.findByRole('button', { name: /add step/i })
-  useAdminWorkflowStore.getState().setGuidedSetup(true)
-  useAdminWorkflowStore.getState().setToCreating()
-  await canvas.findByRole('textbox', { name: /step name/i })
-  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
-  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
-  await expect(canvas.getByRole('tab', { name: 'Login' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await userEvent.click(canvas.getByRole('radio', { name: /^Corppass/ }))
-}
-
-export const GuidedFieldsTab = Template.bind({})
-GuidedFieldsTab.decorators = GuidedLoginTabs.decorators
-GuidedFieldsTab.parameters = GuidedLoginTabs.parameters
-GuidedFieldsTab.play = async (context) => {
-  await GuidedLoginTabs.play?.(context)
-  const canvas = within(context.canvasElement)
-  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
-  await expect(
-    canvas.getByRole('tab', { name: 'Fields to fill' }),
-  ).toHaveAttribute('aria-selected', 'true')
 }

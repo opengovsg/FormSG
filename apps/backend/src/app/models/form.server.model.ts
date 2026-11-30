@@ -136,6 +136,7 @@ import WorkflowStepSchema, {
   ESRVC_ID_SCHEMA,
   WorkflowStepConditionalSchema,
   WorkflowStepDynamicSchema,
+  WorkflowStepHybridSchema,
   WorkflowStepStaticSchema,
 } from './form_workflow_step.server.schema'
 import {
@@ -154,6 +155,7 @@ const FORM_SCHEMA_COMMON_DUPLICATE_PARAMS = [
   'endPage',
   'authType',
   'isSaveDraftEnabled',
+  'isEmailJsonDisabled',
   'isSubmitterIdCollectionEnabled',
   'isSingleSubmission',
   'inactiveMessage',
@@ -620,6 +622,10 @@ MultirespondentFormWorkflowPath.discriminator(
   WorkflowType.Conditional,
   WorkflowStepConditionalSchema,
 )
+MultirespondentFormWorkflowPath.discriminator(
+  WorkflowType.Hybrid,
+  WorkflowStepHybridSchema,
+)
 
 // Payments on multirespondent forms are only supported when the form behaves
 // as a single-submission form: no workflow steps, no form-configured email
@@ -900,6 +906,11 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       hasIssueNotification: {
         type: Boolean,
         default: true,
+      },
+
+      isEmailJsonDisabled: {
+        type: Boolean,
+        default: false,
       },
 
       savedViews: {

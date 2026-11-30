@@ -1,5 +1,5 @@
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { render } from '~/test-utils'
@@ -9,13 +9,12 @@ import { SettingsLink } from '../create/builder-and-design/BuilderAndDesignDrawe
 import { SettingsPage } from './SettingsPage'
 
 const state = vi.hoisted(() => ({
-  labels: true,
   mobile: true,
   multiLang: true,
   emailNavLabel: 'Emails',
 }))
 vi.mock('@growthbook/growthbook-react', () => ({
-  useFeatureIsOn: () => state.labels,
+  useFeatureIsOn: () => true,
 }))
 vi.mock('~hooks/useIsMobile', () => ({ useIsMobile: () => state.mobile }))
 vi.mock('~features/user/queries', () => ({
@@ -26,6 +25,7 @@ vi.mock('~features/user/queries', () => ({
 }))
 vi.mock('../common/queries', () => ({
   useAdminFormCollaborators: () => ({ hasEditAccess: true, isLoading: false }),
+  useAdminForm: () => ({ data: undefined }),
 }))
 vi.mock('./queries', () => ({
   useAdminFormSettings: () => ({ isLoading: false }),
@@ -50,18 +50,24 @@ vi.mock('./SettingsMultiLangPage', () => ({
 }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: () => ({
-      general: { title: 'General' },
-      singpass: { title: 'Login' },
-      emailNotifications: { title: 'Email notifications' },
-      webhooks: { title: 'Webhooks' },
-      payments: { title: 'Payments' },
-      tabs: {
-        multiLanguage: 'Multi-language',
-        newBadge: 'New',
-        navLabels: { emails: state.emailNavLabel, multiLanguage: 'Multi-lang' },
-      },
-    }),
+    t: (key: string) =>
+      key === 'features.common.betaBadgeLabel'
+        ? 'Beta'
+        : {
+            general: { title: 'General' },
+            singpass: { title: 'Singpass', loginTitle: 'Login' },
+            emailNotifications: { title: 'Email notifications' },
+            webhooks: { title: 'Webhooks' },
+            payments: { title: 'Payments' },
+            tabs: {
+              multiLanguage: 'Multi-language',
+              newBadge: 'New',
+              navLabels: {
+                emails: state.emailNavLabel,
+                multiLanguage: 'Multi-lang',
+              },
+            },
+          },
   }),
 }))
 
@@ -81,7 +87,6 @@ const setup = () =>
 
 describe('Settings labelled navigation', () => {
   beforeEach(() => {
-    state.labels = true
     state.mobile = true
     state.multiLang = true
     state.emailNavLabel = 'Emails'
@@ -150,19 +155,16 @@ describe('Settings labelled navigation', () => {
     ).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Emails' })).toBeInTheDocument()
   })
-  it('preserves the control labels and mobile navigation when the flag is off', () => {
-    state.labels = false
+  it('marks only the Multi-lang tab as Beta', () => {
     setup()
-    expect(screen.getByText('Email notifications')).toBeInTheDocument()
-    expect(screen.getByText('Multi-language')).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Collapse sidebar' }),
-    ).not.toBeInTheDocument()
+      within(screen.getByRole('tab', { name: 'Multi-lang' })).getByText('Beta'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Beta')).toHaveLength(1)
   })
 })
 
 it('opens Singpass settings from the Create palette Settings link', async () => {
-  state.labels = true
   render(
     <MemoryRouter initialEntries={['/admin/form/test']}>
       <Location />

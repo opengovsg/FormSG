@@ -145,9 +145,11 @@ import {
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
+  MrfFixChangesWorkflowPathError,
   MrfReminderInvalidWorkflowStepError,
   MrfReminderLimitReachedError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSendBackClearFailedError,
   MrfSendBackInvalidStepError,
   MrfStepLinkSupersededError,
   MrfStepLoginSuspendedError,
@@ -497,6 +499,8 @@ const errorMapper: MapRouteError = (
         errorMessageKey: submissionErrorKey('mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:
+    case MrfSendBackClearFailedError:
+    case MrfFixChangesWorkflowPathError:
     case MrfAssigneeAlreadyAssignedError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
@@ -1081,13 +1085,22 @@ export const buildMrfMetadata = ({
   }
 }
 
-/**
- * Ops fallback: when on, MRF outputs keep the old `[Attachment] ` label and
- * admin views drop the `[attachment] ` label. Off by default.
- */
-// TODO (keep-v4-attachment-prefix): remove once no admin relies on the old label
-export const isKeepV4AttachmentPrefixOn = (growthbook?: GrowthBook): boolean =>
-  growthbook?.isOn(featureFlags.keepV4AttachmentPrefix) ?? false
+// TODO (settings-integrations-json): return !isEmailJsonDisabled alone when GA
+export const shouldIncludeEmailJson = ({
+  growthbook,
+  isEmailJsonDisabled,
+}: {
+  growthbook?: GrowthBook
+  isEmailJsonDisabled?: boolean
+}): boolean =>
+  !(
+    growthbook?.isOn(featureFlags.settingsIntegrationsJson) &&
+    isEmailJsonDisabled
+  )
+
+// TODO (keep-v4-response-format): remove once no admin relies on the old format
+export const isKeepV4ResponseFormatOn = (growthbook?: GrowthBook): boolean =>
+  growthbook?.isOn(featureFlags.keepV4ResponseFormat) ?? false
 
 export const isAdminEmailPdfEnabled = ({
   growthbook,

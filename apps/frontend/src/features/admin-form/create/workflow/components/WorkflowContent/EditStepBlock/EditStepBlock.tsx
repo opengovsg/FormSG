@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { FieldErrors, FieldPath, useForm } from 'react-hook-form'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import {
   Box,
   Divider,
@@ -42,8 +42,7 @@ import {
   setToInactiveSelector,
   useAdminWorkflowStore,
 } from '../../../adminWorkflowStore'
-import { useGuidedStepNavigation } from '../../../hooks/useGuidedStepNavigation'
-import { useIsMrfStepLoginEnabled } from '../../../hooks/useIsMrfStepLoginEnabled'
+import { useGuidedStepReveal } from '../../../hooks/useGuidedStepReveal'
 import { useIsStepLoginShown } from '../../../hooks/useIsStepLoginShown'
 import { useWorkflowSurfaces } from '../../../hooks/useWorkflowSurfaces'
 import { EditStepInputs } from '../../../types'
@@ -53,7 +52,7 @@ import {
   normaliseFirstStepLogin,
   normaliseStepAuth,
 } from '../../../workflow.utils'
-import { Spotlight, SpotlightGroup } from '../../Spotlight'
+import { SpotlightGroup } from '../../Spotlight'
 import { isFirstStepByStepNumber } from '../utils/isFirstStepByStepNumber'
 
 import { ApprovalsBlock } from './ApprovalsBlock'
@@ -87,17 +86,6 @@ const SAVE_ERRORS_KEY =
   'features.adminForm.sidebar.workflow.stepLogin.saveErrors'
 
 type StepTab = 'login' | 'fields' | 'approvals'
-type StepSection = 'name' | 'people' | StepTab
-const isStepTab = (section: StepSection): section is StepTab =>
-  section === 'login' || section === 'fields' || section === 'approvals'
-
-const SECTION_FIELDS: Record<StepSection, FieldPath<EditStepInputs>[]> = {
-  name: ['step_name'],
-  people: ['workflow_type', 'emails', 'field', 'conditional_field'],
-  login: ['auth', 'first_step_login'],
-  fields: ['edit'],
-  approvals: ['approval_field', 'is_approval_enabled'],
-}
 
 type WriteStep = FormWorkflowStepWriteDto & { _id: string }
 
@@ -192,6 +180,15 @@ export const buildWorkflowStep = (
           : {}),
       } as WriteStep
     }
+    case WorkflowType.Hybrid: {
+      return {
+        ...workflowStepBase,
+        workflow_type: WorkflowType.Hybrid,
+        emails: inputs.emails ?? [],
+        email_fields: inputs.email_fields ?? [],
+        dropdown_fields: inputs.dropdown_fields ?? [],
+      }
+    }
     default: {
       const exhaustiveCheck: never = workflowType
       return exhaustiveCheck
@@ -245,8 +242,6 @@ export const EditStepBlock = ({
   }, [register, isLoginShown])
 
   const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const saveErrorRef = useRef<HTMLDivElement | null>(null)
-  const skipNextRevealScroll = useRef(false)
 
   useLayoutEffect(() => {
     if (wrapperRef.current) {
@@ -261,101 +256,13 @@ export const EditStepBlock = ({
 
   const { isDirty } = formMethods.formState
 
-  const isGuided = isCreatingState && isGuidedSetup
-  const isStepLoginEnabled = useIsMrfStepLoginEnabled()
-  const hasGuidedTabs = isStepLoginEnabled && isLoginShown
-  const tabOrder = useMemo<StepTab[]>(
-    () => [
-      ...(isLoginShown ? (['login'] as const) : []),
-      'fields',
-      ...(!isFirstStep ? (['approvals'] as const) : []),
-    ],
-    [isLoginShown, isFirstStep],
-  )
-  // Flag-off guidance retains the existing stacked Approvals-before-Fields flow.
-  const sectionOrder = useMemo<readonly [StepSection, ...StepSection[]]>(
-    () => [
-      'name',
-      'people',
-      ...(hasGuidedTabs
-        ? tabOrder
-        : [
-            ...(isLoginShown ? (['login'] as const) : []),
-            ...(!isFirstStep ? (['approvals'] as const) : []),
-            'fields' as const,
-          ]),
-    ],
-    [hasGuidedTabs, tabOrder, isLoginShown, isFirstStep],
-  )
-  const reveal = useGuidedStepNavigation({
-    sections: sectionOrder,
-    isEnabled: isGuided,
-  })
-  const { activeSection } = reveal
-  const selectedTab = isStepTab(activeSection) ? activeSection : tabOrder[0]
-  const [focusSection, setFocusSection] = useState<StepSection | null>(null)
-
-  const openSection = (section: StepSection, focus = false) => {
-    if (!sectionOrder.includes(section)) return
-    reveal.goTo(section)
-    if (focus) {
-      skipNextRevealScroll.current = section !== activeSection
-      setFocusSection(section)
-    }
-  }
-
-  useEffect(() => {
-    if (!focusSection) return
-    const frame = requestAnimationFrame(() => {
-      const section = wrapperRef.current?.querySelector(
-        `[data-step-section="${focusSection}"]`,
-      )
-      const input =
-        section?.querySelector<HTMLElement>(
-          'input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], [aria-invalid="true"][tabindex]',
-        ) ??
-        (saveError ? saveErrorRef.current : null) ??
-        section?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([type="radio"])',
-        ) ??
-        section?.querySelector<HTMLElement>('[role="combobox"]') ??
-        section?.querySelector<HTMLElement>('input') ??
-        section?.querySelector<HTMLElement>('button')
-      input?.focus()
-      ;(input ?? section)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      })
-      setFocusSection(null)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [focusSection, saveError])
-
-  const routeValidationErrors = (errors: FieldErrors<EditStepInputs>) => {
-    const section = sectionOrder.find((candidate) =>
-      SECTION_FIELDS[candidate].some(
-        (name) => errors[name as keyof EditStepInputs],
-      ),
-    )
-    if (section) openSection(section, true)
-  }
-
-  const continueGuidance = async () => {
-    const valid = await formMethods.trigger(SECTION_FIELDS[activeSection])
-    if (!valid) {
-      setFocusSection(activeSection)
-      return
-    }
-    if (
-      activeSection === 'login' &&
-      formMethods.getValues('first_step_restrictions_parsing')
-    ) {
-      setSaveError(t(`${SAVE_ERRORS_KEY}.restrictionsParsing`))
-      return
-    }
-    setSaveError('')
-    reveal.advance()
-  }
+  const tabOrder: StepTab[] = [
+    'login',
+    'fields',
+    ...(!isFirstStep ? (['approvals'] as const) : []),
+  ]
+  const [activeTab, setActiveTab] = useState<StepTab>('login')
+  useEffect(() => setActiveTab('login'), [stepNumber])
 
   const saveSucceeded = useRef(false)
   const pendingNavigationSave = useRef<Promise<boolean> | null>(null)
@@ -364,7 +271,6 @@ export const EditStepBlock = ({
     async (inputs: EditStepInputs) => {
       if (inputs.first_step_restrictions_parsing) {
         setSaveError(t(`${SAVE_ERRORS_KEY}.restrictionsParsing`))
-        openSection('login', true)
         cancelPendingSwitch()
         return
       }
@@ -399,17 +305,19 @@ export const EditStepBlock = ({
       } catch (error) {
         cancelPendingSwitch()
         if (!didSaveStep && isWorkflowEmailValidationError(error)) {
-          formMethods.setError('emails', {
-            type: 'server',
-            message: t(
-              'features.adminForm.sidebar.workflow.staticRespondent.invalidEmails',
-            ),
-          })
-          openSection('people', true)
+          formMethods.setError(
+            'emails',
+            {
+              type: 'server',
+              message: t(
+                'features.adminForm.sidebar.workflow.staticRespondent.invalidEmails',
+              ),
+            },
+            { shouldFocus: true },
+          )
           setSaveError('')
           return
         }
-        if (didSaveStep) openSection('login', true)
         setSaveError(
           didSaveStep
             ? t(`${SAVE_ERRORS_KEY}.restrictionsFailed`)
@@ -426,7 +334,10 @@ export const EditStepBlock = ({
       }
     },
     (errors) => {
-      routeValidationErrors(errors)
+      if (!isFirstStep && (errors.approval_field || errors.is_approval_enabled))
+        setActiveTab('approvals')
+      else if (errors.auth || errors.first_step_login) setActiveTab('login')
+      else setActiveTab('fields')
       cancelPendingSwitch()
     },
   )
@@ -451,6 +362,8 @@ export const EditStepBlock = ({
   })
 
   const hasSubmittedForPendingSwitch = useRef(false)
+
+  const isGuided = isCreatingState && isGuidedSetup
 
   const questionsSection = (
     <QuestionsBlock
@@ -482,12 +395,12 @@ export const EditStepBlock = ({
     approvals: approvalsSection,
   }
 
-  const useProposedTabs = isLoginShown && (!isGuided || hasGuidedTabs)
+  const useProposedTabs = isLoginShown && !isGuided
   const tabbedSections = (
     <Tabs
       key="step-settings"
-      index={Math.max(0, tabOrder.indexOf(selectedTab))}
-      onChange={(index) => openSection(tabOrder[index])}
+      index={tabOrder.indexOf(activeTab)}
+      onChange={(index) => setActiveTab(tabOrder[index])}
     >
       <Box px={{ base: '1.5rem', md: '2rem' }}>
         <TabList
@@ -499,15 +412,7 @@ export const EditStepBlock = ({
           rowGap="0.25rem"
         >
           {tabOrder.map((tab) => (
-            <Tab
-              key={tab}
-              onClick={() => {
-                if (!isGuided || reveal.isReached(tab)) openSection(tab)
-              }}
-              isDisabled={isGuided && !reveal.isReached(tab)}
-              isFocusable
-              {...WRAPPING_TAB_PROPS}
-            >
+            <Tab key={tab} {...WRAPPING_TAB_PROPS}>
               {t(`${STEP_TABS_KEY}.${tab}`)}
             </Tab>
           ))}
@@ -516,37 +421,41 @@ export const EditStepBlock = ({
       </Box>
       <TabPanels>
         {tabOrder.map((tab) => (
-          <TabPanel
-            key={tab}
-            px="0"
-            pt={isGuided ? '0' : '1.5rem'}
-            data-step-section={tab}
-          >
-            <Spotlight isEnabled={isGuided} isActive={activeSection === tab}>
-              {tabSections[tab]}
-            </Spotlight>
+          <TabPanel key={tab} px="0" pt="1.5rem">
+            {tabSections[tab]}
           </TabPanel>
         ))}
       </TabPanels>
     </Tabs>
   )
 
-  const sections: Record<StepSection, JSX.Element | null> = {
-    name: <StepNameBlock formMethods={formMethods} stepNumber={stepNumber} />,
-    people: (
-      <RespondentBlock
-        user={user}
-        stepNumber={stepNumber}
-        formMethods={formMethods}
-        isLoading={_isLoading}
-      />
-    ),
-    ...tabSections,
-  }
-  const introductorySections = ['name', 'people'] as const
-  const visibleStackedSections = isGuided
-    ? sectionOrder.slice(0, sectionOrder.indexOf(activeSection) + 1)
-    : sectionOrder
+  const sections: JSX.Element[] = [
+    <StepNameBlock
+      key="name"
+      formMethods={formMethods}
+      stepNumber={stepNumber}
+    />,
+    <RespondentBlock
+      key="people"
+      user={user}
+      stepNumber={stepNumber}
+      formMethods={formMethods}
+      isLoading={_isLoading}
+    />,
+    // Login follows the respondent: who fills the step, then how they log in,
+    // then what they do.
+    ...(useProposedTabs
+      ? [tabbedSections]
+      : [loginSection, approvalsSection, questionsSection]
+    ).filter((section): section is JSX.Element => section !== null),
+  ]
+
+  const reveal = useGuidedStepReveal({
+    sectionCount: sections.length,
+    isEnabled: isGuided,
+  })
+
+  const { visibleCount } = reveal
 
   useEffect(() => {
     if (pendingSwitchTo === null) {
@@ -572,16 +481,12 @@ export const EditStepBlock = ({
   }, [pendingSwitchTo])
 
   useEffect(() => {
-    if (skipNextRevealScroll.current) {
-      skipNextRevealScroll.current = false
-      return
-    }
-    if (!isGuided || reveal.isFirstSection) return
+    if (!isGuided || visibleCount <= 1) return
     const timeout = setTimeout(() => {
       wrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
     }, SECTION_REVEAL_SCROLL_DELAY_MS)
     return () => clearTimeout(timeout)
-  }, [isGuided, activeSection, reveal.isFirstSection])
+  }, [isGuided, visibleCount])
 
   return (
     <Stack
@@ -598,40 +503,24 @@ export const EditStepBlock = ({
       transitionDuration="normal"
     >
       {useProposedTabs ? (
-        <Stack
-          spacing={isGuided ? '0' : '1.5rem'}
-          pt={isGuided ? '0' : '1.5rem'}
-        >
-          {introductorySections.map((section, index) =>
-            !isGuided || reveal.isReached(section) ? (
-              <Box key={section} data-step-section={section}>
-                {!isGuided && index > 0 ? <Divider mb="1.5rem" /> : null}
-                <Spotlight
-                  isEnabled={isGuided}
-                  isActive={activeSection === section}
-                >
-                  {sections[section]}
-                </Spotlight>
-              </Box>
-            ) : null,
-          )}
-          {!isGuided || reveal.isReached(tabOrder[0]) ? tabbedSections : null}
+        <Stack spacing="1.5rem" pt="1.5rem">
+          {sections
+            .slice(0, -1)
+            .flatMap((section, index) =>
+              index === 0
+                ? [section]
+                : [<Divider key={`intro-divider-${index}`} />, section],
+            )}
+          {tabbedSections}
           <Divider />
         </Stack>
       ) : (
-        <SpotlightGroup
-          activeIndex={isGuided ? visibleStackedSections.length - 1 : null}
-          isEnabled={isGuided}
-        >
-          {visibleStackedSections.map((section) => (
-            <Box key={section} data-step-section={section}>
-              {sections[section]}
-            </Box>
-          ))}
+        <SpotlightGroup activeIndex={reveal.activeIndex} isEnabled={isGuided}>
+          {sections.slice(0, visibleCount)}
         </SpotlightGroup>
       )}
       {saveError && isLoginShown ? (
-        <Box px="2rem" pt="1rem" ref={saveErrorRef} role="alert" tabIndex={-1}>
+        <Box px="2rem" pt="1rem">
           <InlineMessage variant="error">{saveError}</InlineMessage>
         </Box>
       ) : null}
@@ -639,16 +528,15 @@ export const EditStepBlock = ({
         {isGuided ? (
           <GuidedActionGroup
             secondaryAction={getGuidedSecondaryAction({
-              sectionIndex: reveal.isFirstSection ? 0 : 1,
+              sectionIndex: visibleCount - 1,
               canCancel: !isFirstStep,
             })}
             isOnLastSection={reveal.isOnLastSection}
             isLoading={_isLoading}
             onBack={reveal.goBack}
             onCancel={setToInactive}
-            onContinue={() => void continueGuidance()}
+            onContinue={reveal.advance}
             onDone={() => void saveForNavigation()}
-            doneLabel={submitButtonLabel}
           />
         ) : (
           <SaveActionGroup
