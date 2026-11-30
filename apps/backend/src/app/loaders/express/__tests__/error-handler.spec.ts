@@ -14,7 +14,7 @@ jest.mock('../../../config/logger', () => {
   return { createLoggerWithLabel: () => logger }
 })
 
-const mockLogger = createLoggerWithLabel(module) as {
+const mockLogger = createLoggerWithLabel(module) as unknown as {
   error: jest.Mock
 }
 
