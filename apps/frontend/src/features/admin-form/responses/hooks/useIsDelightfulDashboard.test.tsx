@@ -2,7 +2,12 @@ import { renderHook } from '@testing-library/react'
 
 import { useIsDelightfulDashboard } from './useIsDelightfulDashboard'
 
+let mockCanToggle = false
 let mockSavedVersion: 'v1' | 'v2' = 'v2'
+
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: () => mockCanToggle,
+}))
 
 vi.mock('react-router', () => ({
   useParams: () => ({ formId: '0123456789abcdef01234567' }),
@@ -17,6 +22,7 @@ const renderIsDelightful = () =>
 
 describe('useIsDelightfulDashboard', () => {
   afterEach(() => {
+    mockCanToggle = false
     mockSavedVersion = 'v2'
   })
 
@@ -24,7 +30,13 @@ describe('useIsDelightfulDashboard', () => {
     expect(renderIsDelightful()).toBe(true)
   })
 
-  it('shows v1 when the admin saved v1', () => {
+  it('ignores a saved v1 when the admin cannot toggle', () => {
+    mockSavedVersion = 'v1'
+    expect(renderIsDelightful()).toBe(true)
+  })
+
+  it('shows v1 when an admin who can toggle saved v1', () => {
+    mockCanToggle = true
     mockSavedVersion = 'v1'
     expect(renderIsDelightful()).toBe(false)
   })
