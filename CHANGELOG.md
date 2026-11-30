@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.85.0](https://github.com/opengovsg/formsg/compare/v9.84.8...v9.85.0) (2026-11-30)
+
+
+### Features
+
+* **mrf:** store V1 attachment copies in the shared attachment bucket (#10685) ([#10685](https://github.com/opengovsg/formsg/commit/34e2e2ee10a059ce26f4a9d4a860c8139357e7dc))
+
+
+### Bug Fixes
+
+* **express:** forward async handler rejections to the error handler (#10688) ([#10688](https://github.com/opengovsg/formsg/commit/3e6c40c2ddb97ad9ae2c8a0734fc4014f62f4e56))
+
 ## [9.84.8](https://github.com/opengovsg/formsg/compare/v9.84.7...v9.84.8) (2026-11-30)
 
 
