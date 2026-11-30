@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.88.0](https://github.com/opengovsg/formsg/compare/v9.87.0...v9.88.0) (2026-11-30)
+
+
+### Features
+
+* **login:** simplify the login page to email and one.gov.sg behind ogp-suite-sso (#10639) ([#10639](https://github.com/opengovsg/formsg/commit/89f46906aa18dd01027dc3304819b20021f000f1))
+
+
+### CI
+
+* **release:** ping #form when production is waiting for approval (#10694) ([#10694](https://github.com/opengovsg/formsg/commit/27b4e93ca316b2a9d32108eea9f86c87b84ace23))
+
+
+### Chores
+
+* add product tag for Datadog usage attribution (browser logs) (#10659) ([#10659](https://github.com/opengovsg/formsg/commit/463940cff3f50cb2ca226961842e8acb1e3b658f))
+
 ## [9.87.0](https://github.com/opengovsg/formsg/compare/v9.86.0...v9.87.0) (2026-11-30)
 
 
