@@ -31,6 +31,7 @@ export interface ResponsesResponsesPage {
           pdfsDescription: string
           downloadVersionLabel: string
           zipDescription: string
+          zipWithoutFoldersDescription: string
           howFilesAreSaved: string
           numberOfResponses: string
           estimatedTime: string
