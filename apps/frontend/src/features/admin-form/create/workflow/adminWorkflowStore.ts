@@ -179,7 +179,8 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
       }),
     setCompletedStep: (stepNumber) => set({ completedStepNumber: stepNumber }),
     dismissCompletedStep: () => set({ completedStepNumber: null }),
-    setGuidedSetup: (isGuidedSetup) => set({ isGuidedSetup, isManualSetupOverride: false }),
+    setGuidedSetup: (isGuidedSetup) =>
+      set({ isGuidedSetup, isManualSetupOverride: false }),
     showWelcomeCard: () => set({ isOnWelcomeCard: true }),
     startBuildingFromWelcome: () =>
       set({
