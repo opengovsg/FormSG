@@ -8,10 +8,6 @@ export type ComboboxItem<T = string> =
       label?: string
       /** Description to render below label if provided */
       description?: string
-      /** Optional badges alongside the field name in a multiselect. */
-      badges?: string[]
-      /** Display the name separately when the searchable label includes badges. */
-      displayLabel?: string
       /** Optional compact status shown alongside a menu option. */
       descriptionTag?: string
       /** Whether item is disabled */

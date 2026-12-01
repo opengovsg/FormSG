@@ -25,9 +25,20 @@ export const FieldAssignmentSection = ({ steps }: { steps: string[] }) => {
   const { handleWorkflowClick } = useCreatePageSidebar()
   return (
     <Stack w="100%" align="start" spacing="0.5rem">
-      <Text textStyle="subhead-1">{t('assignedTo')}</Text>
+      <Flex w="100%" align="center" justify="space-between" gap="0.5rem">
+        <Text textStyle="subhead-1">{t('assignedTo')}</Text>
+        <Button
+          variant="clear"
+          size="sm"
+          rightIcon={<BiRightArrowAlt aria-hidden />}
+          type="button"
+          onClick={() => handleWorkflowClick(isDirty)}
+        >
+          {t('goToWorkflow')}
+        </Button>
+      </Flex>
       {steps.length ? (
-        <Flex wrap="wrap" gap="0.5rem">
+        <Flex w="100%" wrap="wrap" gap="0.5rem">
           {steps.map((step, index) => (
             <Tag key={index} colorScheme="secondary">
               {step}
@@ -37,16 +48,6 @@ export const FieldAssignmentSection = ({ steps }: { steps: string[] }) => {
       ) : (
         <Text>{t('unassigned')}</Text>
       )}
-      <Button
-        alignSelf="flex-end"
-        variant="clear"
-        size="sm"
-        rightIcon={<BiRightArrowAlt aria-hidden />}
-        type="button"
-        onClick={() => handleWorkflowClick(isDirty)}
-      >
-        {t('goToWorkflow')}
-      </Button>
     </Stack>
   )
 }

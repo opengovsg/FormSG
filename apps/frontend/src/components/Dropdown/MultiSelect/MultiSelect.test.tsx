@@ -39,22 +39,6 @@ describe('MultiSelect item checkboxes', () => {
     expect(screen.getAllByTestId(ITEM_CHECKBOX_TEST_ID)).toHaveLength(3)
   })
 
-  it('shows field tags alongside the option name and keeps its separate status', () => {
-    renderOpen([
-      {
-        value: 'name',
-        label: 'Name Singpass Myinfo',
-        displayLabel: 'Name',
-        badges: ['Singpass', 'Myinfo'],
-        descriptionTag: 'Assigned to step 1',
-      },
-    ])
-    expect(screen.getByText('Name')).toBeVisible()
-    expect(screen.getByText('Singpass')).toBeVisible()
-    expect(screen.getByText('Myinfo')).toBeVisible()
-    expect(screen.getByText('Assigned to step 1')).toBeVisible()
-  })
-
   it('omits it for an isAction item, leaving the others untouched', () => {
     renderOpen([
       { value: 'a', label: 'Alpha' },

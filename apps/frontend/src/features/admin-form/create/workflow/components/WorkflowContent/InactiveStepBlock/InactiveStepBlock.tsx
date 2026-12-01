@@ -17,13 +17,10 @@ import {
   isWorkflowStepAuthType,
 } from 'formsg-shared/utils/step-login'
 
-import { BadgeList } from '~components/Badge/BadgeList'
-
 import { useAdminForm } from '~features/admin-form/common/queries'
 import { sortFieldIdsByFormOrder } from '~features/admin-form/create/common/sortFieldIdsByFormOrder'
 import { FieldLogicBadge } from '~features/admin-form/create/logic/components/LogicContent/InactiveLogicBlock/FieldLogicBadge'
 import { LogicBadge } from '~features/admin-form/create/logic/components/LogicContent/InactiveLogicBlock/LogicBadge'
-import { getAdminFieldTags } from '~features/myinfo/utils'
 
 import {
   createOrEditDataSelector,
@@ -124,22 +121,17 @@ export const InactiveStepBlock = ({
       )
     }
 
-    return sortFieldIdsByFormOrder(step.edit, formFields).map((fieldId) => {
-      const field = idToFieldMap[fieldId]
-      return (
-        <Flex key={fieldId} gap="0.25rem" align="center" wrap="wrap">
-          <FieldLogicBadge
-            field={field}
-            includeSource={false}
-            defaults={{
-              variant: 'info',
-              message: 'This field was deleted, please select another field',
-            }}
-          />
-          {field && <BadgeList labels={getAdminFieldTags(field)} />}
-        </Flex>
-      )
-    })
+    return sortFieldIdsByFormOrder(step.edit, formFields).map((fieldId) => (
+      <FieldLogicBadge
+        key={fieldId}
+        field={idToFieldMap[fieldId]}
+        includeSource={false}
+        defaults={{
+          variant: 'info',
+          message: 'This field was deleted, please select another field',
+        }}
+      />
+    ))
   }, [idToFieldMap, step.edit, formFields])
 
   const fieldsSection = (
@@ -149,7 +141,7 @@ export const InactiveStepBlock = ({
           `features.adminForm.sidebar.workflow.respondentBlock.${isLoginShown ? 'assignedFields' : 'fieldsToFill'}`,
         )}
       </Text>
-      <Stack direction="column" spacing="0.25rem">
+      <Stack direction="column" align="start" spacing="0.25rem">
         {questionBadges}
       </Stack>
     </Stack>

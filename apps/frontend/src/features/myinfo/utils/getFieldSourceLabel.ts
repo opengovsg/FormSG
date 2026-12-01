@@ -24,8 +24,3 @@ export const getFieldLoginLabel = (field: FormField): string | undefined => {
       return 'Singpass'
   }
 }
-
-export const getAdminFieldTags = (field: FormField): string[] =>
-  [getFieldLoginLabel(field), getFieldSourceLabel(field)].filter(
-    (label): label is string => !!label,
-  )
