@@ -316,7 +316,7 @@ export const WorkflowActivityLog = ({
                 left="15px"
                 top="1rem"
                 bottom="-1rem"
-                w="2px"
+                w="1px"
                 bg="neutral.300"
                 aria-hidden
               />
