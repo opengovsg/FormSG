@@ -1,17 +1,28 @@
 import { startTransition, useCallback, useMemo, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
-import { BasicField, FormFieldDto } from 'formsg-shared/types/field'
-import { FormColorTheme, FormResponseMode } from 'formsg-shared/types/form'
+import {
+  BasicField,
+  FormFieldDto,
+  MyInfoAttribute,
+} from 'formsg-shared/types/field'
+import {
+  FormAuthType,
+  FormColorTheme,
+  FormResponseMode,
+  WorkflowType,
+} from 'formsg-shared/types/form'
 
 import { render } from '~/test-utils'
 
 import { FormFieldValues } from '~templates/Field'
 
+import { FormFieldWithQuestionNo } from '~features/form/types'
 import * as PublicFormContextModule from '~features/public-form/PublicFormContext'
 
 import { FormFields, PrefillMap } from './FormFields'
+import { VisibleFormFields } from './VisibleFormFields'
 
 vi.mock('~features/public-form/PublicFormContext', async () => {
   const { createContext, useContext } = await import('react')
@@ -241,3 +252,109 @@ describe('FormFields prefill restored after Singpass login', () => {
     )
   })
 })
+
+const nameField = {
+  ...shortTextField,
+  title: 'Name',
+  myInfo: { attr: MyInfoAttribute.Name },
+  fieldValue: 'Alex',
+  questionNumber: 1,
+}
+
+const MyinfoForm = ({
+  isPreview = false,
+  authType = FormAuthType.MyInfo,
+  locked = false,
+  assigned,
+  fieldValue = 'Alex',
+  displayedValue = 'Alex',
+}: {
+  isPreview?: boolean
+  authType?: FormAuthType
+  locked?: boolean
+  assigned?: boolean
+  fieldValue?: string
+  displayedValue?: string
+}) => {
+  const methods = useForm<FormFieldValues>({
+    defaultValues: { [SHORT_TEXT_ID]: displayedValue },
+  })
+  const fields = useMemo(
+    () =>
+      [
+        { ...nameField, disabled: locked, fieldValue },
+      ] as FormFieldWithQuestionNo[],
+    [locked, fieldValue],
+  )
+  return (
+    <TestPublicFormContext.Provider value={{ isPreview, form: { authType } }}>
+      <FormProvider {...methods}>
+        <VisibleFormFields
+          control={methods.control}
+          formFields={fields}
+          formLogics={[]}
+          colorTheme={FormColorTheme.Blue}
+          fieldPrefillMap={{}}
+          workflowStep={
+            assigned === undefined
+              ? undefined
+              : {
+                  _id: 'current-step',
+                  workflow_type: WorkflowType.Static,
+                  edit: assigned ? [SHORT_TEXT_ID] : [],
+                }
+          }
+        />
+      </FormProvider>
+    </TestPublicFormContext.Provider>
+  )
+}
+
+describe.each([
+  { view: 'respondent', isPreview: false },
+  { view: 'preview', isPreview: true },
+])('$view Myinfo source badge', ({ isPreview }) => {
+  it('tracks a change and a return to the original value', async () => {
+    render(<MyinfoForm isPreview={isPreview} />)
+    expect(await screen.findByText('Myinfo')).toBeVisible()
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Sam' } })
+    expect(screen.queryByText('Myinfo')).toBeNull()
+    fireEvent.change(input, { target: { value: 'Alex' } })
+    expect(await screen.findByText('Myinfo')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Myinfo' })).toBeNull()
+  })
+
+  it('omits the badge when there is no current Myinfo value', () => {
+    render(
+      <MyinfoForm isPreview={isPreview} fieldValue="" displayedValue="Alex" />,
+    )
+    expect(screen.queryByText('Myinfo')).toBeNull()
+  })
+
+  it('omits the badge on a visible field outside the current workflow step', () => {
+    render(<MyinfoForm isPreview={isPreview} assigned={false} locked />)
+    expect(screen.queryByText('Myinfo')).toBeNull()
+  })
+
+  it('explains a locked value when a respondent opens the tooltip on the field', async () => {
+    render(<MyinfoForm isPreview={isPreview} assigned locked />)
+    const field = screen.getByRole('textbox')
+    const trigger = screen.getByRole('group', { name: nameField.title })
+    expect(trigger).toContainElement(field)
+    expect(trigger).toHaveAttribute('tabindex', '0')
+    expect(trigger).not.toContainElement(await screen.findByText('Myinfo'))
+    fireEvent.click(trigger)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'This field is not editable because it has been verified by a government agency.',
+    )
+  })
+})
+
+it.each([FormAuthType.NIL, FormAuthType.CP])(
+  'omits the personal Myinfo badge when previewing a step with %s login',
+  (authType) => {
+    render(<MyinfoForm isPreview assigned authType={authType} />)
+    expect(screen.queryByText('Myinfo')).toBeNull()
+  },
+)
