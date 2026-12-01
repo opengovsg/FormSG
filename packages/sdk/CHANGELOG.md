@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.5.1](https://github.com/opengovsg/formsg/compare/sdk-v8.5.0...sdk-v8.5.1) (2026-12-01)
+
+
+### Documentation
+
+* **sdk:** migration guide says V4 keeps the [Myinfo] prefix (#10698) ([#10698](https://github.com/opengovsg/formsg/commit/8c7081cc2e641e6586f9bf6a1ce90182f74558d5))
+
 ## [8.5.0](https://github.com/opengovsg/formsg/compare/sdk-v8.4.0...sdk-v8.5.0) (2026-11-24)
 
 
