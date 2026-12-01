@@ -56,7 +56,6 @@ export const StepNameBlock = ({
       <Stack spacing="1.5rem">
         <Box>
           <Text
-            data-workflow-step-label=""
             display="inline-block"
             py="0.5rem"
             px="1rem"

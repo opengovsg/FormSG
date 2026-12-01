@@ -13,7 +13,6 @@ interface CsvColumnText {
 
 export interface Workflow {
   aria: {
-    navigateSteps: string
     deleteWorkflow: string
   }
   title: string

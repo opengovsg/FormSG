@@ -8,7 +8,6 @@ import { useToast } from '~hooks/useToast'
 import { useAdminForm } from '~features/admin-form/common/queries'
 
 import { useAdminWorkflowStore } from '../adminWorkflowStore'
-import { useGuidedSetupPreference } from '../hooks/useGuidedSetupPreference'
 import { useIsMrfStepLoginEnabled } from '../hooks/useIsMrfStepLoginEnabled'
 import { FieldLoginHandoff } from '../types'
 import {
@@ -28,7 +27,6 @@ export const FieldLoginHandoffOnArrival = ({
   onHandled: () => void
 }) => {
   const { data: form, isFetching, isError } = useAdminForm({ staleTime: 0 })
-  const { setGuidedSetup } = useGuidedSetupPreference()
   const isFlagOn = useIsMrfStepLoginEnabled()
   const { t } = useTranslation()
   const toast = useToast()
@@ -61,7 +59,7 @@ export const FieldLoginHandoffOnArrival = ({
       return
     }
     const steps = form.workflow ?? []
-    const { setToCreating, openForFieldLogin } =
+    const { startManualSetup, openForFieldLogin } =
       useAdminWorkflowStore.getState()
     if (handoff.kind === 'existingStep') {
       const index = steps.findIndex((step) => step._id === handoff.stepId)
@@ -91,8 +89,7 @@ export const FieldLoginHandoffOnArrival = ({
         )
         return
       }
-      setGuidedSetup(false)
-      setToCreating()
+      startManualSetup()
     } else {
       openForFieldLogin()
     }
@@ -104,7 +101,6 @@ export const FieldLoginHandoffOnArrival = ({
     isFlagOn,
     isPublic,
     onHandled,
-    setGuidedSetup,
     t,
     toast,
   ])

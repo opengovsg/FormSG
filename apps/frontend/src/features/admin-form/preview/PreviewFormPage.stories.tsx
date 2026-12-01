@@ -3,7 +3,7 @@ import dedent from 'dedent'
 import { http, HttpResponse } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { BasicField, MyInfoAttribute } from 'formsg-shared/types/field'
+import { BasicField } from 'formsg-shared/types/field'
 import {
   FormAuthType,
   FormColorTheme,
@@ -470,22 +470,16 @@ const mrfShortTextField = (_id: string, title: string) => ({
   },
 })
 
-const getMultistepPreviewFormResponse = (withMyinfoName = false) =>
+const getMultistepPreviewFormResponse = () =>
   http.get('/api/v3/admin/forms/:formId/preview', ({ params }) =>
     HttpResponse.json({
       form: {
         ...BASE_FORM,
         _id: params.formId,
         title: 'Laptop request',
-        ...(withMyinfoName && { authType: FormAuthType.MyInfo }),
         responseMode: FormResponseMode.Multirespondent,
         form_fields: [
-          withMyinfoName
-            ? {
-                ...mrfShortTextField(MRF_FIELD_IDS.reason, 'Name'),
-                myInfo: { attr: MyInfoAttribute.Name },
-              }
-            : mrfShortTextField(MRF_FIELD_IDS.reason, 'Reason for request'),
+          mrfShortTextField(MRF_FIELD_IDS.reason, 'Reason for request'),
           {
             _id: MRF_FIELD_IDS.isUrgent,
             title: 'Is this urgent?',
@@ -609,13 +603,4 @@ MultistepWorkflow.play = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole('textbox', { name: /Reason for request/ }),
   ).toHaveValue('')
-}
-
-export const VerifiedMyinfoName = Template.bind({})
-VerifiedMyinfoName.parameters = {
-  msw: {
-    handlers: {
-      default: [...envHandlers, getMultistepPreviewFormResponse(true)],
-    },
-  },
 }

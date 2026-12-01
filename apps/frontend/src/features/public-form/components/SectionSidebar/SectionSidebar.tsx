@@ -16,7 +16,6 @@ import {
 } from '@chakra-ui/react'
 
 import { useIsMobile } from '~hooks/useIsMobile'
-import { SectionNavigationList } from '~components/SectionNavigation'
 
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 
@@ -115,9 +114,15 @@ export const SectionSidebar = (): JSX.Element => {
       display={{ base: 'none', md: 'initial' }}
       minW={sectionScrollData.length > 0 ? '20%' : undefined}
     >
-      <SectionNavigationList
+      <UnorderedList
+        pos="sticky"
         top={sectionTopOffset}
-        label={t(
+        spacing="1.25rem"
+        alignSelf="flex-start"
+        alignItems="flex-start"
+        marginInlineStart={0}
+        marginEnd="1rem"
+        aria-label={t(
           'features.publicForm.components.sectionSidebar.listOfSections',
         )}
       >
@@ -126,7 +131,7 @@ export const SectionSidebar = (): JSX.Element => {
             <SidebarLink isActive={activeSectionId === d._id} sectionMeta={d} />
           </ListItem>
         ))}
-      </SectionNavigationList>
+      </UnorderedList>
       {navigatedSection && (
         <VisuallyHidden aria-live="assertive" aria-atomic>
           {t(

@@ -34,7 +34,7 @@ export const StepLabel = ({ stepNumber, stepName }: StepLabelProps) => {
         {stepNumber + 1}
       </Text>
       <Flex direction="row">
-        <Text data-workflow-step-label="">{stepLabel}</Text>
+        <Text>{stepLabel}</Text>
       </Flex>
     </Stack>
   )

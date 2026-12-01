@@ -154,8 +154,6 @@ export const StepLoginCards = ({
               ) : null}
               <Box
                 as="section"
-                data-workflow-step-id={step._id}
-                tabIndex={-1}
                 aria-label={getWorkflowStepLabel({
                   stepNumber: stepIndex,
                   stepName: step.step_name,

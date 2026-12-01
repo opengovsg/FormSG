@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo } from 'react'
-import { Box } from '@chakra-ui/react'
+import { Box, Container } from '@chakra-ui/react'
 
 import { AuthenticationDraftNotice } from '../common/AuthenticationDraftNotice'
+import { useSidebarWidth } from '../common/CreatePageSidebarContext'
 
 import { EmptyWorkflow } from './components/EmptyWorkflow'
 import { WelcomeCard } from './components/GuidedCreation'
 import { WorkflowContent } from './components/WorkflowContent'
 import { WorkflowSkeleton } from './components/WorkflowSkeleton'
-import { WorkflowStepNavigation } from './components/WorkflowStepNavigation'
 import { useAdminFormWorkflow } from './hooks/useAdminFormWorkflow'
 import { useAdminWorkflowStore } from './adminWorkflowStore'
 
@@ -24,6 +24,7 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
   )
   // Refresh cross-tab webhook changes while the workflow page is mounted.
   const { isLoading, formWorkflow } = useAdminFormWorkflow({ staleTime: 0 })
+  const sidebarWidth = useSidebarWidth()
 
   const isEmptyWorkflow = useMemo(
     () => formWorkflow?.length === 0 && !createOrEditData,
@@ -36,7 +37,6 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
 
   return (
     <Box
-      data-workflow-scroll-pane=""
       flex={1}
       /**
        * HACK: Chromium browsers have a bug where sibling elements with `position: sticky` will not
@@ -51,10 +51,9 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
       bg="neutral.100"
       py={{ base: '2rem', md: '1rem' }}
       px={{ base: '1.5rem', md: '3.75rem' }}
+      pr={{ base: '1.5rem', md: `calc(3.75rem + ${sidebarWidth}px)` }}
     >
-      <WorkflowStepNavigation
-        steps={isOnWelcomeCard ? undefined : formWorkflow}
-      >
+      <Container p={0} maxW="42.5rem">
         <AuthenticationDraftNotice />
         {isOnWelcomeCard ? (
           <WelcomeCard />
@@ -63,7 +62,7 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
         ) : (
           <WorkflowContent />
         )}
-      </WorkflowStepNavigation>
+      </Container>
     </Box>
   )
 }

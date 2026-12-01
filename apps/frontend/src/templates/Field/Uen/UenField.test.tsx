@@ -22,12 +22,6 @@ afterEach(() => {
   mockUenHiddenEntityTypes = undefined
 })
 
-it('renders the login and source labels supplied by Create', () => {
-  render(<ValidationRequired loginBadge="Corppass" sourceBadge="Myinfo" />)
-  expect(screen.getByText('Corppass')).toBeVisible()
-  expect(screen.getByText('Myinfo')).toBeVisible()
-})
-
 describe('validation required', () => {
   it('renders error when field is not filled before submitting', async () => {
     // Arrange

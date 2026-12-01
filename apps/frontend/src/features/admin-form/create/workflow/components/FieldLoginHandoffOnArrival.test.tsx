@@ -4,7 +4,10 @@ import { render } from '@testing-library/react'
 
 import { FormResponseMode, FormStatus } from 'formsg-shared/types'
 
-import { useAdminWorkflowStore } from '../adminWorkflowStore'
+import {
+  isGuidedSetupSelector,
+  useAdminWorkflowStore,
+} from '../adminWorkflowStore'
 import { AdminEditWorkflowState } from '../types'
 
 import { FieldLoginHandoffOnArrival } from './FieldLoginHandoffOnArrival'
@@ -18,13 +21,9 @@ const form = {
 }
 const originalSteps = form.workflow
 const toast = vi.fn()
-const setGuidedSetup = vi.fn()
 const query = { isFetching: false, isError: false }
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminForm: () => ({ data: form, ...query }),
-}))
-vi.mock('../hooks/useGuidedSetupPreference', () => ({
-  useGuidedSetupPreference: () => ({ setGuidedSetup }),
 }))
 vi.mock('../hooks/useIsMrfStepLoginEnabled', () => ({
   useIsMrfStepLoginEnabled: () => true,
@@ -54,6 +53,7 @@ it('waits for fresh data and opens the chosen ID at its current position', () =>
   const { rerender } = render(view)
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
   query.isFetching = false
+  form.workflow = [...originalSteps].reverse()
   rerender(
     <FieldLoginHandoffOnArrival
       handoff={{ kind: 'existingStep', stepId: 'vendor' }}
@@ -62,7 +62,7 @@ it('waits for fresh data and opens the chosen ID at its current position', () =>
   )
   expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
     state: AdminEditWorkflowState.EditingStep,
-    stepNumber: 0,
+    stepNumber: 1,
     openLogin: true,
   })
 })
@@ -99,10 +99,12 @@ it('starts manual setup when there are no steps', () => {
       onHandled={vi.fn()}
     />,
   )
-  expect(setGuidedSetup).toHaveBeenCalledWith(false)
+  expect(isGuidedSetupSelector(useAdminWorkflowStore.getState())).toBe(false)
   expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
     state: AdminEditWorkflowState.CreatingStep,
   })
+  useAdminWorkflowStore.getState().reset()
+  expect(isGuidedSetupSelector(useAdminWorkflowStore.getState())).toBe(true)
 })
 
 it('respects the live form edit restriction', () => {

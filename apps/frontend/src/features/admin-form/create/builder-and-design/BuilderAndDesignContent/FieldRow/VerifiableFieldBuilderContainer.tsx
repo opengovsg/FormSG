@@ -11,8 +11,6 @@ import { VerifiableFieldBase } from '~features/verifiable-fields/types'
 type VerifiableFieldBuilderContainerProps = {
   schema: FormFieldWithId<VerifiableFieldBase>
   colorTheme?: FormColorTheme
-  loginBadge?: string
-  sourceBadge?: string
   children: React.ReactNode
 }
 
@@ -20,19 +18,13 @@ export const VerifiableFieldBuilderContainer = ({
   schema,
   colorTheme = FormColorTheme.Blue,
   children,
-  loginBadge,
-  sourceBadge,
 }: VerifiableFieldBuilderContainerProps): JSX.Element => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.common',
   })
 
   return (
-    <FieldContainer
-      schema={schema}
-      loginBadge={loginBadge}
-      sourceBadge={sourceBadge}
-    >
+    <FieldContainer schema={schema}>
       <Stack spacing="0.5rem" direction={{ base: 'column', md: 'row' }}>
         {children}
         <Box>

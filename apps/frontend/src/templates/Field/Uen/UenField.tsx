@@ -19,7 +19,6 @@ export const UenField = ({
   disableRequiredValidation,
   isHighContrast,
   sourceBadge,
-  loginBadge,
 }: UenFieldProps): JSX.Element => {
   const validationRules = useUenValidationRules(
     schema,
@@ -33,7 +32,6 @@ export const UenField = ({
       schema={schema}
       isHighContrast={isHighContrast}
       sourceBadge={sourceBadge}
-      loginBadge={loginBadge}
     >
       <Input
         aria-label={`${schema.questionNumber}. ${schema.title}`}

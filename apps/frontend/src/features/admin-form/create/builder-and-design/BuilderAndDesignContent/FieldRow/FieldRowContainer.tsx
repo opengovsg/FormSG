@@ -98,7 +98,6 @@ export interface FieldRowContainerProps {
   responseMode: FormResponseMode
   field: FormFieldDto
   index: number
-  assignmentLabel?: string
   isHiddenByLogic: boolean
   isDraggingOver?: boolean
   // Field only needs to know fieldBuilderState if it is active, else it is agnostic to state
@@ -140,7 +139,6 @@ const FieldRowContainer = ({
   responseMode,
   field,
   index,
-  assignmentLabel,
   isHiddenByLogic,
   isDraggingOver,
   fieldBuilderState,
@@ -288,14 +286,9 @@ const FieldRowContainer = ({
           ref={provided.innerRef}
         >
           <Tooltip
-            isDisabled={!isHiddenByLogic && !assignmentLabel}
+            hidden={!isHiddenByLogic}
             placement="top"
-            label={[
-              isHiddenByLogic && t('hiddenByLogicTooltip'),
-              assignmentLabel,
-            ]
-              .filter(Boolean)
-              .join('. ')}
+            label={t('hiddenByLogicTooltip')}
           >
             <HighlightableFlex
               isHighlighted={isHighlighted} // Offset for focus boxShadow

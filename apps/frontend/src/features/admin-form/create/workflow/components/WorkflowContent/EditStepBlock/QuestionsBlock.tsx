@@ -121,12 +121,9 @@ export const QuestionsBlock = ({
         !!provider &&
         editedAuthType !== FormAuthType.NIL &&
         !canStepLoginFillField(f, editedAuthType)
-      const label = getLogicFieldLabel(idToFieldMap[f._id], {
-        includeSource: false,
-      })
       return {
         value: f._id,
-        label,
+        label: getLogicFieldLabel(idToFieldMap[f._id]),
         icon: BASICFIELD_TO_DRAWER_META[f.fieldType].icon,
         disabled: ownedElsewhere || needsOtherLogin,
         descriptionTag: ownedElsewhere

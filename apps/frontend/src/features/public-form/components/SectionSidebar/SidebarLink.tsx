@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Box, chakra, useStyleConfig, VisuallyHidden } from '@chakra-ui/react'
 
 import { Language } from 'formsg-shared/types'
 
 import { getValueInSelectedLanguage } from '~utils/multiLanguage'
-import { SectionNavigationLink } from '~components/SectionNavigation'
 
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 
@@ -64,6 +64,11 @@ export const SidebarLink = ({
     setNavigatedSectionId,
   ])
 
+  const styles = useStyleConfig('Link', {
+    colorScheme: 'secondary',
+    variant: 'standalone',
+  })
+
   const selectedLanguage = i18n.language as Language
   const title = getValueInSelectedLanguage({
     defaultValue: sectionMeta.title,
@@ -72,14 +77,31 @@ export const SidebarLink = ({
   })
 
   return (
-    <SectionNavigationLink
-      isActive={isActive}
+    <chakra.button
+      __css={styles}
+      fontWeight={isActive ? 500 : 400}
+      alignItems="center"
+      pos="relative"
+      display="flex"
+      pl="0.5rem"
+      textAlign="start"
+      color={isActive ? 'secondary.700' : 'secondary.400'}
       onClick={handleClick}
-      screenReaderPrefix={t(
-        'features.publicForm.components.sidebarLink.navigateToSection',
-      )}
     >
-      {title}
-    </SectionNavigationLink>
+      {isActive && (
+        <Box
+          pos="absolute"
+          left="-1.5rem"
+          w="1.5rem"
+          h="2px"
+          bg="secondary.700"
+          aria-hidden
+        />
+      )}
+      <VisuallyHidden>
+        {t('features.publicForm.components.sidebarLink.navigateToSection')}
+      </VisuallyHidden>
+      <span>{title}</span>
+    </chakra.button>
   )
 }

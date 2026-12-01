@@ -207,8 +207,6 @@ export const enSG: PublicForm = {
       },
     },
     formFields: {
-      verifiedMyinfoExplanation:
-        'This field is not editable because it has been verified by a government agency.',
       prefillWarning: 'Some fields below have been pre-filled.',
     },
     formFieldsContainer: {

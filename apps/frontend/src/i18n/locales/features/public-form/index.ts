@@ -163,7 +163,6 @@ export interface PublicForm {
       }
     }
     formFields: {
-      verifiedMyinfoExplanation: string
       prefillWarning: string
     }
     formFieldsContainer: {
