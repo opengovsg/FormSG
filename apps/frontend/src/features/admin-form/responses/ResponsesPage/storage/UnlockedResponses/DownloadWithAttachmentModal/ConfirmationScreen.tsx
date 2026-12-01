@@ -55,11 +55,13 @@ const InlineTextListItem = ({
 type FolderNameField = DownloadOptions['folderNameField']
 
 interface FolderNamePickerProps {
+  isPdfOnly: boolean
   value: FolderNameField
   onChange: (field: FolderNameField) => void
 }
 
 const FolderNamePicker = ({
+  isPdfOnly,
   value,
   onChange,
 }: FolderNamePickerProps): JSX.Element => {
@@ -73,8 +75,14 @@ const FolderNamePicker = ({
   )
   return (
     <Box>
-      <FormLabel isRequired={false} description={t('folderNameDescription')}>
-        {t('folderNameLabel')}
+      <FormLabel
+        color="secondary.700"
+        isRequired={false}
+        description={t(
+          isPdfOnly ? 'pdfNameDescription' : 'folderNameDescription',
+        )}
+      >
+        {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
       <DropdownMenuLayerProvider value="popover">
         <SingleSelect
@@ -254,6 +262,7 @@ export const ConfirmationScreen = ({
           </Box>
           {isFolderNamePickerShown ? (
             <FolderNamePicker
+              isPdfOnly={!downloadOptions.isDownloadAttachments}
               value={downloadOptions.folderNameField}
               onChange={(folderNameField) =>
                 onDownloadOptionsChange?.({

@@ -56,8 +56,11 @@ export const enSG: ResponsesResponsesPage = {
           startDownload: 'Start download',
           folderNameLabel: 'Name folders by',
           folderNameDescription:
-            'Folders are named by this answer, then the Response ID. Blank answers use the Response ID only.',
+            'Folders and PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
           folderNamePlaceholder: 'Response ID only',
+          pdfNameLabel: 'Name PDFs by',
+          pdfNameDescription:
+            'PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
         },
         modal: {
           progressMessage:
