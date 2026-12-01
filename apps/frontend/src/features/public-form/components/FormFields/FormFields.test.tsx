@@ -8,6 +8,7 @@ import {
   MyInfoAttribute,
 } from 'formsg-shared/types/field'
 import {
+  FormAuthType,
   FormColorTheme,
   FormResponseMode,
   WorkflowType,
@@ -261,11 +262,15 @@ const nameField = {
 }
 
 const MyinfoForm = ({
+  isPreview = false,
+  authType = FormAuthType.MyInfo,
   locked = false,
   assigned,
   fieldValue = 'Alex',
   displayedValue = 'Alex',
 }: {
+  isPreview?: boolean
+  authType?: FormAuthType
   locked?: boolean
   assigned?: boolean
   fieldValue?: string
@@ -282,7 +287,7 @@ const MyinfoForm = ({
     [locked, fieldValue],
   )
   return (
-    <TestPublicFormContext.Provider value={{}}>
+    <TestPublicFormContext.Provider value={{ isPreview, form: { authType } }}>
       <FormProvider {...methods}>
         <VisibleFormFields
           control={methods.control}
@@ -305,9 +310,12 @@ const MyinfoForm = ({
   )
 }
 
-describe('respondent Myinfo source badge', () => {
+describe.each([
+  { view: 'respondent', isPreview: false },
+  { view: 'preview', isPreview: true },
+])('$view Myinfo source badge', ({ isPreview }) => {
   it('tracks a change and a return to the original value', async () => {
-    render(<MyinfoForm />)
+    render(<MyinfoForm isPreview={isPreview} />)
     expect(await screen.findByText('Myinfo')).toBeVisible()
     const input = screen.getByRole('textbox')
     fireEvent.change(input, { target: { value: 'Sam' } })
@@ -318,17 +326,19 @@ describe('respondent Myinfo source badge', () => {
   })
 
   it('omits the badge when there is no current Myinfo value', () => {
-    render(<MyinfoForm fieldValue="" displayedValue="Alex" />)
+    render(
+      <MyinfoForm isPreview={isPreview} fieldValue="" displayedValue="Alex" />,
+    )
     expect(screen.queryByText('Myinfo')).toBeNull()
   })
 
   it('omits the badge on a visible field outside the current workflow step', () => {
-    render(<MyinfoForm assigned={false} locked />)
+    render(<MyinfoForm isPreview={isPreview} assigned={false} locked />)
     expect(screen.queryByText('Myinfo')).toBeNull()
   })
 
   it('explains a locked value when a respondent clicks the field or focuses the tag', async () => {
-    render(<MyinfoForm assigned locked />)
+    render(<MyinfoForm isPreview={isPreview} assigned locked />)
     const badge = await screen.findByRole('button', { name: 'Myinfo' })
     const field = screen.getByRole('textbox')
     fireEvent.click(field)
@@ -338,3 +348,11 @@ describe('respondent Myinfo source badge', () => {
     )
   })
 })
+
+it.each([FormAuthType.NIL, FormAuthType.CP])(
+  'omits the personal Myinfo badge when previewing a step with %s login',
+  (authType) => {
+    render(<MyinfoForm isPreview assigned authType={authType} />)
+    expect(screen.queryByText('Myinfo')).toBeNull()
+  },
+)

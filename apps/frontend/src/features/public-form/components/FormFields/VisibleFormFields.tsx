@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Control, useWatch } from 'react-hook-form'
 
 import {
+  FormAuthType,
   FormColorTheme,
   LogicDto,
   StrippedFormWorkflowStepDto,
@@ -48,7 +49,10 @@ export const VisibleFormFields = ({
   const watchedValues = useWatch({ control })
   const { setVisibleFieldIdsForScrollData } = useFormSections()
   const [visibleFormFields, setVisibleFormFields] = useState(formFields)
-  const { setNumVisibleFields, isPreview } = usePublicFormContext()
+  const { setNumVisibleFields, isPreview, form } = usePublicFormContext()
+  // Preview injects sample values even when its current login cannot supply Myinfo.
+  const canShowMyinfoSource =
+    !isPreview || form?.authType === FormAuthType.MyInfo
 
   useEffect(() => {
     const visibleFieldIds = getVisibleFieldIds(watchedValues, {
@@ -90,7 +94,7 @@ export const VisibleFormFields = ({
             isLoginField(field)
           }
           sourceBadge={
-            !isPreview &&
+            canShowMyinfoSource &&
             isFieldEnabledByMrfWorkflow(workflowStep, field) &&
             matchesCurrentMyinfoValue(field, watchedValues[field._id])
               ? 'Myinfo'
