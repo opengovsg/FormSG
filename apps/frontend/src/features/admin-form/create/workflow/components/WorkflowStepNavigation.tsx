@@ -130,14 +130,15 @@ export const WorkflowStepNavigation = ({
         <Box
           as="nav"
           aria-label={label}
-          // The shared link has a quarter rem of vertical padding.
-          mt={`max(0px, calc(${railOffset}px - 0.25rem))`}
+          // Account for the link padding and the space around its focus ring.
+          mt={`max(0px, calc(${railOffset}px - 0.25rem - 2px))`}
           minW={0}
           pos="sticky"
           top="1rem"
           alignSelf="flex-start"
           maxH="calc(100dvh - 10rem)"
           overflowY="auto"
+          py="2px"
           pl="1.5rem"
         >
           <SectionNavigationList label={label} top="0">
