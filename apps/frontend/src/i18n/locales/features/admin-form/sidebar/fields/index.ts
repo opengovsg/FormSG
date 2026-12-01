@@ -89,8 +89,7 @@ export interface Fields {
     assignedTooltip: string
     unassigned: string
     assignedTo: string
-    assign: string
-    reassign: string
+    goToWorkflow: string
     hiddenByLogicTooltip: string
   }
   commonFieldComponents: {

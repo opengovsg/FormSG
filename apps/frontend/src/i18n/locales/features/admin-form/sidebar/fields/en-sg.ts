@@ -100,8 +100,7 @@ export const enSG: Fields = {
     assignedTooltip: 'Assigned to {steps}',
     unassigned: 'No step assigned',
     assignedTo: 'Assigned to',
-    assign: 'Assign in Workflow',
-    reassign: 'Reassign in Workflow',
+    goToWorkflow: 'Go to Workflow',
     hiddenByLogicTooltip: 'This field may be hidden by your form logic',
   },
   commonFieldComponents: {

@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BiRightArrowAlt } from 'react-icons/bi'
 import { Flex, Stack, Text } from '@chakra-ui/react'
 
-import Link from '~components/Link'
+import Button from '~components/Button'
 import { Tag } from '~components/Tag'
 
 import {
@@ -23,24 +24,29 @@ export const FieldAssignmentSection = ({ steps }: { steps: string[] }) => {
   const isDirty = useDirtyFieldStore(isDirtySelector)
   const { handleWorkflowClick } = useCreatePageSidebar()
   return (
-    <Stack align="start" spacing="0.5rem">
+    <Stack w="100%" align="start" spacing="0.5rem">
       <Text textStyle="subhead-1">{t('assignedTo')}</Text>
       {steps.length ? (
         <Flex wrap="wrap" gap="0.5rem">
           {steps.map((step, index) => (
-            <Tag key={index}>{step}</Tag>
+            <Tag key={index} colorScheme="secondary">
+              {step}
+            </Tag>
           ))}
         </Flex>
       ) : (
         <Text>{t('unassigned')}</Text>
       )}
-      <Link
-        as="button"
+      <Button
+        alignSelf="flex-end"
+        variant="clear"
+        size="sm"
+        rightIcon={<BiRightArrowAlt aria-hidden />}
         type="button"
         onClick={() => handleWorkflowClick(isDirty)}
       >
-        {steps.length ? t('reassign') : t('assign')}
-      </Link>
+        {t('goToWorkflow')}
+      </Button>
     </Stack>
   )
 }

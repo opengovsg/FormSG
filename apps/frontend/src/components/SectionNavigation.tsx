@@ -53,6 +53,11 @@ export const SectionNavigationLink = ({
   return (
     <chakra.button
       __css={styles}
+      _focus={
+        activeColorScheme === 'primary'
+          ? { boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)' }
+          : undefined
+      }
       fontWeight={isActive ? 500 : 400}
       alignItems="center"
       pos="relative"
