@@ -27,6 +27,7 @@ type FormWithFields = {
     _id?: unknown
     fieldType: BasicField
     allowMultiple?: boolean
+    title?: string
   }[]
 }
 
@@ -35,21 +36,29 @@ const getMultiAttachmentFieldIds = ({ form_fields }: FormWithFields) =>
     form_fields.filter(isMultiAttachmentField).map(({ _id }) => String(_id)),
   )
 
-const getMultiAttachmentQuestionNumbers = (
-  form: FormWithFields,
+const getMultiAttachmentZipNames = (
+  { form_fields }: FormWithFields,
   items: { _id?: unknown; fieldType: BasicField }[],
-): Map<string, number> => {
-  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
-  const questionNumbers = new Map<string, number>()
+): Map<string, string> => {
+  const titles = new Map(
+    form_fields
+      .filter(isMultiAttachmentField)
+      .map(({ _id, title }) => [String(_id), title]),
+  )
+  const zipNames = new Map<string, string>()
   let questionNumber = 0
   for (const { _id, fieldType } of items) {
     if (NON_RESPONSE_FIELD_SET.has(fieldType)) continue
     questionNumber += 1
-    if (multiAttachmentFieldIds.has(String(_id))) {
-      questionNumbers.set(String(_id), questionNumber)
+    const id = String(_id)
+    if (titles.has(id)) {
+      zipNames.set(
+        id,
+        getMultiAttachmentZipName(questionNumber, titles.get(id)),
+      )
     }
   }
-  return questionNumbers
+  return zipNames
 }
 
 export const getMultiAttachmentFilenames = (
@@ -152,13 +161,12 @@ export const nameMultiAttachmentResponses = <
   form: FormWithFields,
   responses: T[],
 ): T[] => {
-  const questionNumbers = getMultiAttachmentQuestionNumbers(form, responses)
+  const zipNames = getMultiAttachmentZipNames(form, responses)
   return responses.map((response) => {
-    const questionNumber = questionNumbers.get(response._id)
-    if (questionNumber === undefined || !isAttachmentResponse(response)) {
+    const zipName = zipNames.get(response._id)
+    if (zipName === undefined || !isAttachmentResponse(response)) {
       return response
     }
-    const zipName = getMultiAttachmentZipName(questionNumber)
     return { ...response, answer: zipName, filename: zipName }
   })
 }
@@ -169,20 +177,16 @@ export const readAndNameMultiAttachmentAnswersV4 = <
   form: FormWithFields,
   responses: T[],
 ): ResultAsync<T[], InvalidMultiAttachmentError> => {
-  const questionNumbers = getMultiAttachmentQuestionNumbers(
-    form,
-    form.form_fields,
-  )
+  const zipNames = getMultiAttachmentZipNames(form, form.form_fields)
   return ResultAsync.combine(
     responses.map((response): ResultAsync<T, InvalidMultiAttachmentError> => {
-      const questionNumber = questionNumbers.get(response.id)
-      if (questionNumber === undefined) {
+      const zipName = zipNames.get(response.id)
+      if (zipName === undefined) {
         return okAsync({
           ...response,
           answer: omit(response.answer, 'filenames'),
         })
       }
-      const zipName = getMultiAttachmentZipName(questionNumber)
       return getMultiAttachmentFilenames(response.answer.content).map(
         (filenames) => ({
           ...response,

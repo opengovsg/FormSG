@@ -128,6 +128,7 @@ describe('encrypt-submission.middleware', () => {
     }
 
     const multi = generateDefaultField(BasicField.Attachment, {
+      title: 'Payslips',
       allowMultiple: true,
     })
 
@@ -169,7 +170,7 @@ describe('encrypt-submission.middleware', () => {
       expect(stored).toHaveLength(3)
       expect(stored[2]).toMatchObject({
         _id: multi._id,
-        answer: 'Question 3.zip',
+        answer: 'Question 3 - Payslips.zip',
         answerArray: ['a.pdf', 'b.pdf'],
       })
     })
@@ -204,7 +205,7 @@ describe('encrypt-submission.middleware', () => {
         multi._id,
         yesNo._id,
       ])
-      expect(stored[1]).toMatchObject({ answer: 'Question 2.zip' })
+      expect(stored[1]).toMatchObject({ answer: 'Question 2 - Payslips.zip' })
     })
 
     it('accepts a multi-file answer holding a zip nested as deep as a single upload allows', async () => {
@@ -222,7 +223,7 @@ describe('encrypt-submission.middleware', () => {
       ])
 
       expect(stored[0]).toMatchObject({
-        answer: 'Question 1.zip',
+        answer: 'Question 1 - Payslips.zip',
         answerArray: ['nested.zip'],
       })
     })
