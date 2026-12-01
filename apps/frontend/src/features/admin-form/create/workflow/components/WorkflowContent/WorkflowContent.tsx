@@ -22,6 +22,7 @@ import { useAdminFormWorkflow } from '../../hooks/useAdminFormWorkflow'
 import { useIsWorkflowGuidedMode } from '../../hooks/useIsWorkflowGuidedMode'
 import { useWorkflowSurfaces } from '../../hooks/useWorkflowSurfaces'
 import { GuidedWrapUp } from '../../types'
+import { getWorkflowStepLabel } from '../../utils/getWorkflowStepLabel'
 import { DeleteWorkflowModal } from '../DeleteWorkflowModal'
 import {
   GuidedSetupFinishedPeekCard,
@@ -126,7 +127,19 @@ export const WorkflowContent = (): JSX.Element | null => {
         divider={<WorkflowStepBlockDivider testId={STEP_CONNECTOR_TEST_ID} />}
       >
         {formWorkflow?.map((step, i) => (
-          <WorkflowBlockFactory key={i} stepNumber={i} step={step} />
+          <Box
+            as="section"
+            key={step._id}
+            data-workflow-step-id={step._id}
+            aria-label={getWorkflowStepLabel({
+              stepNumber: i,
+              stepName: step.step_name,
+              stepWord: t('features.common.entities.step'),
+            })}
+            tabIndex={-1}
+          >
+            <WorkflowBlockFactory stepNumber={i} step={step} />
+          </Box>
         ))}
         {isReportingCompletedStep ? null : <NewStepBlock />}
       </Stack>

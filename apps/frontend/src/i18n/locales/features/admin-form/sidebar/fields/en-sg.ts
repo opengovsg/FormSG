@@ -76,6 +76,10 @@ export const enSG: Fields = {
     dragFromBuilderToStart: 'Drag a field from the left to start',
   },
   fieldRowContainer: {
+    assignedTooltip: 'Assigned to {steps}',
+    unassigned: 'No step assigned',
+    assignedTo: 'Assigned to',
+    goToWorkflow: 'Go to Workflow',
     hiddenByLogicTooltip: 'This field may be hidden by your form logic',
   },
   commonFieldComponents: {

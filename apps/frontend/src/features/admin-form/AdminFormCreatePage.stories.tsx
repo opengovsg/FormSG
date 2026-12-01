@@ -7,6 +7,7 @@ import {
   PaymentChannel,
   PaymentType,
   UserId,
+  WorkflowType,
 } from 'formsg-shared/types'
 import {
   AdminFormDto,
@@ -24,6 +25,7 @@ import {
   MOCK_FORM_FIELDS,
   MOCK_FORM_FIELDS_WITH_MYINFO,
   MOCK_FORM_LOGICS,
+  MOCK_MYINFO_NAME_FIELD,
   TABLE_FIELD_ADDITIONAL_ROWS_FIELD,
 } from '~/mocks/msw/handlers/admin-form'
 import { getUser, MOCK_USER } from '~/mocks/msw/handlers/user'
@@ -126,6 +128,47 @@ export const DesktopEmpty = Template.bind({})
 DesktopEmpty.parameters = {
   argos: { modes: viewportModes('tablet', 'mobile') },
 }
+const sharedRemarks = {
+  _id: '620115cf3bc125001349f910',
+  fieldType: BasicField.LongText as const,
+  title: 'Remarks',
+  description: '',
+  required: false,
+  disabled: false,
+  ValidationOptions: { selectedValidation: null, customVal: null },
+}
+
+export const WorkflowFieldAssignments = Template.bind({})
+WorkflowFieldAssignments.parameters = {
+  sideNavViewport: true,
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        title: 'Vendor registration',
+        responseMode: FormResponseMode.Multirespondent,
+        authType: FormAuthType.MyInfo,
+        form_fields: [MOCK_MYINFO_NAME_FIELD, sharedRemarks],
+        workflow: [
+          {
+            _id: '620115cf3bc125001349f920',
+            step_name: 'Applicant',
+            workflow_type: WorkflowType.Static,
+            emails: [],
+            edit: [MOCK_MYINFO_NAME_FIELD._id, sharedRemarks._id],
+          },
+          {
+            _id: '620115cf3bc125001349f922',
+            step_name: 'Officer',
+            workflow_type: WorkflowType.Static,
+            emails: ['officer@example.com'],
+            edit: [sharedRemarks._id],
+          },
+        ],
+      }),
+    },
+  },
+}
+
 export const DesktopAllFields = Template.bind({})
 DesktopAllFields.parameters = {
   msw: {

@@ -121,18 +121,17 @@ export const InactiveStepBlock = ({
       )
     }
 
-    return sortFieldIdsByFormOrder(step.edit, formFields).map(
-      (fieldId, index) => (
-        <FieldLogicBadge
-          key={index}
-          field={idToFieldMap[fieldId]}
-          defaults={{
-            variant: 'info',
-            message: 'This field was deleted, please select another field',
-          }}
-        />
-      ),
-    )
+    return sortFieldIdsByFormOrder(step.edit, formFields).map((fieldId) => (
+      <FieldLogicBadge
+        key={fieldId}
+        field={idToFieldMap[fieldId]}
+        includeSource={false}
+        defaults={{
+          variant: 'info',
+          message: 'This field was deleted, please select another field',
+        }}
+      />
+    ))
   }, [idToFieldMap, step.edit, formFields])
 
   const fieldsSection = (
@@ -142,7 +141,7 @@ export const InactiveStepBlock = ({
           `features.adminForm.sidebar.workflow.respondentBlock.${isLoginShown ? 'assignedFields' : 'fieldsToFill'}`,
         )}
       </Text>
-      <Stack direction="column" spacing="0.25rem">
+      <Stack direction="column" align="start" spacing="0.25rem">
         {questionBadges}
       </Stack>
     </Stack>

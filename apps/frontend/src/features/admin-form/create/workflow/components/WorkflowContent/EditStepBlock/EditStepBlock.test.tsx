@@ -279,6 +279,20 @@ describe('step login accordions', () => {
       .scrollIntoView
   })
   afterEach(() => useAdminWorkflowStore.getState().reset())
+  it('shows the field name alone in assignment summaries and selected fields', async () => {
+    render(<StepLoginMixedProviders />)
+    const card = within(
+      await screen.findByRole('button', { name: /organisation uen/i }),
+    )
+    expect(card.queryByText('Myinfo')).not.toBeInTheDocument()
+    expect(card.getByText('Corppass')).toBeVisible()
+    await act(async () => useAdminWorkflowStore.getState().setToEditing(1))
+    await findOpenCard()
+    const selected = screen.getByTitle(/organisation uen$/i)
+    expect(within(selected).queryByText('Corppass')).not.toBeInTheDocument()
+    expect(within(selected).queryByText('Myinfo')).not.toBeInTheDocument()
+  })
+
   it('opens only Assigned fields for Step 1, in fields-first order', async () => {
     render(<StepLoginMixedProviders />)
     await act(async () => useAdminWorkflowStore.getState().setToEditing(0))
