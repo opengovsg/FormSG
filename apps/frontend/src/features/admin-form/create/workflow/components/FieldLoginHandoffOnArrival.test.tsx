@@ -8,7 +8,7 @@ import {
   isGuidedSetupSelector,
   useAdminWorkflowStore,
 } from '../adminWorkflowStore'
-import { AdminEditWorkflowState } from '../types'
+import { AdminEditWorkflowState, FieldLoginHandoff } from '../types'
 
 import { FieldLoginHandoffOnArrival } from './FieldLoginHandoffOnArrival'
 
@@ -31,6 +31,10 @@ vi.mock('../hooks/useIsMrfStepLoginEnabled', () => ({
 vi.mock('~hooks/useToast', () => ({ useToast: () => toast }))
 vi.mock('./CloseFormToEditModal', () => ({ CloseFormToEditModal: () => null }))
 
+const handoffFor = (handoff: FieldLoginHandoff) => (
+  <FieldLoginHandoffOnArrival handoff={handoff} onHandled={vi.fn()} />
+)
+
 afterEach(() => {
   useAdminWorkflowStore.getState().reset()
   vi.clearAllMocks()
@@ -44,22 +48,13 @@ afterEach(() => {
 
 it('waits for fresh data and opens the chosen ID at its current position', () => {
   query.isFetching = true
-  const view = (
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'existingStep', stepId: 'vendor' }}
-      onHandled={vi.fn()}
-    />
+  const { rerender } = render(
+    handoffFor({ kind: 'existingStep', stepId: 'vendor' }),
   )
-  const { rerender } = render(view)
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
   query.isFetching = false
   form.workflow = [...originalSteps].reverse()
-  rerender(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'existingStep', stepId: 'vendor' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  rerender(handoffFor({ kind: 'existingStep', stepId: 'vendor' }))
   expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
     state: AdminEditWorkflowState.EditingStep,
     stepNumber: 1,
@@ -68,23 +63,13 @@ it('waits for fresh data and opens the chosen ID at its current position', () =>
 })
 
 it('explains a deleted step and leaves the other cards alone', () => {
-  render(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'existingStep', stepId: 'deleted' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  render(handoffFor({ kind: 'existingStep', stepId: 'deleted' }))
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
   expect(toast).toHaveBeenCalled()
 })
 
 it('opens a new step draft with login expanded', () => {
-  render(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'newStep' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  render(handoffFor({ kind: 'newStep' }))
   expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
     state: AdminEditWorkflowState.CreatingStep,
     openLogin: true,
@@ -93,12 +78,7 @@ it('opens a new step draft with login expanded', () => {
 
 it('starts manual setup when there are no steps', () => {
   form.workflow = []
-  render(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'manualSetup' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  render(handoffFor({ kind: 'manualSetup' }))
   expect(isGuidedSetupSelector(useAdminWorkflowStore.getState())).toBe(false)
   expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
     state: AdminEditWorkflowState.CreatingStep,
@@ -109,12 +89,7 @@ it('starts manual setup when there are no steps', () => {
 
 it('respects the live form edit restriction', () => {
   form.status = FormStatus.Public
-  render(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'existingStep', stepId: 'vendor' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  render(handoffFor({ kind: 'existingStep', stepId: 'vendor' }))
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
 })
 
@@ -126,12 +101,7 @@ it.each([
   (restriction, error) => {
     if (restriction === 'payment') form.payments_field.enabled = true
     else form.webhook.url = 'https://example.com/hook'
-    render(
-      <FieldLoginHandoffOnArrival
-        handoff={{ kind: 'newStep' }}
-        onHandled={vi.fn()}
-      />,
-    )
+    render(handoffFor({ kind: 'newStep' }))
     expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: expect.stringContaining(error) }),
@@ -141,12 +111,7 @@ it.each([
 
 it('reports a failed refresh instead of opening an editor with stale data', () => {
   query.isError = true
-  render(
-    <FieldLoginHandoffOnArrival
-      handoff={{ kind: 'existingStep', stepId: 'vendor' }}
-      onHandled={vi.fn()}
-    />,
-  )
+  render(handoffFor({ kind: 'existingStep', stepId: 'vendor' }))
   expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
   expect(toast).toHaveBeenCalledWith(
     expect.objectContaining({
