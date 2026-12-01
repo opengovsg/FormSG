@@ -3,8 +3,25 @@ import { BasicField } from '../types/field'
 
 import { hasControlCharacters } from './file-validation'
 
-export const getMultiAttachmentZipName = (questionNumber: number): string =>
-  `Question ${questionNumber}.zip`
+const MAX_NAME_PART_LENGTH = 50
+
+export const toSafeNamePart = (text: string): string =>
+  Array.from(
+    text.replace(UNSAFE_ZIP_NAME_CHARACTERS, ' ').replace(/\s+/g, ' ').trim(),
+  )
+    .slice(0, MAX_NAME_PART_LENGTH)
+    .join('')
+    .trim()
+
+export const getMultiAttachmentZipName = (
+  questionNumber: number,
+  title = '',
+): string => {
+  const safeTitle = toSafeNamePart(title)
+  return safeTitle
+    ? `Question ${questionNumber} - ${safeTitle}.zip`
+    : `Question ${questionNumber}.zip`
+}
 
 export const getAttachmentDownloadPrefix = (questionNumber: number): string =>
   `Question ${questionNumber} - `

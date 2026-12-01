@@ -4,6 +4,7 @@ import {
   findInvalidFileName,
   formatAttachmentAnswer,
   getAttachmentDownloadPrefix,
+  getMultiAttachmentZipName,
   toSafeZipEntryName,
 } from '../multi-attachment'
 
@@ -17,6 +18,18 @@ describe('formatAttachmentAnswer', () => {
     [{}, ''],
   ])('formats %j as %j', (response, expected) => {
     expect(formatAttachmentAnswer(response)).toBe(expected)
+  })
+})
+
+describe('getMultiAttachmentZipName', () => {
+  it.each([
+    ['Supporting documents', 'Question 3 - Supporting documents.zip'],
+    [' Payslips: Jan/Feb?\n', 'Question 3 - Payslips Jan Feb.zip'],
+    ['a'.repeat(60), `Question 3 - ${'a'.repeat(50)}.zip`],
+    [' / ', 'Question 3.zip'],
+    [undefined, 'Question 3.zip'],
+  ])('names the zip for title %j as %j', (title, expected) => {
+    expect(getMultiAttachmentZipName(3, title)).toBe(expected)
   })
 })
 

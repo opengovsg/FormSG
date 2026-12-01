@@ -314,8 +314,8 @@ describe('multi-attachment', () => {
       const result = nameMultiAttachmentResponses(form, responses)
 
       expect(result[2]).toMatchObject({
-        answer: 'Question 2.zip',
-        filename: 'Question 2.zip',
+        answer: 'Question 2 - test attachment field title.zip',
+        filename: 'Question 2 - test attachment field title.zip',
         answerArray: ['a.pdf'],
       })
       expect(result[3]).toMatchObject({ answer: 'c.pdf' })
@@ -337,8 +337,8 @@ describe('multi-attachment', () => {
       ])
 
       expect(result._unsafeUnwrap()[0].answer).toMatchObject({
-        value: 'Question 2.zip',
-        filename: 'Question 2.zip',
+        value: 'Question 2 - test attachment field title.zip',
+        filename: 'Question 2 - test attachment field title.zip',
         filenames: ['a.pdf', 'b.jpg'],
       })
     })

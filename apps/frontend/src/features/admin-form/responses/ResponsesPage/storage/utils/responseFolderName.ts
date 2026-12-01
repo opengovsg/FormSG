@@ -1,9 +1,7 @@
 import { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import { BasicField } from 'formsg-shared/types/field'
-import { UNSAFE_ZIP_NAME_CHARACTERS } from 'formsg-shared/utils/multi-attachment'
-
-const MAX_FOLDER_NAME_ANSWER_LENGTH = 50
+import { toSafeNamePart } from 'formsg-shared/utils/multi-attachment'
 
 export const FOLDER_NAME_FIELD_TYPES: BasicField[] = [
   BasicField.ShortText,
@@ -12,9 +10,6 @@ export const FOLDER_NAME_FIELD_TYPES: BasicField[] = [
   BasicField.Number,
   BasicField.Mobile,
 ]
-
-const truncateToCodePoints = (text: string, max: number): string =>
-  Array.from(text).slice(0, max).join('')
 
 export const getFolderNameAnswer = (
   responses: FormField[] | undefined,
@@ -29,9 +24,6 @@ export const getResponseFolderName = ({
   refNo: string
   answer?: string
 }): string => {
-  const cleanAnswer = truncateToCodePoints(
-    answer.replace(UNSAFE_ZIP_NAME_CHARACTERS, ' ').replace(/\s+/g, ' ').trim(),
-    MAX_FOLDER_NAME_ANSWER_LENGTH,
-  ).trim()
+  const cleanAnswer = toSafeNamePart(answer)
   return cleanAnswer ? `${cleanAnswer} - RefNo ${refNo}` : `RefNo ${refNo}`
 }
