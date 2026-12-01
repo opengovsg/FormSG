@@ -36,7 +36,6 @@
     "dotenv-cli": "^6.0.0",
     "esbuild": "^0.28.1",
     "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
     "jest-extended": "^3.2.4",
     "jest-localstorage-mock": "^2.4.26",
     "jest-mock-axios": "^4.7.3",
