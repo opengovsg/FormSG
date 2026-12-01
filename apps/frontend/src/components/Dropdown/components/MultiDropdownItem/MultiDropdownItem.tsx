@@ -8,11 +8,13 @@ import {
   VisuallyHidden,
 } from '@chakra-ui/react'
 
+import { BadgeList } from '~components/Badge/BadgeList'
 import { useSelectContext } from '~components/Dropdown/SelectContext'
 import { ComboboxItem } from '~components/Dropdown/types'
 import {
   isItemAction,
   isItemDisabled,
+  itemIsObject,
   itemToDescriptionString,
   itemToIcon,
   itemToLabelString,
@@ -81,9 +83,12 @@ export const MultiDropdownItem = ({
               <DropdownItemTextHighlighter
                 inputValue={inputValue}
                 showHoverBg={isHighlighted}
-                textToHighlight={label}
+                textToHighlight={
+                  (itemIsObject(item) && item.displayLabel) || label
+                }
               />
             </Text>
+            {itemIsObject(item) && <BadgeList labels={item.badges} />}
             {typeof item === 'object' && item?.descriptionTag ? (
               <Tag colorScheme="secondary" flexShrink={0}>
                 {item.descriptionTag}

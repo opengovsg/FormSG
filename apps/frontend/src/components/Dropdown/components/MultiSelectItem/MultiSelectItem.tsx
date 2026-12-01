@@ -1,6 +1,7 @@
 import { MouseEvent, useCallback, useMemo } from 'react'
 import { Flex, Icon, Stack, TagLabel } from '@chakra-ui/react'
 
+import { BadgeList } from '~components/Badge/BadgeList'
 import { useMultiSelectContext } from '~components/Dropdown/MultiSelectContext'
 import { useSelectContext } from '~components/Dropdown/SelectContext'
 import { ComboboxItem } from '~components/Dropdown/types'
@@ -121,7 +122,14 @@ export const MultiSelectItem = ({
               aria-disabled={isDisabled}
             />
           ) : null}
-          <TagLabel>{itemMeta.label}</TagLabel>
+          <TagLabel>
+            {(itemIsObject(item) && item.displayLabel) || itemMeta.label}
+          </TagLabel>
+          {itemIsObject(item) && item.badges?.length ? (
+            <Flex gap="0.25rem" ml="0.5rem">
+              <BadgeList labels={item.badges} />
+            </Flex>
+          ) : null}
         </Flex>
         <TagCloseButton
           tabIndex={-1}

@@ -279,6 +279,20 @@ describe('step login accordions', () => {
       .scrollIntoView
   })
   afterEach(() => useAdminWorkflowStore.getState().reset())
+  it('shows both provider and source in field summaries and selected fields', async () => {
+    render(<StepLoginMixedProviders />)
+    const card = within(
+      await screen.findByRole('button', { name: /organisation uen/i }),
+    )
+    expect(card.getByText('Myinfo')).toBeVisible()
+    expect(card.getAllByText('Corppass')).toHaveLength(2)
+    await act(async () => useAdminWorkflowStore.getState().setToEditing(1))
+    await findOpenCard()
+    const selected = screen.getByTitle(/organisation uen corppass myinfo/i)
+    expect(within(selected).getByText('Corppass')).toBeVisible()
+    expect(within(selected).getByText('Myinfo')).toBeVisible()
+  })
+
   it('opens only Login from the picker and preserves the saved provider', async () => {
     render(<StepLoginMixedProviders />)
     await act(async () => useAdminWorkflowStore.getState().openForFieldLogin(1))

@@ -23,6 +23,7 @@ import { getLogicFieldLabel } from '~features/admin-form/create/logic/components
 import { EditStepInputs } from '~features/admin-form/create/workflow/types'
 import { AuthSwitchConfirmation } from '~features/admin-form/settings/components/AuthSettingsSection/AuthSwitchConfirmation'
 import { NON_RESPONSE_FIELD_SET } from '~features/form/constants'
+import { getAdminFieldTags } from '~features/myinfo/utils'
 
 import { useAdminFormWorkflow } from '../../../hooks/useAdminFormWorkflow'
 import { useIsStepLoginShown } from '../../../hooks/useIsStepLoginShown'
@@ -121,9 +122,15 @@ export const QuestionsBlock = ({
         !!provider &&
         editedAuthType !== FormAuthType.NIL &&
         !canStepLoginFillField(f, editedAuthType)
+      const displayLabel = getLogicFieldLabel(idToFieldMap[f._id], {
+        includeSource: false,
+      })
+      const badges = getAdminFieldTags(f)
       return {
         value: f._id,
-        label: getLogicFieldLabel(idToFieldMap[f._id]),
+        label: [displayLabel, ...badges].join(' '),
+        displayLabel,
+        badges,
         icon: BASICFIELD_TO_DRAWER_META[f.fieldType].icon,
         disabled: ownedElsewhere || needsOtherLogin,
         descriptionTag: ownedElsewhere

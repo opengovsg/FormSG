@@ -14,6 +14,7 @@ import { LogicBadge } from './LogicBadge'
 
 interface FieldLogicBadgeProps {
   field?: FormFieldWithQuestionNo
+  includeSource?: boolean
   defaults?: {
     variant: 'error' | 'info'
     message?: string
@@ -25,6 +26,7 @@ interface FieldLogicBadgeProps {
  */
 export const FieldLogicBadge = ({
   field,
+  includeSource = true,
   defaults = {
     variant: 'error',
   },
@@ -90,7 +92,9 @@ export const FieldLogicBadge = ({
           </Box>
         </Tooltip>
         {field ? (
-          <Text noOfLines={1}>{getLogicFieldLabel(field)}</Text>
+          <Text noOfLines={1}>
+            {getLogicFieldLabel(field, { includeSource })}
+          </Text>
         ) : (
           <Text textColor={textColor} noOfLines={1}>
             {message}

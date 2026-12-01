@@ -32,17 +32,21 @@ export const SectionNavigationList = ({
 
 export const SectionNavigationLink = ({
   isActive,
+  activeColorScheme = 'secondary',
   screenReaderPrefix,
   onClick,
   children,
 }: {
   isActive: boolean
+  activeColorScheme?: 'primary' | 'secondary'
   screenReaderPrefix?: string
   onClick: () => void
   children: ReactNode
 }) => {
+  const activeColor =
+    activeColorScheme === 'primary' ? 'primary.500' : 'secondary.700'
   const styles = useStyleConfig('Link', {
-    colorScheme: 'secondary',
+    colorScheme: isActive ? activeColorScheme : 'secondary',
     variant: 'standalone',
   })
 
@@ -55,7 +59,7 @@ export const SectionNavigationLink = ({
       display="flex"
       pl="0.5rem"
       textAlign="start"
-      color={isActive ? 'secondary.700' : 'secondary.400'}
+      color={isActive ? activeColor : 'secondary.400'}
       type="button"
       aria-current={isActive ? 'location' : undefined}
       onClick={onClick}
@@ -66,7 +70,7 @@ export const SectionNavigationLink = ({
           left="-1.5rem"
           w="1.5rem"
           h="2px"
-          bg="secondary.700"
+          bg={activeColor}
           aria-hidden
         />
       )}

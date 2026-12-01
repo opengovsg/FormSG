@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Flex, ListItem } from '@chakra-ui/react'
+import { Box, Grid, ListItem } from '@chakra-ui/react'
 
 import { FormWorkflowStepDto } from 'formsg-shared/types'
 
@@ -37,6 +37,7 @@ export const WorkflowStepNavigation = ({
   const { t } = useTranslation()
   const desktop = useIsDesktop()
   const content = useRef<HTMLDivElement>(null)
+  const [railOffset, setRailOffset] = useState(0)
   const [activeId, setActiveId] = useState<string>()
   // A short card near the end of a pane may never reach the top. Keep the
   // clicked card current until the user scrolls away from its landing point.
@@ -75,7 +76,22 @@ export const WorkflowStepNavigation = ({
     }
     sync()
     document.addEventListener('scroll', sync, { capture: true, passive: true })
-    const observer = new ResizeObserver(sync)
+    const alignRail = () => {
+      const anchor = region.querySelector<HTMLElement>(
+        '[data-workflow-step-id] [data-workflow-step-label]',
+      )
+      if (anchor) {
+        setRailOffset(
+          anchor.getBoundingClientRect().top -
+            region.getBoundingClientRect().top,
+        )
+      }
+    }
+    alignRail()
+    const observer = new ResizeObserver(() => {
+      alignRail()
+      sync()
+    })
     observer.observe(getScrollPane(region))
     observer.observe(region)
     return () => {
@@ -100,17 +116,23 @@ export const WorkflowStepNavigation = ({
   }
 
   return (
-    <Flex
-      maxW={visible ? '57rem' : '42.5rem'}
+    <Grid
+      maxW={visible ? '72rem' : '42.5rem'}
       mx="auto"
-      gap={visible ? '1.5rem' : 0}
+      templateColumns={
+        visible
+          ? 'minmax(clamp(6rem, 13%, 12rem), 1fr) minmax(0, 42.5rem) minmax(clamp(6rem, 13%, 12rem), 1fr)'
+          : 'minmax(0, 1fr)'
+      }
+      columnGap={visible ? '1rem' : 0}
     >
       {visible && (
         <Box
           as="nav"
           aria-label={label}
-          w="clamp(8rem,18%,13rem)"
-          flexShrink={0}
+          // The shared link has a quarter rem of vertical padding.
+          mt={`max(0px, calc(${railOffset}px - 0.25rem))`}
+          minW={0}
           pos="sticky"
           top="1rem"
           alignSelf="flex-start"
@@ -127,6 +149,7 @@ export const WorkflowStepNavigation = ({
               >
                 <SectionNavigationLink
                   isActive={(activeId ?? steps[0]._id) === step._id}
+                  activeColorScheme="primary"
                   onClick={() => navigate(step._id)}
                 >
                   {getWorkflowStepLabel({
@@ -140,9 +163,9 @@ export const WorkflowStepNavigation = ({
           </SectionNavigationList>
         </Box>
       )}
-      <Box ref={content} flex={1} minW={0} maxW="42.5rem">
+      <Box ref={content} minW={0}>
         {children}
       </Box>
-    </Flex>
+    </Grid>
   )
 }

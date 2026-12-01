@@ -195,7 +195,7 @@ export const SettingsPage = (): JSX.Element => {
           py={{ base: '2.5rem', lg: '3.125rem' }}
         >
           <TabPanels
-            maxW={settingsTab === 'singpass' ? '57rem' : '42.5rem'}
+            maxW={settingsTab === 'singpass' ? '72rem' : '42.5rem'}
             mx="auto"
             minW={0}
             mt={0}
