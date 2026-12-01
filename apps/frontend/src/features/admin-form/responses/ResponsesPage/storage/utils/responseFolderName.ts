@@ -12,8 +12,6 @@ export const FOLDER_NAME_FIELD_TYPES: BasicField[] = [
   BasicField.Nric,
   BasicField.Number,
   BasicField.Mobile,
-  BasicField.Dropdown,
-  BasicField.Date,
 ]
 
 const truncateToCodePoints = (text: string, max: number): string =>
