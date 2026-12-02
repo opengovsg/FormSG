@@ -46,7 +46,10 @@ import * as VerifiedContentService from '../../verified-content/verified-content
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import * as ReceiverMiddleware from '../receiver/receiver.middleware'
 import { SubmissionFailedError } from '../submission.errors'
-import { uploadAttachments } from '../submission.service'
+import {
+  logPreviousFormatSubmitterIdMatch,
+  uploadAttachments,
+} from '../submission.service'
 import { ProcessedFieldResponse } from '../submission.types'
 import {
   generateHashedSubmitterId,
@@ -682,6 +685,11 @@ const _createSubmission = async ({
 
       // handles the case where submission has already been created for given submissionSingpassId
       if (!submission) {
+        await logPreviousFormatSubmitterIdMatch({
+          formId: String(form._id),
+          legacySubmitterId: legacyHashedSubmitterId,
+          logMeta,
+        })
         const formSingleSubmissionError =
           new FormRespondentSingleSubmissionValidationError()
         logger.error({

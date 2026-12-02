@@ -616,7 +616,17 @@ export const checkHasSingleSubmissionValidationFailure = (
       error,
     })
     return transformMongoError(error)
-  }).andThen((result) => okAsync(result !== null))
+  }).andThen((result) =>
+    result === null
+      ? okAsync(false)
+      : ResultAsync.fromSafePromise(
+          SubmissionService.logPreviousFormatSubmitterIdMatch({
+            formId: form._id,
+            legacySubmitterId,
+            logMeta,
+          }),
+        ).map(() => true),
+  )
 }
 
 export const getFormModelByResponseMode = (
