@@ -46,7 +46,10 @@ import {
   contentFormatToWebhookVersion,
   mrfVersionToContentFormat,
 } from '../modules/submission/multirespondent-submission/webhook/webhook-payload-policy'
-import { buildMrfMetadata } from '../modules/submission/submission.utils'
+import {
+  buildMrfMetadata,
+  matchSubmitterId,
+} from '../modules/submission/submission.utils'
 import {
   buildAdminSubmittedStepsMongoProjection,
   projectSubmittedStepForWebhook,
@@ -225,13 +228,15 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
   formId,
   submitterId,
   submissionContent,
+  legacySubmitterId?: string,
 ) {
+  const submitterQuery = {
+    form: formId,
+    submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+  }
   const session = await this.startSession()
   session.startTransaction()
-  const beforeCreateRes = await this.exists({
-    form: formId,
-    submitterId,
-  })
+  const beforeCreateRes = await this.exists(submitterQuery)
     .setOptions({ readPreference: 'primary' })
     .session(session)
     .exec()
@@ -243,7 +248,7 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
 
   await this.create([submissionContent], { session })
 
-  const afterCreateRes = await this.find({ form: formId, submitterId }, null, {
+  const afterCreateRes = await this.find(submitterQuery, null, {
     limit: 2,
     readPreference: 'primary',
   })
@@ -1069,6 +1074,7 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
     submitterId: string,
     zeroIndexedStepNumber: number,
     submissionContent: MultirespondentSubmissionContent,
+    legacySubmitterId?: string,
   ): Promise<
     (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
   > {
@@ -1085,7 +1091,10 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
             form: formId,
             $or: [
               stepSubmitterQuery,
-              { submissionType: SubmissionType.Encrypt, submitterId },
+              {
+                submissionType: SubmissionType.Encrypt,
+                submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+              },
             ],
           }
         : { form: formId, ...stepSubmitterQuery }

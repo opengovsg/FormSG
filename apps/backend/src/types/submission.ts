@@ -102,6 +102,7 @@ type EncryptSaveIfSubmitterIdIsUniqueType = (
   formId: string,
   submitterId: string,
   submissionContent: EncryptSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<IEncryptedSubmissionSchema | null>
 
 type MultirespondentSaveIfSubmitterIdIsUniqueType = (
@@ -109,6 +110,7 @@ type MultirespondentSaveIfSubmitterIdIsUniqueType = (
   submitterId: string,
   zeroIndexedStepNumber: number,
   submissionContent: MultirespondentSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<
   (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
 >

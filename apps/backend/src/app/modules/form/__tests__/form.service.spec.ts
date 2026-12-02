@@ -406,6 +406,7 @@ describe('FormService', () => {
   describe('checkHasSingleSubmissionValidationFailure', () => {
     const singleCheckFormId = new ObjectId().toHexString()
     const singleCheckSubmitterId = 'mock-hashed-submitter-id'
+    const singleCheckLegacySubmitterId = 'mock-legacy-hashed-submitter-id'
 
     it('should return false if isSingleSubmission setting is disabled', async () => {
       const existsSpy = jest.spyOn(Submission, 'exists')
@@ -508,6 +509,65 @@ describe('FormService', () => {
       )
       expect(result.isOk()).toBe(true)
       expect(result._unsafeUnwrap()).toBe(false)
+
+      existsSpy.mockRestore()
+    })
+
+    it('should match storage responses under either hash if a legacy submitterId is given', async () => {
+      const existsSpy = jest.spyOn(Submission, 'exists').mockResolvedValue(null)
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Encrypt,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      await FormService.checkHasSingleSubmissionValidationFailure(
+        form,
+        singleCheckSubmitterId,
+        singleCheckLegacySubmitterId,
+      )
+
+      expect(existsSpy).toHaveBeenCalledWith({
+        form: singleCheckFormId,
+        submitterId: {
+          $in: [singleCheckSubmitterId, singleCheckLegacySubmitterId],
+        },
+      })
+
+      existsSpy.mockRestore()
+    })
+
+    it('should match pre-migration storage responses under either hash if form is mrf and a legacy submitterId is given', async () => {
+      const existsSpy = jest.spyOn(Submission, 'exists').mockResolvedValue(null)
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Multirespondent,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      await FormService.checkHasSingleSubmissionValidationFailure(
+        form,
+        singleCheckSubmitterId,
+        singleCheckLegacySubmitterId,
+      )
+
+      expect(existsSpy).toHaveBeenCalledWith({
+        form: singleCheckFormId,
+        $or: [
+          {
+            submissionType: SubmissionType.Multirespondent,
+            'submittedSteps.0.submitterId': singleCheckSubmitterId,
+          },
+          {
+            submissionType: SubmissionType.Encrypt,
+            submitterId: {
+              $in: [singleCheckSubmitterId, singleCheckLegacySubmitterId],
+            },
+          },
+        ],
+      })
 
       existsSpy.mockRestore()
     })

@@ -986,6 +986,15 @@ export const generateHashedSubmitterId = (id: string, salt: string) => {
     .digest('hex')
 }
 
+export const generateLegacyHashedSubmitterId = (id: string) =>
+  generateHashedSubmitterId(id, 'undefined')
+
+export const matchSubmitterId = (
+  submitterId: string,
+  legacySubmitterId?: string,
+) =>
+  legacySubmitterId ? { $in: [submitterId, legacySubmitterId] } : submitterId
+
 /**
  * Returns the cookie name based on auth type
  * Valid AuthTypes are SP / CP / MyInfo
