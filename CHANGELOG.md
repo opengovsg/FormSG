@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.89.0](https://github.com/opengovsg/formsg/compare/v9.88.2...v9.89.0) (2026-12-02)
+
+
+### Features
+
+* **submission:** log when single submission matches a previous-format id (#10713) ([#10713](https://github.com/opengovsg/formsg/commit/2202d38d1b288223dacbdcb4d6fa436cd33f51b1))
+
+
+### Bug Fixes
+
+* **submission:** match submitter ids stored in the previous hash format (#10712) ([#10712](https://github.com/opengovsg/formsg/commit/e559b28ea6e9b39db79ebf1217d5bee9606228e7))
+
 ## [9.88.2](https://github.com/opengovsg/formsg/compare/v9.88.1...v9.88.2) (2026-12-01)
 
 
