@@ -50,6 +50,7 @@ import { uploadAttachments } from '../submission.service'
 import { ProcessedFieldResponse } from '../submission.types'
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getCookieNameByAuthType,
   mapRouteError,
   sendRouteError,
@@ -250,9 +251,11 @@ const submitEncryptModeForm = async (
   }
 
   let hashedSubmitterId
+  let legacyHashedSubmitterId
   // Generate submitterId for Singpass auth modes
   if (submitterId && form.authType !== FormAuthType.NIL) {
     hashedSubmitterId = generateHashedSubmitterId(submitterId, String(form._id))
+    legacyHashedSubmitterId = generateLegacyHashedSubmitterId(submitterId)
   }
 
   // Encrypt Verified SPCP Fields
@@ -376,6 +379,7 @@ const submitEncryptModeForm = async (
     respondentEmails: req.formsg.respondentEmails,
     responseMetadata,
     submissionContent,
+    legacyHashedSubmitterId,
   })
 }
 
@@ -638,6 +642,7 @@ const _createSubmission = async ({
   req,
   res,
   submissionContent,
+  legacyHashedSubmitterId,
   logMeta,
   formId,
   form,
@@ -657,6 +662,7 @@ const _createSubmission = async ({
   formId: string
   form: IPopulatedEncryptedForm
   submissionContent: EncryptSubmissionContent
+  legacyHashedSubmitterId?: string
   logMeta: CustomLoggerParams['meta']
 }) => {
   let submission
@@ -671,6 +677,7 @@ const _createSubmission = async ({
         form._id,
         submissionContent.submitterId,
         submissionContent,
+        legacyHashedSubmitterId,
       )
 
       // handles the case where submission has already been created for given submissionSingpassId

@@ -195,6 +195,7 @@ describe('multirespondent-submission.service', () => {
       })
       const encryptedPayload = buildMinimalEncryptedPayload({
         hashedSubmitterId: mockHashedSubmitterId,
+        legacyHashedSubmitterId: 'mock-legacy-hashed-submitter-id',
       })
 
       const result = await createMultiRespondentFormSubmission({
@@ -217,6 +218,7 @@ describe('multirespondent-submission.service', () => {
             }),
           ]),
         }),
+        'mock-legacy-hashed-submitter-id',
       )
       expect(saveProtoSpy).not.toHaveBeenCalled()
       expect(result.isOk()).toBe(true)
