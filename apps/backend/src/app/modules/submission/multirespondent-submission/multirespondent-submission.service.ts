@@ -982,6 +982,7 @@ export const createMultiRespondentFormSubmission = ({
         version,
         mrfVersion,
         hashedSubmitterId,
+        legacyHashedSubmitterId,
         stepTokenHash,
         encryptedStepToken,
       } = encryptedPayload
@@ -1093,6 +1094,7 @@ export const createMultiRespondentFormSubmission = ({
               hashedSubmitterId,
               0,
               submissionContent,
+              legacyHashedSubmitterId,
             )
           if (!uniqueSavedSubmission) {
             const formSingleSubmissionError =

@@ -34,7 +34,10 @@ import * as FeatureFlagService from '../../../feature-flags/feature-flags.servic
 import * as FormService from '../../../form/form.service'
 import { SubmissionNotFoundError } from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
-import { generateHashedSubmitterId } from '../../submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../submission.utils'
 import {
   createFormsgAndRetrieveForm,
   encryptSubmission,
@@ -610,6 +613,9 @@ describe('Multirespondent Submission Middleware', () => {
         expect(mockNext).toHaveBeenCalled()
         expect(mockReq.formsg.encryptedPayload.hashedSubmitterId).toEqual(
           generateHashedSubmitterId('S1234567A', MOCK_FORM_ID),
+        )
+        expect(mockReq.formsg.encryptedPayload.legacyHashedSubmitterId).toEqual(
+          generateLegacyHashedSubmitterId('S1234567A'),
         )
         expect(mockReq.formsg.encryptedPayload.submitterId).toEqual('S1234567A')
       })

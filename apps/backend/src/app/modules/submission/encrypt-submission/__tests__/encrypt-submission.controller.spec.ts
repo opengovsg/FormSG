@@ -41,6 +41,7 @@ import { EncryptSubmissionDto, FormCompleteDto } from 'src/types/api'
 
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getCookieNameByAuthType,
 } from '../../submission.utils'
 import { submitEncryptModeFormForTest } from '../encrypt-submission.controller'
@@ -333,6 +334,11 @@ describe('encrypt-submission.controller', () => {
         generateHashedSubmitterId(
           MOCK_JWT_PAYLOAD.userName.toUpperCase(),
           String(mockFormId),
+        ),
+      )
+      expect(saveIfSubmitterIdIsUniqueSpy.mock.calls[0][3]).toEqual(
+        generateLegacyHashedSubmitterId(
+          MOCK_JWT_PAYLOAD.userName.toUpperCase(),
         ),
       )
     })

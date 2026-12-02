@@ -53,7 +53,10 @@ import {
   getRedirectTargetSpcpOidc,
   validateSpcpForm,
 } from '../../spcp/spcp.util'
-import { generateHashedSubmitterId } from '../../submission/submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../submission/submission.utils'
 import {
   AuthTypeMismatchError,
   FormRespondentNotWhitelistedError,
@@ -307,6 +310,7 @@ export const handleGetPublicForm: ControllerHandler<
     await FormService.checkHasSingleSubmissionValidationFailure(
       publicForm,
       generateHashedSubmitterId(submitterId, formId),
+      generateLegacyHashedSubmitterId(submitterId),
     )
 
   if (hasSingleSubmissionValidationFailureResult.isErr()) {

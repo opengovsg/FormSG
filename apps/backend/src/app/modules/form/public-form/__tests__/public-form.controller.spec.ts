@@ -40,7 +40,10 @@ import {
 import { CpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.cp'
 import { SpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.sp'
 import { CodeVerifierCookieName, JwtName } from '../../../spcp/spcp.types'
-import { generateHashedSubmitterId } from '../../../submission/submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../../submission/submission.utils'
 import { FormNotFoundError, PrivateFormError } from '../../form.errors'
 import * as FormService from '../../form.service'
 import * as PublicFormController from '../public-form.controller'
@@ -853,6 +856,13 @@ describe('public-form.controller', () => {
           generateHashedSubmitterId(
             MOCK_SPCP_SESSION.userName.toUpperCase(),
             MOCK_SP_FORM._id,
+          ),
+        )
+        expect(
+          checkHasSingleSubmissionValidationFailureSpy.mock.calls[0][2],
+        ).toEqual(
+          generateLegacyHashedSubmitterId(
+            MOCK_SPCP_SESSION.userName.toUpperCase(),
           ),
         )
 

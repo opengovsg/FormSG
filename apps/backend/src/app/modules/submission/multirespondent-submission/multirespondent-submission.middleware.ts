@@ -85,6 +85,7 @@ import {
 import * as SubmissionService from '../submission.service'
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
   isAttachmentResponseV4,
   mapRouteError,
@@ -1562,6 +1563,8 @@ export const handleNdiResponses = async (
       }
       const hashedSubmitterId = generateHashedSubmitterId(submitterId, formId)
       req.formsg.encryptedPayload.hashedSubmitterId = hashedSubmitterId
+      req.formsg.encryptedPayload.legacyHashedSubmitterId =
+        generateLegacyHashedSubmitterId(submitterId)
       req.formsg.encryptedPayload.submitterId = submitterId
       verifiedContent = verifiedContentResult.value
     }

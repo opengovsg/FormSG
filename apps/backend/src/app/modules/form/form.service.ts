@@ -47,6 +47,7 @@ import { IntranetService } from '../intranet/intranet.service'
 import { getMyInfoFieldOptions } from '../myinfo/myinfo.util'
 import { MissingSubmitterIdError } from '../submission/submission.errors'
 import * as SubmissionService from '../submission/submission.service'
+import { matchSubmitterId } from '../submission/submission.utils'
 
 import {
   FormDeletedError,
@@ -552,6 +553,7 @@ export const checkHasRespondentNotWhitelistedFailure = (
  * Verify that if the form is a single submission per submitterId form, the submitterId does not exist.
  * @param form the form to check for
  * @param submitterId submitterId of current submitter
+ * @param legacySubmitterId submitterId of current submitter in the previous hash format
  * @returns ok(true) if the form is not a single submission per submitterId form or the submitterId has not responded before
  * @returns ok(false) if the form is a single submission per submitterId form and submitterId has already responded
  * @returns err(ApplicationError) if the submitterId is not found
@@ -560,6 +562,7 @@ export const checkHasRespondentNotWhitelistedFailure = (
 export const checkHasSingleSubmissionValidationFailure = (
   form: PublicFormDto,
   submitterId: string,
+  legacySubmitterId?: string,
 ): ResultAsync<boolean, ApplicationError | PossibleDatabaseError> => {
   const logMeta = {
     action: 'checkHasSingleSubmissionValidationFailure',
@@ -583,6 +586,7 @@ export const checkHasSingleSubmissionValidationFailure = (
   const baseQuery = {
     form: form._id,
   }
+  const storageSubmitterId = matchSubmitterId(submitterId, legacySubmitterId)
   // A mode-migrated form keeps its pre-migration storage responses, which
   // carry the submitter id at the top level, so step one must count both.
   const query =
@@ -594,12 +598,15 @@ export const checkHasSingleSubmissionValidationFailure = (
               submissionType: SubmissionType.Multirespondent,
               [submitterIdKey]: submitterId,
             },
-            { submissionType: SubmissionType.Encrypt, submitterId },
+            {
+              submissionType: SubmissionType.Encrypt,
+              submitterId: storageSubmitterId,
+            },
           ],
         }
       : {
           ...baseQuery,
-          submitterId,
+          submitterId: storageSubmitterId,
         }
 
   return ResultAsync.fromPromise(SubmissionModel.exists(query), (error) => {
