@@ -22,6 +22,7 @@ import { IFormSchema, IPopulatedForm } from 'src/types'
 import * as SmsService from '../../../services/sms/sms.service'
 import { ApplicationError, DatabaseError } from '../../core/core.errors'
 import { MissingSubmitterIdError } from '../../submission/submission.errors'
+import * as SubmissionService from '../../submission/submission.service'
 import {
   FormDeletedError,
   FormNotFoundError,
@@ -536,6 +537,40 @@ describe('FormService', () => {
       })
 
       existsSpy.mockRestore()
+    })
+
+    it('should log a previous-format match if the submitter has already responded', async () => {
+      const existsSpy = jest
+        .spyOn(Submission, 'exists')
+        .mockResolvedValue({ _id: new ObjectId() })
+      const logMatchSpy = jest
+        .spyOn(SubmissionService, 'logPreviousFormatSubmitterIdMatch')
+        .mockResolvedValue()
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Encrypt,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      const result =
+        await FormService.checkHasSingleSubmissionValidationFailure(
+          form,
+          singleCheckSubmitterId,
+          singleCheckLegacySubmitterId,
+        )
+
+      expect(result._unsafeUnwrap()).toBe(true)
+      expect(logMatchSpy).toHaveBeenCalledWith({
+        formId: singleCheckFormId,
+        legacySubmitterId: singleCheckLegacySubmitterId,
+        logMeta: expect.objectContaining({
+          action: 'checkHasSingleSubmissionValidationFailure',
+        }),
+      })
+
+      existsSpy.mockRestore()
+      logMatchSpy.mockRestore()
     })
 
     it('should match pre-migration storage responses under either hash if form is mrf and a legacy submitterId is given', async () => {

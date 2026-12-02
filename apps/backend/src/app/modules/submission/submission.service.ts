@@ -43,7 +43,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../types/api'
 import { aws as AwsConfig } from '../../config/config'
-import { createLoggerWithLabel } from '../../config/logger'
+import { createLoggerWithLabel, CustomLoggerParams } from '../../config/logger'
 import getPendingSubmissionModel from '../../models/pending_submission.server.model'
 import getSubmissionModel from '../../models/submission.server.model'
 import MailService from '../../services/mail/mail.service'
@@ -1468,4 +1468,40 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
       }
       return error
     })
+}
+
+export const logPreviousFormatSubmitterIdMatch = async ({
+  formId,
+  legacySubmitterId,
+  logMeta,
+}: {
+  formId: string
+  legacySubmitterId?: string
+  logMeta: CustomLoggerParams['meta']
+}): Promise<void> => {
+  if (!legacySubmitterId) return
+  try {
+    const match = await SubmissionModel.findOne(
+      {
+        form: formId,
+        submissionType: SubmissionType.Encrypt,
+        submitterId: legacySubmitterId,
+      },
+      { _id: 1 },
+    )
+      .lean()
+      .exec()
+    if (!match) return
+    logger.warn({
+      message:
+        'Single submission check matched a submitter id in the previous hash format',
+      meta: { ...logMeta, formId, submissionId: String(match._id) },
+    })
+  } catch (error) {
+    logger.error({
+      message: 'Failed to look up previous-format submitter id match',
+      meta: { ...logMeta, formId },
+      error,
+    })
+  }
 }

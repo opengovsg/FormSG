@@ -92,7 +92,10 @@ import {
   SubmissionNotFoundError,
   SubmissionSaveError,
 } from '../submission.errors'
-import { uploadAttachments } from '../submission.service'
+import {
+  logPreviousFormatSubmitterIdMatch,
+  uploadAttachments,
+} from '../submission.service'
 import { AttachmentMetadata } from '../submission.types'
 import {
   getMrfSubmissionWorkflowStatus,
@@ -1097,6 +1100,11 @@ export const createMultiRespondentFormSubmission = ({
               legacyHashedSubmitterId,
             )
           if (!uniqueSavedSubmission) {
+            await logPreviousFormatSubmitterIdMatch({
+              formId: String(form._id),
+              legacySubmitterId: legacyHashedSubmitterId,
+              logMeta,
+            })
             const formSingleSubmissionError =
               new FormRespondentSingleSubmissionValidationError()
             logger.error({
