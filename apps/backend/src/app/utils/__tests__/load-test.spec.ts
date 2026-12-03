@@ -41,11 +41,22 @@ describe('isLoadTestRequest', () => {
     expect(isLoadTestRequest(requestWith({}))).toBe(false)
   })
 
-  it('should return false in production even when the header matches', () => {
-    mockConfig.envSiteName = 'prod'
+  it.each(['prod', 'stg', 'stg-alt3'])(
+    'should return false on %s even when the header matches',
+    (envSiteName) => {
+      mockConfig.envSiteName = envSiteName
+      expect(
+        isLoadTestRequest(requestWith({ 'x-load-test-key': 'bypass-key' })),
+      ).toBe(false)
+    },
+  )
+
+  it('should return true in local dev when the header matches', () => {
+    mockConfig.envSiteName = null
+    mockConfig.isDev = true
     expect(
       isLoadTestRequest(requestWith({ 'x-load-test-key': 'bypass-key' })),
-    ).toBe(false)
+    ).toBe(true)
   })
 
   it('should return false when no bypass key is configured', () => {

@@ -74,11 +74,10 @@ const buildField = (index: number) => {
 }
 
 const seed = async () => {
-  if (config.envSiteName === 'prod') {
-    throw new Error('Refusing to seed load test fixtures in production')
-  }
-  if (!config.envSiteName && !config.isDev) {
-    throw new Error('Refusing to seed load test fixtures: no SSM_ENV_SITE_NAME')
+  if (!config.isDev && config.envSiteName !== 'uat') {
+    throw new Error(
+      `Refusing to seed load test fixtures on "${config.envSiteName}": only uat and local dev are allowed`,
+    )
   }
   await loadMongoose()
 
