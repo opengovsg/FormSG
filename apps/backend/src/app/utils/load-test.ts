@@ -12,10 +12,7 @@ export const isLoadTestRequest = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   req: Request<any, any, any, any>,
 ): boolean => {
-  if (config.envSiteName === 'prod') {
-    return false
-  }
-  if (!config.envSiteName && !config.isDev) {
+  if (!config.isDev && config.envSiteName !== 'uat') {
     return false
   }
 
