@@ -7,14 +7,21 @@ import { Language } from 'formsg-shared/types/form/form'
 
 import { locales } from './locales'
 
+const languageDetector = new LanguageDetector(null, {
+  lookupQuerystring: 'lang',
+  lookupLocalStorage: 'formsg-language',
+  // Don't save every language change: English-only forms switch to
+  // English, and that would overwrite the respondent's own choice.
+  caches: [],
+})
+
+/** Remembers the respondent's language for the next form they open. */
+export const saveLanguage = (language: string): void =>
+  languageDetector.cacheUserLanguage(language, ['localStorage'])
+
 i18n
   .use(ICU)
-  .use(
-    new LanguageDetector(null, {
-      lookupQuerystring: 'lang',
-      lookupLocalStorage: 'formsg-language',
-    }),
-  )
+  .use(languageDetector)
   .use(initReactI18next) // passes i18n down to react-i18next
   .init({
     resources: locales,
@@ -30,4 +37,11 @@ i18n
       transWrapTextNodes: 'span',
     },
   })
+
+// A language set in the link (?lang=) counts as the respondent's choice,
+// as long as FormSG offers it.
+const hasLinkLanguage = new URLSearchParams(window.location.search).has('lang')
+const isFormsgLanguage = Object.values<string>(Language).includes(i18n.language)
+if (hasLinkLanguage && isFormsgLanguage) saveLanguage(i18n.language)
+
 export default i18n

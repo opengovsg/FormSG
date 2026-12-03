@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react-vite'
 import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import * as stories from './PublicFormPage.stories'
 
@@ -10,26 +11,42 @@ type PageLoad = {
   query?: string
   /** The respondent's language saved on an earlier visit. */
   saved?: string
+  /** Languages set on the phone or computer. Kept for later page loads. */
+  device?: string[]
 }
+
+let closeForm = () => {}
 
 /** Opens a form link the way a browser does: a fresh page load. */
 const openForm = async (
   Form: typeof MultiLanguage,
-  { query = '', saved }: PageLoad = {},
+  { query = '', saved, device }: PageLoad = {},
 ) => {
+  closeForm()
   window.history.replaceState(null, '', `/${query}`)
   if (saved) localStorage.setItem('formsg-language', saved)
+  if (device) vi.spyOn(navigator, 'languages', 'get').mockReturnValue(device)
   vi.resetModules()
   await import('~/i18n/i18n')
   await act(async () => {
-    render(<Form />)
+    closeForm = render(<Form />).unmount
   })
 }
 
 const findButton = (name: string | RegExp) =>
   screen.findByRole('button', { name })
 
-afterEach(() => localStorage.clear())
+const pickLanguage = async (from: string, to: string) => {
+  const user = userEvent.setup()
+  await user.click(await findButton(from))
+  await user.click(screen.getByRole('menuitem', { name: to }))
+}
+
+afterEach(() => {
+  closeForm = () => {}
+  localStorage.clear()
+  vi.restoreAllMocks()
+})
 
 describe('respondent language on page load', () => {
   it.each<[PageLoad, string]>([
@@ -49,5 +66,35 @@ describe('respondent language on page load', () => {
     await openForm(EnglishOnly, { saved: 'zh-SG' })
 
     expect(await findButton(/Submit now/)).toBeInTheDocument()
+  })
+
+  it('keeps the language the respondent picked after an English-only form', async () => {
+    await openForm(MultiLanguage)
+    await pickLanguage('English', '中文')
+    await openForm(EnglishOnly)
+    await findButton(/Submit now/)
+
+    await openForm(MultiLanguage)
+
+    expect(await findButton('中文')).toBeInTheDocument()
+    expect(await findButton(/立即提交/)).toBeInTheDocument()
+  })
+
+  it('keeps the language from the link for the next form', async () => {
+    await openForm(MultiLanguage, { query: '?lang=zh-SG' })
+    await findButton('中文')
+
+    await openForm(MultiLanguage)
+
+    expect(await findButton('中文')).toBeInTheDocument()
+  })
+
+  it("doesn't keep a language from the link that FormSG doesn't offer", async () => {
+    await openForm(MultiLanguage, { query: '?lang=ja', device: ['zh-SG'] })
+    await findButton('English')
+
+    await openForm(MultiLanguage)
+
+    expect(await findButton('中文')).toBeInTheDocument()
   })
 })

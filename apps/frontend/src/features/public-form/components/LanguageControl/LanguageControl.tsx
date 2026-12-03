@@ -13,6 +13,8 @@ import {
 
 import { Language } from 'formsg-shared/types'
 
+import { saveLanguage } from '~/i18n/i18n'
+
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 
 import { useBgColor } from '../PublicFormWrapper'
@@ -51,6 +53,7 @@ export const LanguageControl = (): JSX.Element | null => {
 
   const handleLanguageChange = (language: string) => {
     i18n.changeLanguage(language)
+    saveLanguage(language)
   }
 
   const selectedI18nLanguage = languagesList.find(
