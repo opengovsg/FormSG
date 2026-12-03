@@ -2,7 +2,7 @@ import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { DateString, ErrorCode } from 'formsg-shared/types'
+import { DateString, ErrorCode, Language } from 'formsg-shared/types'
 import { BasicField } from 'formsg-shared/types/field'
 import {
   FormAuthType,
@@ -138,6 +138,25 @@ export default {
 const Template: StoryFn = () => <PublicFormPage />
 export const Default = Template.bind({})
 Default.parameters = { argos: { modes: viewportModes('mobile') } }
+
+export const MultiLanguage = Template.bind({})
+MultiLanguage.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        getPublicFormResponse({
+          overrides: {
+            form: {
+              hasMultiLang: true,
+              supportedLanguages: Object.values(Language),
+            },
+          },
+        }),
+        ...DEFAULT_MSW_HANDLERS,
+      ],
+    },
+  },
+}
 
 /** 2359 SGT on 31 Dec 2026, stored as UTC. Header should read 11:59 PM (SGT). */
 export const WithScheduledClosure = Template.bind({})

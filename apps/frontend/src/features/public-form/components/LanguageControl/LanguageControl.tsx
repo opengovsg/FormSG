@@ -60,10 +60,12 @@ export const LanguageControl = (): JSX.Element | null => {
     selectedI18nLanguage ??
     languagesList.find(({ language }) => language === Language.ENGLISH)
 
-  // For good measure, ensure i18n.language and selectedLanguage line up
+  // For good measure, ensure i18n.language and selectedLanguage line up.
+  // Wait for the form, as there are no languages to pick from until then.
   useEffect(() => {
+    if (!form) return
     i18n.changeLanguage(selectedLanguage?.language)
-  }, [i18n, selectedLanguage])
+  }, [form, i18n, selectedLanguage])
 
   // Submission data is not undefined in the form end page. Use
   // this to not render the language control component in the form
