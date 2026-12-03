@@ -109,6 +109,15 @@ describe('respondent language on page load', () => {
     expect(await findButton('中文')).toBeInTheDocument()
   })
 
+  it("doesn't keep the device language when the link's lang is empty", async () => {
+    await openForm(MultiLanguage, { query: '?lang=', device: ['zh-SG'] })
+    await findButton('中文')
+
+    await openForm(MultiLanguage, { device: ['en-SG'] })
+
+    expect(await findButton('English')).toBeInTheDocument()
+  })
+
   it('ignores the English that older FormSG saved for every respondent', async () => {
     localStorage.setItem('formsg-language', 'en-SG')
 

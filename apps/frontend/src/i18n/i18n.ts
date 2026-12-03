@@ -65,7 +65,7 @@ i18n
 
 // A language set in the link (?lang=) counts as the respondent's choice,
 // as long as FormSG offers it.
-const hasLinkLanguage = new URLSearchParams(window.location.search).has('lang')
+const hasLinkLanguage = languageDetector.detect(['querystring']).length > 0
 const isFormsgLanguage = Object.values<string>(Language).includes(i18n.language)
 if (hasLinkLanguage && isFormsgLanguage) saveLanguage(i18n.language)
 
