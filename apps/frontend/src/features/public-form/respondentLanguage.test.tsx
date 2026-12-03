@@ -24,7 +24,7 @@ const openForm = async (
 ) => {
   closeForm()
   window.history.replaceState(null, '', `/${query}`)
-  if (saved) localStorage.setItem('formsg-language', saved)
+  if (saved) localStorage.setItem('formsg-language-choice', saved)
   if (device) vi.spyOn(navigator, 'languages', 'get').mockReturnValue(device)
   vi.resetModules()
   await import('~/i18n/i18n')
@@ -105,6 +105,14 @@ describe('respondent language on page load', () => {
     await findButton('English')
 
     await openForm(MultiLanguage)
+
+    expect(await findButton('中文')).toBeInTheDocument()
+  })
+
+  it('ignores the English that older FormSG saved for every respondent', async () => {
+    localStorage.setItem('formsg-language', 'en-SG')
+
+    await openForm(MultiLanguage, { device: ['zh-SG'] })
 
     expect(await findButton('中文')).toBeInTheDocument()
   })

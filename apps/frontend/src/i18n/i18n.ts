@@ -32,7 +32,9 @@ class FormsgLanguageDetector extends LanguageDetector {
 
 const languageDetector = new FormsgLanguageDetector(null, {
   lookupQuerystring: 'lang',
-  lookupLocalStorage: 'formsg-language',
+  // A new name, as older FormSG saved English under `formsg-language` for
+  // almost every respondent, which would beat their device language.
+  lookupLocalStorage: 'formsg-language-choice',
   // Don't save every language change: English-only forms switch to
   // English, and that would overwrite the respondent's own choice.
   caches: [],
