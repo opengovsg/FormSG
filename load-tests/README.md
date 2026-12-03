@@ -16,7 +16,7 @@ Production peaks (Datadog APM, 30 days to Nov 2026) are about 6,000/min for each
 
 ## Fixtures
 
-`apps/backend/src/scripts/seed-load-test-fixtures.ts` upserts the fixtures and is idempotent. It refuses to run in production.
+`apps/backend/src/scripts/seed-load-test-fixtures.ts` upserts the fixtures and is idempotent. It runs only on UAT and in local dev.
 
 | Fixture | Form ID | Fields |
 | --- | --- | --- |
