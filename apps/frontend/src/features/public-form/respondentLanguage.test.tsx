@@ -53,6 +53,17 @@ describe('respondent language on page load', () => {
     [{ saved: 'zh-SG' }, '中文'],
     [{ query: '?lang=zh-SG' }, '中文'],
     [{ query: '?lng=zh-SG' }, 'English'],
+    [{ query: '?lang=zh' }, '中文'],
+    [{ query: '?lang=zh-CN' }, '中文'],
+    [{ query: '?lang=zh-Hans' }, '中文'],
+    [{ query: '?lang=zh-Hans-SG' }, '中文'],
+    [{ query: '?lang=ms' }, 'Melayu'],
+    [{ query: '?lang=ms-MY' }, 'Melayu'],
+    [{ query: '?lang=ta' }, 'தமிழ்'],
+    [{ query: '?lang=ta-IN' }, 'தமிழ்'],
+    [{ device: ['zh-CN'] }, '中文'],
+    [{ device: ['ms-MY'] }, 'Melayu'],
+    [{ device: ['ta-IN'] }, 'தமிழ்'],
   ])(
     'a multi-language form opened with %j shows %s',
     async (pageLoad, language) => {

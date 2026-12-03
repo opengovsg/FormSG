@@ -1,13 +1,36 @@
 import { initReactI18next } from 'react-i18next'
 import i18n from 'i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
+import LanguageDetector, {
+  DetectorOptions,
+} from 'i18next-browser-languagedetector'
 import ICU from 'i18next-icu'
 
 import { Language } from 'formsg-shared/types/form/form'
 
 import { locales } from './locales'
 
-const languageDetector = new LanguageDetector(null, {
+/** Close language codes that FormSG reads as one of its own languages. */
+const CLOSE_LANGUAGE_CODES = new Map<string, Language>([
+  ['zh', Language.CHINESE],
+  ['zh-CN', Language.CHINESE],
+  ['zh-Hans', Language.CHINESE],
+  ['zh-Hans-SG', Language.CHINESE],
+  ['ms', Language.MALAY],
+  ['ms-MY', Language.MALAY],
+  ['ta', Language.TAMIL],
+  ['ta-IN', Language.TAMIL],
+])
+
+class FormsgLanguageDetector extends LanguageDetector {
+  // Reads `zh` or `zh-CN`, from the link or the device, as `zh-SG`.
+  detect(order?: DetectorOptions['order']): string[] {
+    return [super.detect(order) ?? []]
+      .flat()
+      .map((code) => CLOSE_LANGUAGE_CODES.get(code) ?? code)
+  }
+}
+
+const languageDetector = new FormsgLanguageDetector(null, {
   lookupQuerystring: 'lang',
   lookupLocalStorage: 'formsg-language',
   // Don't save every language change: English-only forms switch to
