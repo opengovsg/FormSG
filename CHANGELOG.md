@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.90.0](https://github.com/opengovsg/formsg/compare/v9.89.0...v9.90.0) (2026-12-03)
+
+
+### Features
+
+* **backend:** let load tests past the rate limiters with a shared key (#10663) ([#10663](https://github.com/opengovsg/formsg/commit/2d1f21e6fa4798f4319cb94133dd08854ba6cad4))
+* **backend:** seed load test fixture forms (#10664) ([#10664](https://github.com/opengovsg/formsg/commit/ce0f8548b88136c59f955fd9f05234e937041f4a))
+* **load-tests:** add k6 scenarios for public form paths (#10665) ([#10665](https://github.com/opengovsg/formsg/commit/3dd13e5f21b45728c9ea5b27b48ae54f54e8e0c7))
+* **payments:** confirm card payments on the server behind a feature flag (#10615) ([#10615](https://github.com/opengovsg/formsg/commit/f2232c07606ea60cb879b346f7e31d3ffe4846f1))
+
+
+### CI
+
+* run k6 nightly against UAT (#10666) ([#10666](https://github.com/opengovsg/formsg/commit/bb835bb49942fe129c769b551191e4a4c1ed028c))
+
 ## [9.89.0](https://github.com/opengovsg/formsg/compare/v9.88.2...v9.89.0) (2026-12-02)
 
 
