@@ -19,6 +19,8 @@ import {
 import { test } from './fixtures'
 import {
   createForm,
+  createFormViaApi,
+  createSubmissionTestRunner,
   createSubmissionTestRunnerForResponseMode,
   verifySubmissionDisabled,
 } from './helpers'
@@ -40,6 +42,9 @@ const ALL_FIELDS = _ALL_FIELDS.filter(
 const runEncryptSubmissionTest = createSubmissionTestRunnerForResponseMode(
   FormResponseMode.Encrypt,
 )
+// Tests not about the builder create their form via the API.
+const runSubmissionTestWithApiForm =
+  createSubmissionTestRunner(createFormViaApi)
 
 let db: mongoose.Connection
 let Form: IFormModel
@@ -84,7 +89,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runSubmissionTestWithApiForm(page, Form, {
       formFields,
       formLogics,
       formSettings,
@@ -100,7 +105,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runSubmissionTestWithApiForm(page, Form, {
       formFields,
       formLogics,
       formSettings,
@@ -115,7 +120,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runSubmissionTestWithApiForm(page, Form, {
       formFields,
       formLogics,
       formSettings,
