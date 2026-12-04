@@ -1454,6 +1454,7 @@ export const PublicFormProvider = ({
                   paymentData,
                 }) => {
                   trackSubmitForm(form)
+                  postIFrameMessage({ state: 'submitted', submissionId })
                   if (paymentData) {
                     navigate(getPaymentPageUrl(formId, paymentData.paymentId))
                     storePaymentMemory(paymentData.paymentId)
@@ -1469,6 +1470,7 @@ export const PublicFormProvider = ({
             )
             .then(() => clearDraftSubmission())
             .catch(async (error) => {
+              postIFrameMessage({ state: 'submitError' })
               showErrorToast(error, form)
             })
         }
