@@ -35,9 +35,10 @@ const storyTestFiles = readdirSync('src', { recursive: true, encoding: 'utf8' })
 const baseUnitTest = {
   globals: true,
   environment: 'jsdom' as const, // For storybook tests to work properly
-  // Threads are cheaper to spin up than forked processes. This suite has no
-  // canvas/native-module usage that would need process isolation.
-  pool: 'threads' as const,
+  // Isolates each file in a fresh VM context on a reused worker, instead of a
+  // fresh worker per file, so jsdom and shared modules are not reloaded 178
+  // times. Roughly halves the suite's runtime; costs more memory per worker.
+  pool: 'vmThreads' as const,
 }
 
 export default defineConfig((configEnv) => {
