@@ -24,25 +24,27 @@ jobs:
       SHARD_COUNT: 4
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - name: Setup
-        uses: ./.github/actions/setup
-        with:
-          job-index: ${{ matrix.project }}
-      - name: Build
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-          VITE_APP_FORMSG_SDK_MODE: 'test'
-        run: pnpm build
-      - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
-        with:
-          languages: js
-          service-name: ${{ secrets.DD_SERVICE }}
-          api-key: ${{ secrets.DD_API_KEY }}
-      - name: Install Playwright browser
-        env:
-          BROWSER: ${{ startsWith(matrix.project, 'firefox') && 'firefox' || 'chromium' }}
-        run: pnpm exec playwright install "$BROWSER" --with-deps
+      - parallel:
+          - name: Setup
+            uses: ./.github/actions/setup
+            with:
+              job-index: ${{ matrix.project }}
+          - name: Configure Datadog Test Visibility
+            uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
+            with:
+              languages: js
+              service-name: ${{ secrets.DD_SERVICE }}
+              api-key: ${{ secrets.DD_API_KEY }}
+      - parallel:
+          - name: Build
+            env:
+              NODE_OPTIONS: --max-old-space-size=4096
+              VITE_APP_FORMSG_SDK_MODE: 'test'
+            run: pnpm build
+          - name: Install Playwright browser
+            env:
+              BROWSER: ${{ startsWith(matrix.project, 'firefox') && 'firefox' || 'chromium' }}
+            run: pnpm exec playwright install "$BROWSER" --with-deps
       - name: Run Playwright tests
         env:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }}
