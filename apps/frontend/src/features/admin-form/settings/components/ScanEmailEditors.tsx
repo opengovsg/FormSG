@@ -12,7 +12,6 @@ import {
   MultirespondentFormSettings,
 } from 'formsg-shared/types/form'
 
-import { useOptionalAdminEmailValidationRules } from '~utils/formValidation'
 import Button from '~components/Button'
 import {
   EmailSourceField,
@@ -35,36 +34,28 @@ import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks
 
 import { useMutateFormSettings } from '../mutations'
 
-export const CompletionRecipientEditor = ({
-  settings,
+import {
+  completionSources,
+  useCompletionEmailValidator,
+} from './completionRecipients'
+
+export const CompletionRecipientPicker = ({
+  current,
   isDisabled,
+  onChange,
+  onCommit,
 }: {
-  settings: MultirespondentFormSettings
+  current: EmailSources
   isDisabled: boolean
+  onChange: (sources: EmailSources) => void
+  onCommit?: (sources: EmailSources) => void
 }) => {
   const {
     emailFormFields,
     formWorkflow = [],
     isLoading,
   } = useAdminFormWorkflow()
-  const { mutateMrfEmailNotifications: save } = useMutateFormSettings()
-  const saved: EmailSources = {
-    emails: settings.emails ?? [],
-    emailFields: settings.stepOneEmailNotificationFieldId
-      ? [settings.stepOneEmailNotificationFieldId]
-      : [],
-    dropdownFields: [],
-    workflowSteps: settings.stepsToNotify ?? [],
-  }
-  const [draft, setDraft] = useState<EmailSources>()
-  const pending = useRef<EmailSources>()
-  const sending = useRef(false)
-  const current = draft ?? saved
-  const { validate } = useOptionalAdminEmailValidationRules()
-  const getError = (emails: string[]) =>
-    Object.values(validate)
-      .map((rule) => rule(emails))
-      .find((result) => typeof result === 'string')
+  const getError = useCompletionEmailValidator()
   const error = getError(current.emails)
   const panelKinds: EmailSourceFieldKind[] = []
   const fields: EmailSourceField[] = []
@@ -98,6 +89,49 @@ export const CompletionRecipientEditor = ({
       (id) => !current.emailFields.includes(id),
     )
     const updated = { ...next, emailFields: added ? [added] : next.emailFields }
+    onChange(updated)
+  }
+  return (
+    <FormControl isInvalid={!!error} isDisabled={isDisabled || isLoading}>
+      <FormLabel
+        id="completion-recipients-label"
+        htmlFor="completion-recipients"
+      >
+        Recipients
+      </FormLabel>
+      <EmailSourceInput
+        name="completion-recipients"
+        ariaLabel="Completion email recipients"
+        value={current}
+        fields={fields}
+        panelKinds={panelKinds}
+        onChange={change}
+        onCommit={onCommit}
+        isInvalid={!!error}
+        isDisabled={isDisabled || isLoading}
+      />
+      {typeof error === 'string' && (
+        <FormErrorMessage>{error}</FormErrorMessage>
+      )}
+    </FormControl>
+  )
+}
+
+export const CompletionRecipientEditor = ({
+  settings,
+  isDisabled,
+}: {
+  settings: MultirespondentFormSettings
+  isDisabled: boolean
+}) => {
+  const { mutateMrfEmailNotifications: save } = useMutateFormSettings()
+  const saved = completionSources(settings)
+  const [draft, setDraft] = useState<EmailSources>()
+  const pending = useRef<EmailSources>()
+  const sending = useRef(false)
+  const current = draft ?? saved
+  const getError = useCompletionEmailValidator()
+  const change = (updated: EmailSources) => {
     pending.current = updated
     setDraft(updated)
   }
@@ -129,31 +163,19 @@ export const CompletionRecipientEditor = ({
     )
   }
   return (
-    <FormControl
-      isInvalid={!!error}
-      isDisabled={isDisabled || isLoading || save.isLoading}
-    >
-      <FormLabel htmlFor="completion-recipients-aria">Recipients</FormLabel>
-      <EmailSourceInput
-        name="completion-recipients"
-        ariaLabel="Completion email recipients"
-        value={current}
-        fields={fields}
-        panelKinds={panelKinds}
+    <>
+      <CompletionRecipientPicker
+        current={current}
+        isDisabled={isDisabled || save.isLoading}
         onChange={change}
         onCommit={persist}
-        isInvalid={!!error}
-        isDisabled={isDisabled || isLoading || save.isLoading}
       />
-      {typeof error === 'string' && (
-        <FormErrorMessage>{error}</FormErrorMessage>
-      )}
       {save.isError && (
         <Button variant="link" mt="0.5rem" onClick={() => persist()}>
           Retry saving recipients
         </Button>
       )}
-    </FormControl>
+    </>
   )
 }
 

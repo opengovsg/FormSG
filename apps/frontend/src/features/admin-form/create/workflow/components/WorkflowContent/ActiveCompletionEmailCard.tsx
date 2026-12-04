@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Divider, Stack, Text } from '@chakra-ui/react'
 import { isEqual } from 'lodash'
@@ -10,13 +15,10 @@ import InlineMessage from '~components/InlineMessage'
 
 import { SaveActionGroup } from '~features/admin-form/create/logic/components/LogicContent/EditLogicBlock/EditCondition'
 import {
-  MrfEmailRecipientsFieldGroup,
-  MrfEmailRecipientsFormData,
-  OTHER_PARTIES_EMAIL_INPUT_NAME,
-  STEP_1_RESPONDENT_NOTIFY_EMAIL_SINGLESELECT_NAME,
-  useMrfEmailRecipientControls,
-  WORKFLOW_EMAIL_MULTISELECT_NAME,
-} from '~features/admin-form/settings/components/MrfEmailRecipientsFieldGroup'
+  completionSources,
+  useCompletionEmailValidator,
+} from '~features/admin-form/settings/components/completionRecipients'
+import { CompletionRecipientPicker } from '~features/admin-form/settings/components/ScanEmailEditors'
 import { useMutateFormSettings } from '~features/admin-form/settings/mutations'
 
 import {
@@ -62,19 +64,12 @@ export const ActiveCompletionEmailCard = ({
 
   const isGuided = isGuidedEntry && !isDisabled
 
-  const { stepsToNotify, emails, stepOneEmailNotificationFieldId } = settings
+  const saved = completionSources(settings)
+  const [draft, setDraft] = useState<typeof saved>()
+  const current = draft ?? saved
+  const validateEmails = useCompletionEmailValidator()
   const { mutateMrfEmailNotifications } = useMutateFormSettings()
   const isLoading = mutateMrfEmailNotifications.isLoading
-
-  const formMethods = useForm<MrfEmailRecipientsFormData>({
-    defaultValues: {
-      [WORKFLOW_EMAIL_MULTISELECT_NAME]: stepsToNotify,
-      [OTHER_PARTIES_EMAIL_INPUT_NAME]: emails,
-      [STEP_1_RESPONDENT_NOTIFY_EMAIL_SINGLESELECT_NAME]:
-        stepOneEmailNotificationFieldId,
-    },
-  })
-  const { control } = formMethods
 
   const wrapperRef = useRef<HTMLDivElement | null>(null)
 
@@ -82,7 +77,7 @@ export const ActiveCompletionEmailCard = ({
     wrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [])
 
-  const { isDirty } = formMethods.formState
+  const isDirty = !isEqual(current, saved)
 
   const handleSaved = useCallback(() => {
     setGuidedWrapUp(GuidedWrapUp.EmailSaved)
@@ -90,44 +85,31 @@ export const ActiveCompletionEmailCard = ({
     completeSave()
   }, [setGuidedWrapUp, dismissCompletedStep, completeSave])
 
-  const handleSubmit = formMethods.handleSubmit((inputs) => {
-    const nextEmails = inputs[OTHER_PARTIES_EMAIL_INPUT_NAME]
-    const nextStepsToNotify = inputs[WORKFLOW_EMAIL_MULTISELECT_NAME]
-    const nextStepOneEmailNotificationFieldId =
-      inputs[STEP_1_RESPONDENT_NOTIFY_EMAIL_SINGLESELECT_NAME]
-
-    if (
-      isEqual(nextEmails, emails) &&
-      isEqual(nextStepsToNotify, stepsToNotify) &&
-      nextStepOneEmailNotificationFieldId === stepOneEmailNotificationFieldId
-    ) {
+  const handleSubmit = () => {
+    if (validateEmails(current.emails)) {
+      cancelPendingSwitch()
+      return
+    }
+    if (!isDirty) {
       handleSaved()
       return
     }
-
     mutateMrfEmailNotifications.mutate(
       {
-        emails: nextEmails,
-        stepsToNotify: nextStepsToNotify,
-        stepOneEmailNotificationFieldId: nextStepOneEmailNotificationFieldId,
+        emails: current.emails,
+        stepsToNotify: current.workflowSteps ?? [],
+        stepOneEmailNotificationFieldId: current.emailFields[0] ?? '',
       },
       { onSuccess: handleSaved, onError: cancelPendingSwitch },
     )
-  }, cancelPendingSwitch)
-
-  const otherParties = useWatch({
-    control,
-    name: OTHER_PARTIES_EMAIL_INPUT_NAME,
-  })
-  const otherPartiesPlaceholder =
-    (otherParties?.length ?? 0) > 0 ? undefined : 'me@example.com'
-
-  const recipientControls = useMrfEmailRecipientControls({
-    control,
-    isDisabled,
-    isHighContrast: true,
-    otherPartiesPlaceholder,
-  })
+  }
+  const picker = (
+    <CompletionRecipientPicker
+      current={current}
+      onChange={setDraft}
+      isDisabled={isDisabled || isLoading}
+    />
+  )
 
   const hasSubmittedForPendingSwitch = useRef(false)
 
@@ -176,13 +158,7 @@ export const ActiveCompletionEmailCard = ({
         </Box>
         <Divider />
         <SpotlightGroup activeIndex={0}>
-          <Stack spacing="1.5rem">
-            {recipientControls.map((recipientControl) => (
-              <EditStepBlockContainer key={recipientControl.key}>
-                {recipientControl}
-              </EditStepBlockContainer>
-            ))}
-          </Stack>
+          <EditStepBlockContainer>{picker}</EditStepBlockContainer>
         </SpotlightGroup>
         <Box pt="1.5rem">
           <GuidedActionGroup
@@ -226,21 +202,12 @@ export const ActiveCompletionEmailCard = ({
         </EditStepBlockContainer>
       ) : null}
       <EditStepBlockContainer>
-        <Box my="-1.5rem">
-          <MrfEmailRecipientsFieldGroup
-            control={control}
-            isDisabled={isDisabled}
-            isHighContrast
-            otherPartiesPlaceholder={otherPartiesPlaceholder}
-            heading={
-              <Text textStyle="body-1" textColor="secondary.700" mb="1.5rem">
-                {t(
-                  'features.adminForm.settings.emailNotifications.section.mrf.selectRecipientWorkflow',
-                )}
-              </Text>
-            }
-          />
-        </Box>
+        <Text textStyle="body-1" textColor="secondary.700">
+          {t(
+            'features.adminForm.settings.emailNotifications.section.mrf.selectRecipientWorkflow',
+          )}
+        </Text>
+        {picker}
       </EditStepBlockContainer>
       <Divider />
       <SaveActionGroup
