@@ -337,6 +337,53 @@ describe('step login accordions', () => {
     expect(id).toHaveValue('invalid id')
     await waitFor(() => expect(id).toHaveFocus())
   })
+
+  it('opens only Login from the picker and preserves the saved provider', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().openForFieldLogin(1))
+    await findOpenCard()
+    expect(
+      screen.getByRole('button', { name: 'Choose who fills in this step' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('radio', { name: /^Corppass/ })).toBeChecked()
+  })
+
+  it('keeps a new field-setup step unsaved until explicit confirmation', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().openForFieldLogin())
+    await findOpenCard()
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Save step' }),
+    ).toBeInTheDocument()
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /step name/i }),
+      'Vendor',
+    )
+    const draft = useNavigationDraft.getState().draft
+    expect(draft?.dirty).toBe(true)
+    await act(async () => expect(await draft?.save()).toBe(false))
+    expect(
+      screen.getByText('Save or cancel this new step before leaving.'),
+    ).toBeVisible()
+    await userEvent.click(screen.getByRole('button', CANCEL))
+    expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
+  })
 })
 
 describe('guided Login accordions', { timeout: 20000 }, () => {
