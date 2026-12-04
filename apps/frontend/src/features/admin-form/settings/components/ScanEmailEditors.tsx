@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
-import { FormControl, HStack, Stack, Text } from '@chakra-ui/react'
+import { Divider, FormControl, HStack, Stack, Text } from '@chakra-ui/react'
 import { isEqual, pick } from 'lodash'
 
 import { PaymentChannel } from 'formsg-shared/types'
@@ -263,142 +263,151 @@ export const ConfirmationEditor = ({
       }}
     >
       <Stack spacing="1.5rem">
-        <FormControl>
-          <Toggle
-            label="Send confirmation email"
-            isChecked={!!options.hasAutoReply}
-            isDisabled={save.isLoading}
-            onChange={(event) =>
-              onDraftChange({ ...options, hasAutoReply: event.target.checked })
-            }
-          />
-        </FormControl>
-        {options.hasAutoReply && (
-          <>
-            <FormControl>
-              <Toggle
-                label={t(`${key}.includeResponse`)}
-                description={t(
-                  !summaryAvailable
-                    ? `${key}.includePdfResponseWarning`
-                    : `${key}.includeResponseDescription`,
-                )}
-                isChecked={summaryAvailable && options.includeFormSummary}
-                isDisabled={pdfRestricted || save.isLoading}
-                onChange={(event) =>
-                  onDraftChange({
-                    ...options,
-                    includeFormSummary: event.target.checked,
-                  })
-                }
-              />
-            </FormControl>
-            <FormControl>
-              <Toggle
-                label="Customise email"
-                isChecked={showCopy}
-                isDisabled={save.isLoading}
-                onChange={(event) => {
-                  const enabled = event.target.checked
-                  setCustomising(enabled)
-                  if (!enabled) previousCopy.current = customCopy(options)
-                  onDraftChange({
-                    ...options,
-                    ...(enabled
-                      ? (previousCopy.current ?? customCopy(options))
-                      : defaultCopy),
-                  })
-                }}
-              />
-            </FormControl>
-            {showCopy && (
-              <>
-                <FormControl
-                  isInvalid={invalidSender}
-                  isReadOnly={save.isLoading}
-                >
-                  <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
-                  <Input
-                    value={options.autoReplySender}
-                    placeholder={form?.admin.agency.fullName}
-                    onChange={(e) =>
-                      onDraftChange({
-                        ...options,
-                        autoReplySender: e.target.value,
-                      })
-                    }
-                  />
-                  {invalidSender && (
-                    <FormErrorMessage>
-                      Remove the colon from the sender name.
-                    </FormErrorMessage>
-                  )}
-                </FormControl>
-                <FormControl isReadOnly={save.isLoading}>
-                  <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
-                  <Input
-                    value={options.autoReplySubject}
-                    placeholder={t(`${key}.subject.placeholder`, {
-                      formTitle: form?.title,
-                    })}
-                    onChange={(e) =>
-                      onDraftChange({
-                        ...options,
-                        autoReplySubject: e.target.value,
-                      })
-                    }
-                  />
-                </FormControl>
-                <FormControl isReadOnly={save.isLoading}>
-                  <FormLabel>{t(`${key}.content.title`)}</FormLabel>
-                  <Textarea
-                    value={options.autoReplyMessage}
-                    placeholder={t(`${key}.content.placeholder`, {
-                      agencyName: form?.admin.agency.fullName,
-                    })}
-                    onChange={(e) =>
-                      onDraftChange({
-                        ...options,
-                        autoReplyMessage: e.target.value,
-                      })
-                    }
-                  />
-                </FormControl>
-              </>
-            )}
-          </>
-        )}
-        {save.isError && (
-          <Text role="alert" color="danger.500">
-            Could not save your changes. Try saving again.
-          </Text>
-        )}
-        {draft && (
-          <HStack
-            justify="flex-end"
-            spacing={{ base: '0.25rem', md: '0.5rem' }}
-          >
-            <Button
-              px={{ base: '0.5rem', md: '1rem' }}
-              type="button"
-              variant="clear"
+        <Stack spacing="1.5rem" px={{ base: '1rem', md: '2rem' }}>
+          <FormControl>
+            <Toggle
+              label="Send confirmation email"
+              isChecked={!!options.hasAutoReply}
               isDisabled={save.isLoading}
-              onClick={() => {
-                resetDraft()
-                save.reset()
-              }}
+              onChange={(event) =>
+                onDraftChange({
+                  ...options,
+                  hasAutoReply: event.target.checked,
+                })
+              }
+            />
+          </FormControl>
+          {options.hasAutoReply && (
+            <>
+              <FormControl>
+                <Toggle
+                  label={t(`${key}.includeResponse`)}
+                  description={t(
+                    !summaryAvailable
+                      ? `${key}.includePdfResponseWarning`
+                      : `${key}.includeResponseDescription`,
+                  )}
+                  isChecked={summaryAvailable && options.includeFormSummary}
+                  isDisabled={pdfRestricted || save.isLoading}
+                  onChange={(event) =>
+                    onDraftChange({
+                      ...options,
+                      includeFormSummary: event.target.checked,
+                    })
+                  }
+                />
+              </FormControl>
+              <FormControl>
+                <Toggle
+                  label="Customise email"
+                  isChecked={showCopy}
+                  isDisabled={save.isLoading}
+                  onChange={(event) => {
+                    const enabled = event.target.checked
+                    setCustomising(enabled)
+                    if (!enabled) previousCopy.current = customCopy(options)
+                    onDraftChange({
+                      ...options,
+                      ...(enabled
+                        ? (previousCopy.current ?? customCopy(options))
+                        : defaultCopy),
+                    })
+                  }}
+                />
+              </FormControl>
+              {showCopy && (
+                <>
+                  <FormControl
+                    isInvalid={invalidSender}
+                    isReadOnly={save.isLoading}
+                  >
+                    <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
+                    <Input
+                      value={options.autoReplySender}
+                      placeholder={form?.admin.agency.fullName}
+                      onChange={(e) =>
+                        onDraftChange({
+                          ...options,
+                          autoReplySender: e.target.value,
+                        })
+                      }
+                    />
+                    {invalidSender && (
+                      <FormErrorMessage>
+                        Remove the colon from the sender name.
+                      </FormErrorMessage>
+                    )}
+                  </FormControl>
+                  <FormControl isReadOnly={save.isLoading}>
+                    <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
+                    <Input
+                      value={options.autoReplySubject}
+                      placeholder={t(`${key}.subject.placeholder`, {
+                        formTitle: form?.title,
+                      })}
+                      onChange={(e) =>
+                        onDraftChange({
+                          ...options,
+                          autoReplySubject: e.target.value,
+                        })
+                      }
+                    />
+                  </FormControl>
+                  <FormControl isReadOnly={save.isLoading}>
+                    <FormLabel>{t(`${key}.content.title`)}</FormLabel>
+                    <Textarea
+                      value={options.autoReplyMessage}
+                      placeholder={t(`${key}.content.placeholder`, {
+                        agencyName: form?.admin.agency.fullName,
+                      })}
+                      onChange={(e) =>
+                        onDraftChange({
+                          ...options,
+                          autoReplyMessage: e.target.value,
+                        })
+                      }
+                    />
+                  </FormControl>
+                </>
+              )}
+            </>
+          )}
+          {save.isError && (
+            <Text role="alert" color="danger.500">
+              Could not save your changes. Try saving again.
+            </Text>
+          )}
+        </Stack>
+        {draft && (
+          <>
+            <Divider />
+            <HStack
+              px={{ base: '1rem', md: '2rem' }}
+              justify="flex-end"
+              spacing={{ base: '0.25rem', md: '0.5rem' }}
             >
-              Cancel
-            </Button>
-            <Button
-              px={{ base: '0.5rem', md: '1rem' }}
-              type="submit"
-              isLoading={save.isLoading}
-              isDisabled={invalidSender}
-            >
-              Save changes
-            </Button>
-          </HStack>
+              <Button
+                px={{ base: '0.5rem', md: '1rem' }}
+                type="button"
+                variant="clear"
+                isDisabled={save.isLoading}
+                onClick={() => {
+                  resetDraft()
+                  save.reset()
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                px={{ base: '0.5rem', md: '1rem' }}
+                type="submit"
+                isLoading={save.isLoading}
+                isDisabled={invalidSender}
+              >
+                Save changes
+              </Button>
+            </HStack>
+          </>
         )}
       </Stack>
     </form>

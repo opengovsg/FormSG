@@ -1,7 +1,8 @@
-import { Ref, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, Ref, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  BiChevronLeft,
+  BiCheck,
+  BiChevronDown,
   BiChevronRight,
   BiEnvelope,
   BiFile,
@@ -11,7 +12,9 @@ import { Link as ReactLink } from 'react-router'
 import { Box, Flex, Icon, Text, useMultiStyleConfig } from '@chakra-ui/react'
 
 import { ADMINFORM_ROUTE } from '~constants/routes'
+import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
+import { useDropdownSidePanel } from '~components/Dropdown/hooks/useDropdownSidePanel'
 import Menu from '~components/Menu'
 
 import { getPreviewStepLabel } from '~features/admin-form/preview/usePreviewStep'
@@ -53,11 +56,14 @@ export const SharedPreviewToolbar = ({
           label: getPreviewStepLabel(step, index),
         }))
   const [group, setGroup] = useState<'form' | 'email' | null>(null)
-  const formItem = useRef<HTMLButtonElement>(null)
-  const emailItem = useRef<HTMLButtonElement>(null)
+  const mobile = useIsMobile()
+  const styles = useMultiStyleConfig('MultiSelect', {})
+  const { refs, floatingStyles } = useDropdownSidePanel(
+    group !== null && !mobile,
+  )
   const firstItem = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
-    if (group) firstItem.current?.focus()
+    if (group) firstItem.current?.focus({ preventScroll: true })
   }, [group])
   const selected =
     mode === 'form'
@@ -86,7 +92,7 @@ export const SharedPreviewToolbar = ({
         </Text>
       </Flex>
       <Box minW={0} maxW="24rem" flex={{ base: 1, md: '0 1 20rem' }}>
-        <Menu closeOnSelect={false} onOpen={() => setGroup(null)}>
+        <Menu closeOnSelect={false} onClose={() => setGroup(null)}>
           {({ isOpen, onClose }) => (
             <>
               <Menu.Button
@@ -117,72 +123,100 @@ export const SharedPreviewToolbar = ({
               <Menu.List
                 maxW="calc(100vw - 1.5rem)"
                 minW="min(14rem, calc(100vw - 1.5rem))"
-                maxH="60vh"
-                overflowY="auto"
+                sx={{
+                  ...styles.list,
+                  maxH: mobile ? '60vh' : 'none',
+                  overflowY: mobile ? 'auto' : 'visible',
+                }}
               >
-                {group === null ? (
-                  (['form', 'email'] as const).map((kind) => {
-                    const options = kind === 'form' ? steps : emails
-                    return (
+                {(['form', 'email'] as const).map((kind) => {
+                  const options = kind === 'form' ? steps : emails
+                  const open = group === kind
+                  const name = t(`features.common.previewMenu.${kind}`)
+                  return (
+                    <Fragment key={kind}>
                       <Menu.Item
-                        ref={kind === 'form' ? formItem : emailItem}
-                        key={kind}
-                        onClick={() => {
-                          if (options.length > 1) {
-                            setGroup(kind)
-                            return
+                        aria-expanded={options.length ? open : undefined}
+                        sx={{
+                          ...styles.item,
+                          ...(open ? { bg: 'primary.100' } : {}),
+                        }}
+                        onClick={(event) => {
+                          if (options.length) {
+                            refs.setReference(event.currentTarget)
+                            setGroup(open ? null : kind)
+                          } else {
+                            onModeChange(kind)
+                            onClose()
                           }
-                          onModeChange(kind)
-                          onClose()
                         }}
                       >
                         <Icon
                           as={kind === 'form' ? BiFile : BiEnvelope}
-                          boxSize="1.25rem"
+                          sx={styles.icon}
                           mr="0.5rem"
-                          color="secondary.500"
                           aria-hidden
                         />
-                        {t(`features.common.previewMenu.${kind}`)}
-                        {options.length > 1 && (
-                          <Icon as={BiChevronRight} ml="auto" aria-hidden />
+                        {name}
+                        {!!options.length && (
+                          <Icon
+                            as={mobile ? BiChevronDown : BiChevronRight}
+                            ml="auto"
+                            aria-hidden
+                          />
                         )}
                       </Menu.Item>
-                    )
-                  })
-                ) : (
-                  <>
-                    <Menu.Item
-                      ref={firstItem}
-                      onClick={() => {
-                        setGroup(null)
-                        requestAnimationFrame(() =>
-                          (group === 'form'
-                            ? formItem
-                            : emailItem
-                          ).current?.focus(),
-                        )
-                      }}
-                    >
-                      <Icon as={BiChevronLeft} aria-hidden />
-                      {t('features.common.previewMenu.back')}
-                    </Menu.Item>
-                    <Menu.Divider />
-                    {(group === 'form' ? steps : emails).map((item) => (
-                      <Menu.Item
-                        key={item.value}
-                        onClick={() => {
-                          if (group === 'form')
-                            onModeChange('form', Number(item.value))
-                          else onEmailChange(item.value)
-                          onClose()
-                        }}
-                      >
-                        {item.label}
-                      </Menu.Item>
-                    ))}
-                  </>
-                )}
+                      {open && (
+                        <Box
+                          ref={mobile ? undefined : refs.setFloating}
+                          style={mobile ? undefined : floatingStyles}
+                          role="group"
+                          aria-label={name}
+                          sx={
+                            mobile
+                              ? {}
+                              : {
+                                  ...styles.list,
+                                  maxH: '16rem',
+                                  overflowY: 'auto',
+                                }
+                          }
+                        >
+                          {options.map((item, index) => {
+                            const checked =
+                              mode === kind && selected?.value === item.value
+                            return (
+                              <Menu.Item
+                                key={item.value}
+                                ref={index === 0 ? firstItem : undefined}
+                                aria-current={checked || undefined}
+                                sx={{
+                                  ...styles.item,
+                                  ...(mobile ? { pl: '2.5rem' } : {}),
+                                }}
+                                onClick={() => {
+                                  if (kind === 'form')
+                                    onModeChange('form', Number(item.value))
+                                  else onEmailChange(item.value)
+                                  onClose()
+                                }}
+                              >
+                                <Icon
+                                  as={BiCheck}
+                                  visibility={checked ? 'visible' : 'hidden'}
+                                  color="primary.500"
+                                  mr="0.5rem"
+                                  aria-hidden
+                                />
+                                {item.label}
+                              </Menu.Item>
+                            )
+                          })}
+                        </Box>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </Menu.List>
             </>
           )}

@@ -245,8 +245,8 @@ export const SettingsEmailsPage = (): JSX.Element => {
                             </Box>
 
                             <AccordionPanel
-                              px={{ base: '1rem', md: '2rem' }}
-                              pt="0.5rem"
+                              px={0}
+                              pt="1rem"
                               pb={{ base: '1rem', md: '2rem' }}
                             >
                               <ConfirmationEditor
