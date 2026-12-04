@@ -91,6 +91,66 @@ export const createForm = async (
 }
 
 /**
+ * Checks that the form saved by the builder has the fields and logic it was
+ * asked to add, in order.
+ * @param {IFormSchema} form the created form from the db
+ * @param {E2eFieldMetadata[]} formFields the fields used to create the form
+ * @param {E2eLogic[]} formLogics the logic used to create the form
+ */
+export const expectSavedForm = (
+  form: IFormSchema,
+  { formFields, formLogics }: Pick<E2eForm, 'formFields' | 'formLogics'>,
+): void => {
+  const savedFields = form.form_fields ?? []
+  expect(savedFields.map((f) => f.fieldType)).toEqual(
+    formFields.map((f) => f.fieldType),
+  )
+
+  formFields.forEach((field, i) => {
+    const saved = savedFields[i]
+    if (
+      field.fieldType !== BasicField.Image &&
+      field.fieldType !== BasicField.Statement
+    ) {
+      expect(saved.title).toBe(field.title)
+    }
+    if (
+      !NON_INPUT_FIELD_TYPES.includes(field.fieldType) &&
+      field.fieldType !== BasicField.Table
+    ) {
+      expect(saved.required).toBe(field.required ?? true)
+    }
+    if ('fieldOptions' in field) {
+      expect(saved).toMatchObject({ fieldOptions: field.fieldOptions })
+    }
+  })
+
+  const fieldIds = savedFields.map((f) => String(f._id))
+  const savedLogics = form.form_logics ?? []
+  expect(savedLogics).toHaveLength(formLogics.length)
+
+  formLogics.forEach((logic, i) => {
+    const saved = savedLogics[i]
+    expect(saved.logicType).toBe(logic.logicType)
+    expect(
+      saved.conditions.map((c) => [String(c.field), c.state, String(c.value)]),
+    ).toEqual(
+      logic.conditions.map((c) => [
+        fieldIds[c.field],
+        c.state,
+        String(c.value),
+      ]),
+    )
+    if (logic.logicType === LogicType.ShowFields) {
+      const { show } = saved as unknown as { show: unknown[] }
+      expect(show.map(String)).toEqual(logic.show.map((n) => fieldIds[n]))
+    } else {
+      expect(saved).toMatchObject({ preventSubmitMessage: logic.message })
+    }
+  })
+}
+
+/**
  * Creates a storage mode form with its settings, fields and logic in a single
  * admin API request, instead of clicking through the builder like
  * `createForm`. Field defaults come from the same helpers the builder uses.

@@ -22,6 +22,7 @@ import {
   createFormViaApi,
   createSubmissionTestRunner,
   createSubmissionTestRunnerForResponseMode,
+  expectSavedForm,
   verifySubmissionDisabled,
 } from './helpers'
 import {
@@ -42,7 +43,8 @@ const ALL_FIELDS = _ALL_FIELDS.filter(
 const runEncryptSubmissionTest = createSubmissionTestRunnerForResponseMode(
   FormResponseMode.Encrypt,
 )
-// Tests not about the builder create their form via the API.
+// Submission tests create their form via the API; the builder has its own
+// tests. MyInfo still uses the builder, as it also covers the Singpass settings.
 const runSubmissionTestWithApiForm =
   createSubmissionTestRunner(createFormViaApi)
 
@@ -60,6 +62,37 @@ test.describe('Storage form submission', () => {
     await db.close()
   })
 
+  test.describe('builder', () => {
+    test('Builder saves every field type', async ({ page }) => {
+      test.setTimeout(60 * 1000)
+      const formFields = ALL_FIELDS
+      const formLogics = NO_LOGIC
+
+      const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
+        formFields,
+        formLogics,
+        formSettings: getEncryptSettings(),
+      })
+      expectSavedForm(form, { formFields, formLogics })
+      await deleteDocById(Form, form._id)
+    })
+
+    test('Builder saves show-fields and prevent-submit logic', async ({
+      page,
+    }) => {
+      const { formFields, formLogics } =
+        TEST_SUBMISSION_DISABLED_BY_CHAINED_LOGIC
+
+      const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
+        formFields,
+        formLogics,
+        formSettings: getEncryptSettings(),
+      })
+      expectSavedForm(form, { formFields, formLogics })
+      await deleteDocById(Form, form._id)
+    })
+  })
+
   test('Create and submit storage mode form with all fields', async ({
     page,
   }) => {
@@ -70,7 +103,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runSubmissionTestWithApiForm(page, Form, {
       formFields,
       formLogics,
       formSettings,
@@ -136,7 +169,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
+    const { form } = await createFormViaApi(page, Form, {
       formFields,
       formLogics,
       formSettings,
