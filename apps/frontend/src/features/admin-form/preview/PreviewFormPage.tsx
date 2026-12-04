@@ -26,13 +26,14 @@ import {
 
 import { PreviewFormProvider } from './PreviewFormProvider'
 import { SharedEmailPreview, useSharedEmailPreview } from './SharedEmailPreview'
+import { withPreviewStep } from './usePreviewStep'
 
 const PreviewShell = ({ formId }: { formId: string }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const mode = searchParams.get('mode') === 'email' ? 'email' : 'form'
   const snapshot = useEmailPreviewSnapshot(formId)
   const email = useSharedEmailPreview({
-    enabled: mode === 'email' && snapshot !== null,
+    enabled: snapshot !== null,
     snapshot: snapshot?.options,
     initialSelection: searchParams.get('email') ?? snapshot?.selectedId,
   })
@@ -41,8 +42,7 @@ const PreviewShell = ({ formId }: { formId: string }) => {
   useLayoutEffect(() => {
     const element = toolbar.current
     if (!element) return
-    // The form's own pinned header sits below this toolbar, including when
-    // the second selector wraps onto another line at narrow widths.
+    // The form's own pinned header sits below this toolbar, including at different text sizes.
     const measure = () =>
       shell.current?.style.setProperty(
         '--preview-toolbar-height',
@@ -53,13 +53,13 @@ const PreviewShell = ({ formId }: { formId: string }) => {
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  const setMode = (next: 'form' | 'email') => {
+  const setMode = (next: 'form' | 'email', step?: number) => {
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous)
         if (next === 'form') params.delete('mode')
         else params.set('mode', 'email')
-        return params
+        return step === undefined ? params : withPreviewStep(params, step)
       },
       { replace: true, preventScrollReset: true },
     )
@@ -70,6 +70,7 @@ const PreviewShell = ({ formId }: { formId: string }) => {
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous)
+        params.set('mode', 'email')
         params.set('email', value)
         return params
       },
