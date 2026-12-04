@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.90.1](https://github.com/opengovsg/formsg/compare/v9.90.0...v9.90.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **public-form:** post iframe submitted state for multirespondent forms (#10717) ([#10717](https://github.com/opengovsg/formsg/commit/182b88dbde4d4867d5ddf780ac078ab6d336b70e))
+
 ## [9.90.0](https://github.com/opengovsg/formsg/compare/v9.89.0...v9.90.0) (2026-12-03)
 
 
