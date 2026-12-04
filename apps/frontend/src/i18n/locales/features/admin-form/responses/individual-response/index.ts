@@ -30,7 +30,6 @@ export interface ResponsesIndividualResponse {
       stepSubmitted: string
       stepApproved: string
       stepRejected: string
-      actorClause: string
       assigneeAdded: string
       reminderTriggered: string
       stopped: string
@@ -42,6 +41,7 @@ export interface ResponsesIndividualResponse {
       sentBackTarget: string
       addedAssignees: string
       reminderRecipients: string
+      formAdmin: string
       remarks: string
     }
     reassignButton: string
