@@ -188,120 +188,124 @@ export const SettingsEmailsPage = (): JSX.Element => {
                     </FormLabel.Description>
                   )}
                 </Stack>
-                {members.map((row) => {
-                  if (row.kind === 'confirmation') {
-                    const enabled = (
-                      drafts[row.id] ?? row.field.autoReplyOptions
-                    )?.hasAutoReply
-                    return (
-                      <Accordion
-                        key={row.id}
-                        border="1px solid"
-                        borderColor="secondary.200"
-                        borderRadius={cardRadius}
-                        bg="white"
-                        overflow="hidden"
-                        allowToggle
-                        index={
-                          (expanded[row.id] ?? members.length === 1) ? 0 : -1
-                        }
-                        onChange={(index) =>
-                          setExpanded((current) => ({
-                            ...current,
-                            [row.id]: index === 0,
-                          }))
-                        }
-                      >
-                        <AccordionItem border="0">
-                          <Box as="h4" flex="1" minW={0}>
-                            <AccordionButton
-                              id={'email-settings-' + row.id}
-                              textAlign="left"
-                              py="1rem"
-                              px={{ base: '1rem', md: '2rem' }}
-                              gap="0.75rem"
-                            >
-                              <AccordionIcon flexShrink={0} />
-                              <Text
-                                textStyle="subhead-1"
-                                color="secondary.700"
-                                overflowWrap="anywhere"
+                <Stack spacing="1rem">
+                  {members.map((row) => {
+                    if (row.kind === 'confirmation') {
+                      const enabled = (
+                        drafts[row.id] ?? row.field.autoReplyOptions
+                      )?.hasAutoReply
+                      return (
+                        <Accordion
+                          key={row.id}
+                          border="1px solid"
+                          borderColor="secondary.200"
+                          borderRadius={cardRadius}
+                          bg="white"
+                          overflow="hidden"
+                          allowToggle
+                          index={
+                            (expanded[row.id] ?? members.length === 1) ? 0 : -1
+                          }
+                          onChange={(index) =>
+                            setExpanded((current) => ({
+                              ...current,
+                              [row.id]: index === 0,
+                            }))
+                          }
+                        >
+                          <AccordionItem border="0">
+                            <Box as="h4" flex="1" minW={0}>
+                              <AccordionButton
+                                id={'email-settings-' + row.id}
+                                textAlign="left"
+                                py="1rem"
+                                px={{ base: '1rem', md: '2rem' }}
+                                gap="0.75rem"
                               >
-                                {row.title}
-                              </Text>
-                              <Tag
-                                ml="auto"
-                                flexShrink={0}
-                                colorScheme={enabled ? 'success' : 'secondary'}
-                              >
-                                {enabled
-                                  ? t('features.common.previewMenu.on')
-                                  : t('features.common.previewMenu.off')}
-                              </Tag>
-                            </AccordionButton>
-                          </Box>
+                                <AccordionIcon flexShrink={0} />
+                                <Text
+                                  textStyle="subhead-1"
+                                  color="secondary.700"
+                                  overflowWrap="anywhere"
+                                >
+                                  {row.title}
+                                </Text>
+                                <Tag
+                                  ml="auto"
+                                  flexShrink={0}
+                                  colorScheme={
+                                    enabled ? 'success' : 'secondary'
+                                  }
+                                >
+                                  {enabled
+                                    ? t('features.common.previewMenu.on')
+                                    : t('features.common.previewMenu.off')}
+                                </Tag>
+                              </AccordionButton>
+                            </Box>
 
-                          <AccordionPanel
-                            px={{ base: '1rem', md: '2rem' }}
-                            pt="0.5rem"
-                            pb={{ base: '1rem', md: '2rem' }}
-                          >
-                            <ConfirmationEditor
-                              field={row.field}
-                              draft={drafts[row.id]}
-                              onDraftChange={(value) => {
-                                setDrafts((current) => ({
-                                  ...current,
-                                  [row.id]: value,
-                                }))
-                              }}
-                            />
-                          </AccordionPanel>
-                        </AccordionItem>
-                      </Accordion>
-                    )
-                  }
-                  if (row.kind === 'payment')
+                            <AccordionPanel
+                              px={{ base: '1rem', md: '2rem' }}
+                              pt="0.5rem"
+                              pb={{ base: '1rem', md: '2rem' }}
+                            >
+                              <ConfirmationEditor
+                                field={row.field}
+                                draft={drafts[row.id]}
+                                onDraftChange={(value) => {
+                                  setDrafts((current) => ({
+                                    ...current,
+                                    [row.id]: value,
+                                  }))
+                                }}
+                              />
+                            </AccordionPanel>
+                          </AccordionItem>
+                        </Accordion>
+                      )
+                    }
+                    if (row.kind === 'payment')
+                      return (
+                        <FormLabel.Description
+                          key={row.id}
+                          id={'email-settings-' + row.id}
+                          tabIndex={-1}
+                        >
+                          When payment succeeds, FormSG sends a receipt to the
+                          address entered at payment.
+                        </FormLabel.Description>
+                      )
                     return (
-                      <FormLabel.Description
+                      <Stack
                         key={row.id}
                         id={'email-settings-' + row.id}
                         tabIndex={-1}
+                        spacing="1rem"
+                        minW={0}
                       >
-                        When payment succeeds, FormSG sends a receipt to the
-                        address entered at payment.
-                      </FormLabel.Description>
+                        <EmailNotificationsHeader
+                          isFormPublic={isPublic}
+                          isPaymentsEnabled={stripeConnected}
+                          isFormResponseModeEmail={
+                            settings.responseMode === FormResponseMode.Email
+                          }
+                        />
+                        {settings.responseMode ===
+                        FormResponseMode.Multirespondent ? (
+                          <CompletionRecipientEditor
+                            settings={settings}
+                            isDisabled={isPublic}
+                          />
+                        ) : (
+                          <FormEmailSection
+                            settings={settings}
+                            isDisabled={isPublic || stripeConnected}
+                          />
+                        )}
+                      </Stack>
                     )
-                  return (
-                    <Stack
-                      key={row.id}
-                      id={'email-settings-' + row.id}
-                      tabIndex={-1}
-                      spacing="1rem"
-                      minW={0}
-                    >
-                      <EmailNotificationsHeader
-                        isFormPublic={isPublic}
-                        isPaymentsEnabled={stripeConnected}
-                        isFormResponseModeEmail={
-                          settings.responseMode === FormResponseMode.Email
-                        }
-                      />
-                      {settings.responseMode ===
-                      FormResponseMode.Multirespondent ? (
-                        <CompletionRecipientEditor
-                          settings={settings}
-                          isDisabled={isPublic}
-                        />
-                      ) : (
-                        <FormEmailSection
-                          settings={settings}
-                          isDisabled={isPublic || stripeConnected}
-                        />
-                      )}
-                    </Stack>
-                  )
-                })}
+                  })}
+                </Stack>
               </Stack>
             )
           })}
