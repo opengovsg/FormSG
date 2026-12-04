@@ -3,6 +3,9 @@ import { zhSG as table } from './table'
 
 export const zhSG = {
   components: {
+    formFields: {
+      verifiedMyinfoExplanation: '此字段已由政府机构核实，无法编辑。',
+    },
     header: {
       estTime: '预计需要{estTime}分钟完成',
     },

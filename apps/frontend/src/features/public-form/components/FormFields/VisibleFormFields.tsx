@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Control, useWatch } from 'react-hook-form'
 
 import {
+  FormAuthType,
   FormColorTheme,
   LogicDto,
   StrippedFormWorkflowStepDto,
@@ -22,6 +23,7 @@ import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 import { FieldFactory } from './FieldFactory'
 import { PrefillMap } from './FormFields'
 import { useFormSections } from './FormSectionsContext'
+import { matchesCurrentMyinfoValue } from './matchesCurrentMyinfoValue'
 
 interface VisibleFormFieldsProps {
   control: Control<FormFieldValues>
@@ -47,7 +49,11 @@ export const VisibleFormFields = ({
   const watchedValues = useWatch({ control })
   const { setVisibleFieldIdsForScrollData } = useFormSections()
   const [visibleFormFields, setVisibleFormFields] = useState(formFields)
-  const { setNumVisibleFields } = usePublicFormContext()
+  const { setNumVisibleFields, isPreview, form, myInfoChildrenBirthRecords } =
+    usePublicFormContext()
+  // Preview injects sample values even when its current login cannot supply Myinfo.
+  const canShowMyinfoSource =
+    !isPreview || form?.authType === FormAuthType.MyInfo
 
   useEffect(() => {
     const visibleFieldIds = getVisibleFieldIds(watchedValues, {
@@ -87,6 +93,17 @@ export const VisibleFormFields = ({
           isHighContrast={
             !isFieldEnabledByMrfWorkflow(workflowStep, field) ||
             isLoginField(field)
+          }
+          sourceBadge={
+            canShowMyinfoSource &&
+            isFieldEnabledByMrfWorkflow(workflowStep, field) &&
+            matchesCurrentMyinfoValue(
+              field,
+              watchedValues[field._id],
+              myInfoChildrenBirthRecords,
+            )
+              ? 'Myinfo'
+              : undefined
           }
           key={field._id}
           prefill={fieldPrefillMap[field._id]}
