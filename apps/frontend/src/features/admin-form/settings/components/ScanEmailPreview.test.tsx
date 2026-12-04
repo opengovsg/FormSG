@@ -1,0 +1,80 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { render } from '~/test-utils'
+
+import { EmailMessagePreview, ScanEmailPreview } from './ScanEmailPreview'
+
+vi.mock('@growthbook/growthbook-react', () => ({ useFeatureIsOn: () => true }))
+
+const email = () => {
+  const frame = screen.getByTitle('Email message preview')
+  return new DOMParser().parseFromString(
+    frame.getAttribute('srcdoc')!,
+    'text/html',
+  )
+}
+
+it('renders the selected outcome and its envelope in the email document', () => {
+  const props = {
+    kind: 'completion' as const,
+    formTitle: 'Workshop',
+    recipientLabel: 'Applicant’s Email',
+    isMrf: true,
+    isApproval: true,
+  }
+  const view = render(<EmailMessagePreview {...props} outcome="approved" />)
+  const envelope = within(email().body)
+  expect(envelope.getByText(/Approved - Workshop/)).toBeTruthy()
+  expect(envelope.getByText('From: FormSG')).toBeTruthy()
+  expect(envelope.getByText('To: Applicant’s Email')).toBeTruthy()
+  expect(envelope.getByText('Approved')).toBeTruthy()
+  view.rerender(<EmailMessagePreview {...props} outcome="not-approved" />)
+  expect(within(email().body).getByText('Not approved')).toBeTruthy()
+})
+
+it('renders editable copy as text and a receipt link as an inert example', () => {
+  const view = render(
+    <EmailMessagePreview
+      kind="confirmation"
+      formTitle="Workshop"
+      body={'<strong>Example</strong>'}
+    />,
+  )
+  expect(email().body.textContent).toContain('<strong>Example</strong>')
+  view.rerender(<EmailMessagePreview kind="payment" formTitle="Workshop" />)
+  expect(email().body.textContent).toContain('View proof of payment')
+  expect(email().links).toHaveLength(0)
+})
+
+it('keeps the receipt visible when the browser blocks the shared preview', () => {
+  const open = vi.fn(() => false)
+  render(<ScanEmailPreview onOpen={open} kind="payment" formTitle="Workshop" />)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Open preview in new tab' }),
+  )
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('alert')).toHaveTextContent('could not open')
+  expect(email().body.textContent).toContain('View proof of payment')
+})
+
+it.each(['hover', 'focus'])(
+  'shows the open-in-new-tab tooltip on %s',
+  async (input) => {
+    render(
+      <ScanEmailPreview
+        kind="payment"
+        formTitle="Workshop"
+        onOpen={() => true}
+      />,
+    )
+    const button = screen.getByRole('button', {
+      name: 'Open preview in new tab',
+    })
+    if (input === 'hover') await userEvent.hover(button)
+    else await userEvent.tab()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Open preview in new tab',
+    )
+  },
+)
