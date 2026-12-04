@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.5.2](https://github.com/opengovsg/formsg/compare/sdk-v8.5.1...sdk-v8.5.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
 ## [8.5.1](https://github.com/opengovsg/formsg/compare/sdk-v8.5.0...sdk-v8.5.1) (2026-12-01)
 
 
