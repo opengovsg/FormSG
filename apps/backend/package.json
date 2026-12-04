@@ -81,7 +81,7 @@
     "moment-timezone": "0.6.0",
     "mongodb-memory-server-core": "^9.5.0",
     "mongodb-uri": "^0.9.7",
-    "mongoose": "7.8.13",
+    "mongoose": "7.8.14",
     "neverthrow": "^8.0.0",
     "node-cache": "^5.1.2",
     "nodemailer": "10.4.1",
