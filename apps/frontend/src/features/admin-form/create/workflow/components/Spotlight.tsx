@@ -10,7 +10,7 @@ const SpotlightActiveContext = createContext(false)
 export const useIsSpotlightActiveSection = (): boolean =>
   useContext(SpotlightActiveContext)
 
-const BAND_GAP = '1.5rem'
+export const BAND_GAP = '1.5rem'
 
 const ACTIVE_SCALE = 'scale(1.02)'
 

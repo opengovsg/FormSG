@@ -1,6 +1,10 @@
+import { Box, ChakraProvider } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
 
+import { theme } from '~theme/index'
+
 import {
+  BAND_GAP,
   Spotlight,
   SPOTLIGHT_TEST_ID,
   SpotlightGroup,
@@ -83,7 +87,7 @@ describe('Spotlight', () => {
     expect(active.borderTopWidth).toBe(inactiveBox.borderTopWidth)
     // Design rejected the inset: the lit band stays full card width.
     expect(active.marginLeft).toBe(inactiveBox.marginLeft)
-    expect(active.marginLeft).toBe('')
+    expect(active.marginLeft).toBe('0px')
   })
 
   // The enlargement is what design asked for in place of the inset, and it is
@@ -100,18 +104,24 @@ describe('Spotlight', () => {
   })
 
   // Elevation comes from a theme token, not a literal. Every literal boxShadow
-  // in features/ is a focus ring, so a literal here would read as one.
+  // in features/ is a focus ring, so a literal here would read as one. Rendered
+  // inside the theme so the token resolves, and compared with a probe that
+  // uses the same token rather than with its serialised value.
   it('should elevate only the active band', () => {
-    const view = renderSpotlight({ isActive: true })
-    const activeShadow = getComputedStyle(wrapper()!).boxShadow
+    const view = render(
+      <ChakraProvider theme={theme}>
+        <Spotlight isActive>
+          <button type="button">{CHILD_LABEL}</button>
+        </Spotlight>
+        <Box data-testid="shadow-probe" boxShadow="md" />
+      </ChakraProvider>,
+    )
+    const token = getComputedStyle(screen.getByTestId('shadow-probe')).boxShadow
+    expect(token).not.toBe('none')
+    expect(getComputedStyle(wrapper()!).boxShadow).toBe(token)
     view.unmount()
 
     renderSpotlight({ isActive: false })
-
-    // The token name, not its value: these tests render without a
-    // ChakraProvider, so theme tokens stay unresolved. Asserting the name is
-    // the point anyway, since a literal is what we are guarding against.
-    expect(activeShadow).toBe('md')
     expect(getComputedStyle(wrapper()!).boxShadow).toBe('none')
   })
 
@@ -211,11 +221,13 @@ describe('SpotlightGroup', () => {
   // that two bands share one gap makes the whole card tighter than it is today.
   it('should clear every boundary line by the same amount', () => {
     renderGroup({ activeIndex: 1 })
+    render(<Box data-testid="gap-probe" py={BAND_GAP} />)
+    const gap = getComputedStyle(screen.getByTestId('gap-probe')).paddingTop
 
     bands().forEach((band) => {
       const style = getComputedStyle(band)
-      expect(style.paddingTop).toBe('1.5rem')
-      expect(style.paddingBottom).toBe('1.5rem')
+      expect(style.paddingTop).toBe(gap)
+      expect(style.paddingBottom).toBe(gap)
     })
   })
 
