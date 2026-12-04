@@ -17,14 +17,17 @@ import {
 const { mutate, saveField, payment } = vi.hoisted(() => ({
   mutate: vi.fn(),
   saveField: vi.fn(),
-  payment: { enabled: false },
+  payment: { enabled: false, connected: false },
 }))
 vi.mock('~features/admin-form/common/queries', async (load) => ({
   ...(await load<typeof import('~features/admin-form/common/queries')>()),
   useAdminForm: () => ({
     data: {
       _id: 'form',
-      responseMode: FormResponseMode.Multirespondent,
+      responseMode: payment.connected
+        ? FormResponseMode.Encrypt
+        : FormResponseMode.Multirespondent,
+      payments_channel: { channel: 'stripe' },
       payments_field: payment,
       title: 'Registration',
       admin: { agency: { fullName: 'Agency' } },
@@ -155,6 +158,20 @@ describe('confirmation settings and preview', () => {
       'Workshop registration',
     )
     expect(saveField).not.toHaveBeenCalled()
+  })
+
+  it('shows a saved response copy as on when Stripe locks editing but payments are disabled', () => {
+    payment.connected = true
+    try {
+      renderConfirmation()
+      const toggle = screen.getByRole('checkbox', {
+        name: 'Include a copy of their responses',
+      })
+      expect(toggle).toBeChecked()
+      expect(toggle).toBeDisabled()
+    } finally {
+      payment.connected = false
+    }
   })
 
   it('starts with customisation off for default wording and respects payment restrictions', async () => {

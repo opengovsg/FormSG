@@ -6,6 +6,7 @@ import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
 import { DEFAULT_RESPONDENT_COPY_EMAIL } from 'formsg-shared/constants/mail'
+import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import formLogo from '~assets/svgs/brand/brand-hort-colour.svg?raw'
 import IconButton from '~components/IconButton'
@@ -45,6 +46,7 @@ export function EmailMessagePreview({
   isMrf,
   isEmailMode,
   hasStatusTracker,
+  fixedAmountCents,
   fullPage = false,
 }: EmailMessageProps & { fullPage?: boolean }) {
   const observer = useRef<ResizeObserver>()
@@ -108,7 +110,9 @@ export function EmailMessagePreview({
             ? [{ question: 'Example question', answer: 'Example answer' }]
             : undefined
         }
-        paymentAmount={receipt ? 'S$25.00' : undefined}
+        paymentAmount={
+          receipt ? 'S$' + centsToDollars(fixedAmountCents ?? 2500) : undefined
+        }
         paymentUrl={
           receipt ? 'https://form.gov.sg/example/proof-of-payment' : undefined
         }
@@ -198,11 +202,13 @@ export function EmailMessagePreview({
     from,
     recipientLabel,
     receipt,
+    fixedAmountCents,
   ])
 
-  const sampleNote = receipt
-    ? 'This preview uses sample submission details and a sample amount.'
-    : 'This preview uses sample submission details.'
+  const sampleNote =
+    receipt && fixedAmountCents === undefined
+      ? 'This preview uses sample submission details and a sample amount.'
+      : 'This preview uses sample submission details.'
 
   // A full-page preview has a single scrollbar on the page. Allow reading the
   // frame's layout only in that mode. Scripts remain disabled in both frames.

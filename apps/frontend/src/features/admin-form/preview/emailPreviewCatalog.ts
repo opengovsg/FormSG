@@ -5,6 +5,7 @@ import {
   FormFieldDto,
   FormResponseMode,
   FormSettings,
+  PaymentType,
 } from 'formsg-shared/types'
 
 import { getCompletionEmailRecipients } from '~features/admin-form/create/workflow/components/WorkflowContent/utils/getCompletionEmailRecipients'
@@ -18,6 +19,7 @@ export type EmailMessageProps = {
   subject?: string
   body?: string
   agencyName?: string
+  fixedAmountCents?: number
   includeSummary?: boolean
   outcome?: 'approved' | 'not-approved'
   isApproval?: boolean
@@ -46,6 +48,13 @@ export type ScanRow = {
   | { kind: 'completion'; hasRecipients: boolean }
   | { kind: 'payment' }
 )
+
+export const canIncludeResponseSummary = (
+  form: Pick<FormSettings, 'responseMode'> & {
+    payments_field?: { enabled?: boolean }
+  },
+) =>
+  form.responseMode === FormResponseMode.Email || !form.payments_field?.enabled
 
 export const groupNames = {
   completion: 'Completion emails',
@@ -181,12 +190,21 @@ export function buildEmailPreviewCatalog(
             body: confirmation.autoReplyMessage,
             includeSummary:
               confirmation.includeFormSummary &&
-              (settings.responseMode === FormResponseMode.Email ||
-                !settings.payments_field?.enabled),
+              canIncludeResponseSummary(settings),
           },
         })
       } else {
-        options.push({ value: row.id, label: row.title, props })
+        const fixedAmountCents =
+          row.kind === 'payment' &&
+          settings.responseMode !== FormResponseMode.Email &&
+          settings.payments_field?.payment_type === PaymentType.Fixed
+            ? settings.payments_field.amount_cents
+            : undefined
+        options.push({
+          value: row.id,
+          label: row.title,
+          props: { ...props, fixedAmountCents },
+        })
       }
     }
   }

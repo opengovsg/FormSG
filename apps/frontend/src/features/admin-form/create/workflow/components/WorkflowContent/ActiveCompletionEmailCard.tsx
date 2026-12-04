@@ -16,6 +16,7 @@ import InlineMessage from '~components/InlineMessage'
 import { SaveActionGroup } from '~features/admin-form/create/logic/components/LogicContent/EditLogicBlock/EditCondition'
 import {
   completionSources,
+  toCompletionRecipientSettings,
   useCompletionEmailValidator,
 } from '~features/admin-form/settings/components/completionRecipients'
 import { CompletionRecipientPicker } from '~features/admin-form/settings/components/ScanEmailEditors'
@@ -94,14 +95,10 @@ export const ActiveCompletionEmailCard = ({
       handleSaved()
       return
     }
-    mutateMrfEmailNotifications.mutate(
-      {
-        emails: current.emails,
-        stepsToNotify: current.workflowSteps ?? [],
-        stepOneEmailNotificationFieldId: current.emailFields[0] ?? '',
-      },
-      { onSuccess: handleSaved, onError: cancelPendingSwitch },
-    )
+    mutateMrfEmailNotifications.mutate(toCompletionRecipientSettings(current), {
+      onSuccess: handleSaved,
+      onError: cancelPendingSwitch,
+    })
   }
   const picker = (
     <CompletionRecipientPicker

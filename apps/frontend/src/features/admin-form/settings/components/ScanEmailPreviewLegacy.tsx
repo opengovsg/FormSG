@@ -40,14 +40,16 @@ export function ScanEmailPreviewLegacy({
       }}
     >
       <tbody>
-        {details.map(([label, value]) => (
-          <tr key={label} style={{ borderTop: '1px solid #eee' }}>
-            <td width={confirmation ? '50%' : '40%'}>
-              <strong>{label}</strong>
-            </td>
-            <td>{label === 'Form Link' ? <u>{value}</u> : value}</td>
-          </tr>
-        ))}
+        {[...details, ['Example question', 'Example answer']].map(
+          ([label, value]) => (
+            <tr key={label} style={{ borderTop: '1px solid #eee' }}>
+              <td width={confirmation ? '50%' : '40%'}>
+                <strong>{label}</strong>
+              </td>
+              <td>{label === 'Form Link' ? <u>{value}</u> : value}</td>
+            </tr>
+          ),
+        )}
       </tbody>
     </table>
   )
