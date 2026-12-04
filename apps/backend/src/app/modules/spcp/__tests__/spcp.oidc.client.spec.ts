@@ -1,8 +1,7 @@
 import axios from 'axios'
-import { createPrivateKey, createPublicKey } from 'crypto'
+import { createPrivateKey, createPublicKey, JsonWebKey } from 'crypto'
 import * as jose from 'jose'
 import { JWTVerifyResult } from 'jose'
-import jwkToPem from 'jwk-to-pem'
 import { omit } from 'lodash'
 import { BaseClient } from 'openid-client-legacy'
 
@@ -811,14 +810,12 @@ describe('SpOidcClient', () => {
           kid: TEST_NDI_SECRET_JWKS.keys.find((key) => key.use === 'sig')?.kid,
         })
         .sign(
-          createPrivateKey(
-            jwkToPem(
-              TEST_NDI_SECRET_JWKS.keys.find(
-                (key) => key.use === 'sig',
-              ) as unknown as jwkToPem.ECPrivate,
-              { private: true },
-            ),
-          ),
+          createPrivateKey({
+            key: TEST_NDI_SECRET_JWKS.keys.find(
+              (key) => key.use === 'sig',
+            ) as unknown as JsonWebKey,
+            format: 'jwk',
+          }),
         )
       return MOCK_JWS
     }
@@ -835,13 +832,12 @@ describe('SpOidcClient', () => {
             ?.kid,
         })
         .encrypt(
-          createPublicKey(
-            jwkToPem(
-              TEST_SP_RP_PUBLIC_JWKS.keys.find(
-                (key) => key.use === 'enc',
-              ) as unknown as jwkToPem.EC,
-            ),
-          ),
+          createPublicKey({
+            key: TEST_SP_RP_PUBLIC_JWKS.keys.find(
+              (key) => key.use === 'enc',
+            ) as unknown as JsonWebKey,
+            format: 'jwk',
+          }),
         )
 
       return MOCK_JWE
@@ -851,9 +847,10 @@ describe('SpOidcClient', () => {
       return {
         kid: jwk.kid,
         use: jwk.use,
-        // Conversion to pem is necessary because in node 14, crypto does not support import of JWK directly
-        // TODO (#4021): load JWK directly after node upgrade
-        key: createPublicKey(jwkToPem(jwk as jwkToPem.EC)),
+        key: createPublicKey({
+          key: jwk as unknown as JsonWebKey,
+          format: 'jwk',
+        }),
       }
     })
 
@@ -2429,14 +2426,12 @@ describe('CpOidcClient', () => {
           kid: TEST_NDI_SECRET_JWKS.keys.find((key) => key.use === 'sig')?.kid,
         })
         .sign(
-          createPrivateKey(
-            jwkToPem(
-              TEST_NDI_SECRET_JWKS.keys.find(
-                (key) => key.use === 'sig',
-              ) as unknown as jwkToPem.ECPrivate,
-              { private: true },
-            ),
-          ),
+          createPrivateKey({
+            key: TEST_NDI_SECRET_JWKS.keys.find(
+              (key) => key.use === 'sig',
+            ) as unknown as JsonWebKey,
+            format: 'jwk',
+          }),
         )
       return MOCK_JWS
     }
@@ -2453,13 +2448,12 @@ describe('CpOidcClient', () => {
             ?.kid,
         })
         .encrypt(
-          createPublicKey(
-            jwkToPem(
-              TEST_CP_RP_PUBLIC_JWKS.keys.find(
-                (key) => key.use === 'enc',
-              ) as unknown as jwkToPem.EC,
-            ),
-          ),
+          createPublicKey({
+            key: TEST_CP_RP_PUBLIC_JWKS.keys.find(
+              (key) => key.use === 'enc',
+            ) as unknown as JsonWebKey,
+            format: 'jwk',
+          }),
         )
 
       return MOCK_JWE
@@ -2469,9 +2463,10 @@ describe('CpOidcClient', () => {
       return {
         kid: jwk.kid,
         use: jwk.use,
-        // Conversion to pem is necessary because in node 14, crypto does not support import of JWK directly
-        // TODO (#4021): load JWK directly after node upgrade
-        key: createPublicKey(jwkToPem(jwk as jwkToPem.EC)),
+        key: createPublicKey({
+          key: jwk as unknown as JsonWebKey,
+          format: 'jwk',
+        }),
       }
     })
 
