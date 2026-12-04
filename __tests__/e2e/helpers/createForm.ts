@@ -1,6 +1,5 @@
 import { Page } from '@playwright/test'
 import { ObjectId } from 'bson'
-import cuid from 'cuid'
 import { format } from 'date-fns'
 import {
   BASICFIELD_TO_DRAWER_META,
@@ -26,7 +25,7 @@ import {
   getEncryptedFormModel,
 } from 'src/app/models/form.server.model'
 import { findUserByEmail } from 'src/app/modules/user/user.service'
-import { IFormModel, IFormSchema } from 'src/types'
+import { IFormSchema } from 'src/types'
 
 import {
   ADMIN_EMAIL,
@@ -40,6 +39,7 @@ import {
   E2eSettingsOptions,
   NON_INPUT_FIELD_TYPES,
 } from '../constants'
+import type { TestForm } from '../fixtures'
 import { expect } from '../fixtures/auth'
 import {
   expectToast,
@@ -59,22 +59,26 @@ type CreateFormReturn = {
 /**
  * Navigates to the dashboard and creates a new form with all the associated form settings.
  * @param {Page} page Playwright page
- * @param {IFormMode} Form the Form database model
+ * @param {TestForm} testForm the model and unique title for this test
  * @param {FormResponseMode} responseMode the type of form to be created - Email or Encrypt
  * @param {E2eForm} e2eForm the form details to be created
  * @returns {CreateFormReturn} the created form as found in the db along with the secret key, if it is a storage form
  */
 export const createForm = async (
   page: Page,
-  Form: IFormModel,
+  testForm: TestForm,
   responseMode: FormResponseMode,
   { formFields, formLogics, formSettings }: E2eForm,
 ): Promise<CreateFormReturn> => {
-  const { formId, formResponseMode } = await addForm(page, responseMode)
+  const { formId, formResponseMode } = await addForm(
+    page,
+    responseMode,
+    testForm.title,
+  )
   await addSettings(page, { formId, formResponseMode, formSettings })
   await addFieldsAndLogic(page, { formId, formFields, formLogics })
 
-  const form = await Form.findById(formId)
+  const form = await testForm.Form.findById(formId)
   if (!form) throw Error('Form not found in db')
 
   return { form, formResponseMode }
@@ -96,10 +100,10 @@ type AddFormReturn = {
 const addForm = async (
   page: Page,
   responseMode: FormResponseMode,
+  title: string,
 ): Promise<AddFormReturn> => {
   const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
   const formId = new ObjectId().toHexString()
-  const title = `e2e-test-${cuid()}`
 
   let formResponseMode: E2eFormResponseMode
   if (responseMode === FormResponseMode.Email) {
@@ -796,8 +800,8 @@ const addLogics = async (
   await page.reload()
 }
 
-export const createFeedbackForm = async () => {
-  const EncryptFormModel = getEncryptedFormModel(mongoose)
+export const createFeedbackForm = async (db: typeof mongoose) => {
+  const EncryptFormModel = getEncryptedFormModel(db)
 
   const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
 

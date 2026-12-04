@@ -1,10 +1,4 @@
-import mongoose, { Model } from 'mongoose'
-
-// Get absolute path of file
-const spec = (path: string): any => {
-  const fullPath = `${process.env.PWD}/${path}`
-  return require(fullPath)
-}
+import mongoose from 'mongoose'
 
 /**
  * Connects to mongo-memory-server instance.
@@ -14,43 +8,4 @@ export const makeMongooseFixtures = async (): Promise<typeof mongoose> => {
 
   await mongoose.connect(dbUri)
   return mongoose
-}
-
-/**
- * Creates Mongoose model.
- * @param {Object} db Return value of makeMongooseFixtures
- * @param {string} modelFilename Name of file which exports model in app/models
- * @param {string} modelName Name of exported model
- */
-export const makeModel = (
-  db: mongoose.Connection,
-  modelFilename: string,
-  modelName: string,
-): any => {
-  if (modelName !== undefined && modelName !== null) {
-    // check if model has already been compiled
-    try {
-      return db.model(modelName)
-    } catch (error) {
-      if (error instanceof Error && error.name !== 'MissingSchemaError') {
-        console.error(error)
-      }
-      // else fail silently as we will create the model
-    }
-  }
-
-  return spec(`apps/backend/dist/src/app/models/${modelFilename}`).default(db)
-}
-
-/**
- * Clears a collection of a document with the given id.
- * Usually used in 'after' hooks in tests.
- * @param {Model} collection MongoDB collection
- * @param {string} id document's ID as given by its _id field.
- */
-export const deleteDocById = async (
-  collection: Model<any>,
-  id: string,
-): Promise<void> => {
-  await collection.deleteOne({ _id: id })
 }

@@ -1,13 +1,10 @@
 /* eslint-disable playwright/expect-expect -- assertions are in helper */
-import mongoose from 'mongoose'
 import {
   BasicField,
   FormAuthType,
   FormResponseMode,
   MyInfoAttribute,
 } from 'formsg-shared/types'
-
-import { IFormModel } from 'src/types'
 
 import {
   ALL_FIELDS as _ALL_FIELDS,
@@ -26,10 +23,7 @@ import {
   createBlankVersion,
   createMyInfoField,
   createOptionalVersion,
-  deleteDocById,
   getEncryptSettings,
-  makeModel,
-  makeMongooseFixtures,
 } from './utils'
 
 // TODO: Attachment fields don't work on storage mode unless we spin up localstack.
@@ -41,23 +35,10 @@ const runEncryptSubmissionTest = createSubmissionTestRunnerForResponseMode(
   FormResponseMode.Encrypt,
 )
 
-let db: mongoose.Connection
-let Form: IFormModel
-
 test.describe('Storage form submission', () => {
-  test.beforeAll(async () => {
-    // Create models
-    db = (await makeMongooseFixtures()).connection
-    Form = makeModel(db, 'form.server.model', 'Form')
-  })
-  test.afterAll(async () => {
-    // Clean up db
-    await db.dropCollection(Form.collection.name)
-    await db.close()
-  })
-
   test('Create and submit storage mode form with all fields', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -66,7 +47,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runEncryptSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -75,6 +56,7 @@ test.describe('Storage form submission', () => {
 
   test('Create and submit storage mode form with all fields optional', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -85,7 +67,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runEncryptSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -94,6 +76,7 @@ test.describe('Storage form submission', () => {
 
   test('Create and submit storage mode form with all fields shown by logic', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -101,7 +84,7 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runEncryptSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -110,13 +93,14 @@ test.describe('Storage form submission', () => {
 
   test('Create and submit storage mode form with a field hidden by logic', async ({
     page,
+    testForm,
   }) => {
     // Define
     const { formFields, formLogics } = TEST_FIELD_HIDDEN_BY_LOGIC
     const formSettings = getEncryptSettings()
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runEncryptSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -125,6 +109,7 @@ test.describe('Storage form submission', () => {
 
   test('Create storage mode form with submission disabled by chained logic', async ({
     page,
+    testForm,
   }) => {
     // Define
     const { formFields, formLogics, preventSubmitMessage } =
@@ -132,21 +117,26 @@ test.describe('Storage form submission', () => {
     const formSettings = getEncryptSettings()
 
     // Test
-    const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
-      formFields,
-      formLogics,
-      formSettings,
-    })
+    const { form } = await createForm(
+      page,
+      testForm,
+      FormResponseMode.Encrypt,
+      {
+        formFields,
+        formLogics,
+        formSettings,
+      },
+    )
     await verifySubmissionDisabled(
       page,
       { form, formFields, formSettings },
       preventSubmitMessage,
     )
-    await deleteDocById(Form, form._id)
   })
 
   test('Create and submit storage mode form with MyInfo fields', async ({
     page,
+    testForm,
   }) => {
     // Define
     const formFields = [
@@ -167,7 +157,7 @@ test.describe('Storage form submission', () => {
     })
 
     // Test
-    await runEncryptSubmissionTest(page, Form, {
+    await runEncryptSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,

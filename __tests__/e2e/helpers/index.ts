@@ -1,10 +1,8 @@
 import { Page } from '@playwright/test'
 import { FormResponseMode } from 'formsg-shared/types'
 
-import { IFormModel } from 'src/types'
-
 import { E2eForm } from '../constants'
-import { deleteDocById } from '../utils'
+import type { TestForm } from '../fixtures'
 
 import { createForm } from './createForm'
 import { submitForm } from './submitForm'
@@ -16,10 +14,10 @@ export * from './verifySubmission'
 
 export const createSubmissionTestRunnerForResponseMode =
   (responseMode: FormResponseMode) =>
-  async (page: Page, Form: IFormModel, formDef: E2eForm): Promise<void> => {
+  async (page: Page, testForm: TestForm, formDef: E2eForm): Promise<void> => {
     const { form, formResponseMode } = await createForm(
       page,
-      Form,
+      testForm,
       responseMode,
       formDef,
     )
@@ -33,5 +31,4 @@ export const createSubmissionTestRunnerForResponseMode =
       responseId,
       ...formDef,
     })
-    await deleteDocById(Form, form._id)
   }
