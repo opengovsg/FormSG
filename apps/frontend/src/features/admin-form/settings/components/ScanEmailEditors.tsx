@@ -202,10 +202,16 @@ export const ConfirmationEditor = ({
   const queryClient = useQueryClient()
   const key =
     'features.adminForm.sidebar.fields.email.emailConfirmation' as const
-  const options = draft ?? field.autoReplyOptions
+  const options = draft ??
+    field.autoReplyOptions ?? {
+      ...defaultCopy,
+      hasAutoReply: false,
+      includeFormSummary: false,
+    }
   const [customising, setCustomising] = useState<boolean>()
   const previousCopy = useRef<typeof defaultCopy>()
-  const invalidSender = options.autoReplySender?.includes(':')
+  const invalidSender =
+    options.hasAutoReply && options.autoReplySender?.includes(':')
   const showCopy =
     customising ?? Object.values(customCopy(options)).some(Boolean)
   const pdfRestricted =
@@ -229,8 +235,9 @@ export const ConfirmationEditor = ({
           autoReplyOptions: {
             ...field.autoReplyOptions,
             ...customCopy(copy),
+            hasAutoReply: copy.hasAutoReply,
             includeFormSummary: pdfRestricted
-              ? field.autoReplyOptions.includeFormSummary
+              ? (field.autoReplyOptions?.includeFormSummary ?? false)
               : copy.includeFormSummary,
           },
         },
@@ -262,87 +269,107 @@ export const ConfirmationEditor = ({
       <Stack spacing="1.5rem">
         <FormControl>
           <Toggle
-            label={t(`${key}.includeResponse`)}
-            description={t(
-              pdfRestricted
-                ? `${key}.includePdfResponseWarning`
-                : `${key}.includeResponseDescription`,
-            )}
-            isChecked={!pdfRestricted && options.includeFormSummary}
-            isDisabled={pdfRestricted || save.isLoading}
+            label="Send confirmation email"
+            isChecked={!!options.hasAutoReply}
+            isDisabled={save.isLoading}
             onChange={(event) =>
-              onDraftChange({
-                ...options,
-                includeFormSummary: event.target.checked,
-              })
+              onDraftChange({ ...options, hasAutoReply: event.target.checked })
             }
           />
         </FormControl>
-        <FormControl>
-          <Toggle
-            label="Customise email"
-            isChecked={showCopy}
-            isDisabled={save.isLoading}
-            onChange={(event) => {
-              const enabled = event.target.checked
-              setCustomising(enabled)
-              if (!enabled) previousCopy.current = customCopy(options)
-              onDraftChange({
-                ...options,
-                ...(enabled
-                  ? (previousCopy.current ?? customCopy(options))
-                  : defaultCopy),
-              })
-            }}
-          />
-        </FormControl>
-        {showCopy && (
+        {options.hasAutoReply && (
           <>
-            <FormControl isInvalid={invalidSender} isReadOnly={save.isLoading}>
-              <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
-              <Input
-                value={options.autoReplySender}
-                placeholder={form?.admin.agency.fullName}
-                onChange={(e) =>
-                  onDraftChange({ ...options, autoReplySender: e.target.value })
-                }
-              />
-              {invalidSender && (
-                <FormErrorMessage>
-                  Remove the colon from the sender name.
-                </FormErrorMessage>
-              )}
-            </FormControl>
-            <FormControl isReadOnly={save.isLoading}>
-              <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
-              <Input
-                value={options.autoReplySubject}
-                placeholder={t(`${key}.subject.placeholder`, {
-                  formTitle: form?.title,
-                })}
-                onChange={(e) =>
+            <FormControl>
+              <Toggle
+                label={t(`${key}.includeResponse`)}
+                description={t(
+                  pdfRestricted
+                    ? `${key}.includePdfResponseWarning`
+                    : `${key}.includeResponseDescription`,
+                )}
+                isChecked={!pdfRestricted && options.includeFormSummary}
+                isDisabled={pdfRestricted || save.isLoading}
+                onChange={(event) =>
                   onDraftChange({
                     ...options,
-                    autoReplySubject: e.target.value,
+                    includeFormSummary: event.target.checked,
                   })
                 }
               />
             </FormControl>
-            <FormControl isReadOnly={save.isLoading}>
-              <FormLabel>{t(`${key}.content.title`)}</FormLabel>
-              <Textarea
-                value={options.autoReplyMessage}
-                placeholder={t(`${key}.content.placeholder`, {
-                  agencyName: form?.admin.agency.fullName,
-                })}
-                onChange={(e) =>
+            <FormControl>
+              <Toggle
+                label="Customise email"
+                isChecked={showCopy}
+                isDisabled={save.isLoading}
+                onChange={(event) => {
+                  const enabled = event.target.checked
+                  setCustomising(enabled)
+                  if (!enabled) previousCopy.current = customCopy(options)
                   onDraftChange({
                     ...options,
-                    autoReplyMessage: e.target.value,
+                    ...(enabled
+                      ? (previousCopy.current ?? customCopy(options))
+                      : defaultCopy),
                   })
-                }
+                }}
               />
             </FormControl>
+            {showCopy && (
+              <>
+                <FormControl
+                  isInvalid={invalidSender}
+                  isReadOnly={save.isLoading}
+                >
+                  <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
+                  <Input
+                    value={options.autoReplySender}
+                    placeholder={form?.admin.agency.fullName}
+                    onChange={(e) =>
+                      onDraftChange({
+                        ...options,
+                        autoReplySender: e.target.value,
+                      })
+                    }
+                  />
+                  {invalidSender && (
+                    <FormErrorMessage>
+                      Remove the colon from the sender name.
+                    </FormErrorMessage>
+                  )}
+                </FormControl>
+                <FormControl isReadOnly={save.isLoading}>
+                  <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
+                  <Input
+                    value={options.autoReplySubject}
+                    placeholder={t(`${key}.subject.placeholder`, {
+                      formTitle: form?.title,
+                    })}
+                    onChange={(e) =>
+                      onDraftChange({
+                        ...options,
+                        autoReplySubject: e.target.value,
+                      })
+                    }
+                  />
+                </FormControl>
+                <FormControl isReadOnly={save.isLoading}>
+                  <FormLabel>{t(`${key}.content.title`)}</FormLabel>
+                  <Textarea
+                    value={options.autoReplyMessage}
+                    placeholder={t(`${key}.content.placeholder`, {
+                      agencyName: form?.admin.agency.fullName,
+                    })}
+                    onChange={(e) =>
+                      onDraftChange({
+                        ...options,
+                        autoReplyMessage: e.target.value,
+                      })
+                    }
+                  />
+                </FormControl>
+              </>
+            )}
           </>
         )}
         {save.isError && (

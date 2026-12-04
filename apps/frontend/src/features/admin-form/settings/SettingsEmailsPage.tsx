@@ -180,8 +180,8 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   {kind === 'confirmation' && (
                     <FormLabel.Description>
                       {workflow.length
-                        ? 'When a workflow step is submitted, a confirmation is sent to the address entered in each field below for that step.'
-                        : 'When a response is submitted, a confirmation is sent to the address entered in each field below.'}
+                        ? 'Choose which email fields send a confirmation when their workflow step is submitted.'
+                        : 'Choose which email fields send a confirmation when a response is submitted.'}
                     </FormLabel.Description>
                   )}
                 </Stack>
