@@ -36,6 +36,7 @@ import {
   StrippedFormWorkflowStepDto,
 } from 'formsg-shared/types/form'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
+import { isMultiAttachmentField } from 'formsg-shared/utils/multi-attachment'
 import { centsToDollars, dollarsToCents } from 'formsg-shared/utils/payments'
 import { hasLaterStepLogin } from 'formsg-shared/utils/step-login'
 
@@ -44,6 +45,7 @@ import { useBrowserStm } from '~hooks/payments'
 import { useIndexedDb } from '~hooks/useIndexedDb'
 import { useTimeout } from '~hooks/useTimeout'
 import { useToast } from '~hooks/useToast'
+import bufferToFile from '~utils/bufferToFile'
 import { isKeypairValid } from '~utils/secretKeyValidation'
 import {
   HttpError,
@@ -69,6 +71,7 @@ import {
 } from '~features/form/utils/augmentFieldWithMrfWorkflowDisabling'
 import { extractMrfPreviousStepResponseValue } from '~features/form/utils/extractMrfPreviousStepResponseValue'
 import { isFormPaymentsEnabled } from '~features/form/utils/isFormPaymentsEnabled'
+import { unzipMultiAttachment } from '~features/form/utils/unzipMultiAttachment'
 import { hasExistingFieldValue } from '~features/myinfo/utils'
 import { augmentWithMyInfo } from '~features/myinfo/utils/augmentWithMyInfo'
 import { extractPreviewValue } from '~features/myinfo/utils/extractPreviewValue'
@@ -100,6 +103,10 @@ import {
   getPendingStepAuthType,
   mergeStepLoginSession,
 } from './utils/stepLogin'
+import {
+  PreviousMultiAttachments,
+  zipMultiAttachmentInputs,
+} from './utils/zipMultiAttachmentInputs'
 import {
   MrfStepAuthTarget,
   usePublicAuthMutations,
@@ -281,6 +288,7 @@ export const getInitialFormValues = ({
   formResponseMode,
   previousSubmission,
   previousAttachments,
+  previousMultiAttachments,
   currentStepNumberWorkflowStep,
   augmentedFormFields,
   fieldPrefillMap,
@@ -291,6 +299,7 @@ export const getInitialFormValues = ({
   formResponseMode: FormResponseMode
   previousSubmission?: ReturnType<typeof decryptSubmission>
   previousAttachments?: Record<string, Uint8Array<ArrayBuffer>>
+  previousMultiAttachments?: PreviousMultiAttachments
   currentStepNumberWorkflowStep?: StrippedFormWorkflowStepDto
   augmentedFormFields: FormFieldDto[]
   fieldPrefillMap: PrefillMap
@@ -313,7 +322,8 @@ export const getInitialFormValues = ({
           const value = extractMrfPreviousStepResponseValue(
             field,
             previousSubmission?.responses[field._id],
-            previousAttachments?.[field._id],
+            previousMultiAttachments?.[field._id] ??
+              previousAttachments?.[field._id],
           )
           if (value) acc[field._id] = value
           if (isEditable) {
@@ -629,6 +639,8 @@ export const PublicFormProvider = ({
   const [previousAttachments, setPreviousAttachments] = useState<
     Record<string, Uint8Array<ArrayBuffer>>
   >({})
+  const [previousMultiAttachments, setPreviousMultiAttachments] =
+    useState<PreviousMultiAttachments>({})
 
   useEffect(() => {
     // Function to decrypt attachments retrieved from S3 using the submission secret key
@@ -640,6 +652,12 @@ export const PublicFormProvider = ({
         submissionSecretKey,
       )
       if (!isValid) return
+      const multiAttachmentFieldIds = new Set(
+        encryptedPreviousSubmission.form_fields
+          .filter(isMultiAttachmentField)
+          .map((field) => field._id),
+      )
+      const multiAttachments: PreviousMultiAttachments = {}
 
       const decryptionTasks = Object.keys(
         encryptedPreviousSubmission.encryptedAttachments,
@@ -651,6 +669,12 @@ export const PublicFormProvider = ({
             attachment,
             submissionSecretKey,
           )
+          if (decryptedContent && multiAttachmentFieldIds.has(id)) {
+            const files = await unzipMultiAttachment(decryptedContent)
+            multiAttachments[id] = files.map(({ filename, content }) =>
+              bufferToFile(content, filename),
+            )
+          }
         } catch (e) {
           console.error(e, 'failed to decrypt attachment', id)
           setHasPreviousSubmissionDecryptionError(true)
@@ -661,6 +685,7 @@ export const PublicFormProvider = ({
       })
       await Promise.all(decryptionTasks)
       setPreviousAttachments(decryptedAttachments)
+      setPreviousMultiAttachments(multiAttachments)
     }
 
     if (encryptedPreviousSubmission?.mrfVersion != null) {
@@ -1009,6 +1034,7 @@ export const PublicFormProvider = ({
       formResponseMode: form?.responseMode,
       previousSubmission,
       previousAttachments,
+      previousMultiAttachments,
       augmentedFormFields,
       currentStepNumberWorkflowStep,
       fieldPrefillMap,
@@ -1020,6 +1046,7 @@ export const PublicFormProvider = ({
     form?.responseMode,
     previousSubmission,
     previousAttachments,
+    previousMultiAttachments,
     augmentedFormFields,
     currentStepNumberWorkflowStep,
     fieldPrefillMap,
@@ -1110,10 +1137,15 @@ export const PublicFormProvider = ({
         }
       }
 
-      const transformedFormInputs = flow([
-        transformFormInputCountryRegionToUpperCase(form.form_fields),
-        transformFormInputTrimTextInputs(form.form_fields),
-      ])(formInputs) as typeof formInputs
+      const transformedFormInputs = await zipMultiAttachmentInputs(
+        form.form_fields,
+        flow([
+          transformFormInputCountryRegionToUpperCase(form.form_fields),
+          transformFormInputTrimTextInputs(form.form_fields),
+        ])(formInputs) as typeof formInputs,
+        previousAttachments,
+        previousMultiAttachments,
+      )
 
       const formData = {
         formFields: form.form_fields,
@@ -1500,6 +1532,8 @@ export const PublicFormProvider = ({
       clearRespondentAccessErrors,
       selectedLanguage,
       clearDraftSubmission,
+      previousAttachments,
+      previousMultiAttachments,
     ],
   )
 
