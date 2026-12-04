@@ -26,7 +26,6 @@ import {
 } from './CreateFormWizardContext'
 
 interface UseCommonFormWizardProviderProps {
-  defaultValues?: Partial<CreateFormWizardInputProps>
   /**
    * Step the wizard opens on. Defaults to the form details screen; pass
    * `StorageModeDetails` to drop the admin straight into the legacy setup.
@@ -35,11 +34,9 @@ interface UseCommonFormWizardProviderProps {
 }
 
 export const useCommonFormWizardProvider = ({
-  defaultValues,
   initialStep = CreateFormFlowStates.Details,
 }: UseCommonFormWizardProviderProps = {}) => {
   const { t } = useTranslation()
-  const isMrfCutoverEnabled = useFeatureIsOn(featureFlags.mrfCutover)
   const isPaperTrackingSetUpPageEnabled = useFeatureIsOn(
     featureFlags.enablePaperTrackingSetUpPage,
   )
@@ -51,7 +48,6 @@ export const useCommonFormWizardProvider = ({
   const [[currentStep, direction], setCurrentStep] = useState<
     [CreateFormFlowStates, -1 | 1 | 0]
   >([initialStep, -1])
-  // TODO [MRF-CUTOVER]: Remove after cutover escape hatch is no longer needed.
   const [isLegacySetup, setIsLegacySetup] = useState(startsInStorageMode)
 
   /**
@@ -62,25 +58,17 @@ export const useCommonFormWizardProvider = ({
 
   const formMethods = useForm<CreateFormWizardInputProps>({
     defaultValues: {
-      ...defaultValues,
-      // Opening straight into the legacy setup means a storage mode form, so
-      // seed the response mode that screen expects (mirrors goToStorageModeDetails).
-      ...(startsInStorageMode
-        ? { responseMode: FormResponseMode.Encrypt }
-        : isMrfCutoverEnabled
-          ? { responseMode: FormResponseMode.Multirespondent }
-          : {}),
+      // Opening straight into the legacy setup means a storage mode form;
+      // everything else is created as a multi-respondent form.
+      responseMode: startsInStorageMode
+        ? FormResponseMode.Encrypt
+        : FormResponseMode.Multirespondent,
     },
   })
 
   const { setValue } = formMethods
 
-  // TODO [MRF-CUTOVER]: Remove after cutover. -1 is used temporarily as there is an existing animation bug with +1.
-  const goToStorageModeDetails = () => {
-    setValue('responseMode', FormResponseMode.Encrypt)
-    setIsLegacySetup(true)
-    setCurrentStep([CreateFormFlowStates.StorageModeDetails, -1])
-  }
+  // -1 is used as there is an existing animation bug with +1.
   const goToMrfDetails = () => {
     setValue('responseMode', FormResponseMode.Multirespondent)
     setIsLegacySetup(false)
@@ -109,11 +97,9 @@ export const useCommonFormWizardProvider = ({
     currentStep,
     direction,
     setCurrentStep,
-    isMrfCutoverEnabled,
     isPaperTrackingSetUpPageEnabled,
     isLegacySetup,
     proceedCtaLabel,
-    goToStorageModeDetails,
     goToMrfDetails,
     goToFormDetails,
     makeHandleProceedFromDetails,
@@ -130,19 +116,13 @@ export const useCreateFormWizardContext = (
     direction,
     keypair,
     setCurrentStep,
-    isMrfCutoverEnabled,
     isPaperTrackingSetUpPageEnabled,
     isLegacySetup,
     proceedCtaLabel,
-    goToStorageModeDetails,
     goToMrfDetails,
     goToFormDetails,
     makeHandleProceedFromDetails,
-  } = useCommonFormWizardProvider({
-    defaultValues: {
-      responseMode: FormResponseMode.Encrypt,
-    },
-  })
+  } = useCommonFormWizardProvider()
 
   const { handleSubmit, setValue } = formMethods
 
@@ -171,7 +151,6 @@ export const useCreateFormWizardContext = (
   }: CreateFormWizardInputProps) => {
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled,
-      isMrfCutoverEnabled,
       formOrigin,
       formResponseMode: responseMode,
     })
@@ -228,8 +207,8 @@ export const useCreateFormWizardContext = (
     createStorageModeOrMultirespondentForm,
   )
 
-  // Time spent on the selection (details) screen, restarted on every entry so
-  // returning from the MRF escape hatch does not inflate the measurement.
+  // Time spent on the details screen, restarted on every entry so returning
+  // from a later step does not inflate the measurement.
   const detailsScreenStartMs = useRef<number | null>(null)
   useEffect(() => {
     if (currentStep === CreateFormFlowStates.Details) {
@@ -310,12 +289,8 @@ export const useCreateFormWizardContext = (
     isPaperTrackingSetUpPageEnabled,
     isLegacySetup,
     proceedCtaLabel,
-    isSingpass: false,
-    hasMyInfoChildren: false,
     modalHeader: t('features.workspace.modals.forms.create.title.setup'),
     onClose,
-    isMrfCutoverEnabled,
-    goToStorageModeDetails,
     goToMrfDetails,
   }
 }
