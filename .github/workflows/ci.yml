@@ -185,9 +185,9 @@ jobs:
     secrets: inherit
 
   ci_passed:
-    # The one required check for branch protection. Fails if any job failed,
-    # was cancelled, or was skipped (none should skip: path filters only gate
-    # steps), so adding a job here never needs a ruleset change.
+    # The one required check for branch protection, so adding a job here never
+    # needs a ruleset change. A job that may legitimately skip goes in
+    # `allowed-skips`.
     name: CI passed
     if: always()
     needs:
@@ -201,10 +201,7 @@ jobs:
       - playwright
     runs-on: ubuntu-latest
     steps:
-      - name: Check needed jobs
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          echo "$RESULTS"
-          exit 1
+      - name: Decide whether the needed jobs succeeded or failed
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
