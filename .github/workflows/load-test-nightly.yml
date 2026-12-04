@@ -61,7 +61,7 @@ env:
   VARIANT: ${{ inputs.variant || 'load' }}
   FIXTURE: ${{ inputs.fixture || 'typical' }}
   P95_MS: ${{ inputs.p95_ms || '5000' }}
-  NODE_VERSION: '22.23'
+  NODE_VERSION: '26.14'
   PNPM_VERSION: '10.30.3'
 
 jobs:
