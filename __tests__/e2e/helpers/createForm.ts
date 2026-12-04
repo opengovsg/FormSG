@@ -91,6 +91,38 @@ export const createForm = async (
 }
 
 /**
+ * Creates an empty storage mode form via the API, then adds its fields and
+ * logic through the builder UI. The create-form modal and settings UI are
+ * covered by `createForm`.
+ * @param {Page} page Playwright page, logged in as the form admin
+ * @param {IFormMode} Form the Form database model
+ * @param {E2eForm} e2eForm the form details to be created
+ * @returns {IFormSchema} the created form as found in the db
+ */
+export const buildForm = async (
+  page: Page,
+  Form: IFormModel,
+  { formFields, formLogics, formSettings }: E2eForm,
+): Promise<IFormSchema> => {
+  const { form: emptyForm } = await createFormViaApi(page, Form, {
+    formFields: [],
+    formLogics: [],
+    formSettings,
+  })
+
+  await closeModals(page)
+  await page.goto(ADMIN_FORM_PAGE_CREATE(emptyForm._id))
+  await page.getByRole('button', { name: 'Next' }).press('Escape')
+
+  await addFields(page, formFields)
+  await addLogics(page, formFields, formLogics)
+
+  const form = await Form.findById(emptyForm._id)
+  if (!form) throw Error('Form not found in db')
+  return form
+}
+
+/**
  * Checks that the form saved by the builder has the fields and logic it was
  * asked to add, in order.
  * @param {IFormSchema} form the created form from the db

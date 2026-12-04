@@ -18,7 +18,7 @@ import {
 } from './constants'
 import { test } from './fixtures'
 import {
-  createForm,
+  buildForm,
   createFormViaApi,
   createSubmissionTestRunner,
   createSubmissionTestRunnerForResponseMode,
@@ -68,7 +68,7 @@ test.describe('Storage form submission', () => {
       const formFields = ALL_FIELDS
       const formLogics = NO_LOGIC
 
-      const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
+      const form = await buildForm(page, Form, {
         formFields,
         formLogics,
         formSettings: getEncryptSettings(),
@@ -83,7 +83,7 @@ test.describe('Storage form submission', () => {
       const { formFields, formLogics } =
         TEST_SUBMISSION_DISABLED_BY_CHAINED_LOGIC
 
-      const { form } = await createForm(page, Form, FormResponseMode.Encrypt, {
+      const form = await buildForm(page, Form, {
         formFields,
         formLogics,
         formSettings: getEncryptSettings(),
