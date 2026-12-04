@@ -1,8 +1,9 @@
-import { useParams } from 'react-router'
-import { Flex } from '@chakra-ui/react'
+import { useLayoutEffect, useRef } from 'react'
+import { useParams, useSearchParams } from 'react-router'
+import { Box, Flex, Text } from '@chakra-ui/react'
 
 import { useGrowthBookFormId } from '~contexts/GrowthbookContext'
-import { fillHeightCss } from '~utils/fillHeightCss'
+import { fillMinHeightCss } from '~utils/fillHeightCss'
 import GovtMasthead from '~components/GovtMasthead'
 
 import FloatingToolBar from '~features/public-form/components/FloatingToolBar'
@@ -16,30 +17,84 @@ import FormStartPage from '~features/public-form/components/FormStartPage'
 import LanguageControl from '~features/public-form/components/LanguageControl'
 import { PublicFormWrapper } from '~features/public-form/components/PublicFormWrapper'
 
+import { PaymentPreviewNotice } from '../common/components/PreviewFormBanner/PreviewFormBanner'
+import { SharedPreviewToolbar } from '../common/components/PreviewFormBanner/SharedPreviewToolbar'
 import {
-  PreviewFormBannerContainer,
-  useHasStickyPreviewBanner,
-} from '../common/components/PreviewFormBanner'
+  returnToEmailSettings,
+  useEmailPreviewSnapshot,
+} from '../settings/components/ScanEmailPreviewSnapshot'
 
 import { PreviewFormProvider } from './PreviewFormProvider'
+import { SharedEmailPreview, useSharedEmailPreview } from './SharedEmailPreview'
 
-const PreviewFormStartPage = (): JSX.Element => (
-  <FormStartPage hasStickyPreviewBanner={useHasStickyPreviewBanner()} />
-)
-
-export const PreviewFormPage = (): JSX.Element => {
-  const { formId } = useParams()
-  if (!formId) throw new Error('No formId provided')
-  useGrowthBookFormId(formId)
-
+const PreviewShell = ({ formId }: { formId: string }) => {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const mode = searchParams.get('mode') === 'email' ? 'email' : 'form'
+  const snapshot = useEmailPreviewSnapshot(formId)
+  const email = useSharedEmailPreview({
+    enabled: mode === 'email' && snapshot !== null,
+    snapshot: snapshot?.options,
+    initialSelection: searchParams.get('email') ?? snapshot?.selectedId,
+  })
+  const shell = useRef<HTMLDivElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = toolbar.current
+    if (!element) return
+    // The form's own pinned header sits below this toolbar, including when
+    // the second selector wraps onto another line at narrow widths.
+    const measure = () =>
+      shell.current?.style.setProperty(
+        '--preview-toolbar-height',
+        `${element.offsetHeight}px`,
+      )
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const setMode = (next: 'form' | 'email') => {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous)
+        if (next === 'form') params.delete('mode')
+        else params.set('mode', 'email')
+        return params
+      },
+      { replace: true, preventScrollReset: true },
+    )
+    window.scrollTo(0, 0)
+  }
+  const chooseEmail = (value: string) => {
+    email.select(value)
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous)
+        params.set('email', value)
+        return params
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+  const editEmail = () =>
+    returnToEmailSettings(formId, email.selected?.value ?? '')
   return (
-    <Flex flexDir="column" css={fillHeightCss} pos="relative">
-      <PreviewFormProvider formId={formId}>
-        <GovtMasthead />
-        <PreviewFormBannerContainer />
+    <Flex ref={shell} flexDir="column" css={fillMinHeightCss} pos="relative">
+      <GovtMasthead />
+      <SharedPreviewToolbar
+        toolbarRef={toolbar}
+        mode={mode}
+        onModeChange={setMode}
+        emails={snapshot === null ? [] : email.options}
+        selectedEmail={email.selected?.value}
+        onEmailChange={chooseEmail}
+        onEditEmail={editEmail}
+      />
+      <Box display={mode === 'form' ? 'contents' : 'none'}>
+        <PaymentPreviewNotice />
         <FormSectionsProvider>
           <PublicFormLogo />
-          <PreviewFormStartPage />
+          <FormStartPage hasStickyPreviewBanner />
           <LanguageControl />
           <PublicFormWrapper>
             <FormInstructions />
@@ -49,8 +104,32 @@ export const PreviewFormPage = (): JSX.Element => {
             <FormFooter />
           </PublicFormWrapper>
         </FormSectionsProvider>
-      </PreviewFormProvider>
+      </Box>
+      {mode === 'email' &&
+        (snapshot === null ? (
+          <Text role="status" px="1.5rem" py="1rem">
+            Loading email preview…
+          </Text>
+        ) : (
+          <SharedEmailPreview
+            state={email}
+            onEditSettings={editEmail}
+            showSavedNotice={!snapshot}
+          />
+        ))}
     </Flex>
+  )
+}
+
+export const PreviewFormPage = (): JSX.Element => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+  useGrowthBookFormId(formId)
+
+  return (
+    <PreviewFormProvider formId={formId}>
+      <PreviewShell formId={formId} />
+    </PreviewFormProvider>
   )
 }
 

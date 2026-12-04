@@ -27,16 +27,16 @@ export const adminFormSettingsKeys = {
 /**
  * @precondition Must be wrapped in a Router as `useParam` is used.
  */
-export const useAdminFormSettings = <
-  T extends FormSettings,
->(): UseQueryResult<T> => {
+export const useAdminFormSettings = <T extends FormSettings>(
+  enabled = true,
+): UseQueryResult<T> => {
   const { formId } = useParams()
   if (!formId) throw new Error('No formId provided')
 
   return useQuery(
     adminFormSettingsKeys.id(formId),
     () => getFormSettings(formId),
-    { staleTime: 0 },
+    { staleTime: 0, enabled },
   )
 }
 

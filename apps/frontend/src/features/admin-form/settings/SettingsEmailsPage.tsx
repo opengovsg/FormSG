@@ -1,89 +1,343 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '@chakra-ui/react'
+import { BiLinkExternal } from 'react-icons/bi'
+import { useSearchParams } from 'react-router'
+import {
+  Accordion,
+  AccordionButton,
+  AccordionIcon,
+  AccordionItem,
+  AccordionPanel,
+  Box,
+  Divider,
+  Grid,
+  HStack,
+  Skeleton,
+  Stack,
+  Text,
+} from '@chakra-ui/react'
 
 import {
   FormResponseMode,
-  FormSettings,
   FormStatus,
-} from 'formsg-shared/types/form'
-import { PaymentChannel } from 'formsg-shared/types/payment'
+  PaymentChannel,
+} from 'formsg-shared/types'
 
+import Button from '~components/Button'
+import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
-import { TagInput } from '~components/TagInput'
+import InlineMessage from '~components/InlineMessage'
+
+import { useAdminForm } from '~features/admin-form/common/queries'
+
+import {
+  buildEmailPreviewCatalog,
+  EmailDrafts,
+  groupNames,
+} from '../preview/emailPreviewCatalog'
 
 import { CategoryHeader } from './components/CategoryHeader'
 import { EmailNotificationsHeader } from './components/EmailNotificationsHeader'
 import { FormEmailSection } from './components/FormEmailSection'
-import { MrfFormEmailSection } from './components/MrfFormEmailSection'
+import {
+  CompletionRecipientEditor,
+  ConfirmationEditor,
+} from './components/ScanEmailEditors'
+import {
+  OpenEmailPreviewButton,
+  ScanEmailPreview,
+} from './components/ScanEmailPreview'
+import { useOpenEmailPreview } from './components/ScanEmailPreviewSnapshot'
 import { useAdminFormSettings } from './queries'
 
-const FormEmailSectionSkeleton = (): JSX.Element => {
-  return (
-    <Skeleton>
-      <FormLabel>Notifications for new responses</FormLabel>
-      <TagInput placeholder="me@example.com" isDisabled />
-    </Skeleton>
-  )
-}
-
-interface FormEmailSectionContainerProps {
-  isDisabled: boolean
-  settings: FormSettings
-}
-
-const FormEmailSectionContainer = ({
-  isDisabled,
-  settings,
-}: FormEmailSectionContainerProps): JSX.Element => {
-  if (settings.responseMode === FormResponseMode.Multirespondent) {
-    return <MrfFormEmailSection isDisabled={isDisabled} settings={settings} />
-  }
-  return <FormEmailSection isDisabled={isDisabled} settings={settings} />
-}
+const getRowId = (selection: string) =>
+  !selection ||
+  selection === 'completion-approved' ||
+  selection === 'completion-not-approved'
+    ? 'completion'
+    : selection
 
 export const SettingsEmailsPage = (): JSX.Element => {
   const { t } = useTranslation()
-  const { data: settings } = useAdminFormSettings()
-
-  const isFormPublic = settings?.status === FormStatus.Public
-
-  // A payment form sends no form-configured emails. On encrypt-mode forms
-  // this arms on mere Stripe connection; on MRF it arms only when payments
-  // are enabled, so a merely Stripe-connected MRF keeps full use of its
-  // notification settings.
-  const isPaymentsEnabled = !!(
-    settings &&
-    ((settings.responseMode === FormResponseMode.Encrypt &&
-      (settings.payments_channel.channel !== PaymentChannel.Unconnected ||
-        settings.payments_field.enabled)) ||
-      (settings.responseMode === FormResponseMode.Multirespondent &&
-        settings.payments_field.enabled))
+  const settingsQuery = useAdminFormSettings()
+  const formQuery = useAdminForm()
+  const [params] = useSearchParams()
+  const initialId = params.get('email') ?? undefined
+  const [selectedId, setSelectedId] = useState(initialId)
+  const [target, setTarget] = useState(
+    initialId ? { id: getRowId(initialId) } : undefined,
   )
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [drafts, setDrafts] = useState<EmailDrafts>({})
+  const [openFailed, setOpenFailed] = useState(false)
+  const settings = settingsQuery.data
+  const form = formQuery.data
+  const openPreview = useOpenEmailPreview(form?._id, (id) => {
+    setSelectedId(id)
+    setTarget({ id: getRowId(id) })
+  })
+  const isReady = !!form && !!settings
+  useEffect(() => {
+    if (!target || !isReady) return
+    setExpanded((current) => ({ ...current, [target.id]: true }))
+    const anchor = document.getElementById('email-settings-' + target.id)
+    anchor?.focus()
+  }, [target, isReady])
+  const title = (
+    <CategoryHeader>
+      {t('features.adminForm.settings.emailNotifications.title')}
+    </CategoryHeader>
+  )
+  if ((!settings && settingsQuery.isError) || (!form && formQuery.isError)) {
+    return (
+      <>
+        {title}
+        <InlineMessage variant="error" role="alert">
+          Email settings could not be loaded. Refresh the page to try again.
+        </InlineMessage>
+      </>
+    )
+  }
+  if (!settings || !form)
+    return (
+      <>
+        {title}
+        <Skeleton height="12rem" />
+      </>
+    )
 
-  const isEmailMode = settings?.responseMode === FormResponseMode.Email
-
-  const isDisabled = isFormPublic || isPaymentsEnabled
-
+  const { rows, options } = buildEmailPreviewCatalog(form, settings, drafts)
+  const preview =
+    options.find((option) => option.value === selectedId) ?? options[0]
+  const workflow =
+    form.responseMode === FormResponseMode.Multirespondent
+      ? (form.workflow ?? [])
+      : []
+  const launch = () =>
+    openPreview({ options, selectedId: preview?.value ?? '' })
+  const stripeConnected =
+    settings.responseMode === FormResponseMode.Encrypt &&
+    settings.payments_channel.channel !== PaymentChannel.Unconnected
+  const isPublic = settings.status === FormStatus.Public
   return (
-    <>
-      <CategoryHeader>
-        {t('features.adminForm.settings.emailNotifications.title')}
-      </CategoryHeader>
-      {settings ? (
-        <>
-          <EmailNotificationsHeader
-            isFormPublic={isFormPublic}
-            isPaymentsEnabled={isPaymentsEnabled}
-            isFormResponseModeEmail={isEmailMode}
-          />
-          <FormEmailSectionContainer
-            isDisabled={isDisabled}
-            settings={settings}
-          />
-        </>
-      ) : (
-        <FormEmailSectionSkeleton />
-      )}
-    </>
+    <Box sx={{ containerType: 'inline-size' }}>
+      {title}
+      <Stack
+        spacing="0.75rem"
+        align="start"
+        mb="1.5rem"
+        sx={{ '@container (min-width: 48rem)': { display: 'none' } }}
+      >
+        <Button
+          variant="outline"
+          rightIcon={<BiLinkExternal />}
+          onClick={() => setOpenFailed(!launch())}
+        >
+          Preview emails
+        </Button>
+        {openFailed && (
+          <InlineMessage variant="error" role="alert">
+            The preview could not open. Allow pop-ups and try again.
+          </InlineMessage>
+        )}
+      </Stack>
+      <Grid
+        templateColumns="minmax(0, 1fr)"
+        gap="2.5rem"
+        alignItems="start"
+        sx={{
+          '@container (min-width: 48rem)': {
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+            '& > aside': { display: 'flex', position: 'sticky', top: '1rem' },
+          },
+        }}
+      >
+        <Stack
+          as="section"
+          aria-label="Email settings"
+          spacing="2.5rem"
+          divider={<Divider />}
+          minW={0}
+        >
+          {Object.entries(groupNames).map(([kind, name]) => {
+            const members = rows.filter((row) => row.kind === kind)
+            if (!members.length) return null
+            return (
+              <Stack as="section" key={kind} aria-label={name} spacing="1.5rem">
+                <Stack spacing="0.25rem">
+                  <Text as="h3" textStyle="h4" color="secondary.700">
+                    {name}
+                  </Text>
+                  {kind === 'completion' && (
+                    <FormLabel.Description>
+                      {t(
+                        workflow.length
+                          ? 'features.adminForm.settings.emailNotifications.section.mrf.selectRecipientWorkflow'
+                          : 'features.adminForm.settings.emailNotifications.section.mrf.selectRecipientNoWorkflow',
+                      )}
+                    </FormLabel.Description>
+                  )}
+                  {kind === 'confirmation' && (
+                    <FormLabel.Description>
+                      {workflow.length
+                        ? 'When a workflow step is submitted, a confirmation is sent to the address entered in each field below for that step.'
+                        : 'When a response is submitted, a confirmation is sent to the address entered in each field below.'}
+                    </FormLabel.Description>
+                  )}
+                </Stack>
+                {members.map((row) => {
+                  if (row.kind === 'confirmation')
+                    return (
+                      <Accordion
+                        key={row.id}
+                        allowToggle
+                        index={
+                          (expanded[row.id] ?? members.length === 1) ? 0 : -1
+                        }
+                        onChange={(index) =>
+                          setExpanded((current) => ({
+                            ...current,
+                            [row.id]: index === 0,
+                          }))
+                        }
+                      >
+                        <AccordionItem
+                          border="0"
+                          borderBottomWidth="1px"
+                          borderColor="neutral.300"
+                        >
+                          <Box as="h4" flex="1" minW={0}>
+                            <AccordionButton
+                              id={'email-settings-' + row.id}
+                              textAlign="left"
+                              py="0.75rem"
+                              px="0.5rem"
+                              gap="0.75rem"
+                            >
+                              <AccordionIcon flexShrink={0} />
+                              <Text
+                                textStyle="subhead-1"
+                                color="secondary.700"
+                                overflowWrap="anywhere"
+                              >
+                                {row.title}
+                              </Text>
+                            </AccordionButton>
+                          </Box>
+
+                          <AccordionPanel px="0.5rem" pt="0.5rem" pb="1.5rem">
+                            <ConfirmationEditor
+                              field={row.field}
+                              draft={drafts[row.id]}
+                              onDraftChange={(value) => {
+                                setDrafts((current) => ({
+                                  ...current,
+                                  [row.id]: value,
+                                }))
+                              }}
+                            />
+                          </AccordionPanel>
+                        </AccordionItem>
+                      </Accordion>
+                    )
+                  if (row.kind === 'payment')
+                    return (
+                      <FormLabel.Description
+                        key={row.id}
+                        id={'email-settings-' + row.id}
+                        tabIndex={-1}
+                      >
+                        When payment succeeds, FormSG sends a receipt to the
+                        address entered at payment.
+                      </FormLabel.Description>
+                    )
+                  return (
+                    <Stack
+                      key={row.id}
+                      id={'email-settings-' + row.id}
+                      tabIndex={-1}
+                      spacing="1rem"
+                      minW={0}
+                    >
+                      <EmailNotificationsHeader
+                        isFormPublic={isPublic}
+                        isPaymentsEnabled={stripeConnected}
+                        isFormResponseModeEmail={
+                          settings.responseMode === FormResponseMode.Email
+                        }
+                      />
+                      {settings.responseMode ===
+                      FormResponseMode.Multirespondent ? (
+                        <CompletionRecipientEditor
+                          settings={settings}
+                          isDisabled={isPublic}
+                        />
+                      ) : (
+                        <FormEmailSection
+                          settings={settings}
+                          isDisabled={isPublic || stripeConnected}
+                        />
+                      )}
+                      {row.to === 'No recipients' && (
+                        <Text textStyle="body-2" color="secondary.500">
+                          No recipients
+                        </Text>
+                      )}
+                    </Stack>
+                  )
+                })}
+              </Stack>
+            )
+          })}
+        </Stack>
+        <Stack
+          as="aside"
+          display="none"
+          aria-labelledby="email-preview-heading"
+          bg="neutral.200"
+          borderRadius="0.5rem"
+          p={{ base: '1rem', md: '1.5rem' }}
+          minW={0}
+          spacing="1rem"
+        >
+          {preview ? (
+            <ScanEmailPreview
+              key={preview.value}
+              selector={
+                <SingleSelect
+                  name="email-preview-selection"
+                  fullWidth
+                  comboboxProps={{ labelId: 'email-preview-heading' }}
+                  isClearable={false}
+                  isSearchable={false}
+                  items={options}
+                  value={preview.value}
+                  onChange={setSelectedId}
+                />
+              }
+              {...preview.props}
+              onOpen={launch}
+            />
+          ) : (
+            <>
+              <HStack justify="space-between">
+                <Text as="h3" id="email-preview-heading" textStyle="h4">
+                  Email preview
+                </Text>
+                <OpenEmailPreviewButton
+                  onClick={() => setOpenFailed(!launch())}
+                />
+              </HStack>
+              {openFailed && (
+                <InlineMessage variant="error" role="alert">
+                  The preview could not open. Allow pop-ups and try again.
+                </InlineMessage>
+              )}
+              <Text>This form has no emails configured to send.</Text>
+            </>
+          )}
+        </Stack>
+      </Grid>
+    </Box>
   )
 }

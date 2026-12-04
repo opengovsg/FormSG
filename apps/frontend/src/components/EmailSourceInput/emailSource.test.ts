@@ -73,6 +73,22 @@ describe('valuesToEmailSources', () => {
     })
   })
 
+  it('round-trips completion recipients including a saved step that is no longer available', () => {
+    const previous: EmailSources = {
+      ...NONE,
+      emails: ['review@example.org'],
+      emailFields: ['email-field'],
+      workflowSteps: ['removed-step'],
+    }
+    expect(
+      valuesToEmailSources({
+        previous,
+        next: [...emailSourcesToValues(previous), fieldValue('step-2')],
+        fieldKinds: new Map([...fieldKinds, ['step-2', 'workflowStep']]),
+      }),
+    ).toEqual({ ...previous, workflowSteps: ['removed-step', 'step-2'] })
+  })
+
   it('keeps a deleted field under the kind it was saved as', () => {
     expect(
       valuesToEmailSources({
