@@ -4,7 +4,12 @@ import { FormResponseMode } from 'formsg-shared/types'
 import { E2eForm } from '../constants'
 import type { TestForm } from '../fixtures'
 
-import { createForm } from './createForm'
+import {
+  buildStorageForm,
+  createForm,
+  CreateFormReturn,
+  expectSavedForm,
+} from './createForm'
 import { submitForm } from './submitForm'
 import { verifySubmission } from './verifySubmission'
 
@@ -12,13 +17,18 @@ export * from './createForm'
 export * from './submitForm'
 export * from './verifySubmission'
 
-export const createSubmissionTestRunnerForResponseMode =
-  (responseMode: FormResponseMode) =>
+type CreateFormFn = (
+  page: Page,
+  testForm: TestForm,
+  formDef: E2eForm,
+) => Promise<CreateFormReturn>
+
+export const createSubmissionTestRunner =
+  (createFormFn: CreateFormFn) =>
   async (page: Page, testForm: TestForm, formDef: E2eForm): Promise<void> => {
-    const { form, formResponseMode } = await createForm(
+    const { form, formResponseMode } = await createFormFn(
       page,
       testForm,
-      responseMode,
       formDef,
     )
     const responseId = await submitForm(page, {
@@ -32,3 +42,19 @@ export const createSubmissionTestRunnerForResponseMode =
       ...formDef,
     })
   }
+
+export const createSubmissionTestRunnerForResponseMode = (
+  responseMode: FormResponseMode,
+) =>
+  createSubmissionTestRunner((page, testForm, formDef) =>
+    createForm(page, testForm, responseMode, formDef),
+  )
+
+export const runBuilderTest = async (
+  page: Page,
+  testForm: TestForm,
+  formDef: Pick<E2eForm, 'formFields' | 'formLogics'>,
+): Promise<void> => {
+  const form = await buildStorageForm(page, testForm, formDef)
+  expectSavedForm(form, formDef)
+}
