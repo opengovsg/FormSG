@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { BiLinkExternal } from 'react-icons/bi'
+import { BiShow } from 'react-icons/bi'
 import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
@@ -256,7 +256,7 @@ export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
         variant="clear"
         colorScheme="secondary"
         aria-label="Open preview in new tab"
-        icon={<BiLinkExternal aria-hidden />}
+        icon={<BiShow aria-hidden />}
         onClick={onClick}
       />
     </Tooltip>

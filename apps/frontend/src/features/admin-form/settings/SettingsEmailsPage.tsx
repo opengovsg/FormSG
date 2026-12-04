@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BiLinkExternal } from 'react-icons/bi'
+import { BiShow } from 'react-icons/bi'
 import { useSearchParams } from 'react-router'
 import {
   Accordion,
@@ -130,7 +130,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
       >
         <Button
           variant="outline"
-          rightIcon={<BiLinkExternal />}
+          rightIcon={<BiShow />}
           onClick={() => setOpenFailed(!launch())}
         >
           Preview emails
