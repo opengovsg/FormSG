@@ -29,22 +29,15 @@ export const useUseTemplateWizardContext = (
       /* enabled= */ !!formId,
     )
 
-  const isSingpass = !!templateFormData?.spcpSession
-  const hasMyInfoChildren = !!templateFormData?.form.form_fields.some(
-    (field) => field.fieldType === 'children',
-  )
-
   const {
     formMethods,
     currentStep,
     direction,
     keypair,
     setCurrentStep,
-    isMrfCutoverEnabled,
     isPaperTrackingSetUpPageEnabled,
     isLegacySetup,
     proceedCtaLabel,
-    goToStorageModeDetails,
     goToMrfDetails,
     goToFormDetails,
     makeHandleProceedFromDetails,
@@ -87,7 +80,6 @@ export const useUseTemplateWizardContext = (
 
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled,
-      isMrfCutoverEnabled,
       formOrigin,
       formResponseMode: responseMode,
     })
@@ -206,12 +198,8 @@ export const useUseTemplateWizardContext = (
     handleEmailFeedbackSubmit,
     handleCreateEmailModeForm,
     submitEmailModeFeedback,
-    isSingpass,
-    hasMyInfoChildren,
     modalHeader: t('features.workspace.modals.forms.create.title.duplicate'),
     onClose,
-    isMrfCutoverEnabled,
-    goToStorageModeDetails,
     goToMrfDetails,
   }
 }

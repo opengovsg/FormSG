@@ -56,11 +56,7 @@ export type CreateFormWizardContextReturn = {
   isFetching: boolean
   isLoading: boolean
   modalHeader: string
-  isSingpass: boolean
-  hasMyInfoChildren: boolean
   onClose: () => void
-  isMrfCutoverEnabled: boolean
-  goToStorageModeDetails: () => void
   goToMrfDetails: () => void
 }
 

@@ -7,60 +7,24 @@ export interface CreateFormModal {
   }
   errors: {
     responseMode: {
-      required: string
       invalid: string
     }
     useWizardWithinContext: string
     noSingpassInMrf: string
-    noMyInfoChildrenInMrf: string
   }
   details: {
     name: {
       label: string
       message: string
     }
-    type: {
-      label: string
-      description: string
-      storage: {
-        title: string
-        subtitle: string
-        optionDescriptionItems: {
-          supportWebhooks: string
-          sensitivity: string
-        }
-      }
-      mrf: {
-        title: string
-        subtitle: string
-        optionDescriptionItems: {
-          supportApprovalWorkflow: string
-          sensitivity: string
-        }
-      }
-      email: {
-        description: string
-        link: string
-        continuedDescription: string
-      }
-    }
-    notifications: {
-      label: string
-      description: string
-    }
     create: string
     next: string
   }
-  // TODO [MRF-CUTOVER]: Remove after cutover. Copy for the legacy (storage-mode)
-  // setup screen and the escape-hatch link shown while the flag is on.
+  // Copy for the legacy (storage-mode) setup screen, reached only by
+  // duplicating a form that needs payments.
   legacy: {
     title: string
     description: string
-  }
-  escapeHatch: {
-    prefix: string
-    linkText: string
-    suffix: string
   }
   origin: {
     question: string
