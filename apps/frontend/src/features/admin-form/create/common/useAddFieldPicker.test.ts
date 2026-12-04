@@ -12,9 +12,9 @@ vi.mock('react-router', () => ({
 vi.mock('react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }))
-vi.mock(import('react-i18next'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  useTranslation: () => ({ t: (key: string) => key }) as never,
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useTranslation: () => ({ t: (key: string) => key }),
 }))
 vi.mock('~hooks/useToast', () => ({
   useToast: () => mockToast,

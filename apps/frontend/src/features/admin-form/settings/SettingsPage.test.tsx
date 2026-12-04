@@ -48,7 +48,8 @@ vi.mock('./SettingsPaymentsPage', () => ({
 vi.mock('./SettingsMultiLangPage', () => ({
   SettingsMultiLangPage: () => <div>Multi-language heading</div>,
 }))
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({
     t: (key: string) =>
       key === 'features.common.betaBadgeLabel'

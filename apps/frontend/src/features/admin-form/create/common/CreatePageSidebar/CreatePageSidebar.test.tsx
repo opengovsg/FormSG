@@ -11,7 +11,8 @@ const mockReportSidebarWidth = vi.fn()
 const mockResponseMode = { current: FormResponseMode.Multirespondent }
 const mockIsMobile = { current: false }
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 

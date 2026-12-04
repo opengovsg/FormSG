@@ -1,3 +1,5 @@
+import '~/i18n/i18n'
+
 import { screen } from '@testing-library/react'
 
 import { render } from '~/test-utils'
