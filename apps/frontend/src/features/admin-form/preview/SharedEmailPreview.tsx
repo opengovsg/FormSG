@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Box, Stack, Text } from '@chakra-ui/react'
 
 import Button from '~components/Button'
@@ -16,15 +16,16 @@ import {
 interface SharedEmailPreviewArgs {
   enabled: boolean
   snapshot?: EmailPreviewOption[]
-  initialSelection?: string
+  urlSelection: string | null
+  snapshotSelection?: string
 }
 
 export function useSharedEmailPreview({
   enabled,
   snapshot,
-  initialSelection,
+  urlSelection,
+  snapshotSelection,
 }: SharedEmailPreviewArgs) {
-  const [selection, select] = useState<string>()
   const loadSaved = enabled && snapshot === undefined
   const form = useAdminForm({ enabled: loadSaved })
   const settings = useAdminFormSettings(loadSaved)
@@ -34,8 +35,8 @@ export function useSharedEmailPreview({
     return buildEmailPreviewCatalog(form.data, settings.data).options
   }, [form.data, settings.data, snapshot])
   const selected =
-    options.find((entry) => entry.value === selection) ??
-    options.find((entry) => entry.value === initialSelection) ??
+    options.find((entry) => entry.value === urlSelection) ??
+    options.find((entry) => entry.value === snapshotSelection) ??
     options[0]
 
   let status: 'loading' | 'ready' | 'error' = 'ready'
@@ -47,7 +48,7 @@ export function useSharedEmailPreview({
     if (!settings.data) void settings.refetch()
   }
 
-  return { options, selected, select, status, retry }
+  return { options, selected, status, retry }
 }
 
 export function SharedEmailPreview({

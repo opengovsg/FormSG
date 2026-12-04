@@ -35,7 +35,8 @@ const PreviewShell = ({ formId }: { formId: string }) => {
   const email = useSharedEmailPreview({
     enabled: snapshot !== null,
     snapshot: snapshot?.options,
-    initialSelection: searchParams.get('email') ?? snapshot?.selectedId,
+    urlSelection: searchParams.get('email'),
+    snapshotSelection: snapshot?.selectedId,
   })
   const shell = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
@@ -66,7 +67,6 @@ const PreviewShell = ({ formId }: { formId: string }) => {
     window.scrollTo(0, 0)
   }
   const chooseEmail = (value: string) => {
-    email.select(value)
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous)

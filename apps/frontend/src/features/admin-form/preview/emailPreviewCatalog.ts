@@ -14,6 +14,8 @@ import { augmentFieldWithQuestionNo } from '~features/form/utils'
 export type EmailMessageProps = {
   kind: 'confirmation' | 'completion' | 'payment'
   formTitle: string
+  formId?: string
+  isEmailJsonDisabled?: boolean
   recipientLabel?: string
   senderName?: string
   subject?: string
@@ -149,8 +151,15 @@ export function buildEmailPreviewCatalog(
   const isMrf = form.responseMode === FormResponseMode.Multirespondent
   const workflow = isMrf ? (form.workflow ?? []) : []
   const isApproval = workflow.some((step) => !!step.approval_field)
+  // A workflow only sends a field confirmation when a step can collect
+  // its answer. An MRF without steps treats every field as editable.
+  const assignedFields = workflow.length
+    ? new Set(workflow.flatMap((step) => step.edit ?? []))
+    : undefined
   const common = {
     formTitle: form.title,
+    formId: form._id,
+    isEmailJsonDisabled: settings.isEmailJsonDisabled,
     agencyName: form.admin.agency.fullName,
     isWorkflow: workflow.length > 1,
     isMrf,
@@ -179,7 +188,11 @@ export function buildEmailPreviewCatalog(
         )
       } else if (row.kind === 'confirmation') {
         const confirmation = drafts[row.id] ?? row.field.autoReplyOptions
-        if (!confirmation?.hasAutoReply) continue
+        if (
+          !confirmation?.hasAutoReply ||
+          (assignedFields && !assignedFields.has(row.id))
+        )
+          continue
         options.push({
           value: row.id,
           label: row.title,

@@ -1,0 +1,72 @@
+import {
+  BasicField,
+  EmailFieldBase,
+  FormFieldDto,
+  FormResponseMode,
+  WorkflowType,
+} from 'formsg-shared/types'
+
+import {
+  createMockForm,
+  MOCK_FORM_FIELDS,
+} from '~/mocks/msw/handlers/admin-form/form'
+
+import { buildEmailPreviewCatalog } from './emailPreviewCatalog'
+
+const enabledField = MOCK_FORM_FIELDS.find(
+  (field): field is FormFieldDto<EmailFieldBase> =>
+    field.fieldType === BasicField.Email,
+)!
+const unassigned = { ...enabledField, _id: 'unassigned', title: 'Other email' }
+const assigned = { ...enabledField, _id: 'assigned', title: 'Applicant email' }
+const step = {
+  _id: 'first',
+  workflow_type: WorkflowType.Static as const,
+  edit: [assigned._id],
+  emails: [],
+}
+
+it('keeps every Email field in settings, but only previews confirmations a workflow step can send', () => {
+  const { form } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [unassigned, assigned],
+    workflow: [step],
+    isEmailJsonDisabled: true,
+  })
+  const { rows, options } = buildEmailPreviewCatalog(form, form)
+  expect(
+    rows.filter((row) => row.kind === 'confirmation').map((row) => row.id),
+  ).toEqual(['unassigned', 'assigned'])
+  expect(options.map((option) => option.value)).toEqual([
+    'completion',
+    'assigned',
+  ])
+  expect(options[0].props).toMatchObject({
+    formId: form._id,
+    isEmailJsonDisabled: true,
+  })
+})
+
+it('includes a later-step field once, and includes all enabled confirmations without a workflow', () => {
+  const { form } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [assigned, unassigned],
+    workflow: [
+      step,
+      { ...step, _id: 'second', edit: [assigned._id, unassigned._id] },
+    ],
+  })
+  expect(
+    buildEmailPreviewCatalog(form, form).options.map((option) => option.value),
+  ).toEqual(['completion', 'assigned', 'unassigned'])
+  const { form: withoutSteps } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [assigned, unassigned],
+    workflow: [],
+  })
+  expect(
+    buildEmailPreviewCatalog(withoutSteps, withoutSteps).options.map(
+      (option) => option.value,
+    ),
+  ).toEqual(['completion', 'assigned', 'unassigned'])
+})

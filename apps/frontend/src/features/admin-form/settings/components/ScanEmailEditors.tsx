@@ -41,6 +41,8 @@ import {
   useCompletionEmailValidator,
 } from './completionRecipients'
 
+const settingsKey = 'features.adminForm.settings.emailNotifications' as const
+
 export const CompletionRecipientPicker = ({
   current,
   isDisabled,
@@ -52,6 +54,7 @@ export const CompletionRecipientPicker = ({
   onChange: (sources: EmailSources) => void
   onCommit?: (sources: EmailSources) => void
 }) => {
+  const { t } = useTranslation()
   const {
     emailFormFields,
     formWorkflow = [],
@@ -82,7 +85,10 @@ export const CompletionRecipientPicker = ({
       fields.push({
         kind: 'workflowStep',
         fieldId: step._id,
-        label: `People in Step ${i + 2}${step.step_name ? ' (' + step.step_name + ')' : ''}`,
+        label:
+          t(`${settingsKey}.section.mrf.respondents.stepN.label.each`, {
+            stepNumber: i + 2,
+          }) + `${step.step_name ? ' (' + step.step_name + ')' : ''}`,
       }),
     )
   }
@@ -99,11 +105,11 @@ export const CompletionRecipientPicker = ({
         id="completion-recipients-label"
         htmlFor="completion-recipients"
       >
-        Recipients
+        {t(`${settingsKey}.recipients`)}
       </FormLabel>
       <EmailSourceInput
         name="completion-recipients"
-        ariaLabel="Completion email recipients"
+        ariaLabel={t(`${settingsKey}.completionRecipients`)}
         value={current}
         fields={fields}
         panelKinds={panelKinds}
@@ -126,6 +132,7 @@ export const CompletionRecipientEditor = ({
   settings: MultirespondentFormSettings
   isDisabled: boolean
 }) => {
+  const { t } = useTranslation()
   const { mutateMrfEmailNotifications: save } = useMutateFormSettings()
   const saved = completionSources(settings)
   const [draft, setDraft] = useState<EmailSources>()
@@ -167,7 +174,7 @@ export const CompletionRecipientEditor = ({
       />
       {save.isError && (
         <Button variant="link" mt="0.5rem" onClick={() => persist()}>
-          Retry saving recipients
+          {t(`${settingsKey}.retryRecipients`)}
         </Button>
       )}
     </>
@@ -266,7 +273,7 @@ export const ConfirmationEditor = ({
         <Stack spacing="1.5rem" px={{ base: '1rem', md: '2rem' }}>
           <FormControl>
             <Toggle
-              label="Send confirmation email"
+              label={t(`${settingsKey}.sendConfirmation`)}
               isChecked={!!options.hasAutoReply}
               isDisabled={save.isLoading}
               onChange={(event) =>
@@ -299,7 +306,7 @@ export const ConfirmationEditor = ({
               </FormControl>
               <FormControl>
                 <Toggle
-                  label="Customise email"
+                  label={t(`${settingsKey}.customise`)}
                   isChecked={showCopy}
                   isDisabled={save.isLoading}
                   onChange={(event) => {
@@ -334,7 +341,7 @@ export const ConfirmationEditor = ({
                     />
                     {invalidSender && (
                       <FormErrorMessage>
-                        Remove the colon from the sender name.
+                        {t(`${settingsKey}.invalidSender`)}
                       </FormErrorMessage>
                     )}
                   </FormControl>
@@ -374,7 +381,7 @@ export const ConfirmationEditor = ({
           )}
           {save.isError && (
             <Text role="alert" color="danger.500">
-              Could not save your changes. Try saving again.
+              {t(`${settingsKey}.saveError`)}
             </Text>
           )}
         </Stack>
@@ -396,7 +403,7 @@ export const ConfirmationEditor = ({
                   save.reset()
                 }}
               >
-                Cancel
+                {t('features.common.cancel')}
               </Button>
               <Button
                 px={{ base: '0.5rem', md: '1rem' }}
@@ -404,7 +411,7 @@ export const ConfirmationEditor = ({
                 isLoading={save.isLoading}
                 isDisabled={invalidSender}
               >
-                Save changes
+                {t('features.adminForm.sidebar.logic.saveChangesBtn')}
               </Button>
             </HStack>
           </>

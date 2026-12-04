@@ -201,14 +201,18 @@ export const SharedPreviewToolbar = ({
                                   onClose()
                                 }}
                               >
-                                <Icon
-                                  as={BiCheck}
-                                  visibility={checked ? 'visible' : 'hidden'}
-                                  color="primary.500"
-                                  mr="0.5rem"
-                                  aria-hidden
-                                />
-                                {item.label}
+                                <Text as="span" flex={1}>
+                                  {item.label}
+                                </Text>
+                                {checked && (
+                                  <Icon
+                                    as={BiCheck}
+                                    color="primary.500"
+                                    ml="0.5rem"
+                                    flexShrink={0}
+                                    aria-hidden
+                                  />
+                                )}
                               </Menu.Item>
                             )
                           })}
