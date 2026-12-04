@@ -187,13 +187,19 @@ export const SettingsPage = (): JSX.Element => {
         )}
         <Box
           data-testid="settings-content"
+          data-workflow-scroll-pane=""
           flex={1}
           minW={0}
           overflowY="auto"
           px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
           py={{ base: '2.5rem', lg: '3.125rem' }}
         >
-          <TabPanels maxW="42.5rem" mx="auto" minW={0} mt={0}>
+          <TabPanels
+            maxW={settingsTab === 'singpass' ? '72rem' : '42.5rem'}
+            mx="auto"
+            minW={0}
+            mt={0}
+          >
             {tabConfig.map((tab) => (
               <TabPanel key={tab.label}>
                 <tab.component />

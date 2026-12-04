@@ -20,9 +20,11 @@ import {
   BASICFIELD_TO_DRAWER_META,
   MYINFO_FIELD_TO_DRAWER_META,
 } from '~features/admin-form/create/constants'
+import { NON_RESPONSE_FIELD_SET } from '~features/form/constants'
 import { isMyInfo } from '~features/myinfo/utils'
 
 import { useBuilderFields } from '../../BuilderAndDesignContent/useBuilderFields'
+import { useFieldAssignments } from '../../useFieldAssignments'
 import {
   FieldBuilderState,
   stateDataSelector,
@@ -30,6 +32,7 @@ import {
 } from '../../useFieldBuilderStore'
 import { BuilderDrawerContainer } from '../common/BuilderDrawerContainer'
 
+import { FieldAssignmentContext } from './edit-fieldtype/common/FieldAssignmentSection'
 import {
   ChildrenCompoundFieldMyInfo,
   EditMyInfoChildren,
@@ -104,14 +107,23 @@ export const EditFieldDrawer = (): JSX.Element | null => {
   }, [builderFields, stateData])
   const numFields = useMemo(() => builderFields?.length, [builderFields])
 
+  const assignments = useFieldAssignments()
+  const assignedSteps =
+    assignments &&
+    stateData.state === FieldBuilderState.EditingField &&
+    !NON_RESPONSE_FIELD_SET.has(stateData.field.fieldType)
+      ? (assignments.get(stateData.field._id) ?? [])
+      : undefined
   if (!fieldToEdit) return null
 
   return (
     <BuilderDrawerContainer title={basicFieldText}>
-      <MemoFieldDrawerContent
-        field={fieldToEdit}
-        key={`${fieldIndex}-${numFields}`}
-      />
+      <FieldAssignmentContext.Provider value={assignedSteps}>
+        <MemoFieldDrawerContent
+          field={fieldToEdit}
+          key={`${fieldIndex}-${numFields}`}
+        />
+      </FieldAssignmentContext.Provider>
     </BuilderDrawerContainer>
   )
 }

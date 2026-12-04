@@ -1,9 +1,10 @@
 import { FormField } from 'formsg-shared/types/field'
+import { FormAuthType } from 'formsg-shared/types/form'
 import {
   getLoginIdentityAttr,
-  LOGIN_IDENTITY_LOGINS,
   LOGIN_IDENTITY_SOURCES,
 } from 'formsg-shared/utils/login-identity'
+import { getFieldSourceProvider } from 'formsg-shared/utils/step-login'
 
 import { isMyInfo } from './isMyInfo'
 
@@ -14,8 +15,12 @@ export const getFieldSourceLabel = (field: FormField): string | undefined => {
   return isMyInfo(field) ? 'Myinfo' : undefined
 }
 
-/** The login that fills the field, e.g. "Singpass", on NRIC/FIN fields only. */
+/** The login the admin must enable to use this field. */
 export const getFieldLoginLabel = (field: FormField): string | undefined => {
-  const identityAttr = getLoginIdentityAttr(field)
-  return identityAttr ? LOGIN_IDENTITY_LOGINS[identityAttr] : undefined
+  switch (getFieldSourceProvider(field)) {
+    case FormAuthType.CP:
+      return 'Corppass'
+    case FormAuthType.MyInfo:
+      return 'Singpass'
+  }
 }
