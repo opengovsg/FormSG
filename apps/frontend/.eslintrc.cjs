@@ -3,16 +3,10 @@
 module.exports = {
   root: true,
   env: { browser: true, es2020: true },
-  plugins: [
-    'import',
-    'simple-import-sort',
-    'prettier',
-    'testing-library',
-    'react-refresh',
-  ],
+  plugins: ['import', 'simple-import-sort', 'testing-library', 'react-refresh'],
   extends: [
     'eslint:recommended',
-    'plugin:prettier/recommended',
+    'prettier',
     'plugin:storybook/recommended',
     'plugin:react-hooks/recommended',
   ],

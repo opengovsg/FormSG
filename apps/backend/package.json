@@ -15,7 +15,9 @@
     "test:watch": "env-cmd -f __tests__/setup/.test-env node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "lint": "pnpm exec eslint src/ --quiet",
     "lint:fix": "pnpm exec eslint src/ --quiet --fix",
-    "typecheck": "tsc -p tsconfig.build.json --noEmit"
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "format:check": "prettier --check --ignore-path ../../.gitignore \"**/*.{js,ts}\"",
+    "format:fix": "prettier --write --ignore-path ../../.gitignore \"**/*.{js,ts}\""
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.775.0",
@@ -155,7 +157,6 @@
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-jest": "^28.6.0",
     "eslint-plugin-playwright": "^2.1.0",
-    "eslint-plugin-prettier": "^5.2.1",
     "eslint-plugin-simple-import-sort": "^12.1.1",
     "eslint-plugin-typesafe": "^0.5.2",
     "form-data": "^4.0.6",

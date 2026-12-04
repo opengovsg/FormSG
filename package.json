@@ -35,7 +35,9 @@
     "prepare": "husky",
     "storybook": "pnpm --filter formsg-frontend storybook",
     "lint:fix": "turbo run lint:fix --continue --filter=formsg-backend --filter=formsg-shared --filter=formsg-frontend",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "format:check": "turbo run format:check --continue",
+    "format:fix": "turbo run format:fix --continue"
   },
   "dependencies": {
     "formsg-shared": "workspace:*"
@@ -48,7 +50,6 @@
     "env-cmd": "^10.1.0",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^8.10.0",
-    "eslint-plugin-prettier": "^5.2.1",
     "htmlhint": "^1.1.4",
     "husky": "^9.1.6",
     "lint-staged": "^15.2.10",

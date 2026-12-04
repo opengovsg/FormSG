@@ -1,5 +1,6 @@
 {
-  "{apps/backend,packages,services}/**/*.{ts,js}": [" eslint --fix"],
+  "{apps/backend,packages}/**/*.{ts,js}": ["prettier --write", "eslint --fix"],
+  "services/**/*.{ts,js}": ["eslint --fix"],
   "{apps/backend,packages,services}/**/*.tsx": [
     " prettier --write",
     "eslint --fix"

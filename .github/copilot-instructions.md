@@ -84,6 +84,10 @@ pnpm lint
 # Lint and auto-fix all packages
 pnpm lint:fix
 
+# Check / fix formatting (Prettier)
+pnpm format:check
+pnpm format:fix
+
 # Typecheck all packages
 pnpm typecheck
 ```
