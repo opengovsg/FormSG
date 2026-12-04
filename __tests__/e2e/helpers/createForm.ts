@@ -179,14 +179,14 @@ export const expectSavedForm = (
     )
     if (logic.logicType === LogicType.ShowFields) {
       const { show } = saved as unknown as { show: unknown[] }
-      expect(show.map(String)).toEqual(logic.show.map((n) => fieldIds[n]))
+      expect(distinctValues(show)).toEqual(logic.show.map((n) => fieldIds[n]))
     } else {
       expect(saved).toMatchObject({ preventSubmitMessage: logic.message })
     }
   })
 }
 
-// In Chromium the logic editor's multi-select can save the last pick twice
+// In Chromium the logic editor's multi-selects can save the last pick twice
 // (["Rice", "Chocolate", "Chocolate"]); logic treats repeats as one value.
 const distinctValues = (value: unknown): string[] =>
   [...new Set(Array.isArray(value) ? value : [value])].map(String)
