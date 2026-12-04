@@ -1,13 +1,15 @@
 # syntax=docker/dockerfile:1
-ARG BUILD_BASE_IMAGE=ghcr.io/opengovsg/formsg:build-latest
-ARG RUNTIME_BASE_IMAGE=ghcr.io/opengovsg/formsg:runtime-latest
+ARG BUILD_BASE_IMAGE=ghcr.io/opengovsg/formsg:build-64221803dfda2a04
+ARG RUNTIME_BASE_IMAGE=ghcr.io/opengovsg/formsg:runtime-64221803dfda2a04
 
 FROM ${BUILD_BASE_IMAGE} AS build
 WORKDIR /build
 
 COPY . ./
 
-RUN pnpm install --frozen-lockfile --filter '!{services/**}' --filter '!{packages/react-email-preview}'
+# The pinned Alpine image supplies Node. Skip pnpm's glibc-only Node download.
+RUN test "$(node --version)" = "v$(sed -n 's/^use-node-version=//p' .npmrc)" && rm .npmrc && \
+    pnpm install --frozen-lockfile --filter '!{services/**}' --filter '!{packages/react-email-preview}'
 
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN pnpm build
