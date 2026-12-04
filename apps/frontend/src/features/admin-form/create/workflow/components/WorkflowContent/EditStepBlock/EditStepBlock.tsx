@@ -15,7 +15,9 @@ import {
   Text,
   usePrefersReducedMotion,
 } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
+import { featureFlags } from 'formsg-shared/constants'
 import { FormAuthType, FormWorkflowStepWriteDto } from 'formsg-shared/types'
 import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 
@@ -45,7 +47,6 @@ import {
   useAdminWorkflowStore,
 } from '../../../adminWorkflowStore'
 import { useGuidedStepNavigation } from '../../../hooks/useGuidedStepNavigation'
-import { useIsMrfStepLoginEnabled } from '../../../hooks/useIsMrfStepLoginEnabled'
 import { useIsStepLoginShown } from '../../../hooks/useIsStepLoginShown'
 import { useWorkflowSurfaces } from '../../../hooks/useWorkflowSurfaces'
 import { EditStepInputs } from '../../../types'
@@ -191,9 +192,9 @@ export const EditStepBlock = ({
   const { isDirty } = formMethods.formState
 
   const isGuided = isCreatingState && isGuidedSetup
-  const isStepLoginEnabled = useIsMrfStepLoginEnabled()
-  const isStackedGuide = isGuided && !isStepLoginEnabled
-  const inAccordion = isLoginShown && !isStackedGuide
+  const inAccordion = useFeatureIsOn(
+    featureFlags.workflowBuilderRedesignAccordion,
+  )
   const loginSections: AccordionSection[] = isLoginShown ? ['login'] : []
   const approvalSections: AccordionSection[] = isFirstStep ? [] : ['approvals']
   const accordionOrder: AccordionSection[] = [

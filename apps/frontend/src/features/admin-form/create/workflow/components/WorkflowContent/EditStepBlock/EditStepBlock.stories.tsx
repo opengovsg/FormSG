@@ -750,6 +750,7 @@ export const EmptyStateApprovalField = {
 const stepLoginOn = new GrowthBook({
   features: {
     [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.workflowBuilderRedesignAccordion]: { defaultValue: true },
     [featureFlags.isNricFieldEnabled]: { defaultValue: true },
   },
 })
