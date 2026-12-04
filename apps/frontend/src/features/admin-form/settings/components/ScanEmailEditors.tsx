@@ -374,15 +374,12 @@ export const ConfirmationEditor = ({
           </Text>
         )}
         {draft && (
-          <HStack>
+          <HStack
+            justify="flex-end"
+            spacing={{ base: '0.25rem', md: '0.5rem' }}
+          >
             <Button
-              type="submit"
-              isLoading={save.isLoading}
-              isDisabled={invalidSender}
-            >
-              Save changes
-            </Button>
-            <Button
+              px={{ base: '0.5rem', md: '1rem' }}
               type="button"
               variant="clear"
               isDisabled={save.isLoading}
@@ -392,6 +389,14 @@ export const ConfirmationEditor = ({
               }}
             >
               Cancel
+            </Button>
+            <Button
+              px={{ base: '0.5rem', md: '1rem' }}
+              type="submit"
+              isLoading={save.isLoading}
+              isDisabled={invalidSender}
+            >
+              Save changes
             </Button>
           </HStack>
         )}
