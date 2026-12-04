@@ -1,8 +1,7 @@
-import { composeStories } from '@storybook/react-vite'
+import { composeStory } from '@storybook/react-vite'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { setupServer } from 'msw/node'
 
 import { SeenFlags } from 'formsg-shared/types'
 
@@ -14,29 +13,58 @@ import { AdminEditWorkflowState } from '../types'
 
 import { SPOTLIGHT_TEST_ID } from './Spotlight'
 
-const { NoWorkflow, NoWorkflowFormOpen } = composeStories(pageStories)
-
 const NEW_HEADER = /start creating a workflow for your form/i
 const NEW_SUBHEADER = /split your form into steps and send each one/i
 
 const GUIDED = { name: /start with guided setup/i }
 const MANUAL = { name: /set up manually/i }
 
-const server = setupServer()
-
 let servedUsers = 0
 
-const withGuidedSetupFlag = (value: number | undefined) =>
-  server.use(
-    http.get('/api/v3/user', () => {
-      servedUsers += 1
-      return HttpResponse.json({
-        ...MOCK_USER,
-        flags:
-          value === undefined ? {} : { [SeenFlags.GuidedWorkflowSetup]: value },
-      })
-    }),
+/**
+ * The story, serving an admin with the given seen-flag (none by default), so
+ * every test resolves the user query rather than relying on it failing.
+ *
+ * The handler goes in through the story's parameters: the Storybook preview
+ * already runs an MSW server for these stories, and a second one here wrapped
+ * jsdom's XMLHttpRequest twice, which jsdom's brand checks reject. Runtime
+ * `use()` is no good either, since the preview's decorator resets handlers on
+ * every render.
+ */
+const introStory = (
+  story: typeof pageStories.NoWorkflow,
+  guidedSetupFlag?: number,
+) => {
+  const handlers = story.parameters?.msw.handlers
+  return composeStory(
+    {
+      ...story,
+      parameters: {
+        ...story.parameters,
+        msw: {
+          handlers: {
+            ...handlers,
+            // Earlier handlers win, so the user handler comes first.
+            default: [
+              http.get('/api/v3/user', () => {
+                servedUsers += 1
+                return HttpResponse.json({
+                  ...MOCK_USER,
+                  flags:
+                    guidedSetupFlag === undefined
+                      ? {}
+                      : { [SeenFlags.GuidedWorkflowSetup]: guidedSetupFlag },
+                })
+              }),
+              ...handlers.default,
+            ],
+          },
+        },
+      },
+    },
+    pageStories.default,
   )
+}
 
 /**
  * The intro screen renders before /api/v3/user resolves, but the fork reads the
@@ -54,7 +82,6 @@ let localStore: Record<string, string> = {}
 
 describe('the workflow tab intro screen', () => {
   beforeAll(() => {
-    server.listen({ onUnhandledRequest: 'bypass' })
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => localStore[key] ?? null,
@@ -70,8 +97,6 @@ describe('the workflow tab intro screen', () => {
     })
   })
 
-  afterAll(() => server.close())
-
   afterAll(() => {
     vi.unstubAllGlobals()
     delete (Element.prototype as Partial<Pick<Element, 'scrollIntoView'>>)
@@ -81,23 +106,26 @@ describe('the workflow tab intro screen', () => {
   beforeEach(() => {
     localStore = {}
     servedUsers = 0
-    // Serve an admin with no flags by default, so every test resolves the user
-    // query rather than relying on it failing.
-    withGuidedSetupFlag(undefined)
   })
 
   afterEach(() => {
-    server.resetHandlers()
     useAdminWorkflowStore.getState().reset()
   })
 
-  const renderIntro = async () => {
+  const mountIntro = async (
+    story: typeof pageStories.NoWorkflow,
+    guidedSetupFlag?: number,
+  ) => {
+    const Story = introStory(story, guidedSetupFlag)
     await act(async () => {
-      render(<NoWorkflow />)
+      render(<Story />)
     })
     await screen.findByText(NEW_HEADER, {}, { timeout: 10000 })
     await settleUser()
   }
+
+  const renderIntro = (guidedSetupFlag?: number) =>
+    mountIntro(pageStories.NoWorkflow, guidedSetupFlag)
 
   it('says what a workflow does, and offers both ways in', async () => {
     await renderIntro()
@@ -122,8 +150,7 @@ describe('the workflow tab intro screen', () => {
   describe('the fork', () => {
     it('skips the card for an admin who has been taught', async () => {
       const user = userEvent.setup()
-      withGuidedSetupFlag(1)
-      await renderIntro()
+      await renderIntro(1)
 
       await act(async () => {
         await user.click(screen.getByRole('button', GUIDED))
@@ -139,8 +166,7 @@ describe('the workflow tab intro screen', () => {
 
     it('still shows the card to an admin seeded as pre-existing', async () => {
       const user = userEvent.setup()
-      withGuidedSetupFlag(0)
-      await renderIntro()
+      await renderIntro(0)
 
       await act(async () => {
         await user.click(screen.getByRole('button', GUIDED))
@@ -222,11 +248,7 @@ describe('the workflow tab intro screen', () => {
       'asks the admin to close the form instead of starting %s setup',
       async (_label, button) => {
         const user = userEvent.setup()
-        await act(async () => {
-          render(<NoWorkflowFormOpen />)
-        })
-        await screen.findByText(NEW_HEADER, {}, { timeout: 10000 })
-        await settleUser()
+        await mountIntro(pageStories.NoWorkflowFormOpen)
 
         await act(async () => {
           await user.click(screen.getByRole('button', button))
