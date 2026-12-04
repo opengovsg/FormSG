@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.90.2](https://github.com/opengovsg/formsg/compare/v9.90.1...v9.90.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
+
+### Chores
+
+* **DX:** speed up backend Jest (#10063) ([#10063](https://github.com/opengovsg/formsg/commit/b4f86e17a48ef0e34a2155563b87633eb23c6691))
+
+
+### Refactors
+
+* **express:** parse request paths with URL instead of url.parse (#10673) ([#10673](https://github.com/opengovsg/formsg/commit/d7ae0dce0f76905e676c21f612defd7af4f27877))
+
 ## [9.90.1](https://github.com/opengovsg/formsg/compare/v9.90.0...v9.90.1) (2026-12-04)
 
 
