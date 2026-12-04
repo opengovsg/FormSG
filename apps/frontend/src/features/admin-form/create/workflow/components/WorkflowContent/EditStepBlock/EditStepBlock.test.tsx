@@ -270,6 +270,20 @@ describe('a guided step card that has not reached its last section', () => {
   })
 })
 
+/**
+ * Waits for a section's panel to finish collapsing. `not.toBeVisible()` passes
+ * as soon as the panel's opacity reaches 0, a few frames before framer-motion
+ * applies `display: none` at the end of the exit animation. Re-opening inside
+ * that window leaves the late `display: none` on the open panel, since
+ * framer-motion applies `transitionEnd` even when the animation was cut short.
+ * Role queries skip `display: none` subtrees, so the panel's region leaving
+ * the accessibility tree marks the end of the animation.
+ */
+const collapsed = (section: { name: string }) =>
+  waitFor(() =>
+    expect(screen.queryByRole('region', section)).not.toBeInTheDocument(),
+  )
+
 describe('step login accordions', () => {
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn()
@@ -314,6 +328,7 @@ describe('step login accordions', () => {
     await user.type(id, 'invalid id')
     await user.click(login)
     expect(login).toHaveAttribute('aria-expanded', 'false')
+    await collapsed(LOGIN)
     await user.click(approvals)
     expect(screen.getByRole('radio', { name: 'Approver' })).toBeChecked()
     const approvalField = { name: 'Approval field' }
@@ -378,7 +393,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
   const reopenLogin = async (user: ReturnType<typeof userEvent.setup>) => {
     const radio = await screen.findByRole('radio', { name: /^Corppass/ })
     await user.click(screen.getByRole('button', LOGIN))
-    await waitFor(() => expect(radio).not.toBeVisible())
+    await collapsed(LOGIN)
     await user.click(screen.getByRole('button', LOGIN))
     await waitFor(() => expect(radio).toBeVisible())
   }
@@ -493,7 +508,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
       'aria-expanded',
       'false',
     )
-    await waitFor(() => expect(id).not.toBeVisible())
+    await collapsed(LOGIN)
     await user.click(screen.getByRole('button', CONTINUE))
     await waitFor(() => expect(id).toBeVisible())
     await waitFor(() => expect(id).toHaveFocus())
