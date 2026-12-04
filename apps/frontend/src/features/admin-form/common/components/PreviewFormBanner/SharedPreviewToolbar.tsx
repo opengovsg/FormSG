@@ -10,6 +10,7 @@ import {
 } from 'react-icons/bi'
 import { Link as ReactLink } from 'react-router'
 import { Box, Flex, Icon, Text, useMultiStyleConfig } from '@chakra-ui/react'
+import { toArray } from 'lodash'
 
 import { ADMINFORM_ROUTE } from '~constants/routes'
 import { useIsMobile } from '~hooks/useIsMobile'
@@ -60,6 +61,7 @@ export const SharedPreviewToolbar = ({
   const styles = useMultiStyleConfig('MultiSelect', {})
   const { refs, floatingStyles } = useDropdownSidePanel(
     group !== null && !mobile,
+    'content',
   )
   const firstItem = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -177,18 +179,22 @@ export const SharedPreviewToolbar = ({
                               ? {}
                               : {
                                   ...styles.list,
+                                  w: 'max-content',
                                   maxH: '16rem',
                                   overflowY: 'auto',
                                 }
                           }
                         >
                           {options.map((item, index) => {
+                            const characters = toArray(item.label)
                             const checked =
                               mode === kind && selected?.value === item.value
                             return (
                               <Menu.Item
                                 key={item.value}
                                 ref={index === 0 ? firstItem : undefined}
+                                aria-label={item.label}
+                                title={item.label}
                                 aria-current={checked || undefined}
                                 sx={{
                                   ...styles.item,
@@ -201,8 +207,10 @@ export const SharedPreviewToolbar = ({
                                   onClose()
                                 }}
                               >
-                                <Text as="span" flex={1}>
-                                  {item.label}
+                                <Text as="span" flex={1} minW={0} isTruncated>
+                                  {characters.length > 30
+                                    ? characters.slice(0, 30).join('') + '...'
+                                    : item.label}
                                 </Text>
                                 {checked && (
                                   <Icon
