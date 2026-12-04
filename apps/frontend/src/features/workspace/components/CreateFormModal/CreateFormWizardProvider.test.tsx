@@ -14,7 +14,8 @@ import { useWorkspaceContext } from '~features/workspace/WorkspaceContext'
 import { CreateFormFlowStates } from './CreateFormWizardContext'
 import { useCreateFormWizardContext } from './CreateFormWizardProvider'
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 vi.mock('@growthbook/growthbook-react')

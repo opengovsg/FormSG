@@ -1,3 +1,5 @@
+import '~/i18n/i18n'
+
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { fireEvent, screen, within } from '@testing-library/react'
 

@@ -69,7 +69,7 @@ describe('User transfers ownership of all owned forms', () => {
 
     // Assert
     // Wait for toast. Toast should appear.
-    expect(
+    await expect(
       screen.findAllByText(/all your forms are now transferred to them\./i),
     ).resolves.not.toBeNull()
   })

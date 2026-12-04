@@ -13,7 +13,8 @@ import { useCommonFormWizardProvider } from '../CreateFormModal/CreateFormWizard
 
 import { useDupeFormWizardContext } from './DupeFormWizardProvider'
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 vi.mock('~features/workspace/queries')

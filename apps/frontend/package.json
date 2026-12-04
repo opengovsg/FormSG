@@ -111,7 +111,8 @@
     "gen:theme-typings": "chakra-cli tokens --template augmentation src/theme/index.ts || true",
     "start": "vite",
     "build": "pnpm exec tsc && vite build",
-    "test": "vitest --project=unit",
+    "test": "vitest run --project=unit --project=unit-stories",
+    "test:watch": "vitest --project=unit --project=unit-stories",
     "test-storybook": "vitest run --project=storybook",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -141,7 +142,7 @@
     "@storybook/addon-vitest": "10.6.2",
     "@storybook/react": "10.6.2",
     "@storybook/react-vite": "10.6.2",
-    "@testing-library/jest-dom": "^6.5.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^15.0.5",
     "@testing-library/user-event": "^14.5.2",
     "@types/dedent": "^0.7.0",
@@ -161,8 +162,8 @@
     "@typescript-eslint/eslint-plugin": "^8.19.1",
     "@typescript-eslint/parser": "^8.19.1",
     "@vitejs/plugin-react": "^4.3.1",
-    "@vitest/browser": "^4.1.12",
-    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/browser": "^5.0.0",
+    "@vitest/browser-playwright": "^5.0.0",
     "env-cmd": "^10.1.0",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^8.10.0",
@@ -184,7 +185,7 @@
     "vite": "^6.4.4",
     "vite-plugin-svgr": "^4.2.0",
     "vite-tsconfig-paths": "^4.3.2",
-    "vitest": "^4.1.12"
+    "vitest": "^5.0.0"
   },
   "proxy": "http://localhost:5001",
   "msw": {
