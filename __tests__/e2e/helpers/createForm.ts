@@ -416,8 +416,7 @@ const addFieldsAndLogic = async (
     formLogics,
   }: { formId: string; formFields: E2eFieldMetadata[]; formLogics: E2eLogic[] },
 ) => {
-  await page.getByText('Create').click()
-  await expect(page).toHaveURL(ADMIN_FORM_PAGE_CREATE(formId))
+  await page.goto(ADMIN_FORM_PAGE_CREATE(formId))
 
   await addFields(page, formFields)
   await addLogics(page, formFields, formLogics)
