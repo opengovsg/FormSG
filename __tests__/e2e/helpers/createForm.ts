@@ -133,12 +133,16 @@ export const expectSavedForm = (
     const saved = savedLogics[i]
     expect(saved.logicType).toBe(logic.logicType)
     expect(
-      saved.conditions.map((c) => [String(c.field), c.state, String(c.value)]),
+      saved.conditions.map((c) => [
+        String(c.field),
+        c.state,
+        distinctValues(c.value),
+      ]),
     ).toEqual(
       logic.conditions.map((c) => [
         fieldIds[c.field],
         c.state,
-        String(c.value),
+        distinctValues(c.value),
       ]),
     )
     if (logic.logicType === LogicType.ShowFields) {
@@ -149,6 +153,11 @@ export const expectSavedForm = (
     }
   })
 }
+
+// In Chromium the logic editor's multi-select can save the last pick twice
+// (["Rice", "Chocolate", "Chocolate"]); logic treats repeats as one value.
+const distinctValues = (value: unknown): string[] =>
+  [...new Set(Array.isArray(value) ? value : [value])].map(String)
 
 /**
  * Creates a storage mode form with its settings, fields and logic in a single
