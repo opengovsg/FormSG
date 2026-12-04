@@ -360,9 +360,6 @@ importers:
       jsonwebtoken:
         specifier: ^9.0.2
         version: 9.0.2
-      jwk-to-pem:
-        specifier: ^2.0.7
-        version: 2.0.7
       libphonenumber-js:
         specifier: 1.12.31
         version: 1.12.31
@@ -529,9 +526,6 @@ importers:
       '@types/jsonwebtoken':
         specifier: ^9.0.7
         version: 9.0.7
-      '@types/jwk-to-pem':
-        specifier: ^2.0.3
-        version: 2.0.3
       '@types/lodash':
         specifier: ^4.17.6
         version: 4.17.24
@@ -1184,7 +1178,7 @@ importers:
         version: 18.3.1(react@18.3.1)
       react-email:
         specifier: ^4.0.11
-        version: 4.0.15(@babel/core@7.29.7)(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 4.0.15(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       storybook:
         specifier: 10.6.2
         version: 10.6.2(@types/react@18.2.33)(prettier@3.8.1)(react@18.3.1)
@@ -5626,9 +5620,6 @@ packages:
 
   '@types/jsonwebtoken@9.0.7':
     resolution: {integrity: sha512-ugo316mmTYBl2g81zDFnZ7cfxlut3o+/EQdaP7J8QN2kY6lJ22hmQYCK5EHcJHbrW+dkCGSCPgbG8JtYj6qSrg==}
-
-  '@types/jwk-to-pem@2.0.3':
-    resolution: {integrity: sha512-I/WFyFgk5GrNbkpmt14auGO3yFK1Wt4jXzkLuI+fDBNtO5ZI2rbymyGd6bKzfSBEuyRdM64ZUwxU1+eDcPSOEQ==}
 
   '@types/k6@2.2.0':
     resolution: {integrity: sha512-wuHM+JLcpV0VL2G8ltu0N3ZDbbq1GHkP5ypeMzTZcFFqpN8ioV0DojxQFKvlbnVzuhgnY7Yy+Hhl8LzstdplhQ==}
@@ -10347,9 +10338,6 @@ packages:
 
   jwa@1.4.2:
     resolution: {integrity: sha512-eeH5JO+21J78qMvTIDdBXidBd6nG2kZjg5Ohz/1fpa28Z4CcsWUzJ1ZZyFq/3z3N17aZy+ZuBoHljASbL1WfOw==}
-
-  jwk-to-pem@2.0.7:
-    resolution: {integrity: sha512-cSVphrmWr6reVchuKQZdfSs4U9c5Y4hwZggPoz6cbVnTpAVgGRpEuQng86IyqLeGZlhTh+c4MAreB6KbdQDKHQ==}
 
   jws@3.2.3:
     resolution: {integrity: sha512-byiJ0FLRdLdSVSReO/U4E7RoEyOCKnEnEPMjq3HxWtvzLsV08/i5RQKsFVNkCldrCaPr2vDNAOMsfs8T/Hze7g==}
@@ -20407,8 +20395,6 @@ snapshots:
     dependencies:
       '@types/node': 18.19.130
 
-  '@types/jwk-to-pem@2.0.3': {}
-
   '@types/k6@2.2.0': {}
 
   '@types/keyv@3.1.4':
@@ -26512,12 +26498,6 @@ snapshots:
       ecdsa-sig-formatter: 1.0.11
       safe-buffer: 5.2.1
 
-  jwk-to-pem@2.0.7:
-    dependencies:
-      asn1.js: 5.4.1
-      elliptic: 6.6.1
-      safe-buffer: 5.2.1
-
   jws@3.2.3:
     dependencies:
       jwa: 1.4.2
@@ -27694,7 +27674,7 @@ snapshots:
 
   next-tick@1.1.0: {}
 
-  next@15.5.28(@babel/core@7.29.7)(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  next@15.5.28(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@next/env': 15.5.28
       '@swc/helpers': 0.5.15
@@ -27702,7 +27682,7 @@ snapshots:
       postcss: 8.5.28
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      styled-jsx: 5.1.6(@babel/core@7.29.7)(react@18.3.1)
+      styled-jsx: 5.1.6(react@18.3.1)
     optionalDependencies:
       '@next/swc-darwin-arm64': 15.5.28
       '@next/swc-darwin-x64': 15.5.28
@@ -28910,7 +28890,7 @@ snapshots:
       prop-types: 15.8.1
       react: 18.3.1
 
-  react-email@4.0.15(@babel/core@7.29.7)(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  react-email@4.0.15(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@babel/parser': 7.29.7
       '@babel/traverse': 7.29.7
@@ -28922,7 +28902,7 @@ snapshots:
       glob: 11.1.0
       log-symbols: 7.0.0
       mime-types: 3.0.2
-      next: 15.5.28(@babel/core@7.29.7)(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      next: 15.5.28(@playwright/test@1.64.1)(@types/node@24.0.10)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       normalize-path: 3.0.0
       ora: 8.2.0
       socket.io: 4.8.1
@@ -30358,12 +30338,10 @@ snapshots:
     dependencies:
       inline-style-parser: 0.2.7
 
-  styled-jsx@5.1.6(@babel/core@7.29.7)(react@18.3.1):
+  styled-jsx@5.1.6(react@18.3.1):
     dependencies:
       client-only: 0.0.1
       react: 18.3.1
-    optionalDependencies:
-      '@babel/core': 7.29.7
 
   stylis@4.2.0: {}
 
