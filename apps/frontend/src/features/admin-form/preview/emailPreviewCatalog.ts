@@ -78,7 +78,6 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
     settings.responseMode === FormResponseMode.Multirespondent
   )
   for (const field of sendsFieldConfirmations ? emailFields : []) {
-    if (!field.autoReplyOptions?.hasAutoReply) continue
     rows.push({
       id: field._id,
       kind: 'confirmation',
@@ -171,6 +170,7 @@ export function buildEmailPreviewCatalog(
         )
       } else if (row.kind === 'confirmation') {
         const confirmation = drafts[row.id] ?? row.field.autoReplyOptions
+        if (!confirmation?.hasAutoReply) continue
         options.push({
           value: row.id,
           label: row.title,
