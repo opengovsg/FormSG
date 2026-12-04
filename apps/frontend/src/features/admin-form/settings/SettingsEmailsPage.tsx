@@ -278,11 +278,6 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           isDisabled={isPublic || stripeConnected}
                         />
                       )}
-                      {row.to === 'No recipients' && (
-                        <Text textStyle="body-2" color="secondary.500">
-                          No recipients
-                        </Text>
-                      )}
                     </Stack>
                   )
                 })}
