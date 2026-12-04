@@ -35,7 +35,6 @@ import { useWorkflowSurfaces } from '~features/admin-form/create/workflow/hooks/
 import {
   buildEmailPreviewCatalog,
   EmailDrafts,
-  groupNames,
 } from '../preview/emailPreviewCatalog'
 
 import { CategoryHeader } from './components/CategoryHeader'
@@ -61,6 +60,8 @@ const getRowId = (selection: string) =>
 
 export const SettingsEmailsPage = (): JSX.Element => {
   const { t } = useTranslation()
+  const key = 'features.adminForm.settings.emailNotifications' as const
+  const groupNames = t(`${key}.groups`, { returnObjects: true })
   const { cardRadius } = useWorkflowSurfaces()
   const settingsQuery = useAdminFormSettings()
   const formQuery = useAdminForm()
@@ -96,7 +97,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
       <>
         {title}
         <InlineMessage variant="error" role="alert">
-          Email settings could not be loaded. Refresh the page to try again.
+          {t(`${key}.loadError`)}
         </InlineMessage>
       </>
     )
@@ -136,11 +137,11 @@ export const SettingsEmailsPage = (): JSX.Element => {
           rightIcon={<BiShow />}
           onClick={() => setOpenFailed(!launch())}
         >
-          Preview emails
+          {t(`${key}.previewButton`)}
         </Button>
         {openFailed && (
           <InlineMessage variant="error" role="alert">
-            The preview could not open. Allow pop-ups and try again.
+            {t(`${key}.previewBlocked`)}
           </InlineMessage>
         )}
       </Stack>
@@ -157,7 +158,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
       >
         <Stack
           as="section"
-          aria-label="Email settings"
+          aria-label={t(`${key}.settingsLabel`)}
           spacing="2.5rem"
           divider={<Divider />}
           minW={0}
@@ -182,9 +183,11 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   )}
                   {kind === 'confirmation' && (
                     <FormLabel.Description>
-                      {workflow.length
-                        ? 'Choose which email fields send a confirmation when their workflow step is submitted.'
-                        : 'Choose which email fields send a confirmation when a response is submitted.'}
+                      {t(
+                        workflow.length
+                          ? `${key}.describeConfirmationStep`
+                          : `${key}.describeConfirmationResponse`,
+                      )}
                     </FormLabel.Description>
                   )}
                 </Stack>
@@ -271,8 +274,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           id={'email-settings-' + row.id}
                           tabIndex={-1}
                         >
-                          When payment succeeds, FormSG sends a receipt to the
-                          address entered at payment.
+                          {t(`${key}.describePaymentReceipt`)}
                         </FormLabel.Description>
                       )
                     return (
@@ -342,7 +344,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
             <>
               <HStack justify="space-between">
                 <Text as="h3" id="email-preview-heading" textStyle="h4">
-                  Email preview
+                  {t(`${key}.previewTitle`)}
                 </Text>
                 <OpenEmailPreviewButton
                   onClick={() => setOpenFailed(!launch())}
@@ -350,10 +352,10 @@ export const SettingsEmailsPage = (): JSX.Element => {
               </HStack>
               {openFailed && (
                 <InlineMessage variant="error" role="alert">
-                  The preview could not open. Allow pop-ups and try again.
+                  {t(`${key}.previewBlocked`)}
                 </InlineMessage>
               )}
-              <Text>This form has no emails configured to send.</Text>
+              <Text>{t(`${key}.previewEmpty`)}</Text>
             </>
           )}
         </Stack>

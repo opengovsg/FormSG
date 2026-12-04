@@ -25,6 +25,9 @@ const responseId = '670000000000000000000001'
 const previewLogo =
   'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(formLogo)
 const timestamp = 'Thu, 03 Dec 2026 10:00:00 AM'
+const exampleAnswers = [
+  { question: 'Example question', answer: 'Example answer' },
+]
 
 type ScanEmailPreviewProps = EmailMessageProps & {
   selector?: ReactNode
@@ -34,6 +37,8 @@ type ScanEmailPreviewProps = EmailMessageProps & {
 export function EmailMessagePreview({
   kind,
   formTitle,
+  formId,
+  isEmailJsonDisabled,
   recipientLabel,
   senderName,
   subject,
@@ -52,6 +57,16 @@ export function EmailMessagePreview({
   const observer = useRef<ResizeObserver>()
   useEffect(() => () => observer.current?.disconnect(), [])
   const standardised = useFeatureIsOn(featureFlags.standardisedEmailTemplate)
+  const canDisableEmailJson = useFeatureIsOn(
+    featureFlags.settingsIntegrationsJson,
+  )
+  const includeFormIdInJson = useFeatureIsOn(featureFlags.formIdJson)
+  // Match sendMrfOutcomeEmails, including the admin notification on a
+  // no-step MRF. Confirmation and receipt emails use separate mail paths.
+  const includeWorkflowJson =
+    kind === 'completion' &&
+    (isMrf || isWorkflow) &&
+    !(canDisableEmailJson && isEmailJsonDisabled)
   const confirmation = kind === 'confirmation'
   const receipt = kind === 'payment'
   const workflowOutcome =
@@ -107,7 +122,19 @@ export function EmailMessagePreview({
         outcome={workflowOutcome}
         formQuestionAnswers={
           !receipt && (!confirmation || includeSummary)
-            ? [{ question: 'Example question', answer: 'Example answer' }]
+            ? exampleAnswers
+            : undefined
+        }
+        responseJson={
+          includeWorkflowJson
+            ? JSON.stringify([
+                ...(includeFormIdInJson && formId
+                  ? [{ question: 'Form ID', answer: formId }]
+                  : []),
+                { question: 'Response ID', answer: responseId },
+                { question: 'Timestamp', answer: timestamp },
+                ...exampleAnswers,
+              ])
             : undefined
         }
         paymentAmount={
@@ -203,6 +230,9 @@ export function EmailMessagePreview({
     recipientLabel,
     receipt,
     fixedAmountCents,
+    includeWorkflowJson,
+    includeFormIdInJson,
+    formId,
   ])
 
   const sampleNote =

@@ -1,11 +1,17 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { featureFlags } from 'formsg-shared/constants'
+
 import { render } from '~/test-utils'
 
 import { EmailMessagePreview, ScanEmailPreview } from './ScanEmailPreview'
 
-vi.mock('@growthbook/growthbook-react', () => ({ useFeatureIsOn: () => true }))
+const flags = vi.hoisted(() => new Map<string, boolean>())
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: (key: string) => flags.get(key) ?? true,
+}))
+afterEach(() => flags.clear())
 
 const email = () => {
   const frame = screen.getByTitle('Email message preview')
@@ -116,4 +122,54 @@ it('shows example answers only in legacy messages that include responses', () =>
     />,
   )
   expect(email().body.textContent).not.toContain('Example answer')
+})
+
+it.each([undefined, 'approved', 'not-approved'] as const)(
+  'includes representative JSON in workflow completion (%s), in delivery order',
+  (outcome) => {
+    render(
+      <EmailMessagePreview
+        kind="completion"
+        formTitle="Workshop"
+        formId="workshop"
+        isMrf
+        isApproval={!!outcome}
+        outcome={outcome}
+      />,
+    )
+    const content = within(email().body)
+    expect(content.getByText('-- Start of JSON --')).toBeTruthy()
+    expect(content.getByText('-- End of JSON --')).toBeTruthy()
+    expect(
+      JSON.parse(content.getByText(/^\[\{"question"/).textContent!),
+    ).toEqual([
+      { question: 'Form ID', answer: 'workshop' },
+      { question: 'Response ID', answer: '670000000000000000000001' },
+      { question: 'Timestamp', answer: 'Thu, 03 Dec 2026 10:00:00 AM' },
+      { question: 'Example question', answer: 'Example answer' },
+    ])
+  },
+)
+
+it('honours the independent JSON opt-out and Form ID rollout flags', () => {
+  const props = {
+    kind: 'completion' as const,
+    formTitle: 'Workshop',
+    formId: 'workshop',
+    isMrf: true,
+    isEmailJsonDisabled: true,
+  }
+  const view = render(<EmailMessagePreview {...props} />)
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
+  flags.set(featureFlags.settingsIntegrationsJson, false)
+  flags.set(featureFlags.formIdJson, false)
+  view.rerender(<EmailMessagePreview {...props} />)
+  expect(email().body.textContent).toContain('-- Start of JSON --')
+  expect(email().body.textContent).not.toContain('"Form ID"')
+  view.rerender(
+    <EmailMessagePreview {...props} kind="confirmation" includeSummary />,
+  )
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
+  view.rerender(<EmailMessagePreview {...props} kind="payment" />)
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
 })
