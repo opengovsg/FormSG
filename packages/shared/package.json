@@ -7,8 +7,9 @@
     "build": "tsc -p tsconfig.json",
     "test": "pnpm exec jest --config jest.config.js",
     "test:ci": "pnpm exec jest --config jest.config.js --coverage",
-    "lint": "pnpm exec eslint . --quiet --fix",
-    "lint-ci": "pnpm exec eslint . --quiet"
+    "lint": "pnpm exec eslint . --quiet",
+    "lint:fix": "pnpm exec eslint . --quiet --fix",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "__comment": "To clean up the exports in shared after monorepo migration. Vite uses the default, whereas node (cjs) uses the require.",
   "exports": {

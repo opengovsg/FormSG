@@ -178,7 +178,7 @@ jobs:
           DD_TAGS: layer:frontend
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
-        run: pnpm test:frontend
+        run: pnpm exec turbo run test --filter=formsg-frontend
 
   frontend_lint:
     needs: [changes, install]
@@ -199,7 +199,7 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install
-      - run: pnpm lint:frontend
+      - run: pnpm exec turbo run lint --filter=formsg-frontend
 
   backend_test_shards:
     needs: [changes, install, build]
@@ -249,7 +249,7 @@ jobs:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
-      - run: pnpm test:backend:ci --shard="$SHARD/3"
+      - run: pnpm exec turbo run test --filter=formsg-backend -- --shard="$SHARD/3"
         env:
           SHARD: ${{ matrix.shard }}
           DD_TAGS: layer:backend
@@ -292,7 +292,7 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install
-      - run: pnpm lint-ci:backend
+      - run: pnpm exec turbo run lint --filter=formsg-backend
 
   shared_lint:
     needs: [changes, install]
@@ -313,7 +313,7 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install
-      - run: pnpm lint-ci:shared
+      - run: pnpm exec turbo run lint --filter=formsg-shared
   
   shared_test:
     needs: [changes, install]
@@ -340,7 +340,7 @@ jobs:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
-      - run: pnpm test:shared:ci
+      - run: pnpm exec turbo run test:ci --filter=formsg-shared
         env:
           DD_TAGS: layer:shared
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
@@ -373,7 +373,7 @@ jobs:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
-      - run: pnpm test:sdk:coverage
+      - run: pnpm exec turbo run test:coverage --filter=@opengovsg/formsg-sdk
         env:
           DD_TAGS: layer:sdk
           DD_CIVISIBILITY_ITR_ENABLED: 'false'

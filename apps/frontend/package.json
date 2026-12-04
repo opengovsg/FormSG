@@ -110,13 +110,14 @@
     "postinstall": "pnpm run gen:theme-typings",
     "gen:theme-typings": "chakra-cli tokens --template augmentation src/theme/index.ts || true",
     "start": "vite",
-    "build": "pnpm exec tsc && vite build",
+    "build": "vite build",
     "test": "vitest --project=unit",
     "test-storybook": "vitest run --project=storybook",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "lint": "eslint ./ --ignore-path .gitignore && prettier . -c",
-    "lint:fix": "eslint ./ --ignore-path .gitignore --fix && prettier . -c --write"
+    "lint:fix": "eslint ./ --ignore-path .gitignore --fix && prettier . -c --write",
+    "typecheck": "tsc"
   },
   "browserslist": {
     "production": [

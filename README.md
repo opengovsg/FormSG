@@ -224,16 +224,10 @@ pnpm test
 
 will build the backend and run our backend unit tests. The tests are located at [`__tests__/unit/backend`](./__tests__/unit/backend).
 
-For CI testing (optimized for continuous integration), you can run
-
-```bash
-pnpm test:backend:ci
-```
-
 Frontend tests are located at [`apps/frontend/__tests__`](./apps/frontend/__tests__). They can be run with
 
 ```bash
-pnpm test:frontend
+pnpm turbo run test --filter=formsg-frontend
 ```
 
 #### End-to-end tests

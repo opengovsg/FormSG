@@ -83,13 +83,13 @@ jobs:
 
       - name: Build SDK
         if: ${{ steps.version.outputs.should-publish == 'true' }}
-        run: pnpm build:sdk
+        run: pnpm --filter @opengovsg/formsg-sdk build
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
 
       - name: Test SDK
         if: ${{ steps.version.outputs.should-publish == 'true' }}
-        run: pnpm test:sdk:coverage
+        run: pnpm --filter @opengovsg/formsg-sdk test:coverage
 
       - name: Publish to npm
         if: ${{ steps.version.outputs.should-publish == 'true' }}
