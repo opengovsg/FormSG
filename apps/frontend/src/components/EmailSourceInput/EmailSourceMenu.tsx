@@ -1,4 +1,3 @@
-import { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiChevronDown, BiChevronRight, BiEnvelope } from 'react-icons/bi'
 import {
@@ -11,21 +10,14 @@ import {
   TagLabel,
   Text,
 } from '@chakra-ui/react'
-import {
-  autoUpdate,
-  FloatingPortal,
-  offset,
-  ReferenceElement,
-  shift,
-  size,
-  useFloating,
-} from '@floating-ui/react'
+import { FloatingPortal } from '@floating-ui/react'
 import isEmail from 'validator/lib/isEmail'
 
 import { useIsMobile } from '~hooks/useIsMobile'
 import { MultiDropdownItem } from '~components/Dropdown/components/MultiDropdownItem'
 import { useSelectPopover } from '~components/Dropdown/components/SelectPopover'
 import { useDropdownMenuZIndex } from '~components/Dropdown/DropdownMenuLayer'
+import { useDropdownSidePanel } from '~components/Dropdown/hooks/useDropdownSidePanel'
 import { useSelectContext } from '~components/Dropdown/SelectContext'
 import { ComboboxItem } from '~components/Dropdown/types'
 import { isItemAction, itemToValue } from '~components/Dropdown/utils/itemUtils'
@@ -51,15 +43,6 @@ interface EmailSourceMenuProps {
   openPanel: EmailSourceFieldKind | null
 }
 
-const PANEL_GAP_PX = 4
-
-const rowAndMenuRects = (row: ReferenceElement) => {
-  const menu = row instanceof Element ? row.parentElement : null
-  return menu
-    ? { row: row.getBoundingClientRect(), menu: menu.getBoundingClientRect() }
-    : null
-}
-
 const PanelRow = ({
   panel,
   index,
@@ -71,32 +54,8 @@ const PanelRow = ({
 }): JSX.Element => {
   const { getItemProps, items, styles, isDisabled } = useSelectContext()
   const isMobile = useIsMobile()
-  const { refs, floatingStyles, update } = useFloating({
-    placement: 'right-start',
-    strategy: 'absolute',
-    middleware: [
-      offset(({ elements }) => {
-        const rects = rowAndMenuRects(elements.reference)
-        return (rects ? rects.menu.right - rects.row.right : 0) + PANEL_GAP_PX
-      }),
-      size({
-        apply({ elements }) {
-          const rects = rowAndMenuRects(elements.reference)
-          if (!rects) return
-          elements.floating.style.width = `${rects.menu.width - PANEL_GAP_PX}px`
-        },
-      }),
-      shift({ padding: 8 }),
-    ],
-  })
-
+  const { refs, floatingStyles } = useDropdownSidePanel(isOpen)
   const panelValues = new Set(panel.items.map(itemToValue))
-
-  useLayoutEffect(() => {
-    if (isOpen && refs.reference.current && refs.floating.current) {
-      return autoUpdate(refs.reference.current, refs.floating.current, update)
-    }
-  }, [isOpen, refs.floating, refs.reference, update])
 
   return (
     <>
