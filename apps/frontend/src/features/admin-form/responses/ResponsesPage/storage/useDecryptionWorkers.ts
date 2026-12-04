@@ -27,10 +27,7 @@ import {
   killWorkers,
   makeWorkerApiAndCleanup,
 } from '../../common/utils/decryptionWorker'
-import {
-  generateResponsePdfBlob,
-  getPdfTitle,
-} from '../../IndividualResponsePage/utils/generateResponsePdf'
+import { generateResponsePdfBlob } from '../../IndividualResponsePage/utils/generateResponsePdf'
 
 import { CsvExportView } from './utils/csvExportView'
 import { downloadResponseAttachment } from './utils/downloadCsv'
@@ -41,6 +38,7 @@ import {
   getTombstoneName,
 } from './utils/failedDownloads'
 import {
+  getFolderNameAnswer,
   getResponseFolderName,
   toSafeZipEntryName,
 } from './utils/responseFolderName'
@@ -96,6 +94,7 @@ export type DownloadEncryptedParams = EncryptedResponsesStreamParams & {
   isDownloadPdf: boolean
   visibleSubmissionIds?: string[]
   csvView?: CsvExportView
+  folderNameFieldId?: string
 }
 interface UseDecryptionWorkersProps {
   onDecryptionProgress: React.Dispatch<React.SetStateAction<number>>
@@ -149,6 +148,7 @@ const useDecryptionWorkers = ({
         startDate,
         visibleSubmissionIds,
         csvView,
+        folderNameFieldId,
       }: DownloadEncryptedParams,
       freshAbortController: AbortController,
     ) => {
@@ -280,8 +280,16 @@ const useDecryptionWorkers = ({
             attachments,
             failedRefNo,
           } = decryptResult
+          const getResponseName = (refNo: string) =>
+            getResponseFolderName({
+              refNo,
+              answer: getFolderNameAnswer(
+                decryptedResponses,
+                folderNameFieldId,
+              ),
+            })
           const getFolderPath = (refNo: string) =>
-            downloadAttachments ? `${getResponseFolderName({ refNo })}/` : ''
+            downloadAttachments ? `${getResponseName(refNo)}/` : ''
           const entries: ZipEntry[] = []
           const addPlaceholder = (failure: FailedDownload, path: string) => {
             failedDownloads.push(failure)
@@ -298,7 +306,7 @@ const useDecryptionWorkers = ({
               downloadAttachments
                 ? getFolderPath(failedRefNo) +
                     getTombstoneName(FAILED_RESPONSE_NAME)
-                : getTombstoneName(getPdfTitle({ submissionId: failedRefNo })),
+                : getTombstoneName(`${getResponseName(failedRefNo)}.pdf`),
             )
           } else if (
             status.isDecryptionSuccessful &&
@@ -306,7 +314,9 @@ const useDecryptionWorkers = ({
             decryptedResponses
           ) {
             const refNo = parsedSubmission._id
+            const responseName = getResponseName(refNo)
             const folderPath = getFolderPath(refNo)
+            const pdfTitle = `${responseName}.pdf`
             for (const { filename, content } of files) {
               entries.push({
                 name: `${folderPath}${toSafeZipEntryName(filename)}`,
@@ -325,7 +335,7 @@ const useDecryptionWorkers = ({
             }
             if (isDownloadPdf) {
               try {
-                const { pdfBlob, pdfTitle } = await generateResponsePdfBlob({
+                const { pdfBlob } = await generateResponsePdfBlob({
                   form: adminForm,
                   submission: {
                     refNo,
@@ -348,7 +358,6 @@ const useDecryptionWorkers = ({
                         : String(error),
                   },
                 })
-                const pdfTitle = getPdfTitle({ submissionId: refNo })
                 addPlaceholder(
                   { refNo, name: pdfTitle, reason: 'pdf' },
                   `${folderPath}${getTombstoneName(pdfTitle)}`,
