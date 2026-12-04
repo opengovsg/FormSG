@@ -5,7 +5,7 @@ module.exports = {
     node: true,
   },
   ignorePatterns: [],
-  extends: ['eslint:recommended', 'plugin:prettier/recommended'],
+  extends: ['eslint:recommended', 'prettier'],
   globals: {
     Atomics: 'readonly',
     SharedArrayBuffer: 'readonly',

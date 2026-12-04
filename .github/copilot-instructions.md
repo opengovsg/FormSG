@@ -35,20 +35,15 @@ pnpm dev:backend
 # All tests
 pnpm test
 
-# Backend tests
-pnpm test:backend              # Run once
-pnpm test:backend:watch        # Watch mode
-pnpm test:backend:ci           # CI mode (optimized)
+# One package (formsg-backend, formsg-frontend, formsg-shared, @opengovsg/formsg-sdk)
+pnpm turbo run test --filter=formsg-backend
 
-# Frontend tests
-pnpm test:frontend
+# Backend watch mode
+pnpm --filter formsg-backend test:watch
 
 # E2E tests (requires stopping dev containers)
 pnpm test:e2e-v2               # Build + run E2E tests
 pnpm exec playwright test      # Run without rebuild
-
-# SDK tests
-pnpm test:sdk
 ```
 
 ### Building
@@ -57,11 +52,8 @@ pnpm test:sdk
 # Build all packages
 pnpm build
 
-# Individual builds
-pnpm build:frontend
-pnpm build:backend
-pnpm build:shared
-pnpm build:sdk
+# One package (also builds its workspace dependencies)
+pnpm turbo run build --filter=formsg-frontend
 
 # Clean build artifacts
 pnpm clean
@@ -86,17 +78,18 @@ nvm use
 ### Linting
 
 ```bash
-# Lint all packages
+# Lint all packages (check only)
 pnpm lint
 
-# Individual packages
-pnpm lint:backend
-pnpm lint:frontend
-pnpm lint:shared
+# Lint and auto-fix all packages
+pnpm lint:fix
 
-# CI linting (with caching)
-pnpm lint-ci:backend
-pnpm lint-ci:shared
+# Check / fix formatting (Prettier)
+pnpm format:check
+pnpm format:fix
+
+# Typecheck all packages
+pnpm typecheck
 ```
 ### Workarounds
 
