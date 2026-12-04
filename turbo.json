@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "envMode": "loose",
+  "globalDependencies": [".prettierrc.js", ".gitignore"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

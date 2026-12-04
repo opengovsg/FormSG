@@ -97,6 +97,8 @@ jobs:
       - name: Setup
         if: steps.filter.outputs.backend == 'true'
         uses: ./.github/actions/setup
+        with:
+          job-index: ${{ matrix.shard }}
       - name: Configure Datadog Test Visibility
         if: steps.filter.outputs.backend == 'true'
         uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5

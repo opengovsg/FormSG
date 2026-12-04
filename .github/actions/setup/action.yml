@@ -1,5 +1,11 @@
 name: Setup
-description: Install pnpm (version from packageManager) and Node, then install workspace dependencies.
+description: Install pnpm (version from packageManager) and Node, restore the Turbo cache, then install workspace dependencies.
+
+inputs:
+  job-index:
+    description: Index of the calling job within its matrix. Composite actions can't read the caller's matrix, so matrix jobs pass it in to keep their Turbo cache keys apart.
+    required: false
+    default: '0'
 
 runs:
   using: composite
@@ -12,6 +18,16 @@ runs:
       with:
         node-version: '22.23'
         cache: pnpm
+
+    # Per-job key so each job restores the Turbo cache its own tasks wrote;
+    # restore-keys falls back to that job's latest cache on this branch, then develop.
+    - name: Cache Turbo
+      uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
+      with:
+        path: .turbo
+        key: ${{ runner.os }}-turbo-${{ github.job }}-${{ inputs.job-index }}-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-turbo-${{ github.job }}-${{ inputs.job-index }}-
 
     - name: Install dependencies
       shell: bash
