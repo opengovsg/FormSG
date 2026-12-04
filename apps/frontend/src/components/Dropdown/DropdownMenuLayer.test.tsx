@@ -40,8 +40,8 @@ describe('DropdownMenuLayerProvider', () => {
       />,
     )
 
-    expect(getComputedStyle(screen.getByRole('listbox')).zIndex).toContain(
-      'popover',
+    expect(getComputedStyle(screen.getByRole('listbox')).zIndex).toBe(
+      String(theme.zIndices.popover),
     )
   })
 
@@ -57,8 +57,8 @@ describe('DropdownMenuLayerProvider', () => {
       />,
     )
 
-    expect(getComputedStyle(screen.getByRole('listbox')).zIndex).toContain(
-      'popover',
+    expect(getComputedStyle(screen.getByRole('listbox')).zIndex).toBe(
+      String(theme.zIndices.popover),
     )
   })
 })
