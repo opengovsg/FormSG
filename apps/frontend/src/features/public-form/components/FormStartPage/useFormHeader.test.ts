@@ -1,3 +1,5 @@
+import '~/i18n/i18n'
+
 import { renderHook } from '@testing-library/react'
 
 import { DateString } from 'formsg-shared/types'

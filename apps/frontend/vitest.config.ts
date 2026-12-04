@@ -22,7 +22,7 @@ const stubExports = (specifier: string) => {
 
 // .tsx tests render components and may rely on the global Storybook decorator
 // (Chakra/React Query/Router/MSW) even without calling composeStories directly
-// (e.g. DeleteWorkflowModal.test.tsx). Only plain .test.ts files are safely thin.
+// (e.g. DeleteWorkflowModal.test.tsx). Plain .test.ts files skip that setup.
 const baseUnitTest = {
   globals: true,
   environment: 'jsdom' as const, // For storybook tests to work properly
@@ -46,7 +46,7 @@ export default defineConfig((configEnv) => {
               ...baseUnitTest,
               name: 'unit',
               include: ['src/**/*.test.ts'],
-              setupFiles: ['./vitest-setup.thin.ts'],
+              setupFiles: ['@testing-library/jest-dom/vitest'],
             },
           },
           {
