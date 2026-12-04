@@ -315,9 +315,7 @@ export interface Fields {
     }
     saveField: string
     disabled: {
-      storageModeOnly: string
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly: string
+      legacyOnly: string
       mrfWorkflowSteps: string
       mrfEmailNotifications: string
       stripeNotConnectedBefore: string
