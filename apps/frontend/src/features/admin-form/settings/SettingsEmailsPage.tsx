@@ -27,8 +27,10 @@ import Button from '~components/Button'
 import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
+import { Tag } from '~components/Tag'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
+import { useWorkflowSurfaces } from '~features/admin-form/create/workflow/hooks/useWorkflowSurfaces'
 
 import {
   buildEmailPreviewCatalog,
@@ -59,6 +61,7 @@ const getRowId = (selection: string) =>
 
 export const SettingsEmailsPage = (): JSX.Element => {
   const { t } = useTranslation()
+  const { cardRadius } = useWorkflowSurfaces()
   const settingsQuery = useAdminFormSettings()
   const formQuery = useAdminForm()
   const [params] = useSearchParams()
@@ -186,10 +189,18 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   )}
                 </Stack>
                 {members.map((row) => {
-                  if (row.kind === 'confirmation')
+                  if (row.kind === 'confirmation') {
+                    const enabled = (
+                      drafts[row.id] ?? row.field.autoReplyOptions
+                    )?.hasAutoReply
                     return (
                       <Accordion
                         key={row.id}
+                        border="1px solid"
+                        borderColor="secondary.200"
+                        borderRadius={cardRadius}
+                        bg="white"
+                        overflow="hidden"
                         allowToggle
                         index={
                           (expanded[row.id] ?? members.length === 1) ? 0 : -1
@@ -201,17 +212,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           }))
                         }
                       >
-                        <AccordionItem
-                          border="0"
-                          borderBottomWidth="1px"
-                          borderColor="neutral.300"
-                        >
+                        <AccordionItem border="0">
                           <Box as="h4" flex="1" minW={0}>
                             <AccordionButton
                               id={'email-settings-' + row.id}
                               textAlign="left"
-                              py="0.75rem"
-                              px="0.5rem"
+                              py="1rem"
+                              px={{ base: '1rem', md: '2rem' }}
                               gap="0.75rem"
                             >
                               <AccordionIcon flexShrink={0} />
@@ -222,20 +229,23 @@ export const SettingsEmailsPage = (): JSX.Element => {
                               >
                                 {row.title}
                               </Text>
-                              <Text
+                              <Tag
                                 ml="auto"
-                                textStyle="body-2"
-                                color="secondary.500"
+                                flexShrink={0}
+                                colorScheme={enabled ? 'success' : 'secondary'}
                               >
-                                {(drafts[row.id] ?? row.field.autoReplyOptions)
-                                  ?.hasAutoReply
+                                {enabled
                                   ? t('features.common.previewMenu.on')
                                   : t('features.common.previewMenu.off')}
-                              </Text>
+                              </Tag>
                             </AccordionButton>
                           </Box>
 
-                          <AccordionPanel px="0.5rem" pt="0.5rem" pb="1.5rem">
+                          <AccordionPanel
+                            px={{ base: '1rem', md: '2rem' }}
+                            pt="0.5rem"
+                            pb={{ base: '1rem', md: '2rem' }}
+                          >
                             <ConfirmationEditor
                               field={row.field}
                               draft={drafts[row.id]}
@@ -250,6 +260,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                         </AccordionItem>
                       </Accordion>
                     )
+                  }
                   if (row.kind === 'payment')
                     return (
                       <FormLabel.Description
