@@ -17,7 +17,10 @@ const rowAndMenuRects = (row: ReferenceElement) => {
     : null
 }
 
-export const useDropdownSidePanel = (isOpen: boolean) => {
+export const useDropdownSidePanel = (
+  isOpen: boolean,
+  width: 'parent' | 'content' = 'parent',
+) => {
   const { refs, floatingStyles, update } = useFloating({
     placement: 'right-start',
     strategy: 'absolute',
@@ -27,7 +30,11 @@ export const useDropdownSidePanel = (isOpen: boolean) => {
         return (rects ? rects.menu.right - rects.row.right : 0) + PANEL_GAP_PX
       }),
       size({
-        apply({ elements }) {
+        apply({ elements, availableWidth }) {
+          if (width === 'content') {
+            elements.floating.style.maxWidth = `${Math.max(0, availableWidth)}px`
+            return
+          }
           const rects = rowAndMenuRects(elements.reference)
           if (!rects) return
           elements.floating.style.width = `${rects.menu.width - PANEL_GAP_PX}px`
