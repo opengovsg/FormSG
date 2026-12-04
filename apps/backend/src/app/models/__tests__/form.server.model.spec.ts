@@ -30,6 +30,7 @@ import {
   WhitelistedSubmitterIdsWithReferenceOid,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 import { cloneDeep, map, merge, omit, orderBy, pick } from 'lodash'
 import mongoose, { Types } from 'mongoose'
 
@@ -104,6 +105,7 @@ const FORM_DEFAULTS = {
   isSaveDraftEnabled: false,
   hasCaptcha: true,
   hasIssueNotification: true,
+  isEmailJsonDisabled: false,
   hasMultiLang: false,
   hasRespondentCopy: false,
   form_fields: [],
@@ -220,6 +222,35 @@ describe('Form Model', () => {
           columnFilters: [
             { columnId: 'status', text: 'pending' },
             { columnId: 'address', text: 'bedok' },
+          ],
+        })
+      })
+
+      it('should keep saved view column filters that list values', async () => {
+        // Arrange
+        const formParams = merge({}, MOCK_FORM_PARAMS, {
+          savedViews: [
+            {
+              name: 'Approved only',
+              filter: {
+                columnFilters: [
+                  { columnId: 'status', values: ['Approved'] },
+                  { columnId: 'stage', values: [] },
+                ],
+              },
+            },
+          ],
+        })
+
+        // Act
+        const saved = await new Form(formParams).save()
+        const found = await Form.findById(saved._id).lean()
+
+        // Assert
+        expect(found?.savedViews?.[0].filter).toEqual({
+          columnFilters: [
+            { columnId: 'status', values: ['Approved'] },
+            { columnId: 'stage', values: [] },
           ],
         })
       })
@@ -3655,6 +3686,47 @@ describe('Form Model', () => {
             MOCK_ALL_FORM_PARAMS.inactiveMessage,
           )
         })
+
+        it('should keep later step logins but drop their e-service IDs', () => {
+          const workflowWithAuth = [
+            MOCK_WORKFLOW[0],
+            {
+              ...MOCK_WORKFLOW[1],
+              auth: { auth_type: FormAuthType.CP, esrvc_id: 'SOURCE-ESRVC' },
+            },
+            {
+              ...MOCK_WORKFLOW[2],
+              auth: { auth_type: FormAuthType.MyInfo },
+            },
+          ]
+          const sourceForm = new MultirespondentForm({
+            title: 'Test Form',
+            admin: MOCK_ADMIN_OBJ_ID,
+            responseMode: FormResponseMode.Multirespondent,
+            publicKey: 'initial public key',
+            workflow: workflowWithAuth,
+            form_fields: MOCK_FORM_FIELDS,
+          })
+
+          const duplicatedForm = sourceForm.getDuplicateParams({
+            admin: 'duplicated admin',
+            title: 'duplicated mrf form title',
+            responseMode: FormResponseMode.Multirespondent,
+          })
+
+          const duplicatedWorkflow = JSON.parse(
+            JSON.stringify(duplicatedForm.workflow),
+          )
+          expect(duplicatedWorkflow.map((step: any) => step.auth)).toEqual([
+            undefined,
+            { auth_type: FormAuthType.CP },
+            { auth_type: FormAuthType.MyInfo },
+          ])
+          // The source form keeps its own e-service ID
+          expect(getAuthEsrvcId(sourceForm.workflow[1].auth)).toBe(
+            'SOURCE-ESRVC',
+          )
+        })
       })
     })
 
@@ -3741,6 +3813,7 @@ describe('Form Model', () => {
         const fieldToDuplicate = generateDefaultField(BasicField.Checkbox)
 
         validForm.form_fields = [fieldToDuplicate]
+        await validForm.save()
         const fieldId = fieldToDuplicate._id
 
         // Act
@@ -3776,6 +3849,7 @@ describe('Form Model', () => {
         const dummyField = generateDefaultField(BasicField.Mobile)
 
         validForm.form_fields = [fieldToDuplicate, dummyField]
+        await validForm.save()
         const fieldId = fieldToDuplicate._id
 
         // Act

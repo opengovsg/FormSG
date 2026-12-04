@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Flex, Skeleton, Text } from '@chakra-ui/react'
+import { Box, Flex, Text } from '@chakra-ui/react'
 
 import {
   DateRangePicker,
@@ -10,8 +10,10 @@ import Pagination from '~components/Pagination'
 
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 
+import { useResultsNavLayout } from '../../../components/FormResultsNavbar'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
+import { DashboardVersionToggle } from './DashboardVersionToggle'
 import { DeleteViewModal } from './DeleteViewModal'
 import { DownloadButton } from './DownloadButton'
 import { TABLE_RESPONSE_LIMIT } from './responseLimit'
@@ -22,6 +24,7 @@ import { ShowMoreRowsButton } from './ShowMoreRowsButton'
 import { SubmissionSearchbar } from './SubmissionSearchbar'
 import {
   ALL_RESPONSES_VIEW_ID,
+  type ResponseCountState,
   useUnlockedResponses,
 } from './UnlockedResponsesProvider'
 import { useDeleteSavedViewMutation } from './useSavedViewMutation'
@@ -35,14 +38,12 @@ export const UnlockedResponses = (): JSX.Element => {
 }
 
 const DelightfulUnlockedResponses = (): JSX.Element => {
+  const { contentPr } = useResultsNavLayout()
   const { t } = useTranslation()
 
   const {
-    count,
-    filteredCount,
+    responseCountState,
     submissionId,
-    isAnyFetching,
-    filterResultCount,
     savedViews,
     selectedViewId,
     isShowingRecentOnly,
@@ -65,66 +66,31 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
     })
   }, [applyView, deleteSavedViewMutation, selectedViewId, viewPendingDelete])
 
-  const countToUse = useMemo(
-    () => (submissionId ? filteredCount : count),
-    [submissionId, filteredCount, count],
-  )
-
   return (
-    <Flex
-      flexDir="column"
-      pr={{ base: '1rem', md: '1.75rem', lg: '2rem' }}
-      w="100%"
-      maxW="100%"
-      minW={0}
-    >
-      <Flex
-        direction="column"
-        mb="1rem"
-        color="secondary.500"
-        w="100%"
-        maxW="100%"
-        flexShrink={0}
-      >
-        <Skeleton
-          isLoaded={!isAnyFetching}
-          w={isAnyFetching ? '15rem' : { base: '100%', md: 'auto' }}
-          maxW="100%"
-        >
-          <Text
-            textStyle="h4"
-            mb={{ base: '0.25rem', md: '0.5rem' }}
-            noOfLines={{ base: 2, md: 1 }}
-          >
-            <Text as="span" color="primary.500">
-              {(filterResultCount ?? countToUse)?.toLocaleString()}
-            </Text>{' '}
-            {t(
-              filterResultCount !== undefined
-                ? 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.resultsFound'
-                : 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.responsesToDate',
-              { count: filterResultCount ?? countToUse ?? 0 },
-            )}
-          </Text>
-          {isShowingRecentOnly ? (
-            <Text textStyle="body-2" color="secondary.400">
-              {t(
-                hasActiveFilters
-                  ? 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.recentOnlyWithView'
-                  : 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.recentOnly',
-                { limit: TABLE_RESPONSE_LIMIT.toLocaleString() },
-              )}
-            </Text>
-          ) : null}
-        </Skeleton>
+    <Flex flexDir="column" pr={contentPr} w="100%" maxW="100%" minW={0}>
+      <Flex align="center" gap="1rem" mb="1rem">
+        <Box flex={1} minW={0}>
+          <ResponseViewTabs
+            countState={responseCountState}
+            views={savedViews.map(({ _id, name }) => ({ id: _id, name }))}
+            selectedViewId={selectedViewId}
+            onSelectView={applyView}
+            onDeleteView={setViewPendingDelete}
+          />
+        </Box>
+        <DashboardVersionToggle />
       </Flex>
 
-      <ResponseViewTabs
-        views={savedViews.map(({ _id, name }) => ({ id: _id, name }))}
-        selectedViewId={selectedViewId}
-        onSelectView={applyView}
-        onDeleteView={setViewPendingDelete}
-      />
+      {isShowingRecentOnly ? (
+        <Text textStyle="body-2" color="secondary.400" mb="1rem">
+          {t(
+            hasActiveFilters
+              ? 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.recentOnlyWithView'
+              : 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.recentOnly',
+            { limit: TABLE_RESPONSE_LIMIT.toLocaleString() },
+          )}
+        </Text>
+      ) : null}
 
       <DeleteViewModal
         isOpen={!!viewPendingDelete}
@@ -143,6 +109,21 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
             overflowing ancestor would capture its sticky header. */}
         <Box w="100%" minW={0} maxW="100%">
           <ResponsesTable />
+          {responseCountState.status === 'ready' &&
+          responseCountState.count === 0 &&
+          (submissionId || hasActiveFilters) ? (
+            <Text
+              textStyle="body-1"
+              color="secondary.500"
+              textAlign="center"
+              py="2rem"
+              role="status"
+            >
+              {t(
+                'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.noMatchingResponses',
+              )}
+            </Text>
+          ) : null}
         </Box>
         <ShowMoreRowsButton />
       </Flex>
@@ -151,7 +132,7 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
 }
 
 const LegacyUnlockedResponses = (): JSX.Element => {
-  const { t } = useTranslation()
+  const { contentPr } = useResultsNavLayout()
 
   const {
     currentPage,
@@ -169,44 +150,21 @@ const LegacyUnlockedResponses = (): JSX.Element => {
     [submissionId, filteredCount, count],
   )
 
+  const countState: ResponseCountState =
+    isAnyFetching || countToUse === undefined
+      ? { status: 'loading' }
+      : { status: 'ready', count: countToUse }
+
   const { dateRange, setDateRange } = useStorageResponsesContext()
 
   return (
-    <Flex
-      flexDir="column"
-      pr={{ base: '1rem', md: '1.75rem', lg: '2rem' }}
-      w="100%"
-      maxW="100%"
-      minW={0}
-    >
-      <Flex
-        direction="column"
-        mb="1rem"
-        color="secondary.500"
-        w="100%"
-        maxW="100%"
-        flexShrink={0}
-      >
-        <Skeleton isLoaded={!isAnyFetching} w={{ base: '100%', md: 'auto' }}>
-          <Text
-            textStyle="h4"
-            mb={{ base: '0.25rem', md: '0.5rem' }}
-            noOfLines={{ base: 2, md: 1 }}
-          >
-            <Text as="span" color="primary.500">
-              {countToUse?.toLocaleString()}
-            </Text>{' '}
-            {t(
-              submissionId
-                ? 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.resultsFound'
-                : 'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.responsesToDate',
-              { count: countToUse ?? 0 },
-            )}
-          </Text>
-        </Skeleton>
+    <Flex flexDir="column" pr={contentPr} w="100%" maxW="100%" minW={0}>
+      <Flex align="center" gap="1rem" mb="1rem">
+        <Box flex={1} minW={0}>
+          <ResponseViewTabs countState={countState} />
+        </Box>
+        <DashboardVersionToggle />
       </Flex>
-
-      <ResponseViewTabs />
 
       <Flex
         direction={{ base: 'column', lg: 'row' }}

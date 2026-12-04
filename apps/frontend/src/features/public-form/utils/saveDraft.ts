@@ -6,13 +6,14 @@ import {
   pick,
   union,
 } from 'lodash'
+import nacl from 'tweetnacl'
 
 import {
   BasicField,
   FormFieldDto,
   StrippedFormWorkflowStepDto,
 } from 'formsg-shared/types'
-import { isStepOneOnlyField } from 'formsg-shared/utils/login-identity'
+import { isLoginField } from 'formsg-shared/utils/login-identity'
 
 import { FormFieldValues, VerifiableFieldValues } from '~templates/Field'
 
@@ -58,7 +59,7 @@ export const getDraftToSave = ({
       .map((field) => field._id),
   ]
   const authenticatedFieldIds = formFields
-    .filter((field) => isStepOneOnlyField(field))
+    .filter((field) => isLoginField(field))
     .map((field) => field._id)
 
   const verifiableFieldIds = formFields
@@ -173,4 +174,39 @@ export const getRestoreDraftFormValues = ({
     changedFieldIds,
     unchangedFieldIds,
   }
+}
+
+const hashStepToken = (stepToken: string): string =>
+  Array.from(
+    nacl.hash(new Uint8Array(new TextEncoder().encode(stepToken))).slice(0, 8),
+  )
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+
+export const getSaveDraftKey = ({
+  formId,
+  formSubmissionId,
+  isMrf,
+  currentMrfWorkflowStepNumber,
+  stepToken,
+}: {
+  formId: string
+  formSubmissionId?: string
+  isMrf: boolean
+  /**
+   * @note currentMrfWorkflowStepNumber is 0-indexed.
+   */
+  currentMrfWorkflowStepNumber: number
+  stepToken?: string
+}) => {
+  const FORMSG_SAVE_DRAFT_PREFIX = 'formsg-save-draft'
+  return [
+    FORMSG_SAVE_DRAFT_PREFIX,
+    formId,
+    formSubmissionId,
+    isMrf ? 'step' + currentMrfWorkflowStepNumber : undefined,
+    isMrf && stepToken ? 'link' + hashStepToken(stepToken) : undefined,
+  ]
+    .filter(Boolean)
+    .join('-')
 }

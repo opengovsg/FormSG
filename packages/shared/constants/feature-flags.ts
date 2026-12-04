@@ -1,47 +1,39 @@
 export const featureFlags = {
-  payment: 'payment' as const,
-  goLinks: 'goLinks' as const,
   turnstile: 'turnstile' as const,
-  validateStripeEmailDomain: 'validateStripeEmailDomain' as const,
   chartsMaxResponseCount: 'charts-max-response-count' as const,
-  addingTwilioDisabled: 'adding-twilio-disabled' as const,
-  postmanSms: 'postmanSms' as const,
-  designDrawerFormTitle: 'design-drawer-form-title' as const,
-  adminPrintPdf: 'admin-print-pdf' as const,
-  ogpSuiteSso: 'ogp-suite-sso' as const,
-  enableIntranetSgidLogin: 'enable-intranet-sgid-login' as const,
   mrfWebhooksV4: 'mrf-webhooks-v4' as const,
   enableMrfWebhooks: 'enable-mrf-webhooks' as const,
-  spcpOidcStateNonce: 'spcp-oidc-state-nonce' as const,
-  lambdaPdfGeneration: 'lambda-pdf-generation' as const,
   adminEmailPdf: 'admin-email-pdf' as const,
-  ogpHeader: 'enable-ogp-header' as const,
-  ogpAwareness: 'ogp-awareness' as const,
-  ogpSpinner: 'ogp-spinner' as const,
-  wogadLogin: 'wogad-login' as const,
-  mrfResponseLimit: 'mrf-response-limit' as const,
-  useTemplateFrame: 'use-template-frame' as const,
-  useTemplateTour: 'use-template-tour' as const,
-  useTemplateWallScroll: 'use-template-wall-scroll' as const,
-  useTemplateWallSubmit: 'use-template-wall-submit' as const,
   ddSampleRateAdmin: 'dd-sample-rate-admin' as const,
   ddSampleRatePublic: 'dd-sample-rate-public' as const,
   standardisedEmailTemplate: 'standardised-email-template' as const,
   mrfCutover: 'mrf-cutover' as const,
-  answerObjectEncryption: 'answer-object-encryption' as const,
   enablePaperTrackingSetUpPage: 'enable-paper-tracking-set-up-page' as const,
-  sidebarNavLabels: 'enable-sidebar-nav-labels' as const,
-  fiveStarAdminRating: '5star-admin-rating' as const,
-  workflowBuilderRedesign: 'workflow-builder-redesign' as const,
   formIdJson: 'formid-json' as const,
   mrfPayments: 'mrf-payments' as const,
-  workflowDeletion: 'workflow-deletion' as const,
   workflowActions: 'workflow-actions' as const,
-  scheduledFormClosure: 'scheduled-form-closure' as const,
+  workflowActionsSendBack: 'workflow-actions-send-back' as const,
+  workflowActionsSendBackMisc: 'workflow-actions-send-back-misc' as const,
+  workflowEmailSourceInput: 'workflow-email-source-input' as const,
   mrfChildren: 'mrf-children' as const,
+  storageChildren: 'storage-children' as const,
   isNricFieldEnabled: 'is-nric-field-enabled' as const,
-  delightfulDashboard: 'delightful-dashboard' as const,
-  suiteLauncher: 'suite-launcher' as const,
+  mrfStepLogin: 'mrf-singpass-all-steps' as const,
+  mrfStepLoginKillSwitch: 'mrf-step-login-kill-switch' as const,
+  delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
+  escapeHatch: 'mrf-cutover-escape-hatch' as const,
+  disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
+  keepV4ResponseFormat: 'keep-v4-response-format' as const,
+  paymentInfoFormat: 'payment-info-format' as const,
+  paymentEmailLookup: 'payment-email-lookup' as const,
+  paymentServerConfirmation: 'payment-server-confirmation' as const,
+  settingsIntegrations: 'settings-integrations' as const,
+  settingsIntegrationsJson: 'settings-integrations-json' as const,
+  attachmentsMultiUploadAndOneZip:
+    'attachments-multi-upload-and-one-zip' as const,
+  attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
+  ogpSuiteSso: 'ogp-suite-sso' as const,
+  mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {
@@ -50,8 +42,17 @@ export enum AdminEmailPdfFeatureValue {
   ON = 'ON',
 }
 
-export enum WogadLoginFeatureValue {
+export enum WorkflowActionsSendBackMiscValue {
   OFF = 'OFF',
-  ALL = 'ALL', // all users on public ip, rbi and intranet ip
-  INTRANET_AND_RBI_ONLY = 'INTRANET_AND_RBI_ONLY',
+  FIX_STEP = 'FIX_STEP',
+  CLEAR_ANSWERS = 'CLEAR_ANSWERS',
+  BOTH = 'BOTH',
 }
+
+export const sendBackMiscAllowsFixStep = (value: unknown): boolean =>
+  value === WorkflowActionsSendBackMiscValue.FIX_STEP ||
+  value === WorkflowActionsSendBackMiscValue.BOTH
+
+export const sendBackMiscAllowsClearAnswers = (value: unknown): boolean =>
+  value === WorkflowActionsSendBackMiscValue.CLEAR_ANSWERS ||
+  value === WorkflowActionsSendBackMiscValue.BOTH

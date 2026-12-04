@@ -1,6 +1,10 @@
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import { ObjectId } from 'bson'
-import { SubmissionType, WorkflowEventType } from 'formsg-shared/types'
+import {
+  SubmissionType,
+  WorkflowEventType,
+  WorkflowStatus,
+} from 'formsg-shared/types'
 import mongoose from 'mongoose'
 
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
@@ -103,6 +107,87 @@ describe('workflow-event.service', () => {
         WorkflowEventType.ReminderSent,
         WorkflowEventType.Stopped,
       ])
+    })
+
+    it('sends step submitted events oldest first, without their snapshot links', () => {
+      const result = WorkflowEventService.toWorkflowEventDtos([
+        {
+          type: WorkflowEventType.Stopped,
+          actorId: actor._id,
+          actorEmail: actor.email,
+          stepNumber: 2,
+          emails: [],
+          created: new Date('2026-10-09T00:00:00.000Z'),
+        },
+        {
+          type: WorkflowEventType.StepSubmitted,
+          stepNumber: 1,
+          outcome: WorkflowStatus.COMPLETED,
+          emails: ['next@example.com'],
+          created: new Date('2026-10-08T00:00:00.000Z'),
+          snapshotKey: 'form/submission/0/token.json',
+        },
+      ])
+
+      expect(result).toEqual([
+        {
+          type: WorkflowEventType.StepSubmitted,
+          stepNumber: 1,
+          outcome: WorkflowStatus.COMPLETED,
+          emails: ['next@example.com'],
+          created: '2026-10-08T00:00:00.000Z',
+        },
+        expect.objectContaining({ type: WorkflowEventType.Stopped }),
+      ])
+      expect(JSON.stringify(result)).not.toContain('snapshotKey')
+    })
+  })
+
+  describe('sent back events', () => {
+    const sentBack = {
+      type: WorkflowEventType.SentBack,
+      actorId: actor._id,
+      actorEmail: actor.email,
+      stepNumber: 2,
+      fromStepNumber: 4,
+      remarks: 'Please fix the dates',
+      emails: ['lead@example.com'],
+      created: new Date('2026-10-09T00:00:00.000Z'),
+    }
+    const reminder = (created: string) => ({
+      type: WorkflowEventType.ReminderSent,
+      actorId: actor._id,
+      actorEmail: actor.email,
+      stepNumber: 2,
+      emails: ['lead@example.com'],
+      created: new Date(created),
+    })
+
+    it('sends where the workflow came from and the remarks to admins', () => {
+      expect(WorkflowEventService.toWorkflowEventDtos([sentBack])).toEqual([
+        expect.objectContaining({
+          type: WorkflowEventType.SentBack,
+          stepNumber: 2,
+          fromStepNumber: 4,
+          remarks: 'Please fix the dates',
+        }),
+      ])
+    })
+
+    it('counts only events after the latest send back', () => {
+      const before = reminder('2026-10-08T00:00:00.000Z')
+      const after = reminder('2026-10-10T00:00:00.000Z')
+
+      expect(
+        WorkflowEventService.getEventsSinceLastSendBack([
+          before,
+          sentBack,
+          after,
+        ]),
+      ).toEqual([after])
+      expect(WorkflowEventService.getEventsSinceLastSendBack([before])).toEqual(
+        [before],
+      )
     })
   })
 })

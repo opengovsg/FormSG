@@ -9,7 +9,7 @@ import {
 import { Helmet } from 'react-helmet-async'
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useDisclosure } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
 import { useGrowthBook } from '@growthbook/growthbook-react'
@@ -37,6 +37,7 @@ import {
 } from 'formsg-shared/types/form'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { centsToDollars, dollarsToCents } from 'formsg-shared/utils/payments'
+import { hasLaterStepLogin } from 'formsg-shared/utils/step-login'
 
 import { MONGODB_ID_REGEX } from '~constants/routes'
 import { useBrowserStm } from '~hooks/payments'
@@ -84,16 +85,36 @@ import {
 
 import { PrefillMap } from './components/FormFields/FormFields'
 import { FormNotFound } from './components/FormNotFound'
+import {
+  REDIRECTED_QUERY_KEY,
+  useFetchPrefillQuery,
+} from './hooks/useFetchPrefillQuery'
 import { decryptAttachment, decryptSubmission } from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
-import { getDraftToSave, getRestoreDraftFormValues } from './utils/saveDraft'
-import { usePublicAuthMutations, usePublicFormMutations } from './mutations'
+import {
+  getDraftToSave,
+  getRestoreDraftFormValues,
+  getSaveDraftKey,
+} from './utils/saveDraft'
+import {
+  getPendingStepAuthType,
+  mergeStepLoginSession,
+} from './utils/stepLogin'
+import {
+  MrfStepAuthTarget,
+  usePublicAuthMutations,
+  usePublicFormMutations,
+} from './mutations'
 import {
   DraftSubmission,
   PublicFormContext,
   SubmissionData,
 } from './PublicFormContext'
-import { useEncryptedSubmission, usePublicFormView } from './queries'
+import {
+  useEncryptedSubmission,
+  useMrfStepAuthSession,
+  usePublicFormView,
+} from './queries'
 import { axiosDebugFlow } from './utils'
 
 interface PublicFormProviderProps {
@@ -280,38 +301,33 @@ export const getInitialFormValues = ({
   const defaultFormValues = augmentedFormFields.reduce<FormFieldValues>(
     (acc, field) => {
       if (formResponseMode === FormResponseMode.Multirespondent) {
-        const previousResponse = previousSubmission?.responses[field._id]
-        const previousAttachmentFieldResponseFileBuffer =
-          previousAttachments?.[field._id]
-        const value = extractMrfPreviousStepResponseValue(
+        const isEditable = isFieldEnabledByMrfWorkflow(
+          currentStepNumberWorkflowStep,
           field,
-          previousResponse,
-          previousAttachmentFieldResponseFileBuffer,
         )
-        if (value) {
-          acc[field._id] = value
+        // Clear only correction prefills. Stored answers remain the backend's approval baseline.
+        const clearPrefill =
+          isEditable &&
+          previousSubmission?.correctionClearFieldIds?.includes(field._id)
+        if (!clearPrefill) {
+          const value = extractMrfPreviousStepResponseValue(
+            field,
+            previousSubmission?.responses[field._id],
+            previousAttachments?.[field._id],
+          )
+          if (value) acc[field._id] = value
+          if (isEditable) {
+            if (isSaveDraftEnabled && draftResponsesToRestore?.[field._id]) {
+              acc[field._id] = draftResponsesToRestore[field._id]
+            }
+            if (fieldPrefillMap[field._id]) {
+              acc[field._id] = fieldPrefillMap[field._id].prefillValue
+            }
+          }
         }
-
-        // Only allow overriding of previous submission values if the field can be edited in this step.
-        if (isFieldEnabledByMrfWorkflow(currentStepNumberWorkflowStep, field)) {
-          // Reinstate save draft values
-          if (
-            isSaveDraftEnabled &&
-            draftResponsesToRestore &&
-            draftResponsesToRestore[field._id]
-          ) {
-            acc[field._id] = draftResponsesToRestore[field._id]
-          }
-          // Use prefill value if exists
-          if (fieldPrefillMap[field._id]) {
-            acc[field._id] = fieldPrefillMap[field._id].prefillValue
-          }
-
-          // Use myinfo server default value if it exists.
-          // Myinfo overrides existing values since myinfo is seen as source of truth.
-          if (hasExistingFieldValue(field)) {
-            acc[field._id] = extractPreviewValue(field)
-          }
+        // MyInfo remains authoritative, including when ordinary prefills are cleared.
+        if (isEditable && hasExistingFieldValue(field)) {
+          acc[field._id] = extractPreviewValue(field)
         }
       } else if (formResponseMode === FormResponseMode.Encrypt) {
         // Reinstate save draft values
@@ -381,31 +397,6 @@ export const getInitialFormValues = ({
   return defaultFormValues
 }
 
-const getSaveDraftKey = ({
-  formId,
-  formSubmissionId,
-  isMrf,
-  currentMrfWorkflowStepNumber,
-}: {
-  formId: string
-  formSubmissionId?: string
-  isMrf: boolean
-  /**
-   * @note currentMrfWorkflowStepNumber is 0-indexed.
-   */
-  currentMrfWorkflowStepNumber: number
-}) => {
-  const FORMSG_SAVE_DRAFT_PREFIX = 'formsg-save-draft'
-  return [
-    FORMSG_SAVE_DRAFT_PREFIX,
-    formId,
-    formSubmissionId,
-    isMrf ? 'step' + currentMrfWorkflowStepNumber : undefined,
-  ]
-    .filter(Boolean)
-    .join('-')
-}
-
 export const PublicFormProvider = ({
   formId,
   submissionId: previousSubmissionId,
@@ -420,6 +411,23 @@ export const PublicFormProvider = ({
 
   // Once form has been submitted, submission data will be set here.
   const [submissionData, setSubmissionData] = useState<SubmissionData>()
+
+  const [searchParams] = useSearchParams()
+
+  // MRF key
+  let submissionSecretKey = ''
+  try {
+    submissionSecretKey = decodeURIComponent(searchParams.get('key') ?? '')
+  } catch (e) {
+    console.log(e)
+  }
+
+  let stepToken = ''
+  try {
+    stepToken = decodeURIComponent(searchParams.get('token') ?? '')
+  } catch (e) {
+    console.log(e)
+  }
 
   const {
     /**
@@ -446,6 +454,7 @@ export const PublicFormProvider = ({
     previousSubmissionId,
     // Stop querying once submissionData is present.
     /* enabled= */ !submissionData,
+    stepToken || undefined,
   )
 
   /**
@@ -459,19 +468,108 @@ export const PublicFormProvider = ({
    *
    * @returns Form data with latest form definition if Storage mode or 1st step of MRF, otherwise snapshotted form definition for >= 2nd step of MRF.
    */
+  // Whether this submission's saved workflow has a later-step login. Without
+  // one, a later step behaves exactly as before step logins existed.
+  const hasSavedStepLogin = hasLaterStepLogin(
+    encryptedPreviousSubmission?.workflow,
+  )
+
+  // After a step login redirect, the submission key and step token come back
+  // from session storage, so wait for them before using the url. Other
+  // restores are left to FormFields, as before.
+  const isRestoringPrefillQuery = useFetchPrefillQuery({
+    enabled: hasSavedStepLogin,
+  })
+  const wasRestoringPrefillQueryRef = useRef(false)
+  if (isRestoringPrefillQuery) wasRestoringPrefillQueryRef.current = true
+  const isAwaitingPrefillQuery =
+    wasRestoringPrefillQueryRef.current &&
+    searchParams.has(REDIRECTED_QUERY_KEY)
+
+  // Only a pending step saved with its own login uses the step login flow.
+  const pendingStepAuthType =
+    latestFormData?.form.responseMode === FormResponseMode.Multirespondent
+      ? getPendingStepAuthType(encryptedPreviousSubmission)
+      : undefined
+
+  const { data: mrfStepAuth, isLoading: isMrfStepAuthLoading } =
+    useMrfStepAuthSession({
+      formId,
+      submissionId: previousSubmissionId,
+      stepToken: stepToken || undefined,
+      enabled:
+        !!pendingStepAuthType && !isAwaitingPrefillQuery && !submissionData,
+    })
+
+  const mrfStepAuthTarget: MrfStepAuthTarget | undefined = useMemo(
+    () =>
+      pendingStepAuthType && previousSubmissionId
+        ? {
+            submissionId: previousSubmissionId,
+            stepToken: stepToken || undefined,
+          }
+        : undefined,
+    [pendingStepAuthType, previousSubmissionId, stepToken],
+  )
+
   const data = useMemo(() => {
-    return latestFormData && encryptedPreviousSubmission
-      ? {
-          ...latestFormData,
-          form: {
-            ...latestFormData.form,
-            form_fields: encryptedPreviousSubmission.form_fields,
-            form_logics: encryptedPreviousSubmission.form_logics,
-            workflow: encryptedPreviousSubmission.workflow,
-          },
-        }
-      : latestFormData
-  }, [latestFormData, encryptedPreviousSubmission])
+    if (!latestFormData || !encryptedPreviousSubmission) return latestFormData
+    const snapshotData = {
+      ...latestFormData,
+      form: {
+        ...latestFormData.form,
+        form_fields: encryptedPreviousSubmission.form_fields,
+        form_logics: encryptedPreviousSubmission.form_logics,
+        workflow: encryptedPreviousSubmission.workflow,
+      },
+    }
+    if (!pendingStepAuthType && !hasSavedStepLogin) return snapshotData
+    // A later step without its own login, in a workflow where another later
+    // step has one, has no login at all. Step 1's login and session must not
+    // carry over to it.
+    if (!pendingStepAuthType) {
+      return {
+        ...snapshotData,
+        form: {
+          ...snapshotData.form,
+          authType: FormAuthType.NIL,
+          isSubmitterIdCollectionEnabled: false,
+        },
+        spcpSession: undefined,
+        myInfoChildrenBirthRecords: undefined,
+        errorCodes: undefined,
+      }
+    }
+
+    // A later step with its own login never uses Step 1's session. If its
+    // session can't be read, submission still enforces the step's login.
+    const { formFields, isLoggedIn } = mrfStepAuth
+      ? mergeStepLoginSession({
+          formFields: snapshotData.form.form_fields,
+          workflow: encryptedPreviousSubmission.workflow,
+          workflowStep: encryptedPreviousSubmission.workflowStep + 1,
+          session: mrfStepAuth,
+        })
+      : { formFields: snapshotData.form.form_fields, isLoggedIn: false }
+    return {
+      ...snapshotData,
+      form: {
+        ...snapshotData.form,
+        form_fields: formFields,
+        authType: pendingStepAuthType,
+        isSubmitterIdCollectionEnabled: false,
+      },
+      spcpSession: isLoggedIn ? mrfStepAuth?.spcpSession : undefined,
+      myInfoChildrenBirthRecords: mrfStepAuth?.myInfoChildrenBirthRecords,
+      errorCodes: mrfStepAuth?.errorCodes,
+    }
+  }, [
+    latestFormData,
+    encryptedPreviousSubmission,
+    pendingStepAuthType,
+    hasSavedStepLogin,
+    mrfStepAuth,
+  ])
 
   const [numVisibleFields, setNumVisibleFields] = useState(0)
 
@@ -517,7 +615,10 @@ export const PublicFormProvider = ({
   const { isNotFormId, toast, vfnToastIdRef, expiryInMs, ...commonFormValues } =
     useCommonFormProvider(formId)
 
-  const isLoading = isFormLoading || isSubmissionLoading
+  const isLoading =
+    isFormLoading ||
+    isSubmissionLoading ||
+    (!!pendingStepAuthType && !submissionData && isMrfStepAuthLoading)
   const error = publicFormError || encryptedSubmissionError
 
   const [previousSubmission, setPreviousSubmission] =
@@ -528,23 +629,6 @@ export const PublicFormProvider = ({
   const [previousAttachments, setPreviousAttachments] = useState<
     Record<string, Uint8Array<ArrayBuffer>>
   >({})
-
-  const [searchParams] = useSearchParams()
-
-  // MRF key
-  let submissionSecretKey = ''
-  try {
-    submissionSecretKey = decodeURIComponent(searchParams.get('key') ?? '')
-  } catch (e) {
-    console.log(e)
-  }
-
-  let stepToken = ''
-  try {
-    stepToken = decodeURIComponent(searchParams.get('token') ?? '')
-  } catch (e) {
-    console.log(e)
-  }
 
   useEffect(() => {
     // Function to decrypt attachments retrieved from S3 using the submission secret key
@@ -596,7 +680,8 @@ export const PublicFormProvider = ({
     previousSubmissionId &&
     encryptedPreviousSubmission &&
     !previousSubmission &&
-    !isSubmissionSecretKeyInvalid
+    !isSubmissionSecretKeyInvalid &&
+    !isAwaitingPrefillQuery
   ) {
     // During test, we want to bypass the secret key validation
     const isValid =
@@ -834,11 +919,15 @@ export const PublicFormProvider = ({
     [formFields, currentStepNumberWorkflowStep],
   )
 
-  const formDraftSubmissionKey = getSaveDraftKey({
+  const saveDraftKeyParams = {
     formId,
     formSubmissionId: previousSubmissionId,
     isMrf: form?.responseMode === FormResponseMode.Multirespondent,
     currentMrfWorkflowStepNumber: currentWorkflowStepNumber,
+  }
+  const formDraftSubmissionKey = getSaveDraftKey({
+    ...saveDraftKeyParams,
+    stepToken: stepToken || undefined,
   })
 
   const memoizedInitialValue = useMemo(
@@ -852,6 +941,7 @@ export const PublicFormProvider = ({
   const [draftSubmission, setDraftSubmission, clearDraftSubmission] =
     useIndexedDb<DraftSubmission>({
       key: formDraftSubmissionKey,
+      legacyKey: getSaveDraftKey(saveDraftKeyParams),
       initialValue: memoizedInitialValue,
       storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
     })
@@ -975,7 +1065,10 @@ export const PublicFormProvider = ({
     })
   }
 
-  const { handleLogoutMutation } = usePublicAuthMutations(formId)
+  const { handleLogoutMutation } = usePublicAuthMutations({
+    formId,
+    mrfStep: mrfStepAuthTarget,
+  })
 
   const handleLogout = useCallback(() => {
     if (!data?.form || data.form.authType === FormAuthType.NIL) return
@@ -1431,6 +1524,7 @@ export const PublicFormProvider = ({
         handleLogout,
         formId,
         previousSubmissionId,
+        mrfStepAuthTarget,
         error,
         submissionData,
         isAuthRequired,

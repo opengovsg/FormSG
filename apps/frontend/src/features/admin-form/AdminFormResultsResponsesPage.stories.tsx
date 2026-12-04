@@ -1,12 +1,13 @@
-import { Route } from 'react-router'
 import {
   createMemoryRouter,
   createRoutesFromElements,
+  Route,
   RouterProvider,
-} from 'react-router-dom'
+} from 'react-router'
+import { Box } from '@chakra-ui/react'
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { featureFlags } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types/form'
@@ -18,17 +19,21 @@ import {
   getMultiRespondentSubmissionMetadataResponse,
   getStorageSubmission,
   getStorageSubmissionMetadataResponse,
+  getStorageSubmissionsStream,
 } from '~/mocks/msw/handlers/admin-form'
 import { getUser } from '~/mocks/msw/handlers/user'
 
+import { RESULTS_DASHBOARD_VERSION_KEY_PREFIX } from '~constants/localStorage'
 import {
   ADMINFORM_RESULTS_SUBROUTE,
   ADMINFORM_ROUTE,
+  RESULTS_CHARTS_SUBROUTE,
   RESULTS_FEEDBACK_SUBROUTE,
 } from '~constants/routes'
 import { viewportModes } from '~utils/storybook'
 
 import { AdminFormLayout } from './common/AdminFormLayout'
+import { ChartsPage } from './responses/ChartsPage/ChartsPage'
 import {
   FeedbackPage,
   FormResultsLayout,
@@ -74,6 +79,9 @@ const Template: StoryFn = () => {
             <Route index element={<ResponsesPage />} />
           </Route>
           <Route path={RESULTS_FEEDBACK_SUBROUTE} element={<FeedbackPage />} />
+          <Route path={RESULTS_CHARTS_SUBROUTE} element={<ResponsesLayout />}>
+            <Route index element={<ChartsPage />} />
+          </Route>
         </Route>
       </Route>,
     ),
@@ -118,26 +126,42 @@ EmptyEmailForm.parameters = {
   },
 }
 
+const storageFormHandlers = [
+  ...createFormBuilderMocks(
+    {
+      responseMode: FormResponseMode.Encrypt,
+      publicKey: MOCK_KEYPAIR.publicKey,
+    },
+    0,
+  ),
+  getAdminFormSubmissions(),
+  getStorageSubmissionMetadataResponse(),
+  getUser(),
+  getAdminFormCollaborators(),
+]
+
+const v1DashboardGrowthBook = new GrowthBook({
+  features: {
+    [featureFlags.delightfulDashboardToggle]: { defaultValue: true },
+  },
+})
+const v1DashboardDecorators: StoryFn['decorators'] = [
+  (Story) => (
+    <GrowthBookProvider growthbook={v1DashboardGrowthBook}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+const chooseV1Dashboard = () => {
+  const key = `${RESULTS_DASHBOARD_VERSION_KEY_PREFIX}61540ece3d4a6e50ac0cc6ff`
+  window.localStorage.setItem(key, JSON.stringify('v1'))
+  return () => window.localStorage.removeItem(key)
+}
+
 export const StorageForm = Template.bind({})
 StorageForm.parameters = {
   argos: { modes: viewportModes('tablet', 'mobile') },
-  msw: {
-    handlers: {
-      default: [
-        ...createFormBuilderMocks(
-          {
-            responseMode: FormResponseMode.Encrypt,
-            publicKey: MOCK_KEYPAIR.publicKey,
-          },
-          0,
-        ),
-        getAdminFormSubmissions(),
-        getStorageSubmissionMetadataResponse(),
-        getUser(),
-        getAdminFormCollaborators(),
-      ],
-    },
-  },
+  msw: { handlers: { default: storageFormHandlers } },
 }
 
 export const StorageFormUnlocked = Template.bind({})
@@ -149,7 +173,9 @@ StorageFormUnlocked.parameters = {
     modes: viewportModes('tablet', 'mobile'),
   },
 }
-StorageFormUnlocked.play = async ({ canvasElement }) => {
+StorageFormUnlocked.decorators = v1DashboardDecorators
+StorageFormUnlocked.beforeEach = chooseV1Dashboard
+const unlockResponses = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement)
 
   await waitFor(
@@ -164,28 +190,119 @@ StorageFormUnlocked.play = async ({ canvasElement }) => {
     canvas.getByRole('button', { name: /unlock responses/i }),
   )
 }
-
-const delightfulDashboardGrowthBook = new GrowthBook({
-  features: { [featureFlags.delightfulDashboard]: { defaultValue: true } },
-})
+const expectUnlocked = async (canvasElement: HTMLElement) => {
+  await unlockResponses(canvasElement)
+  await expect(
+    await within(canvasElement).findByRole('button', {
+      name: 'Download options',
+    }),
+  ).toBeVisible()
+}
+const DASHBOARD_TOGGLE = { name: 'Use the new results dashboard' }
+StorageFormUnlocked.play = async ({ canvasElement }) => {
+  await expectUnlocked(canvasElement)
+  await expect(
+    within(canvasElement).getByRole('checkbox', DASHBOARD_TOGGLE),
+  ).not.toBeChecked()
+}
 
 export const StorageFormUnlockedV2 = Template.bind({})
-StorageFormUnlockedV2.parameters = StorageForm.parameters
-// Asserting the v2 toolbar guards against a local v1 toggle in localStorage
-// silently rendering v1 under this story's name.
-StorageFormUnlockedV2.play = async (context) => {
-  await StorageFormUnlocked.play?.(context)
-  await within(context.canvasElement).findByRole('button', {
-    name: /columns/i,
-  })
+StorageFormUnlockedV2.parameters = {
+  ...StorageForm.parameters,
+  msw: {
+    handlers: {
+      default: [
+        ...storageFormHandlers,
+        getStorageSubmissionsStream({ publicKey: MOCK_KEYPAIR.publicKey }),
+        getStorageSubmission({ publicKey: MOCK_KEYPAIR.publicKey }),
+      ],
+    },
+  },
 }
-StorageFormUnlockedV2.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={delightfulDashboardGrowthBook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
+StorageFormUnlockedV2.play = async ({ canvasElement }) => {
+  await expectUnlocked(canvasElement)
+  const canvas = within(canvasElement)
+  await canvas.findByRole('button', { name: /columns/i })
+  await expect(
+    canvas.queryByRole('checkbox', DASHBOARD_TOGGLE),
+  ).not.toBeInTheDocument()
+}
+
+// Real page states retain the toolbar, table and count lifecycle together.
+export const StorageFormCountLoading = Template.bind({})
+StorageFormCountLoading.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...storageFormHandlers,
+        getStorageSubmissionsStream({
+          publicKey: MOCK_KEYPAIR.publicKey,
+          delay: 'infinite',
+        }),
+      ],
+    },
+  },
+}
+StorageFormCountLoading.play = async ({ canvasElement }) => {
+  await unlockResponses(canvasElement)
+  await expect(
+    await within(canvasElement).findByRole('status', { name: '' }),
+  ).toHaveTextContent('Loading response count')
+}
+
+export const StorageFormCountLimitedScope = Template.bind({})
+StorageFormCountLimitedScope.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...storageFormHandlers.filter(
+          (handler) =>
+            !handler.info.path.toString().endsWith('/submissions/metadata'),
+        ),
+        getStorageSubmissionMetadataResponse({ count: 25000 }),
+        getStorageSubmissionsStream({ publicKey: MOCK_KEYPAIR.publicKey }),
+        getStorageSubmission({ publicKey: MOCK_KEYPAIR.publicKey }),
+      ],
+    },
+  },
+}
+StorageFormCountLimitedScope.play = async (context) => {
+  await StorageFormUnlockedV2.play?.(context)
+  const canvas = within(context.canvasElement)
+  await expect(
+    await canvas.findByRole(
+      'button',
+      { name: /All responses\s*\(25,000\)/ },
+      { timeout: 30000 },
+    ),
+  ).toBeVisible()
+  await expect(
+    canvas.getByText('Only showing the most recent 10,000 responses'),
+  ).toBeVisible()
+}
+
+export const StorageFormCountFilteredZero = Template.bind({})
+StorageFormCountFilteredZero.parameters = StorageFormUnlockedV2.parameters
+StorageFormCountFilteredZero.play = async (context) => {
+  await StorageFormUnlockedV2.play?.(context)
+  const canvas = within(context.canvasElement)
+  await canvas.findByRole(
+    'button',
+    { name: /All responses\s*\(\d+\)/ },
+    { timeout: 30000 },
+  )
+  await userEvent.click(canvas.getByRole('button', { name: /filter/i }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Response ID' }),
+  )
+  await userEvent.type(
+    await screen.findByRole('textbox', { name: 'Response ID' }),
+    'no-matching-response',
+  )
+  await expect(
+    await canvas.findByRole('button', { name: /All responses\s*\(0\)/ }),
+  ).toBeVisible()
+}
 
 export const StorageFormLoading = Template.bind({})
 StorageFormLoading.parameters = {
@@ -226,6 +343,8 @@ MultiRespondentFormUnlocked.parameters = {
     },
   },
 }
+MultiRespondentFormUnlocked.decorators = v1DashboardDecorators
+MultiRespondentFormUnlocked.beforeEach = chooseV1Dashboard
 MultiRespondentFormUnlocked.play = StorageFormUnlocked.play
 
 const MOCK_SUBMISSION_ID = '62a8a7476f4f3e005bcd5ab7'
@@ -285,17 +404,16 @@ StorageFormResponseDrawer.parameters = {
     },
   },
 }
-const responseDrawerGrowthBook = new GrowthBook({
-  features: { [featureFlags.adminPrintPdf]: { defaultValue: true } },
-})
-StorageFormResponseDrawer.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={responseDrawerGrowthBook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-StorageFormResponseDrawer.play = StorageFormUnlocked.play
+StorageFormResponseDrawer.decorators = v1DashboardDecorators
+StorageFormResponseDrawer.beforeEach = chooseV1Dashboard
+StorageFormResponseDrawer.play = async ({ canvasElement }) => {
+  await unlockResponses(canvasElement)
+  const drawer = await screen.findByRole('dialog')
+  // Skeletons keep the response hidden until it is decrypted.
+  await waitFor(() =>
+    expect(within(drawer).getByText(MOCK_SUBMISSION_ID)).toBeVisible(),
+  )
+}
 
 export const StorageFormResponseDrawerLongNumber = DrawerTemplate.bind({})
 StorageFormResponseDrawerLongNumber.args = { responseNumber: 123456789 }
@@ -303,7 +421,9 @@ StorageFormResponseDrawerLongNumber.parameters =
   StorageFormResponseDrawer.parameters
 StorageFormResponseDrawerLongNumber.decorators =
   StorageFormResponseDrawer.decorators
-StorageFormResponseDrawerLongNumber.play = StorageFormUnlocked.play
+StorageFormResponseDrawerLongNumber.beforeEach =
+  StorageFormResponseDrawer.beforeEach
+StorageFormResponseDrawerLongNumber.play = StorageFormResponseDrawer.play
 
 export const Loading = Template.bind({})
 Loading.parameters = {
@@ -318,3 +438,16 @@ Loading.parameters = {
     },
   },
 }
+
+export const LabelledNavigation = Template.bind({})
+LabelledNavigation.parameters = {
+  ...StorageForm.parameters,
+  argos: { modes: viewportModes('tablet', 'mobile') },
+}
+LabelledNavigation.decorators = [
+  (Story) => (
+    <Box h="100vh">
+      <Story />
+    </Box>
+  ),
+]

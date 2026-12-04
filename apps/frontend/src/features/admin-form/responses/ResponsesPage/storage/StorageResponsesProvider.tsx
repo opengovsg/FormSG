@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 
 import { DateString, FormResponseMode } from 'formsg-shared/types'
 
@@ -45,9 +45,8 @@ export const StorageResponsesProvider = ({
       responsesCount: dateRangeResponsesCount,
       startDate: dateRange[0],
       endDate: dateRange[1],
-      isMrf: form?.responseMode === FormResponseMode.Multirespondent,
     }
-  }, [dateRange, dateRangeResponsesCount, secretKey, form?.responseMode])
+  }, [dateRange, dateRangeResponsesCount, secretKey])
 
   return (
     <StorageResponsesContext.Provider

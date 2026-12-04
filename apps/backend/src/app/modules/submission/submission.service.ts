@@ -43,7 +43,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../types/api'
 import { aws as AwsConfig } from '../../config/config'
-import { createLoggerWithLabel } from '../../config/logger'
+import { createLoggerWithLabel, CustomLoggerParams } from '../../config/logger'
 import getPendingSubmissionModel from '../../models/pending_submission.server.model'
 import getSubmissionModel from '../../models/submission.server.model'
 import MailService from '../../services/mail/mail.service'
@@ -147,17 +147,17 @@ export const getFormSubmissionsCount = ({
     return errAsync(new MalformedParametersError('Malformed date parameter'))
   }
 
-  // RATIONALE: For storage mode forms converted from email mode, only count
-  // encrypt mode submissions. Multirespondent forms mode-migrated from
-  // storage mode retain their pre-migration encrypt submissions, so both
+  // RATIONALE: Forms mode-migrated between storage and multirespondent mode
+  // (in either direction) retain submissions of both types, so both
   // admin-viewable types count — on the dashboard and toward the submission
-  // limit alike.
+  // limit alike. Email submissions carry no encrypted content and stay
+  // excluded for storage mode forms converted from email mode.
   const submissionType =
     formResponseMode === undefined
       ? undefined
-      : formResponseMode === FormResponseMode.Multirespondent
-        ? { $in: [SubmissionType.Encrypt, SubmissionType.Multirespondent] }
-        : getSubmissionType(formResponseMode)
+      : formResponseMode === FormResponseMode.Email
+        ? getSubmissionType(formResponseMode)
+        : { $in: [SubmissionType.Encrypt, SubmissionType.Multirespondent] }
 
   const countQuery = {
     form: formId,
@@ -321,6 +321,26 @@ const s3BodyToBuffer = async (
 }
 
 /**
+ * Delay before the single retry of a failed clean-file download. Long enough
+ * for a transient DNS blip (e.g. `getaddrinfo EAI_AGAIN`) to clear, short
+ * enough not to noticeably extend an already-slow submission.
+ */
+export const CLEAN_FILE_DOWNLOAD_RETRY_DELAY_MS = 1000
+
+/**
+ * S3 4xx responses (NoSuchKey, AccessDenied, NoSuchVersion, ...) are
+ * deterministic, so retrying them only adds latency.
+ */
+const isNonRetryableS3Error = (error: unknown): boolean => {
+  const statusCode = (error as { $metadata?: { httpStatusCode?: number } })
+    ?.$metadata?.httpStatusCode
+  return statusCode !== undefined && statusCode >= 400 && statusCode < 500
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
  * Downloads file from clean bucket
  * @param cleanFileKey object key of the file in the clean bucket
  * @param versionId id for versioning of the file in the clean bucket
@@ -353,14 +373,31 @@ export const downloadCleanFile = (
     meta: logMeta,
   })
 
-  return ResultAsync.fromPromise(
+  const fetchCleanFile = () =>
     getS3Object({
       Bucket: bucketName,
       Key: cleanFileKey,
       VersionId: versionId,
-    }).then(async ({ Body }) => {
-      const buffer = await s3BodyToBuffer(Body)
+    }).then(({ Body }) => s3BodyToBuffer(Body))
 
+  // Retry once after a short backoff to ride out transient network failures
+  // (e.g. DNS lookup timeouts against S3) instead of failing the submission.
+  const fetchCleanFileWithRetry = () =>
+    fetchCleanFile().catch(async (error) => {
+      if (isNonRetryableS3Error(error)) return Promise.reject(error)
+
+      logger.warn({
+        message:
+          'Error encountered when downloading file from clean bucket, retrying once',
+        meta: { ...logMeta, retryDelayMs: CLEAN_FILE_DOWNLOAD_RETRY_DELAY_MS },
+        error,
+      })
+      await sleep(CLEAN_FILE_DOWNLOAD_RETRY_DELAY_MS)
+      return fetchCleanFile()
+    })
+
+  return ResultAsync.fromPromise(
+    fetchCleanFileWithRetry().then((buffer) => {
       logger.info({
         message: 'Successfully downloaded file from S3',
         meta: logMeta,
@@ -385,6 +422,8 @@ export const downloadCleanFile = (
   )
 }
 
+export type AttachmentUploadTarget = { bucket: string; keyPrefix: string }
+
 type AttachmentReducerData = {
   attachmentMetadata: AttachmentMetadata // type alias for Map<string, string>
   attachmentUploadPromises: Promise<PutObjectCommandOutput>[]
@@ -395,7 +434,7 @@ type AttachmentReducerData = {
  *
  * @param formId the id of the form to upload attachments for
  * @param attachmentData Attachment blob data from the client (including the attachment)
- * @param bucket the bucket to upload to, defaulting to the default attachmentS3Bucket.
+ * @param target the bucket to upload to and the prefix leading every object key, defaulting to the attachmentS3Bucket with no prefix
  *
  * @returns ok(AttachmentMetadata) A map of field id to the s3 key of the uploaded attachment
  * @returns err(AttachmentUploadError) if the upload has failed
@@ -403,7 +442,10 @@ type AttachmentReducerData = {
 export const uploadAttachments = (
   formId: string,
   attachmentData: Record<string, unknown>,
-  bucket: string = AwsConfig.attachmentS3Bucket,
+  { bucket, keyPrefix }: AttachmentUploadTarget = {
+    bucket: AwsConfig.attachmentS3Bucket,
+    keyPrefix: '',
+  },
 ): ResultAsync<AttachmentMetadata, AttachmentUploadError> => {
   const { attachmentMetadata, attachmentUploadPromises } = Object.keys(
     attachmentData,
@@ -416,8 +458,7 @@ export const uploadAttachments = (
         .update(individualAttachment)
         .digest('hex')
 
-      const uploadKey =
-        formId + '/' + crypto.randomBytes(20).toString('hex') + '/' + hashStr
+      const uploadKey = `${keyPrefix}${formId}/${crypto.randomBytes(20).toString('hex')}/${hashStr}`
 
       accumulator.attachmentMetadata.set(fieldId, uploadKey)
       accumulator.attachmentUploadPromises.push(
@@ -574,18 +615,17 @@ export const getSubmissionMetadata = (
     return okAsync(null)
   }
 
+  // The mode lookup is kept purely as the guard rejecting email mode forms.
   return getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(
-    (modelToUse) =>
+    () =>
       ResultAsync.fromPromise(
-        // Multirespondent forms mode-migrated from storage mode retain their
-        // pre-migration encrypt submissions, so metadata lookups must span
-        // both submission types via the base model.
-        responseMode === FormResponseMode.Multirespondent
-          ? SubmissionModel.findEncryptedOrMultirespondentSingleMetadata(
-              formId,
-              submissionId,
-            )
-          : modelToUse.findSingleMetadata(formId, submissionId),
+        // Forms mode-migrated between storage and multirespondent mode (in
+        // either direction) retain submissions of both types, so metadata
+        // lookups must span both via the base model.
+        SubmissionModel.findEncryptedOrMultirespondentSingleMetadata(
+          formId,
+          submissionId,
+        ),
         (error) => {
           logger.error({
             message: 'Failure retrieving metadata from database',
@@ -610,35 +650,28 @@ export const getSubmissionMetadataList = (
   pageSize?: number,
   dateRange: { startDate?: string; endDate?: string } = {},
 ): ResultAsync<SubmissionMetadataList, ResponseModeError | DatabaseError> =>
-  getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(
-    (modelToUse) =>
-      ResultAsync.fromPromise(
-        // See getSubmissionMetadata: mode-migrated multirespondent forms mix
-        // submission types, and the page and count must agree across both.
-        responseMode === FormResponseMode.Multirespondent
-          ? SubmissionModel.findAllEncryptedOrMultirespondentMetadataByFormId(
-              formId,
-              { page, pageSize, ...dateRange },
-            )
-          : modelToUse.findAllMetadataByFormId(formId, {
-              page,
-              pageSize,
-              ...dateRange,
-            }),
-        (error) => {
-          logger.error({
-            message: 'Failure retrieving metadata page from database',
-            meta: {
-              action: 'getSubmissionMetadataList',
-              responseMode,
-              formId,
-              page,
-            },
-            error,
-          })
-          return new DatabaseError(getMongoErrorMessage(error))
-        },
+  getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(() =>
+    ResultAsync.fromPromise(
+      // See getSubmissionMetadata: mode-migrated forms mix submission
+      // types, and the page and count must agree across both.
+      SubmissionModel.findAllEncryptedOrMultirespondentMetadataByFormId(
+        formId,
+        { page, pageSize, ...dateRange },
       ),
+      (error) => {
+        logger.error({
+          message: 'Failure retrieving metadata page from database',
+          meta: {
+            action: 'getSubmissionMetadataList',
+            responseMode,
+            formId,
+            page,
+          },
+          error,
+        })
+        return new DatabaseError(getMongoErrorMessage(error))
+      },
+    ),
   )
 
 /**
@@ -657,52 +690,45 @@ export const getEncryptedSubmissionData = (
   SubmissionData,
   ResponseModeError | SubmissionNotFoundError | DatabaseError
 > =>
-  getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(
-    (modelToUse) =>
-      ResultAsync.fromPromise(
-        // Multirespondent forms mode-migrated from storage mode retain their
-        // pre-migration encrypt submissions, so the lookup must span both
-        // submission types via the base model.
-        responseMode === FormResponseMode.Multirespondent
-          ? SubmissionModel.findEncryptedOrMultirespondentSubmissionById(
-              formId,
-              submissionId,
-            )
-          : (modelToUse.findEncryptedSubmissionById(
-              formId,
-              submissionId,
-            ) as Promise<SubmissionData | null>),
-        (error) => {
-          logger.error({
-            message: 'Failure retrieving encrypted submission from database',
-            meta: {
-              action: 'getEncryptedSubmissionData',
-              responseMode,
-              formId,
-              submissionId,
-            },
-            error,
-          })
-          return new DatabaseError(getMongoErrorMessage(error))
-        },
-      ).andThen((submission) => {
-        if (!submission) {
-          logger.error({
-            message: 'Unable to find encrypted submission from database',
-            meta: {
-              action: 'getEncryptedResponse',
-              formId,
-              submissionId,
-            },
-          })
-          return errAsync(
-            new SubmissionNotFoundError(
-              'Unable to find encrypted submission from database',
-            ),
-          )
-        }
-        return okAsync(submission)
-      }),
+  getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(() =>
+    ResultAsync.fromPromise(
+      // See getSubmissionMetadata: mode-migrated forms mix submission
+      // types, so the lookup must span both via the base model.
+      SubmissionModel.findEncryptedOrMultirespondentSubmissionById(
+        formId,
+        submissionId,
+      ),
+      (error) => {
+        logger.error({
+          message: 'Failure retrieving encrypted submission from database',
+          meta: {
+            action: 'getEncryptedSubmissionData',
+            responseMode,
+            formId,
+            submissionId,
+          },
+          error,
+        })
+        return new DatabaseError(getMongoErrorMessage(error))
+      },
+    ).andThen((submission) => {
+      if (!submission) {
+        logger.error({
+          message: 'Unable to find encrypted submission from database',
+          meta: {
+            action: 'getEncryptedResponse',
+            formId,
+            submissionId,
+          },
+        })
+        return errAsync(
+          new SubmissionNotFoundError(
+            'Unable to find encrypted submission from database',
+          ),
+        )
+      }
+      return okAsync(submission)
+    }),
   )
 
 /**
@@ -742,26 +768,17 @@ export const getSubmissionCursor = (
     return err(new MalformedParametersError('Invalid limit parameter'))
   }
 
-  return getEncryptedSubmissionModelByResponseMode(responseMode).andThen(
-    (modelToUse) =>
-      ok(
-        // Multirespondent forms mode-migrated from storage mode retain their
-        // pre-migration encrypt submissions, so their stream must span both
-        // submission types via the base model.
-        responseMode === FormResponseMode.Multirespondent
-          ? SubmissionModel.getEncryptedOrMultirespondentSubmissionCursorByFormId(
-              formId,
-              dateRange,
-              isSortByLatest,
-              limit,
-            )
-          : modelToUse.getSubmissionCursorByFormId(
-              formId,
-              dateRange,
-              isSortByLatest,
-              limit,
-            ),
+  return getEncryptedSubmissionModelByResponseMode(responseMode).andThen(() =>
+    ok(
+      // See getSubmissionMetadata: mode-migrated forms mix submission
+      // types, so the stream must span both via the base model.
+      SubmissionModel.getEncryptedOrMultirespondentSubmissionCursorByFormId(
+        formId,
+        dateRange,
+        isSortByLatest,
+        limit,
       ),
+    ),
   )
 }
 
@@ -1451,4 +1468,40 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
       }
       return error
     })
+}
+
+export const logPreviousFormatSubmitterIdMatch = async ({
+  formId,
+  legacySubmitterId,
+  logMeta,
+}: {
+  formId: string
+  legacySubmitterId?: string
+  logMeta: CustomLoggerParams['meta']
+}): Promise<void> => {
+  if (!legacySubmitterId) return
+  try {
+    const match = await SubmissionModel.findOne(
+      {
+        form: formId,
+        submissionType: SubmissionType.Encrypt,
+        submitterId: legacySubmitterId,
+      },
+      { _id: 1 },
+    )
+      .lean()
+      .exec()
+    if (!match) return
+    logger.warn({
+      message:
+        'Single submission check matched a submitter id in the previous hash format',
+      meta: { ...logMeta, formId, submissionId: String(match._id) },
+    })
+  } catch (error) {
+    logger.error({
+      message: 'Failed to look up previous-format submitter id match',
+      meta: { ...logMeta, formId },
+      error,
+    })
+  }
 }

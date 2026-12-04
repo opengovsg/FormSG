@@ -122,6 +122,7 @@ export enum FormResponseMode {
 export enum FormOrigin {
   Paper = 'paper',
   DigitalNew = 'digitalNew',
+  DigitalExisting = 'digitalExisting',
   DigitalEmail = 'digitalEmail',
   DigitalDocument = 'digitalDocument',
   DigitalSpreadsheet = 'digitalSpreadsheet',
@@ -204,10 +205,17 @@ export enum SavedViewSortDirection {
  * "no constraint", which keeps older views showing fields added since.
  */
 /** Rows whose value in the column contains `text`, ignoring case. */
-export interface SavedViewColumnFilter {
+export interface SavedViewTextFilter {
   columnId: string
   text: string
 }
+
+export interface SavedViewValuesFilter {
+  columnId: string
+  values: string[]
+}
+
+export type SavedViewColumnFilter = SavedViewTextFilter | SavedViewValuesFilter
 
 export interface FormSavedView {
   _id: string
@@ -242,6 +250,7 @@ export interface FormBase {
   isSaveDraftEnabled: boolean
   hasCaptcha: boolean
   hasIssueNotification: boolean
+  isEmailJsonDisabled: boolean
   authType: FormAuthType
   isSubmitterIdCollectionEnabled: boolean
   isSingleSubmission: boolean

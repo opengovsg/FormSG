@@ -1,6 +1,6 @@
 {
   "name": "formsg-monorepo",
-  "version": "9.54.6",
+  "version": "9.90.0",
   "private": true,
   "description": "Form Manager for Government",
   "homepage": "https://form.gov.sg",
@@ -12,7 +12,7 @@
     "url": "https://github.com/opengovsg/formsg.git"
   },
   "engines": {
-    "node": ">=22.23.4",
+    "node": ">=22.23.5",
     "pnpm": ">=10.30.3"
   },
   "packageManager": "pnpm@10.30.3",
@@ -58,7 +58,7 @@
     "formsg-shared": "workspace:*"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.64.1",
     "auto-changelog": "^2.5.0",
     "commit-and-tag-version": "^12.6.1",
     "concurrently": "^7.6.0",

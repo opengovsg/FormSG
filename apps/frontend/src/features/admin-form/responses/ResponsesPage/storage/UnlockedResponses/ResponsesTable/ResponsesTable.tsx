@@ -7,7 +7,7 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import {
   CellProps,
   Column,
@@ -34,11 +34,7 @@ import {
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
-import {
-  FormResponseMode,
-  SavedViewColumnFilter,
-  SubmissionMetadata,
-} from 'formsg-shared/types'
+import { SavedViewColumnFilter, SubmissionMetadata } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
@@ -59,12 +55,12 @@ import { WorkflowStatusBadge } from '~features/admin-form/responses/components/W
 import {
   MRF_PENDING_RESPONSE_AT_LABEL,
   MRF_REMINDERS_LABEL,
-  MRF_RESPONSE_TIMESTAMP_LABEL,
   MRF_WORKFLOW_STATUS_LABEL,
 } from '~features/admin-form/responses/constants'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 import { useDecryptedResponsesBySubmissionId } from '~features/admin-form/responses/queries'
 
+import { getAttachmentQuestionLabel } from '../../utils/attachmentQuestionLabel'
 import {
   EXPORT_FEES_COLUMN_ID,
   EXPORT_PAID_AMOUNT_COLUMN_ID,
@@ -183,6 +179,14 @@ const PAYMENT_COLUMNS: Column<ResponseColumnData>[] = [
   },
 ]
 
+const WORKFLOW_STATUS_FILTER_VALUES = [
+  MRF_STATUS.PENDING,
+  MRF_STATUS.APPROVED,
+  MRF_STATUS.REJECTED,
+  MRF_STATUS.COMPLETED,
+  MRF_STATUS.STOPPED,
+]
+
 const MRF_RESPONSE_TABLE_COLUMNS: Column<ResponseColumnData>[] = [
   {
     Header: '#',
@@ -236,7 +240,7 @@ const MRF_RESPONSE_TABLE_COLUMNS: Column<ResponseColumnData>[] = [
     maxWidth: 180,
   },
   {
-    Header: MRF_RESPONSE_TIMESTAMP_LABEL,
+    Header: 'Timestamp',
     accessor: 'submissionTime',
     sortType: byServerOrder,
     // TODO(FRM-1933): using submissionTime as we are undecided on showing first submission vs lastSubmittedAt
@@ -290,7 +294,7 @@ const NO_WORKFLOW_PREFIX_COLUMNS: Column<ResponseColumnData>[] = [
     maxWidth: 400,
   },
   {
-    Header: MRF_RESPONSE_TIMESTAMP_LABEL,
+    Header: 'Timestamp',
     Cell: SingleLineCell,
     accessor: 'submissionTime',
     sortType: byServerOrder,
@@ -339,8 +343,6 @@ const getColumnId = (column: Column<ResponseColumnData>): string =>
 export const ResponsesTable = () => {
   const { data: form } = useAdminForm()
   const isPaymentsForm = getIsPaymentsForm(form)
-  const isMultiRespondentForm =
-    form?.responseMode === FormResponseMode.Multirespondent
 
   const {
     currentPage: currentPage1Indexed,
@@ -352,7 +354,8 @@ export const ResponsesTable = () => {
     setColumnOptions,
     hiddenColumnIds,
     columnFilters,
-    setFilterResultCount,
+    reportMatchingCount,
+    responseCountScope,
     renderLimit,
     setRenderedRowCount,
     isTableLoading,
@@ -380,6 +383,7 @@ export const ResponsesTable = () => {
   )
 
   const isWorkflowActionsOn = useFeatureIsOn(featureFlags.workflowActions)
+  const keepV4ResponseFormat = useFeatureIsOn(featureFlags.keepV4ResponseFormat)
 
   const metadataToUse = useMemo(() => {
     const rows = submissionId ? filteredMetadata : metadata
@@ -392,7 +396,7 @@ export const ResponsesTable = () => {
   }, [filteredMetadata, metadata, submissionId, isWorkflowActionsOn])
 
   const legacyColumns = useMemo(() => {
-    if (isMultiRespondentForm) {
+    if (hasWorkflow) {
       return isPaymentsForm
         ? MRF_RESPONSE_TABLE_COLUMNS.concat(PAYMENT_COLUMNS)
         : MRF_RESPONSE_TABLE_COLUMNS
@@ -401,7 +405,7 @@ export const ResponsesTable = () => {
       return PAYMENT_RESPONSE_TABLE_COLUMNS
     }
     return BASE_RESPONSE_TABLE_COLUMNS
-  }, [isMultiRespondentForm, isPaymentsForm])
+  }, [hasWorkflow, isPaymentsForm])
 
   const fieldColumnSources = useMemo(() => {
     if (!isDelightfulDashboard || !form) return []
@@ -417,11 +421,15 @@ export const ResponsesTable = () => {
   const getFieldColumnLabel = useCallback(
     (source: FieldColumnSource) => {
       const formField = form?.form_fields.find(({ _id }) => _id === source.id)
-      return formField
-        ? getFieldColumnHeader(formField, verifiedLabel)
-        : source.title
+      return getAttachmentQuestionLabel({
+        question: formField
+          ? getFieldColumnHeader(formField, verifiedLabel)
+          : source.title,
+        fieldType: source.fieldType,
+        keepV4ResponseFormat,
+      })
     },
-    [form, verifiedLabel],
+    [form, verifiedLabel, keepV4ResponseFormat],
   )
 
   const prefixColumns = useMemo(() => {
@@ -494,10 +502,16 @@ export const ResponsesTable = () => {
   const columnOptions = useMemo(() => {
     if (!isDelightfulDashboard) return []
     return prefixColumns
-      .map((column) => ({
-        id: getColumnId(column),
-        label: String(column.Header),
-      }))
+      .map((column) => {
+        const id = getColumnId(column)
+        return {
+          id,
+          label: String(column.Header),
+          ...(id === EXPORT_WORKFLOW_STATUS_COLUMN_ID
+            ? { filterValues: WORKFLOW_STATUS_FILTER_VALUES }
+            : {}),
+        }
+      })
       .filter(({ id }) => id !== RESPONSE_NUMBER_COLUMN_ID)
       .concat(
         fieldColumnSources.map((source) => ({
@@ -525,7 +539,6 @@ export const ResponsesTable = () => {
     rows,
     gotoPage,
     setHiddenColumns,
-    setGlobalFilter,
     setSortBy,
     visibleColumns,
     state: { columnResizing },
@@ -539,6 +552,12 @@ export const ResponsesTable = () => {
       autoResetGlobalFilter: false,
       autoResetSortBy: false,
       globalFilter,
+      // Filtering must use the current inputs during render. Synchronizing it
+      // in an effect would briefly publish old rows for a new count scope.
+      useControlledState: (state) => ({
+        ...state,
+        ...(isDelightfulDashboard ? { globalFilter: columnFilters } : {}),
+      }),
       // Server side pagination.
       manualPagination: true,
       pageCount: currentPage,
@@ -563,11 +582,6 @@ export const ResponsesTable = () => {
     if (!isDelightfulDashboard) return
     setHiddenColumns(hiddenColumnIds)
   }, [hiddenColumnIds, isDelightfulDashboard, setHiddenColumns])
-
-  useEffect(() => {
-    if (!isDelightfulDashboard) return
-    setGlobalFilter(columnFilters)
-  }, [columnFilters, isDelightfulDashboard, setGlobalFilter])
 
   useEffect(() => {
     if (!isDelightfulDashboard) return
@@ -636,12 +650,13 @@ export const ResponsesTable = () => {
 
   useEffect(() => {
     if (!isDelightfulDashboard) return
-    setFilterResultCount(columnFilters.length ? rows.length : undefined)
+    reportMatchingCount({ scope: responseCountScope, count: rows.length })
   }, [
-    columnFilters.length,
+    columnFilters,
     isDelightfulDashboard,
     rows.length,
-    setFilterResultCount,
+    reportMatchingCount,
+    responseCountScope,
   ])
 
   useEffect(() => {
@@ -747,6 +762,7 @@ export const ResponsesTable = () => {
                 as="div"
                 {...row.getRowProps()}
                 key={row.getRowProps().key}
+                data-testid={`response-row-${row.values.refNo}`}
                 px={0}
                 onClick={() =>
                   handleRowClick(row.values.refNo, row.values.number)
@@ -842,7 +858,13 @@ export const ResponsesTable = () => {
               flexShrink={0}
               overflow="hidden"
             >
-              <Flex align="center">{column.render('Header')}</Flex>
+              {isDelightfulDashboard ? (
+                <Text isTruncated title={String(column.Header)}>
+                  {column.render('Header')}
+                </Text>
+              ) : (
+                <Flex align="center">{column.render('Header')}</Flex>
+              )}
 
               {column.disableResizing ? null : (
                 <Flex

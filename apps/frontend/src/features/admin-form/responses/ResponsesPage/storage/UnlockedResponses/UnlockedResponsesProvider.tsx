@@ -35,9 +35,12 @@ import { exceedsTableLimit } from './responseLimit'
 import {
   fromSavedView,
   hasActiveViewState,
+  RESPONSE_NUMBER_COLUMN_ID,
   ResponsesViewState,
   withColumnFilter,
 } from './savedViews'
+
+const EMPTY_METADATA: SubmissionMetadata[] = []
 
 export const ALL_RESPONSES_VIEW_ID = 'all-responses'
 
@@ -49,11 +52,64 @@ const EMPTY_VIEW_STATE: ResponsesViewState = {
   sortDirection: SavedViewSortDirection.Descending,
 }
 
+export type ResponseCountState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; count: number }
+
 export type ResponseSortDirection = SavedViewSortDirection
+
+const isFilterValueSet = (value: string | string[]) =>
+  Array.isArray(value) ? value.length > 0 : value.trim() !== ''
+
+const logFilterApplied = (formId: string | undefined, columnId?: string) =>
+  logAnalyticsEvent(formId, {
+    type: AnalyticsEventType.ResultsFilterApplied,
+    content: columnId
+      ? { filter: 'column', columnId }
+      : { filter: 'date_range' },
+  })
+
+const logSortApplied = (
+  formId: string | undefined,
+  columnId: string | undefined,
+  direction: ResponseSortDirection,
+) =>
+  logAnalyticsEvent(formId, {
+    type: AnalyticsEventType.ResultsSortApplied,
+    content: { direction, columnId: columnId ?? RESPONSE_NUMBER_COLUMN_ID },
+  })
+
+const logColumnToggled = (
+  formId: string | undefined,
+  columnId: string,
+  visible: boolean,
+) =>
+  logAnalyticsEvent(formId, {
+    type: AnalyticsEventType.ResultsColumnToggled,
+    content: { visible, columnId },
+  })
+
+const logViewState = (
+  formId: string | undefined,
+  state: ResponsesViewState,
+) => {
+  if (state.dateRange.length === 2) logFilterApplied(formId)
+  state.columnFilters.forEach(({ columnId }) =>
+    logFilterApplied(formId, columnId),
+  )
+  if (state.sortColumnId) {
+    logSortApplied(formId, state.sortColumnId, state.sortDirection)
+  }
+  state.hiddenColumnIds.forEach((columnId) =>
+    logColumnToggled(formId, columnId, false),
+  )
+}
 
 export interface ResponseColumnOption {
   id: string
   label: string
+  filterValues?: string[]
 }
 
 interface UnlockedResponsesContextProps {
@@ -75,8 +131,8 @@ interface UnlockedResponsesContextProps {
   setAllColumnsVisible: (isVisible: boolean) => void
   /** Every filter must match, so each one narrows the rows. */
   columnFilters: SavedViewColumnFilter[]
-  /** Blank text clears the column's filter. */
-  setColumnFilter: (columnId: string, text: string) => void
+  /** Blank text, or every one of the column's values, clears its filter. */
+  setColumnFilter: (columnId: string, value: string | string[]) => void
   clearColumnFilters: () => void
   sortColumnId?: string
   sortDirection: ResponseSortDirection
@@ -84,9 +140,9 @@ interface UnlockedResponsesContextProps {
     columnId: string | undefined,
     direction: ResponseSortDirection,
   ) => void
-  /** Rows left by the column filters, undefined when none are applied. */
-  filterResultCount?: number
-  setFilterResultCount: (count?: number) => void
+  responseCountState: ResponseCountState
+  responseCountScope: object
+  reportMatchingCount: (result: { scope: object; count: number }) => void
   visibleSubmissionIds?: string[]
   setVisibleSubmissionIds: (submissionIds?: string[]) => void
   isFullyLoaded: boolean
@@ -94,6 +150,7 @@ interface UnlockedResponsesContextProps {
   savedViews: FormSavedView[]
   selectedViewId: string
   applyView: (viewId: string) => void
+  selectView: (viewId: string) => void
   hasActiveFilters: boolean
   currentViewState: ResponsesViewState
   isTableLoading: boolean
@@ -132,17 +189,23 @@ export const useUnlockedResponses = (): UnlockedResponsesContextProps => {
 
 const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
+  const { data: form } = useAdminForm()
+  const formId = form?._id
 
   const [columnOptions, setColumnOptions] = useState<ResponseColumnOption[]>([])
   const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([])
 
-  const toggleColumnVisibility = useCallback((columnId: string) => {
-    setHiddenColumnIds((hidden) =>
-      hidden.includes(columnId)
-        ? hidden.filter((id) => id !== columnId)
-        : [...hidden, columnId],
-    )
-  }, [])
+  const toggleColumnVisibility = useCallback(
+    (columnId: string) => {
+      logColumnToggled(formId, columnId, hiddenColumnIds.includes(columnId))
+      setHiddenColumnIds((hidden) =>
+        hidden.includes(columnId)
+          ? hidden.filter((id) => id !== columnId)
+          : [...hidden, columnId],
+      )
+    },
+    [formId, hiddenColumnIds],
+  )
 
   const setAllColumnsVisible = useCallback(
     (isVisible: boolean) =>
@@ -157,25 +220,31 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
 
   const setSort = useCallback(
     (columnId: string | undefined, direction: ResponseSortDirection) => {
+      logSortApplied(formId, columnId, direction)
       setSortColumnId(columnId)
       setSortDirection(direction)
     },
-    [],
+    [formId],
   )
 
   const [renderedRowCount, setRenderedRowCount] = useState(0)
-  const [filterResultCount, setFilterResultCount] = useState<number>()
+  const [matchingCount, reportMatchingCount] = useState<{
+    scope: object
+    count: number
+  }>()
   const [visibleSubmissionIds, setVisibleSubmissionIds] = useState<string[]>()
   const [columnFilters, setColumnFilters] = useState<SavedViewColumnFilter[]>(
     [],
   )
 
   const setColumnFilter = useCallback(
-    (columnId: string, text: string) =>
+    (columnId: string, value: string | string[]) => {
+      if (isFilterValueSet(value)) logFilterApplied(formId, columnId)
       setColumnFilters((current) =>
-        withColumnFilter(current, columnId, text, columnOptions),
-      ),
-    [columnOptions],
+        withColumnFilter(current, columnId, value, columnOptions),
+      )
+    },
+    [columnOptions, formId],
   )
 
   const clearColumnFilters = useCallback(() => setColumnFilters([]), [])
@@ -201,8 +270,13 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   }, [currentPage, submissionId])
 
   const {
-    data: { count: filteredCount, metadata: filteredMetadata = [] } = {},
+    data: {
+      count: filteredCount,
+      metadata: filteredMetadata = EMPTY_METADATA,
+    } = {},
     isFetching: isFilterFetching,
+    isError: isFilterError,
+    dataUpdatedAt: searchUpdatedAt,
   } = useFormResponses({
     // Will not run if submissionId does not exist.
     page: 0,
@@ -237,20 +311,31 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     isFetching: isNextFetching,
   } = useFormResponses({ page: pages.next, enabled: paginationEnabled })
 
-  const { data: allData, isLoading: isLoadingAll } = useAllFormResponses({
+  const {
+    data: allData,
+    isLoading: isLoadingAll,
+    isFetching: isFetchingAll,
+    isError: isAllError,
+    dataUpdatedAt: allUpdatedAt,
+  } = useAllFormResponses({
     enabled: isInfiniteScroll && !submissionId,
   })
 
-  const { isFetching: isDecryptingAll } = useDecryptedResponsesBySubmissionId({
+  const {
+    data: decryptedResponses,
+    isFetching: isDecryptingAll,
+    isError: isDecryptError,
+    dataUpdatedAt: decryptUpdatedAt,
+  } = useDecryptedResponsesBySubmissionId({
     enabled: isInfiniteScroll,
   })
 
   const allMetadata = useMemo(() => allData?.metadata ?? [], [allData])
 
-  useDecryptNewResponses({
-    metadata: allMetadata,
+  const newDecryption = useDecryptNewResponses({
+    metadata: submissionId ? filteredMetadata : allMetadata,
     isDecryptingAll,
-    enabled: isInfiniteScroll && !submissionId,
+    enabled: isInfiniteScroll,
   })
 
   const isTableLoading = isLoadingAll || isDecryptingAll
@@ -346,7 +431,6 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [isInfiniteScroll, navigableMetadata, nextMetadata, prevMetadata],
   )
 
-  const { data: form } = useAdminForm()
   const { dateRange, setDateRange } = useStorageResponsesContext()
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])
   const [selectedViewId, setSelectedViewId] = useState(ALL_RESPONSES_VIEW_ID)
@@ -362,6 +446,57 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [columnFilters, dateRange, hiddenColumnIds, sortColumnId, sortDirection],
   )
 
+  // A report belongs to both its inputs and its result sources. Old table
+  // effects cannot publish a count for a newly selected view or refreshed data.
+  const responseCountScope = useMemo(
+    () => ({}),
+    // This opaque token changes whenever any count input or source changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      submissionId,
+      dateRange,
+      columnFilters,
+      allData,
+      allUpdatedAt,
+      filteredMetadata,
+      searchUpdatedAt,
+      decryptedResponses,
+      decryptUpdatedAt,
+      isFetchingAll,
+      isFilterFetching,
+      isDecryptingAll,
+    ],
+  )
+  const countSource = submissionId ? filteredCount : count
+  const countMetadata = submissionId ? filteredMetadata : allMetadata
+  const hasUndecryptedRows = countMetadata.some(
+    ({ refNo }) => !decryptedResponses?.has(refNo),
+  )
+  let responseCountState: ResponseCountState
+  if (
+    (submissionId ? isFilterFetching : isLoadingAll || isFetchingAll) ||
+    isDecryptingAll
+  ) {
+    responseCountState = { status: 'loading' }
+  } else if (
+    (submissionId ? isFilterError : isAllError) ||
+    isDecryptError ||
+    newDecryption?.isError
+  ) {
+    responseCountState = { status: 'error' }
+  } else if (
+    hasUndecryptedRows ||
+    countSource === undefined ||
+    (columnFilters.length > 0 && matchingCount?.scope !== responseCountScope)
+  ) {
+    responseCountState = { status: 'loading' }
+  } else {
+    responseCountState = {
+      status: 'ready',
+      count: columnFilters.length ? matchingCount!.count : countSource,
+    }
+  }
+
   const hasActiveFilters = hasActiveViewState(currentViewState)
 
   const applyView = useCallback(
@@ -369,19 +504,20 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
       setSelectedViewId(viewId)
       const view = savedViews.find(({ _id }) => _id === viewId)
       if (view) {
-        logAnalyticsEvent(form?._id, {
+        logAnalyticsEvent(formId, {
           type: AnalyticsEventType.ResultsSavedViewApplied,
           content: { savedViewId: view._id },
         })
       }
       const next = view ? fromSavedView(view, columnOptions) : EMPTY_VIEW_STATE
+      if (view) logViewState(formId, next)
       setDateRange(next.dateRange)
       setColumnFilters(next.columnFilters)
       setHiddenColumnIds(next.hiddenColumnIds)
       setSortColumnId(next.sortColumnId)
       setSortDirection(next.sortDirection)
     },
-    [columnOptions, form?._id, savedViews, setDateRange],
+    [columnOptions, formId, savedViews, setDateRange],
   )
 
   return {
@@ -403,8 +539,9 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     sortColumnId,
     sortDirection,
     setSort,
-    filterResultCount,
-    setFilterResultCount,
+    responseCountState,
+    responseCountScope,
+    reportMatchingCount,
     visibleSubmissionIds,
     setVisibleSubmissionIds,
     isFullyLoaded,
@@ -412,6 +549,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     savedViews,
     selectedViewId,
     applyView,
+    selectView: setSelectedViewId,
     hasActiveFilters,
     currentViewState,
     isTableLoading,

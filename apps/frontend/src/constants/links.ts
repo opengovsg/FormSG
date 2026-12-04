@@ -23,6 +23,8 @@ export const GUIDE_SINGPASS_FEATURES =
 export const GUIDE_SPCP_ESRVCID =
   'https://go.gov.sg/formsg-guide-singpass-myinfo'
 export const GUIDE_NRIC_FIELD = 'https://go.gov.sg/nric-field'
+export const GUIDE_NRIC_FIELD_RESPONSE_CHANGES =
+  'https://guide.form.gov.sg/faq/faq/migration-to-nric-fin-uen-field#will-my-responses-look-different-after-i-convert'
 export const GUIDE_ENABLE_SPCP =
   'https://go.gov.sg/formsg-guide-singpass-myinfo-enable'
 export const GUIDE_ATTACHMENT_SIZE_LIMIT =
@@ -37,7 +39,7 @@ export const GUIDE_PREVENT_EMAIL_BOUNCE =
 export const GUIDE_EMAIL_RELIABILITY =
   'https://go.gov.sg/formsg-guide-email-reliability'
 export const GUIDE_PREFILL = 'https://go.gov.sg/formsg-guide-prefills'
-export const GUIDE_STRIPE_ONBOARDING = 'https://go.gov.sg/formsg-payments'
+export const STRIPE_DISCOUNTED_RATES_EMAIL = 'ogp@stripe.com'
 export const GUIDE_PAYMENTS_ENTRY = 'https://go.gov.sg/formsg-payment-overview'
 export const GUIDE_PAYMENTS_INVOICE_DIFFERENCES =
   'https://go.gov.sg/formsg-payments-invoice-differences'

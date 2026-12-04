@@ -52,6 +52,7 @@ import mongoose, { ClientSession } from 'mongoose'
 import { err, errAsync, ok, okAsync } from 'neverthrow'
 
 import { aws } from 'src/app/config/config'
+import { uenConfig } from 'src/app/config/features/uen.config'
 import getAgencyModel from 'src/app/models/agency.server.model'
 import getFormModel, {
   getEmailFormModel,
@@ -90,6 +91,7 @@ import { IMultirespondentFormSchema } from 'src/types/form'
 
 import {
   FormNotFoundError,
+  FormOpenToResponsesError,
   LogicNotFoundError,
   TransferOwnershipError,
 } from '../../form.errors'
@@ -780,6 +782,72 @@ describe('admin-form.service', () => {
           DROPDOWN_FIELD_OPTIONS_TO_RECIPIENTS_MAP,
         )
       })
+
+      describe('with login on a later step', () => {
+        const MYINFO_FIELD = {
+          _id: 'myInfoNameFieldId',
+          fieldType: BasicField.ShortText,
+          title: 'Name',
+          myInfo: { attr: MyInfoAttribute.Name },
+        }
+        const MOCK_STEP_LOGIN_FORM = {
+          ...MOCK_MRF_FORM,
+          authType: FormAuthType.NIL,
+          form_fields: [...MOCK_MRF_FORM_FIELDS, MYINFO_FIELD],
+          workflow: [
+            MOCK_MRF_WORKFLOW[0],
+            {
+              ...MOCK_MRF_WORKFLOW[1],
+              edit: [MYINFO_FIELD._id],
+              auth: { auth_type: FormAuthType.MyInfo },
+            },
+          ],
+        }
+        const makeMockForm = (source: object) =>
+          ({
+            ...source,
+            getDuplicateParams: jest.fn().mockReturnValue({}),
+          }) as unknown as IFormDocument
+
+        it('should refuse to duplicate into storage mode', async () => {
+          const createSpy = jest.spyOn(FormModel, 'create')
+
+          const result = await AdminFormService.duplicateForm(
+            makeMockForm(MOCK_STEP_LOGIN_FORM),
+            new ObjectId().toHexString(),
+            MOCK_ENCRYPT_OVERRIDE_PARAMS,
+          )
+
+          expect(result._unsafeUnwrapErr()).toEqual(
+            new MalformedParametersError(
+              AdminFormService.LATER_STEP_LOGIN_DUPLICATE_MODE_ERROR,
+            ),
+          )
+          expect(createSpy).not.toHaveBeenCalled()
+        })
+
+        it.each([
+          ['as a multi-respondent form', MOCK_STEP_LOGIN_FORM, OVERRIDE_PARAMS],
+          [
+            'into storage mode when later steps have no login',
+            MOCK_MRF_FORM,
+            MOCK_ENCRYPT_OVERRIDE_PARAMS,
+          ],
+        ])('should duplicate %s', async (_, source, overrideParams) => {
+          const mockForm = makeMockForm(source)
+          jest
+            .spyOn(FormModel, 'create')
+            .mockResolvedValueOnce(mockForm as never)
+
+          const result = await AdminFormService.duplicateForm(
+            mockForm,
+            new ObjectId().toHexString(),
+            overrideParams,
+          )
+
+          expect(result.isOk()).toBe(true)
+        })
+      })
     })
 
     it('should successfully duplicate form', async () => {
@@ -1200,6 +1268,7 @@ describe('admin-form.service', () => {
     const withCreationDefaults = <T>(formParams: T) => ({
       ...formParams,
       isSaveDraftEnabled: true,
+      isEmailJsonDisabled: false,
     })
 
     it('should successfully create form', async () => {
@@ -1224,6 +1293,25 @@ describe('admin-form.service', () => {
       // Assert
       expect(actualResult._unsafeUnwrap()).toEqual(expectedForm)
       expect(createSpy).toHaveBeenCalledWith(withCreationDefaults(formParams))
+    })
+
+    it('should start a new form with JSON for email notifications off when asked to', async () => {
+      // Arrange
+      const formParams: Parameters<typeof AdminFormService.createForm>[0] = {
+        title: 'create form title',
+        admin: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Encrypt,
+      }
+      const createSpy = jest
+        .spyOn(FormModel, 'create')
+        .mockResolvedValueOnce({ _id: new ObjectId(), ...formParams } as never)
+      // Act
+      await AdminFormService.createForm(formParams, undefined, true)
+
+      // Assert
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ isEmailJsonDisabled: true }),
+      )
     })
 
     it('should return DatabaseValidationError on invalid form params whilst creating form', async () => {
@@ -1532,6 +1620,47 @@ describe('admin-form.service', () => {
       // Assert
       expect(actualResult._unsafeUnwrap()).toEqual(expectedForm)
       expect(createSpy).toHaveBeenCalledWith(withCreationDefaults(formParams))
+    })
+
+    it('should drop logins a request puts on workflow steps', async () => {
+      // Arrange
+      const step = {
+        _id: new ObjectId().toHexString(),
+        workflow_type: WorkflowType.Static,
+        emails: ['example@example.com'],
+        edit: [],
+      }
+      const formParams = {
+        title: 'create form title',
+        admin: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Multirespondent,
+        publicKey: 'some key',
+        workflow: [
+          { ...step, auth: { auth_type: FormAuthType.MyInfo } },
+          {
+            ...step,
+            _id: new ObjectId().toHexString(),
+            auth: { auth_type: FormAuthType.CP, esrvc_id: 'MOCK-ESRVC' },
+          },
+        ],
+      } as Parameters<typeof AdminFormService.createForm>[0]
+      const createSpy = jest
+        .spyOn(FormModel, 'create')
+        .mockResolvedValueOnce({ _id: new ObjectId() } as never)
+
+      // Act
+      const actualResult = await AdminFormService.createForm(formParams)
+
+      // Assert
+      expect(actualResult.isOk()).toBe(true)
+      const created = createSpy.mock.calls[0][0] as {
+        workflow: Record<string, unknown>[]
+      }
+      expect(created.workflow).toHaveLength(2)
+      created.workflow.forEach((createdStep) =>
+        expect(createdStep).not.toHaveProperty('auth'),
+      )
+      expect(created.workflow[0]).toEqual(step)
     })
   })
 
@@ -3990,6 +4119,46 @@ describe('admin-form.service', () => {
           ),
       })
     })
+
+    describe('with hidden UEN entity types', () => {
+      const MOCK_HIDDEN_ENTITY_TYPE_UEN = 'T08QQ0001G'
+
+      afterEach(() => {
+        jest.restoreAllMocks()
+      })
+
+      it('should return invalid submitter id error message for a UEN with an unconfigured entity type', () => {
+        // Arrange
+        jest.replaceProperty(uenConfig, 'hiddenEntityTypes', [])
+
+        // Act
+        const result = AdminFormService.checkIsWhitelistSettingValid([
+          MOCK_HIDDEN_ENTITY_TYPE_UEN,
+        ])
+
+        // Assert
+        expect(result).toEqual({
+          isValid: false,
+          invalidReason:
+            FORM_WHITELIST_SETTING_CONTAINS_INVALID_FORMAT_SUBMITTERID_ERROR_MESSAGE(
+              MOCK_HIDDEN_ENTITY_TYPE_UEN,
+            ),
+        })
+      })
+
+      it('should return isValid as true for a UEN with a configured hidden entity type', () => {
+        // Arrange
+        jest.replaceProperty(uenConfig, 'hiddenEntityTypes', ['QQ'])
+
+        // Act
+        const result = AdminFormService.checkIsWhitelistSettingValid([
+          MOCK_HIDDEN_ENTITY_TYPE_UEN,
+        ])
+
+        // Assert
+        expect(result).toEqual({ isValid: true })
+      })
+    })
   })
 
   describe('getFormWhitelistSetting', () => {
@@ -4375,6 +4544,29 @@ describe('admin-form.service', () => {
   })
 
   describe('createWorkflowStep', () => {
+    it('should reject adding a step while the form is open to responses', async () => {
+      // Arrange
+      const updateSpy = jest.spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+      const mockForm = {
+        _id: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Multirespondent,
+        status: FormStatus.Public,
+        form_fields: [],
+        workflow: [],
+      } as unknown as IPopulatedForm
+
+      // Act
+      const result = await AdminFormService.createWorkflowStep(mockForm, {
+        workflow_type: WorkflowType.Static,
+        emails: ['step1@example.com'],
+        edit: [],
+      } as any)
+
+      // Assert
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(FormOpenToResponsesError)
+      expect(updateSpy).not.toHaveBeenCalled()
+    })
+
     describe('myinfo field restriction', () => {
       const MYINFO_FIELD_ID = new ObjectId().toHexString()
       const REGULAR_FIELD_ID = new ObjectId().toHexString()
@@ -4841,6 +5033,165 @@ describe('admin-form.service', () => {
       )
       expect(write).not.toHaveBeenCalled()
     })
+
+    it('rejects an identity on a later step without a login when the flag is on', async () => {
+      const write = jest.spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+      const result = await AdminFormService.updateFormWorkflowStep(
+        makeForm(FormStatus.Private),
+        1,
+        { ...nextStep, edit: [identityId, regularId] } as any,
+        { isStepLoginEnabled: true },
+      )
+      expect(result._unsafeUnwrapErr().message).toBe(
+        '"UEN" can only be filled in by one step. Step 2 needs Corppass login to fill in "UEN".',
+      )
+      expect(write).not.toHaveBeenCalled()
+    })
+
+    it('rejects step login keys when the flag is off', async () => {
+      const write = jest.spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+      const result = await AdminFormService.updateFormWorkflowStep(
+        makeForm(FormStatus.Private),
+        1,
+        {
+          ...nextStep,
+          edit: [regularId],
+          auth: { auth_type: FormAuthType.MyInfo },
+        } as any,
+      )
+      expect(result._unsafeUnwrapErr()).toEqual(
+        new MalformedParametersError(
+          'Login on later steps is not available for this form',
+        ),
+      )
+      expect(write).not.toHaveBeenCalled()
+    })
+
+    it('saves a later-step login with the step and drops the request-only keys', async () => {
+      const write = jest
+        .spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+        // @ts-ignore
+        .mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ _id: 'form', workflow: [] }),
+        })
+      const auth = { auth_type: FormAuthType.CP, esrvc_id: 'ESRVC' }
+      const stepOne = { ...firstStep, edit: [regularId] }
+      const form = makeForm(FormStatus.Private)
+      ;(form as unknown as { workflow: unknown[] }).workflow = [
+        stepOne,
+        nextStep,
+      ]
+      const result = await AdminFormService.updateFormWorkflowStep(
+        form,
+        1,
+        {
+          ...nextStep,
+          edit: [identityId],
+          auth,
+          first_step_login: undefined,
+        } as any,
+        { isStepLoginEnabled: true },
+      )
+      expect(result.isOk()).toBe(true)
+      expect(write).toHaveBeenCalledWith(
+        expect.anything(),
+        { workflow: [stepOne, { ...nextStep, edit: [identityId], auth }] },
+        expect.anything(),
+      )
+    })
+
+    it('keeps a saved later-step login on an open form when the flag is off', async () => {
+      const write = jest
+        .spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+        // @ts-ignore
+        .mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ _id: 'form', workflow: [] }),
+        })
+      const auth = { auth_type: FormAuthType.CP, esrvc_id: 'ESRVC' }
+      const stepOne = { ...firstStep, edit: [regularId] }
+      const form = makeForm(FormStatus.Public)
+      ;(form as unknown as { workflow: unknown[] }).workflow = [
+        stepOne,
+        { ...nextStep, auth },
+      ]
+      const editedStep = { ...nextStep, emails: ['other@example.com'] }
+
+      // The flag-off editor sends no login for the step.
+      const result = await AdminFormService.updateFormWorkflowStep(
+        form,
+        1,
+        editedStep as any,
+      )
+
+      expect(result.isOk()).toBe(true)
+      expect(write).toHaveBeenCalledWith(
+        expect.anything(),
+        { workflow: [stepOne, { ...editedStep, auth }] },
+        expect.anything(),
+      )
+    })
+
+    it('keeps a saved later-step login on an open form when the flag is on and the request has no login', async () => {
+      const write = jest
+        .spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+        // @ts-ignore
+        .mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ _id: 'form', workflow: [] }),
+        })
+      const auth = { auth_type: FormAuthType.CP, esrvc_id: 'ESRVC' }
+      const stepOne = { ...firstStep, edit: [regularId] }
+      const form = makeForm(FormStatus.Public)
+      ;(form as unknown as { workflow: unknown[] }).workflow = [
+        stepOne,
+        { ...nextStep, auth },
+      ]
+      const editedStep = { ...nextStep, emails: ['other@example.com'] }
+
+      // An editor without login controls sends no auth key.
+      const result = await AdminFormService.updateFormWorkflowStep(
+        form,
+        1,
+        editedStep as any,
+        { isStepLoginEnabled: true },
+      )
+
+      expect(result.isOk()).toBe(true)
+      expect(write).toHaveBeenCalledWith(
+        expect.anything(),
+        { workflow: [stepOne, { ...editedStep, auth }] },
+        expect.anything(),
+      )
+    })
+
+    it('removes a saved later-step login when the request sends a null login', async () => {
+      const write = jest
+        .spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+        // @ts-ignore
+        .mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ _id: 'form', workflow: [] }),
+        })
+      const auth = { auth_type: FormAuthType.CP, esrvc_id: 'ESRVC' }
+      const stepOne = { ...firstStep, edit: [regularId] }
+      const form = makeForm(FormStatus.Private)
+      ;(form as unknown as { workflow: unknown[] }).workflow = [
+        stepOne,
+        { ...nextStep, auth },
+      ]
+
+      const result = await AdminFormService.updateFormWorkflowStep(
+        form,
+        1,
+        { ...nextStep, auth: null } as any,
+        { isStepLoginEnabled: true },
+      )
+
+      expect(result.isOk()).toBe(true)
+      expect(write).toHaveBeenCalledWith(
+        expect.anything(),
+        { workflow: [stepOne, nextStep] },
+        expect.anything(),
+      )
+    })
   })
 
   describe('workflow completeness', () => {
@@ -4923,8 +5274,9 @@ describe('admin-form.service', () => {
     )
 
     it('should name the offending step, 1-indexed', async () => {
-      const result = await AdminFormService.createWorkflowStep(
-        makeForm(FormStatus.Public, [completeFirstStep]),
+      const result = await AdminFormService.updateFormWorkflowStep(
+        makeForm(FormStatus.Public, [completeFirstStep, completeSecondStep]),
+        1,
         incompleteSecondStep as any,
       )
       expect(result._unsafeUnwrapErr()).toBeInstanceOf(MalformedParametersError)

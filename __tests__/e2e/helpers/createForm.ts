@@ -130,13 +130,6 @@ const addForm = async (
   // Close any modals that may obstruct test flow
   await closeModals(page)
 
-  // Press escape 5 times to get rid of any banners
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-
   await page.getByRole('button', { name: 'Create form' }).click()
 
   await page.getByLabel('Form name').fill(`e2e-test-${cuid()}`)
@@ -397,7 +390,7 @@ const addAdminEmails = async (
   page: Page,
   formSettings: E2eSettingsOptions,
 ): Promise<void> => {
-  await page.getByRole('tab', { name: 'Email notifications' }).click()
+  await page.getByRole('tab', { name: 'Emails' }).click()
 
   // Ensure that we are on the email notifications page
   await expect(

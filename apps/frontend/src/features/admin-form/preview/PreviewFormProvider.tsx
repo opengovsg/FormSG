@@ -2,12 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { datadogLogs } from '@datadog/browser-logs'
 import get from 'lodash/get'
 import simplur from 'simplur'
 
 import { FormAuthType, FormResponseMode } from 'formsg-shared/types/form'
+import {
+  getStepAuthType,
+  usesStepLoginRules,
+} from 'formsg-shared/utils/step-login'
 
 import { usePreviewForm } from '~/features/admin-form/common/queries'
 import { FormNotFound } from '~/features/public-form/components/FormNotFound'
@@ -27,14 +31,16 @@ import { HttpError } from '~services/ApiService'
 import { FormFieldValues } from '~templates/Field'
 
 import NotFoundErrorPage from '~pages/NotFoundError'
-import { useIsWorkflowBuilderRedesign } from '~features/admin-form/create/workflow/hooks/useIsWorkflowBuilderRedesign'
+import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/hooks/useIsMrfStepLoginEnabled'
 import { isFormPaymentsEnabled } from '~features/form/utils/isFormPaymentsEnabled'
+import { applyMyInfoVerifiedView } from '~features/myinfo/utils'
 import { SubmitEmailFormArgs } from '~features/public-form/PublicFormService'
 
 import { useEnv } from '../../env/queries'
 import { axiosDebugFlow } from '../../public-form/utils'
 import { usePreviewFormMutations } from '../common/mutations'
 
+import { getPreviewMockLoginId } from './constants'
 import { pickPrecedingStepValues } from './pickPrecedingStepValues'
 import {
   getPreviewStepLabel,
@@ -114,14 +120,6 @@ export const PreviewFormProvider = ({
   }, [data?.form.form_fields, toast, vfnToastIdRef])
 
   useTimeout(generateVfnExpiryToast, expiryInMs)
-
-  const isAuthRequired = useMemo(
-    () =>
-      !!data?.form &&
-      data.form.authType !== FormAuthType.NIL &&
-      !data.spcpSession,
-    [data?.form, data?.spcpSession],
-  )
 
   const {
     submitEmailModeFormMutation,
@@ -349,17 +347,49 @@ export const PreviewFormProvider = ({
     form?.responseMode === FormResponseMode.Multirespondent
       ? form.workflow
       : undefined
-  const isPerStepPreviewEnabled = useIsWorkflowBuilderRedesign()
-  const previewWorkflow = isPerStepPreviewEnabled ? formWorkflow : undefined
   const [currentWorkflowStepNumber, setCurrentWorkflowStepNumber] =
-    usePreviewStep(previewWorkflow?.length ?? 0)
+    usePreviewStep(formWorkflow?.length ?? 0)
   const currentStepNumberWorkflowStep =
     formWorkflow && formWorkflow.length > currentWorkflowStepNumber
       ? formWorkflow[currentWorkflowStepNumber]
       : undefined
 
+  // A previewed later step shows its own login, mocked as logged in, never
+  // Step 1's. Step 1 keeps the form-level login. Without step logins, every
+  // step previews with Step 1's login, as before.
+  const isStepLoginEnabled = useIsMrfStepLoginEnabled()
+  const stepData = useMemo(() => {
+    if (
+      !data ||
+      !formWorkflow ||
+      currentWorkflowStepNumber === 0 ||
+      !usesStepLoginRules(formWorkflow, isStepLoginEnabled)
+    ) {
+      return data
+    }
+    const authType = getStepAuthType(
+      data.form,
+      formWorkflow,
+      currentWorkflowStepNumber,
+    )
+    return {
+      ...data,
+      form: { ...data.form, authType },
+      // Step 1's mock session may be the other provider's, so never reuse it.
+      spcpSession:
+        authType === FormAuthType.NIL
+          ? undefined
+          : { userName: getPreviewMockLoginId(authType) },
+    }
+  }, [data, formWorkflow, currentWorkflowStepNumber, isStepLoginEnabled])
+
+  const isAuthRequired =
+    !!stepData?.form &&
+    stepData.form.authType !== FormAuthType.NIL &&
+    !stepData.spcpSession
+
   useEffect(() => {
-    if (!previewWorkflow) return
+    if (!formWorkflow) return
     const canonicalSearchParams = withPreviewStep(
       searchParams,
       currentWorkflowStepNumber,
@@ -368,7 +398,7 @@ export const PreviewFormProvider = ({
       setCurrentWorkflowStepNumber(currentWorkflowStepNumber)
     }
   }, [
-    previewWorkflow,
+    formWorkflow,
     searchParams,
     currentWorkflowStepNumber,
     setCurrentWorkflowStepNumber,
@@ -378,12 +408,23 @@ export const PreviewFormProvider = ({
     () => (formFields ? getFieldPrefillMap(formFields, searchParams) : {}),
     [formFields, searchParams],
   )
+  const seedsMyInfoValues = form?.responseMode !== FormResponseMode.Email
+  const showsMyInfoVerifiedView =
+    !!form &&
+    getStepAuthType(form, formWorkflow, currentWorkflowStepNumber) ===
+      FormAuthType.MyInfo &&
+    seedsMyInfoValues
   const augmentedFormFields = useMemo(
     () =>
       formFields
-        ? augmentFormFields(formFields, currentStepNumberWorkflowStep)
+        ? augmentFormFields(
+            showsMyInfoVerifiedView
+              ? formFields.map(applyMyInfoVerifiedView('SG'))
+              : formFields,
+            currentStepNumberWorkflowStep,
+          )
         : [],
-    [formFields, currentStepNumberWorkflowStep],
+    [formFields, showsMyInfoVerifiedView, currentStepNumberWorkflowStep],
   )
 
   const isSaveDraftEnabled = Boolean(form?.isSaveDraftEnabled)
@@ -424,19 +465,19 @@ export const PreviewFormProvider = ({
     (stepNumber: number) => {
       setPrecedingStepValues(
         pickPrecedingStepValues(
-          previewWorkflow?.slice(0, stepNumber) ?? [],
+          formWorkflow?.slice(0, stepNumber) ?? [],
           formMethods.getValues(),
         ),
       )
       setCurrentWorkflowStepNumber(stepNumber)
     },
-    [previewWorkflow, formMethods, setCurrentWorkflowStepNumber],
+    [formWorkflow, formMethods, setCurrentWorkflowStepNumber],
   )
 
   const previousWorkflowStepNumberRef = useRef<number>()
   const stepToastIdRef = useRef<string | number>()
   useEffect(() => {
-    if (!previewWorkflow) {
+    if (!formWorkflow) {
       previousWorkflowStepNumberRef.current = undefined
       return
     }
@@ -455,12 +496,12 @@ export const PreviewFormProvider = ({
     }
     stepToastIdRef.current = toast({
       description: `You're previewing ${getPreviewStepLabel(
-        previewWorkflow[currentWorkflowStepNumber],
+        formWorkflow[currentWorkflowStepNumber],
         currentWorkflowStepNumber,
       )}.`,
     })
   }, [
-    previewWorkflow,
+    formWorkflow,
     currentWorkflowStepNumber,
     defaultFormValues,
     formMethods,
@@ -493,14 +534,14 @@ export const PreviewFormProvider = ({
         hasSingleSubmissionValidationError: false,
         hasRespondentNotWhitelistedError: false,
         currentWorkflowStep: currentStepNumberWorkflowStep,
-        previewWorkflowStepNumber: previewWorkflow
+        previewWorkflowStepNumber: formWorkflow
           ? currentWorkflowStepNumber
           : undefined,
-        onPreviewWorkflowStepChange: previewWorkflow
+        onPreviewWorkflowStepChange: formWorkflow
           ? handlePreviewWorkflowStepChange
           : undefined,
         ...commonFormValues,
-        ...data,
+        ...stepData,
         ...rest,
       }}
     >

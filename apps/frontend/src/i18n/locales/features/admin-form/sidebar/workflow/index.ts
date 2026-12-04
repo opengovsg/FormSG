@@ -17,35 +17,35 @@ export interface Workflow {
   }
   title: string
   respondentBlock: {
+    editorHeading: string
+    noRecipients: string
+    moreRecipients: string
     stepRespondent: string
-    stepRespondentRedesign: string
     anyone: string
-    anyoneRedesign: string
     select: string
-    selectRedesign: string
     fieldsToFill: string
+    assignedFields: string
     clickToEdit: string
   }
+  respondentSource: {
+    required: string
+  }
   staticRespondent: {
-    invalidEmailsRedesign: string
+    invalidEmails: string
   }
   dynamicRespondent: {
     title: string
     required: string
-    requiredRedesign: string
     mustBeEmail: string
-    mustBeEmailRedesign: string
     select: string
   }
   conditionalRouting: {
+    csvNeededFor: string
     title: string
     addEmailsToOptions: string
-    addEmailsToOptionsRedesign: string
     validation: {
       noField: string
-      noFieldRedesign: string
       notDropdown: string
-      notDropdownRedesign: string
     }
     modals: {
       deleteStep: {
@@ -53,6 +53,23 @@ export interface Workflow {
         description: string
         confirm: string
         cancel: string
+        closeFormFirst: string
+        deletedFieldsIntro: string
+        failed: string
+      }
+      guidedDeleteWorkflow: {
+        pickerTitle: string
+        pickerDescription: string
+        keepCorppass: string
+        chooseEsrvcId: string
+        noEsrvcId: string
+        deletesWorkflow: string
+        keepProvider: string
+        keepNone: string
+        deletedFieldsIntro: string
+        keepAllFields: string
+        resetRestrictions: string
+        failed: string
       }
       deleteWorkflow: {
         title: string
@@ -87,7 +104,6 @@ export interface Workflow {
       addMapping: {
         step1: {
           title: string
-          titleRedesign: string
           nextButton: string
           download: {
             templateCreated: string
@@ -132,9 +148,7 @@ export interface Workflow {
     errors: {
       respondentType: {
         required: string
-        requiredRedesign: string
         invalid: string
-        invalidRedesign: string
       }
       csv: {
         required: string
@@ -148,43 +162,104 @@ export interface Workflow {
     }
   }
   questions: {
-    tooltip: string
+    accordionLabel: string
     label: string
-    labelRedesign: string
     placeholder: string
-    placeholderRedesign: string
-    autoAddHelperTextRedesign: string
+    autoAddHelperText: string
     stepOneOnlyHelperText: string
+    loginFieldsHelperText: string
+  }
+  stepLogin: {
+    title: string
+    singpass: string
+    corppass: string
+    workflowQuestion: string
+    formQuestion: string
+    noLogin: string
+    singpassOption: string
+    corppassOption: string
+    esrvcIdLabel: string
+    esrvcIdPlaceholder: string
+    esrvcIdWhitespace: string
+    closeFormToEdit: string
+    inactiveLabel: string
+    summaries: { fields: string }
+    historicalResponsesKept: string
+    publishErrors: { title: string }
+    settings: {
+      description: string
+      editWorkflow: string
+      addStep: string
+      closeFormToEdit: string
+      saved: string
+      saveFailed: string
+      confirmSwitchFirst: string
+    }
+    unassignedNotice: string
+    fieldTags: { assignedToStep: string; providerOnly: string }
+    saveErrors: {
+      restrictionsParsing: string
+      restrictionsFailed: string
+      stepFailed: string
+    }
+    restrictions: {
+      singleSubmission: string
+      whitelistTitle: string
+      whitelistDescription: string
+      downloadSample: string
+      invalidCsvHeader: string
+      unreadableCsv: string
+      checkingCsv: string
+    }
+    switchConfirmation: {
+      noAuthentication: string
+      titleTurnOff: string
+      titleSwitch: string
+      titleDeleteSwitch: string
+      assignedField: string
+      deleteBodyTurnOff: string
+      deleteBodySwitch: string
+      unassignBodyTurnOff: string
+      unassignBodySwitch: string
+      affectedRules: string
+      deleteNote: string
+      unassignNote: string
+      cancel: string
+      confirmAssign: string
+      confirmDeleteTurnOff: string
+      confirmUnassignTurnOff: string
+      confirmDeleteSwitch: string
+      confirmUnassignSwitch: string
+    }
   }
   addField: {
     fields: string
     email: string
     dropdown: string
     yesNo: string
+    saveFailed: string
   }
   approvals: {
+    fieldLabel: string
+    heading: string
+    approver: string
+    notApprover: string
     title: string
     yesNoDeleted: string
     notRequired: string
     toggle: {
       label: string
-      labelRedesign: string
       description: string
-      descriptionRedesign: string
-      tooltip: string
       placeholder: string
     }
     validation: {
       noField: string
-      noFieldRedesign: string
       fieldAlreadyUsed: string
       fieldNotAssignedToUser: string
-      fieldNotAssignedToUserRedesign: string
     }
     addStep: string
     complete: {
       prefix: string
-      prefixRedesign: string
       link: string
       suffix: string
     }

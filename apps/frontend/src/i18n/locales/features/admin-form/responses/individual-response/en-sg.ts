@@ -11,6 +11,8 @@ export const enSG: ResponsesIndividualResponse = {
   previousResponse: 'Previous response',
   nextResponse: 'Next response',
   statusTrackingLinkLabel: 'View',
+  responsesTab: 'Responses',
+  activityTab: 'Activity',
   workflowActions: {
     whoIsNotifiedLabel: 'Who will be notified',
     whoIsNotifiedNone: 'No one will be notified.',
@@ -24,40 +26,76 @@ export const enSG: ResponsesIndividualResponse = {
     activityLog: {
       title: 'Activity log',
       stepNumber: 'Step {stepNumber}',
-      stepNameLabel: ' ({name})',
-      stepCompleted: '<bold>{step}</bold>{stepName} completed.',
-      stepCompletedSentTo:
-        '<bold>{step}</bold>{stepName} completed. Sent to <bold>{recipients}</bold> to respond.',
-      stepApproved: '<bold>{step}</bold>{stepName} approved.',
-      stepApprovedSentTo:
-        '<bold>{step}</bold>{stepName} approved. Sent to <bold>{recipients}</bold> to respond.',
-      stepNotApproved: '<bold>{step}</bold>{stepName} not approved.',
-      assigneeAdded:
-        '<bold>{emails}</bold> added to <bold>{step}</bold>{stepName} by <bold>{actor}</bold>.',
-      reminderSent:
-        'Reminder sent to <bold>{recipients}</bold> by <bold>{actor}</bold>.',
-      stopped: 'Workflow stopped by <bold>{actor}</bold>.',
+      stepNameLabel: ' · {name}',
+      submitted: '{step} submitted',
+      stepSubmitted: '{step}{stepName} submitted',
+      stepApproved: '{step}{stepName} approved',
+      stepRejected: '{step}{stepName} rejected',
+      stepSent: '{step}{stepName} sent to {recipients}',
+      actorClause: ' by {actor}',
+      assigneeAdded: '{emails} added to {step}{stepName}{actor}',
+      reminderTriggered: 'Reminder triggered for {step}{stepName}{actor}',
+      reminderSent: 'Reminder for {step}{stepName} sent to {recipients}',
+      stopped: 'Workflow stopped{actor}',
+      notificationRecipients: 'Notification recipients',
+      sentBack:
+        'Sent back from Step {fromStepNumber} to {step}{stepName}{actor}',
+      fixStep:
+        'Sent back from Step {fromStepNumber} to fix {step}{stepName}{actor}',
+      remarks: 'Remarks',
     },
     reassignButton: 'Reassign',
+    sendBackButton: 'Send back',
+    fixingStep:
+      'Step {stepNumber} is being fixed. The response returns to Step {returnStepNumber} once it is submitted.',
     addAssigneeModal: {
-      title: 'Add assignee',
+      title: 'Assign new people to this step',
       description:
-        'Add someone to respond to this step. Current assignees can still respond.',
-      label: 'Add assignee',
-      invalidEmail: 'Please enter a valid email',
+        'We’ll email them a link to complete this step. People already assigned to this step can still respond.',
+      label: 'Email addresses of new people',
+      currentlyAssignedLabel: 'Currently assigned to {stepName}',
+      noCurrentAssignees: 'No one is currently assigned to this step.',
+      requiredEmail: 'Enter at least one email address',
+      invalidEmail: 'Enter a valid email',
       alreadyAssigned:
         '{emails} {count, plural, one {is} other {are}} already assigned to this step.',
-      confirm: 'Add assignee',
+      confirm: 'Assign new people',
       toastSuccess:
-        '{count, plural, one {The new assignee was} other {The new assignees were}} successfully added.',
+        '{count, plural, one {The new person can} other {The new people can}} now respond to this step.',
     },
     stopModal: {
-      title: 'Stop this workflow?',
+      title: 'Stop this workflow',
       description:
-        'No further actions can be taken, and its status will change to Stopped. Responses will stay available to view and download.',
-      notifyHeading: 'Select who to notify when the workflow is stopped',
+        'No one will be able to respond to any more steps. You can still view and download responses already submitted.',
+      label: 'Email addresses of who to notify',
       confirm: 'Stop workflow',
       toastSuccess: 'The workflow was successfully stopped.',
+    },
+    sendBackModal: {
+      title: 'Send back to an earlier step',
+      description:
+        'We’ll email the people on that step a new link to amend their answers. Answers given so far stay filled in. Every step after it will need to be completed again.',
+      stepLabel: 'Send back to',
+      recipientsLabel: 'People in {stepName}',
+      stepOneEmailLabel: 'Email address of who fills in Step 1',
+      stepOneEmailDescription:
+        'Step 1 has no set recipient, so we’ll email the new link to this email address.',
+      remarksLabel: 'Remarks',
+      remarksDescription: 'Tell them what they need to fix.',
+      remarksTooLong: 'Remarks must be {max} characters or fewer',
+      descriptionWithChoices:
+        'We’ll email the people on that step a new link to amend their answers.',
+      routeLabel: 'What happens after the correction?',
+      redoConsequence: 'Redo every step after {stepName}.',
+      fixStepConsequence: 'Return to {currentStep} once {targetStep} is done.',
+      keepFilledLabel: 'What happens to existing answers?',
+      keepConsequence: 'Keep all existing answers.',
+      clearConsequence: 'Clear answers from {stepName} onward.',
+      clearCorrectionConsequence: 'Clear only {stepName}’s fields.',
+      confirm: 'Send back',
+      toastSuccess: 'The response was sent back to Step {stepNumber}.',
+      fixStepToastSuccess:
+        'The response was sent back to Step {stepNumber}. It returns to the current step once fixed.',
     },
   },
   paymentSection: {

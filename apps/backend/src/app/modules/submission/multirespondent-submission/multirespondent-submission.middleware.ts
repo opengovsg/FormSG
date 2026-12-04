@@ -1,4 +1,4 @@
-import type { FieldResponsesV4 } from '@opengovsg/formsg-sdk'
+import type { FieldResponsesV4, FieldResponseV4 } from '@opengovsg/formsg-sdk'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
@@ -19,7 +19,13 @@ import {
   SubmissionType,
 } from 'formsg-shared/types'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
+import {
+  formUsesAuthType,
+  getStepAuthType,
+  hasLaterStepLogin,
+} from 'formsg-shared/utils/step-login'
 import { StatusCodes } from 'http-status-codes'
+import { uniq } from 'lodash'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 
 import {
@@ -30,7 +36,6 @@ import {
 
 import {
   ParsedClearAttachmentFieldResponseV4,
-  ParsedClearFormFieldResponsesV4,
   ParsedClearFormFieldResponseV4,
 } from '../../../../types/api'
 import {
@@ -55,6 +60,7 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import * as PaymentsService from '../../payments/payments.service'
+import { MissingJwtError } from '../../spcp/spcp.errors'
 import { getOidcService } from '../../spcp/spcp.oidc.service'
 import { createNdiResponsesV4FromRecord } from '../../spcp/spcp.util'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
@@ -68,6 +74,7 @@ import {
 import {
   InvalidSubmissionTypeError,
   MissingSubmitterIdError,
+  MrfStepLoginSuspendedError,
   MrfWorkflowOverflowError,
   MrfWorkflowStoppedError,
   ProcessingError,
@@ -78,12 +85,14 @@ import {
 import * as SubmissionService from '../submission.service'
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
   isAttachmentResponseV4,
   mapRouteError,
   sendRouteError,
 } from '../submission.utils'
 
+import { checkFixKeepsWorkflowPath, isFixingStep } from './fix-step'
 import {
   checkFormIsMultirespondent,
   getMultirespondentSubmission,
@@ -104,6 +113,14 @@ import {
   validateMrfFieldResponses,
 } from './multirespondent-submission.utils'
 import { resolveMrfMyInfoReadOnlyFields } from './myinfo-read-only-fields'
+import {
+  clearMrfStepAuthCookie,
+  getLoginIdentityValue,
+  isMrfStepLoginSuspended,
+  ResolvedMrfStepAuth,
+  resolveMrfStepAuth,
+  verifyMrfStepAuthCookie,
+} from './step-auth'
 import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
@@ -307,12 +324,152 @@ export const createFormsgAndRetrieveForm = (
                 ...existingAttributes,
                 formId,
                 adminEmail: formsg.formDef.admin.email,
+                adminAgency: formsg.formDef.admin.agency?.shortName,
               })
 
               return next()
             })
         })
     })
+}
+
+/**
+ * Blocks submissions on a workflow with a later-step login while the kill
+ * switch is on. A new submission checks the live form and an update checks its
+ * saved workflow, so in-flight submissions are blocked too.
+ */
+export const ensureMrfStepLoginNotSuspended = (
+  req: ProcessedMultirespondentSubmissionHandlerRequest,
+  res: Parameters<ProcessedMultirespondentSubmissionHandlerType>[1],
+  next: NextFunction,
+) => {
+  const { formDef, mrfSubmission } = req.formsg
+  const workflow = mrfSubmission?.workflow ?? formDef.workflow
+  if (!hasLaterStepLogin(workflow) || !isMrfStepLoginSuspended(req.growthbook))
+    return next()
+  logger.warn({
+    message: 'Blocked MRF submission: mrf-step-login-kill-switch is on',
+    meta: {
+      action: 'ensureMrfStepLoginNotSuspended',
+      formId: String(formDef._id),
+      submissionId: mrfSubmission ? String(mrfSubmission._id) : undefined,
+      ...createReqMeta(req),
+    },
+  })
+  return sendRouteError(res, mapRouteError(new MrfStepLoginSuspendedError()))
+}
+
+/**
+ * Authenticates the respondent for the pending step of a submission whose
+ * saved workflow uses step login, before any response is processed. The
+ * snapshot decides, never the live form or the rollout flag, so a protected
+ * step is never treated as unprotected.
+ */
+export const verifyMrfStepAuth = (
+  req: ProcessedMultirespondentSubmissionHandlerRequest,
+  res: Parameters<ProcessedMultirespondentSubmissionHandlerType>[1],
+  next: NextFunction,
+) => {
+  const { formDef, mrfSubmission } = req.formsg
+  if (!mrfSubmission || !hasLaterStepLogin(mrfSubmission.workflow))
+    return next()
+  const logMeta = {
+    action: 'verifyMrfStepAuth',
+    formId: String(formDef._id),
+    submissionId: String(mrfSubmission._id),
+    ...createReqMeta(req),
+  }
+
+  const resolvedResult = resolveMrfStepAuth(
+    String(formDef._id),
+    mrfSubmission,
+    { stepToken: req.body.stepToken },
+  )
+  if (resolvedResult.isErr()) {
+    logger.warn({
+      message: 'Failed to resolve MRF step login',
+      meta: logMeta,
+      error: resolvedResult.error,
+    })
+    return sendRouteError(res, mapRouteError(resolvedResult.error))
+  }
+  const resolved = resolvedResult.value
+  if (resolved.kind === 'open') {
+    req.formsg.stepAuth = resolved
+    return next()
+  }
+
+  const sessionResult = verifyMrfStepAuthCookie(
+    req.cookies ?? {},
+    resolved.context,
+  )
+  if (sessionResult.isErr()) {
+    logger.warn({
+      message: 'MRF step respondent is not logged in for this step',
+      meta: logMeta,
+      error: sessionResult.error,
+    })
+    if (!(sessionResult.error instanceof MissingJwtError)) {
+      clearMrfStepAuthCookie(res, resolved.context)
+    }
+    return sendRouteError(res, mapRouteError(sessionResult.error), {
+      spcpSubmissionFailure: true,
+    })
+  }
+  req.formsg.stepAuth = {
+    ...resolved,
+    kind: 'verified',
+    session: sessionResult.value,
+  }
+  return next()
+}
+
+/**
+ * Fills this step's login identity answers from its verified login, before
+ * logic and validation. Submitted, omitted, URL-prefilled and draft values
+ * never replace them. They are ordinary answers with no verified content;
+ * verifyStepMyInfoHashes adds them to the read-only list and stamps their
+ * provenance, so every output marks them `[Myinfo]`.
+ */
+export const fillLoginIdentityResponses = (
+  req: ProcessedMultirespondentSubmissionHandlerRequest,
+  res: Parameters<ProcessedMultirespondentSubmissionHandlerType>[1],
+  next: NextFunction,
+) => {
+  const { stepAuth } = req.formsg
+  if (!stepAuth) return next()
+
+  const session = stepAuth.kind === 'verified' ? stepAuth.session : undefined
+  const filled: string[] = []
+  for (const field of stepAuth.stepFields) {
+    if (!isLoginIdentityField(field)) continue
+    const fieldId = String(field._id)
+    const value = session ? getLoginIdentityValue(field, session) : undefined
+    if (!value) {
+      // Fail closed rather than accept a typed identity.
+      if (field.required || !session) {
+        logger.error({
+          message: 'MRF step login did not provide a required identity',
+          meta: {
+            action: 'fillLoginIdentityResponses',
+            formId: req.params.formId,
+            submissionId: req.params.submissionId,
+            fieldId,
+          },
+        })
+        return sendRouteError(res, mapRouteError(new MissingSubmitterIdError()))
+      }
+      delete req.body.responses[fieldId]
+      continue
+    }
+    req.body.responses[fieldId] = {
+      fieldType: field.fieldType,
+      answer: { value },
+    } as ParsedClearFormFieldResponseV4
+    filled.push(fieldId)
+  }
+  req.formsg.loginFilledFieldIds = filled
+  return next()
 }
 
 type IdTaggedParsedClearAttachmentResponseV4 =
@@ -589,9 +746,16 @@ export const validateMultirespondentSubmission = async (
           return getVisibleFieldIdsV3(
             responsesV3ForLogic,
             formPropertiesForLogicComputation,
-          ).andThen((visibleFieldIds) =>
+          ).andThen((visibleFieldIds) => {
+            // Login identities feed logic for every step field, but are only
+            // kept where logic shows the field.
+            for (const fieldId of req.formsg.loginFilledFieldIds ?? []) {
+              if (!visibleFieldIds.has(fieldId)) {
+                delete req.body.responses[fieldId]
+              }
+            }
             // Step 1: Check prevent submission logic
-            getLogicUnitPreventingSubmitV3(
+            return getLogicUnitPreventingSubmitV3(
               responsesV3ForLogic,
               formPropertiesForLogicComputation,
               visibleFieldIds,
@@ -660,91 +824,124 @@ export const validateMultirespondentSubmission = async (
                  * meta — question text and myInfo on the adapted response are
                  * unused; downstream consumers source both from the form field.
                  */
-                const previousResponses = (() => {
-                  const responses = previousSubmissionDecryptedContent.responses
-                  if (
-                    !isFieldResponsesV4(responses as Record<string, unknown>)
-                  ) {
-                    // Response is in V3 format, adapt to V4
-                    return adaptV3ToV4(responses, {
+                const { responses } = previousSubmissionDecryptedContent
+                const previousResponses: FieldResponsesV4 = isFieldResponsesV4(
+                  responses,
+                )
+                  ? responses
+                  : adaptV3ToV4(responses, {
                       formFields: {},
                       provenance: {},
-                    }) as ParsedClearFormFieldResponsesV4
-                  }
-                  // Response is in V4 format, return as is
-                  return responses as unknown as ParsedClearFormFieldResponsesV4
-                })()
+                    })
 
                 const previousNonEditableFieldIdsWithResponses = Object.keys(
                   previousResponses,
                 ).filter((fieldId) => !editableFieldIds.includes(fieldId))
 
-                for (const fieldId of previousNonEditableFieldIdsWithResponses) {
+                const reinsertedFieldIds =
+                  previousNonEditableFieldIdsWithResponses.filter(
+                    (fieldId) => !req.body.responses[fieldId],
+                  )
+                for (const fieldId of reinsertedFieldIds) {
                   // ensure that respondents cannot alter a non-editable field by omitting the field in the submission by re-inserting the previous fields that are non-editable
-                  if (!req.body.responses[fieldId]) {
-                    req.body.responses[fieldId] = previousResponses[fieldId]
-                  }
+                  req.body.responses[fieldId] = previousResponses[fieldId]
                 }
 
-                return Result.combine(
-                  nonEditableFieldIdsWithResponses.map((fieldId) => {
-                    const incomingResField = req.body.responses[fieldId]
-                    const prevResField = previousResponses[fieldId]
-
-                    const resp = isFieldResponseV4Equal(
-                      incomingResField as FieldResponsesV4[string],
-                      prevResField as FieldResponsesV4[string],
-                    )
-
-                    if (!resp) {
-                      logger.info({
-                        message:
-                          'Submitted response on a non-editable field which did not match previous response',
-                        meta: {
-                          ...logMeta,
-                          incomingResFieldType: incomingResField.fieldType,
-                          prevResFieldType: prevResField.fieldType,
-                        },
-                      })
-
-                      return err(
-                        new ProcessingError(
-                          'Submitted response on a non-editable field which did not match previous response',
-                        ),
-                      )
+                return getVisibleFieldIdsV3(
+                  adaptV4ToV3(
+                    req.body.responses as FieldResponsesV4,
+                  ) as unknown as FieldResponsesV3,
+                  formPropertiesForLogicComputation,
+                )
+                  .map((mergedVisibleFieldIds) => {
+                    for (const fieldId of reinsertedFieldIds) {
+                      if (!mergedVisibleFieldIds.has(fieldId)) {
+                        delete req.body.responses[fieldId]
+                      }
                     }
+                  })
+                  .andThen(() =>
+                    Result.combine(
+                      nonEditableFieldIdsWithResponses.map((fieldId) => {
+                        const incomingResField = req.body.responses[fieldId]
+                        const prevResField: FieldResponseV4 | undefined =
+                          previousResponses[fieldId]
 
-                    /**
-                     * Provenance is server-owned and stripped from client
-                     * payloads, so a re-submitted non-editable field would
-                     * otherwise lose it on every workflow step after the one
-                     * that stamped it (e.g. myinfoVerified from the step-1
-                     * MyInfo hash check). Carry it forward from the stored
-                     * copy.
-                     */
-                    if (prevResField.provenance) {
-                      incomingResField.provenance = prevResField.provenance
-                    }
+                        if (
+                          !prevResField ||
+                          !isFieldResponseV4Equal(
+                            // ParsedClearAttachmentFieldResponseV4 resolves without
+                            // fieldType because its Extract matches the BasicField
+                            // enum against the SDK's string literal.
+                            incomingResField as FieldResponseV4,
+                            prevResField,
+                          )
+                        ) {
+                          logger.info({
+                            message:
+                              'Submitted response on a non-editable field which did not match previous response',
+                            meta: {
+                              ...logMeta,
+                              fieldId,
+                              incomingResFieldType: incomingResField.fieldType,
+                              prevResFieldType: prevResField?.fieldType,
+                            },
+                          })
 
-                    /**
-                     * Files are verified to have the same md5 hash, so we can safely assume that the files are the same.
-                     * We should also ignore attachment names from submissions as handleDuplicatesInAttachments may rename files
-                     */
-                    if (
-                      incomingResField.fieldType === BasicField.Attachment &&
-                      prevResField.fieldType === BasicField.Attachment
-                    ) {
-                      ;(incomingResField.answer as { value: string }).value = (
-                        prevResField.answer as { value: string }
-                      ).value
-                    }
+                          return err(
+                            new ProcessingError(
+                              'Submitted response on a non-editable field which did not match previous response',
+                            ),
+                          )
+                        }
 
-                    return ok(undefined)
-                  }),
-                ).map(() => {
-                  return previousResponses
-                })
+                        /**
+                         * Provenance is server-owned and stripped from client
+                         * payloads, so a re-submitted non-editable field would
+                         * otherwise lose it on every workflow step after the one
+                         * that stamped it (e.g. myinfoVerified from the step-1
+                         * MyInfo hash check). Carry it forward from the stored
+                         * copy.
+                         */
+                        if (prevResField.provenance) {
+                          incomingResField.provenance = prevResField.provenance
+                        }
+
+                        /**
+                         * Files are verified to have the same md5 hash, so we can safely assume that the files are the same.
+                         * We should also ignore attachment names from submissions as handleDuplicatesInAttachments may rename files
+                         */
+                        if (
+                          incomingResField.fieldType ===
+                            BasicField.Attachment &&
+                          prevResField.fieldType === BasicField.Attachment
+                        ) {
+                          ;(
+                            incomingResField.answer as { value: string }
+                          ).value = (
+                            prevResField.answer as { value: string }
+                          ).value
+                        }
+
+                        return ok(undefined)
+                      }),
+                    ).map(() => {
+                      return previousResponses
+                    }),
+                  )
               })
+              .andThen((previousResponses) =>
+                mrfSubmission &&
+                previousResponses &&
+                isFixingStep(mrfSubmission)
+                  ? checkFixKeepsWorkflowPath({
+                      form: { ...formPropertiesForLogicComputation, workflow },
+                      workflowStep,
+                      previousResponses,
+                      responses: req.body.responses as FieldResponsesV4,
+                    }).map(() => previousResponses)
+                  : ok(previousResponses),
+              )
               .andThen((previousResponses) => {
                 return validateMrfFieldResponses({
                   formId,
@@ -753,14 +950,24 @@ export const validateMultirespondentSubmission = async (
                   responses: req.body.responses,
                   previousResponses,
                   workflowStep,
+                  stepAuthType: getStepAuthType(
+                    req.formsg.formDef,
+                    workflow,
+                    workflowStep,
+                  ),
                   formAuthType: req.formsg.formDef.authType,
+                  hasMyInfoLogin: formUsesAuthType(
+                    { authType: req.formsg.formDef.authType, workflow },
+                    FormAuthType.MyInfo,
+                  ),
+                  stepFieldIds: new Set(editableFieldIds),
                   // Fail closed: without a growthbook instance, Children
                   // responses are rejected.
                   isMrfChildrenEnabled:
                     req.growthbook?.isOn(featureFlags.mrfChildren) ?? false,
                 })
-              }),
-          )
+              })
+          })
         },
       )
       .map(() => next())
@@ -902,8 +1109,9 @@ export const setCurrentWorkflowStep = async (
  * answers client-side.
  *
  * Must run before encryptSubmission, which snapshots the responses into the
- * stored encryptedContent. MyInfo prefill only happens on the first step, so
- * updates to an existing submission (mrfSubmission present) skip the check.
+ * stored encryptedContent. Step 1 checks the form-level MyInfo login; a later
+ * step with its own MyInfo login checks only its fields against the hashes
+ * scoped to that step's login session.
  *
  * On success, records the verification outcome as response provenance:
  * answers whose hash keys were verified get provenance.myinfoVerified
@@ -915,16 +1123,20 @@ export const verifyMyInfoHashes = async (
   next: NextFunction,
 ) => {
   const { formId } = req.params
-  const { formDef, mrfSubmission } = req.formsg
-
-  if (formDef.authType !== FormAuthType.MyInfo || mrfSubmission) {
-    return next()
-  }
-
+  const { formDef, mrfSubmission, stepAuth } = req.formsg
   const logMeta = {
     action: 'verifyMyInfoHashes',
     formId,
     ...createReqMeta(req),
+  }
+
+  if (mrfSubmission) {
+    return stepAuth
+      ? verifyStepMyInfoHashes(req, res, next, logMeta, stepAuth)
+      : next()
+  }
+  if (formDef.authType !== FormAuthType.MyInfo) {
+    return next()
   }
 
   return extractMyInfoLoginJwt(req.cookies)
@@ -970,9 +1182,98 @@ export const verifyMyInfoHashes = async (
 }
 
 /**
+ * A later step checks only its own MyInfo answers, against the hashes saved
+ * for its login session. Verified MyInfo answers and login-filled identities
+ * join the stored read-only list, which only grows, and get provenance.myinfoVerified
+ */
+const verifyStepMyInfoHashes = (
+  req: ProcessedMultirespondentSubmissionHandlerRequest,
+  res: Parameters<ProcessedMultirespondentSubmissionHandlerType>[1],
+  next: NextFunction,
+  logMeta: { action: string } & Record<string, unknown>,
+  stepAuth: ResolvedMrfStepAuth,
+) => {
+  const { formId } = req.params
+  const { mrfSubmission, loginFilledFieldIds = [] } = req.formsg
+  if (stepAuth.kind !== 'verified') return next()
+  const { session } = stepAuth
+
+  const withReadOnly = (verifiedFieldIds: string[]) => {
+    req.formsg.myInfoReadOnlyFields = uniq([
+      ...(mrfSubmission?.myInfoReadOnlyFields ?? []),
+      ...verifiedFieldIds,
+      ...loginFilledFieldIds,
+    ])
+    // Email outputs read provenance
+    stampMyInfoVerifiedOnResponses(
+      req.body.responses ?? {},
+      new Set(loginFilledFieldIds),
+    )
+    return next()
+  }
+  if (session.authType !== FormAuthType.MyInfo) return withReadOnly([])
+
+  // Stored fields carry ObjectIds; response keys are strings.
+  const stepFieldIds = new Set(
+    stepAuth.stepFields.map(({ _id }) => String(_id)),
+  )
+  const stepResponses = Object.fromEntries(
+    Object.entries(req.body.responses ?? {}).filter(([id]) =>
+      stepFieldIds.has(id),
+    ),
+  )
+  // Identities come from the login session, so only profile answers have hashes.
+  const hashCheckFields = stepAuth.stepFields.filter(
+    (field) => !isLoginIdentityField(field),
+  )
+  const hashCheckResponses = adaptV4ResponsesForMyInfoHashCheck(
+    stepResponses,
+    hashCheckFields,
+  )
+  // A step without prefilled read-only answers saved nothing to check.
+  if (hashCheckResponses.length === 0) return withReadOnly([])
+
+  return MyInfoService.fetchMyInfoHashes(session.uinFin, formId, {
+    authSessionId: session.myInfoAuthSessionId,
+    workflowStep: stepAuth.workflowStep,
+  })
+    .andThen((hashes) =>
+      MyInfoService.checkMyInfoHashes(hashCheckResponses, hashes),
+    )
+    .andThen((verifiedKeys) =>
+      reconcileChildTypesWithChildTypeAnswers(
+        stepResponses,
+        hashCheckFields,
+        verifiedKeys,
+      ).map(() => verifiedKeys),
+    )
+    .map((verifiedKeys) => {
+      stampMyInfoVerifiedOnResponses(stepResponses, verifiedKeys)
+      return withReadOnly(
+        resolveMrfMyInfoReadOnlyFields({
+          verifiedKeys,
+          responses: stepResponses,
+        }),
+      )
+    })
+    .mapErr((error) => {
+      logger.error({
+        message: 'Error verifying MRF step MyInfo hashes',
+        meta: { ...logMeta, workflowStep: stepAuth.workflowStep },
+        error,
+      })
+      return sendRouteError(res, mapRouteError(error), {
+        spcpSubmissionFailure: true,
+      })
+    })
+}
+
+/**
  * Checks Step 1 login identity answers against the login, like
- * verifyMyInfoHashes. Verified fields join myInfoReadOnlyFields, so outputs
- * mark them `[Myinfo]`. Must run before encryptSubmission.
+ * verifyMyInfoHashes. Verified fields join myInfoReadOnlyFields and get
+ * provenance.myinfoVerified stamped, so every output marks them `[Myinfo]`
+ * (read-time surfaces read the list; email outputs read provenance). Must run
+ * before encryptSubmission.
  */
 export const verifyLoginIdentityAnswers = async (
   req: ProcessedMultirespondentSubmissionHandlerRequest,
@@ -1007,6 +1308,9 @@ export const verifyLoginIdentityAnswers = async (
         ...(req.formsg.myInfoReadOnlyFields ?? []),
         ...verifiedFieldIds,
       ]
+      // Email outputs read provenance, not the read-only list, so record the
+      // verification there too — same '[Myinfo]' product marker either way.
+      stampMyInfoVerifiedOnResponses(responses, new Set(verifiedFieldIds))
       return next()
     })
     .mapErr((error) => {
@@ -1178,11 +1482,10 @@ export const handleNdiResponses = async (
   const isSingpassAuthType =
     authType === FormAuthType.CP || authType === FormAuthType.MyInfo
 
-  // 1. Handle Ndi data for current step
-  if (
-    isSingpassAuthType &&
-    stepNumber === 1 // TODO: update to handle when subsequent steps are Singpass-enabled
-  ) {
+  // 1. Handle Ndi data for current step. Only Step 1's form-level login writes
+  // verified content; a later step's login fills ordinary answers instead and
+  // carries earlier verified content forward below.
+  if (isSingpassAuthType && stepNumber === 1) {
     let userName
     let userInfo
     let jwtPayloadResult
@@ -1260,6 +1563,8 @@ export const handleNdiResponses = async (
       }
       const hashedSubmitterId = generateHashedSubmitterId(submitterId, formId)
       req.formsg.encryptedPayload.hashedSubmitterId = hashedSubmitterId
+      req.formsg.encryptedPayload.legacyHashedSubmitterId =
+        generateLegacyHashedSubmitterId(submitterId)
       req.formsg.encryptedPayload.submitterId = submitterId
       verifiedContent = verifiedContentResult.value
     }

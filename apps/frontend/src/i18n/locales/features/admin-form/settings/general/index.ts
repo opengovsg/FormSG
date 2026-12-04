@@ -5,7 +5,7 @@ export * from './en-sg'
 export interface General extends HasTitle {
   status: {
     supplySingpassEServiceId: string
-    noEmailsInMRF: string
+    supplyStepEServiceIds: string
     description: {
       prefix: string
       suffix: string

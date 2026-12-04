@@ -25,16 +25,13 @@ import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import { ModalCloseButton } from '~components/Modal'
 import { ProgressIndicator } from '~components/ProgressIndicator/ProgressIndicator'
 
-import { useIsWorkflowBuilderRedesign } from '../../../../../hooks/useIsWorkflowBuilderRedesign'
-
 import carouselImage1 from './carouselImages/image-carousel-1.png'
 import carouselImage2 from './carouselImages/image-carousel-2.png'
 import carouselImage3 from './carouselImages/image-carousel-3.png'
 import carouselImage4 from './carouselImages/image-carousel-4.png'
 import carouselImage5 from './carouselImages/image-carousel-5.png'
 import { ImageCarousel } from './ConditionalRoutingImageCarousel'
-import { ConditionalRoutingConfig } from './ConditionalRoutingOption'
-import { FieldItem } from './types'
+import { ConditionalRoutingConfig } from './DropdownRecipientsMapping'
 
 const NUM_STEPS = 2
 
@@ -56,7 +53,6 @@ const StepOneModalContent = ({
   onClose,
 }: StepOneModalContentProps) => {
   const { t } = useTranslation()
-  const isRedesign = useIsWorkflowBuilderRedesign()
 
   //carousel image variables
   const carouselImages = [
@@ -90,9 +86,7 @@ const StepOneModalContent = ({
       <ModalHeader>
         <Text mb="0.25rem">
           {t(
-            isRedesign
-              ? 'features.adminForm.sidebar.workflow.conditionalRouting.modals.addMapping.step1.titleRedesign'
-              : 'features.adminForm.sidebar.workflow.conditionalRouting.modals.addMapping.step1.title',
+            'features.adminForm.sidebar.workflow.conditionalRouting.modals.addMapping.step1.title',
           )}
         </Text>
         <ProgressIndicator
@@ -378,7 +372,6 @@ const StepReplaceModalContent = ({
 export interface ConditionalRoutingOptionModalProps {
   isOpen: boolean
   onClose: () => void
-  conditionalFieldItems: FieldItem[]
   isLoading: boolean
   control: UseFormReturn<ConditionalRoutingConfig>['control']
   errors: FieldErrors<ConditionalRoutingConfig>

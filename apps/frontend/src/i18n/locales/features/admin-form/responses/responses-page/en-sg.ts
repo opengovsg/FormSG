@@ -21,30 +21,33 @@ export const enSG: ResponsesResponsesPage = {
           backToResponses: 'Back to responses',
         },
         confirmationScreen: {
-          pdfsDescription:
-            'For PDFs, all files will be bundled into a <strong>single zip</strong>.',
+          pdfsDescription: 'All PDFs will be saved in a single .zip file.',
           attachmentsDescription:
-            'For attachments, <strong>a separate zip file</strong> will be downloaded for each response.',
-          downloadTitle: 'Download {downloadItems}',
-          csvTitle: 'Download CSV',
+            'Attachments will be saved in a separate .zip file for each response.',
+          downloadVersionLabel: 'Download version',
+          zipDescription:
+            'All files will be saved in a single .zip file, with a folder for each response.',
+          howFilesAreSaved: 'How files are saved',
+          downloadTitle: 'Download files',
+          filesToDownload: 'Files to download',
+          filtersApplyToDownload:
+            'Only responses matching your filters will be downloaded.',
           csvAppliesTableView:
-            'The CSV includes the filters, sorting and columns applied to the table.',
-          responsesText: 'responses',
+            "The CSV matches the table's sorting and columns.",
+          csvDescription: 'The CSV will be saved as a separate file.',
+          csvText: 'CSV',
           pdfsText: 'PDFs',
           attachmentsText: 'attachments',
           andText: 'and',
           numberOfResponses: 'Number of responses',
           estimatedTime: 'Estimated time',
-          estimatedTimeReference: '30-50 mins per 1,000 responses',
-          filterResponsesCountHelperText:
-            'You can reduce the number of downloads at one go by adjusting the date range.',
+          estimatedTimeReference: '30 mins per 1,000 responses',
           intensiveOperationWarning: {
-            title: 'Downloading many files can be an intensive operation.',
-            doNotUseIE: 'Do not use Internet Explorer',
-            ensureStrongNetworkConnectivity:
-              'Ensure network connectivity is strong',
-            ensureEnoughDiskSpace:
-              'Ensure device has sufficient disk space for the download',
+            title: 'Large downloads can take a while',
+            reduceDownloadsWithFilters:
+              'Use filters to download fewer responses',
+            ensureInternetAndStorage:
+              'Use a stable connection and check you have enough storage',
           },
           noResponsesInSelectedDateRange:
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
@@ -52,13 +55,25 @@ export const enSG: ResponsesResponsesPage = {
         },
         modal: {
           progressMessage:
-            'Up to {responsesCount} files are being downloaded into your destination folder. Navigating away from this page will stop the download.',
+            'Downloading files for {responsesCount} responses. Keep this page open until the download finishes.',
+          zipProgressMessage:
+            'Adding {responsesCount} responses to a .zip file. Keep this page open until the download finishes, or nothing will be saved.',
         },
       },
       progressModal: {
         completeScreen: {
           downloadComplete: 'Download complete',
+          allFilesDownloaded: 'All files have been downloaded successfully.',
           backToResponses: 'Back to responses',
+          allResponsesSomeFilesFailed:
+            'All responses have been downloaded. Some files could not be downloaded and are marked in the zip.',
+          someResponsesSomeFilesFailed:
+            '**{count, number}** {count, plural, =1 {response has} other {responses have}} been downloaded. Files that could not be downloaded are marked in the zip.',
+          failedFilesTitle:
+            '{count, plural, =1 {# file} other {# files}} could not be downloaded:',
+          failedFileItem: 'RefNo {refNo} · {name}',
+          otherFailedFiles:
+            'and {count, plural, =1 {# other file} other {# other files}}',
         },
         content: {
           title: 'Downloading...',
@@ -75,14 +90,16 @@ export const enSG: ResponsesResponsesPage = {
       submissionSearchbarPlaceholder: 'Search by response ID',
       searchResponsesPlaceholder: 'Search responses...',
       filterMenu: {
-        dateRange: 'Date range',
-        columns: 'Filter by column',
+        dateRange: 'By date range',
+        columns: 'By column',
         filterApplied: 'Filter applied',
         filterPlaceholder: 'Contains...',
         clearFilter: 'Clear filter',
         clearAllFilters: 'Clear all filters',
       },
       views: {
+        countUnavailable: 'Count unavailable',
+        loadingCount: 'Loading response count',
         allResponses: 'All responses',
         saveAsNewView: 'Save as new view',
         saveView: 'Save view',
@@ -100,7 +117,7 @@ export const enSG: ResponsesResponsesPage = {
         saveViewSuccess: 'Your view has been successfully saved.',
       },
       sortMenu: {
-        column: 'Column',
+        column: 'By column',
         direction: 'Direction',
         responseNumber: 'Response #',
         ascending: 'Ascending',
@@ -127,11 +144,14 @@ export const enSG: ResponsesResponsesPage = {
           attachments: 'Respondent-uploaded attachments',
           pdfs: 'PDF copies of responses (.pdf)',
         },
+        toast: {
+          storageFull:
+            'Not enough storage space. Free up space or download a shorter date range.',
+          startFailed: 'Failed to start download. Please try again later.',
+        },
       },
       unlockedResponses: {
-        resultsFound: '{count, plural, =1 {result} other {results}} found',
-        responsesToDate:
-          '{count, plural, =1 {response} other {responses}} to date',
+        noMatchingResponses: 'No responses match your search or filters.',
         recentOnly: 'Only showing the most recent {limit} responses',
         recentOnlyWithView:
           'Only applying filters and sorting to the most recent {limit} responses',

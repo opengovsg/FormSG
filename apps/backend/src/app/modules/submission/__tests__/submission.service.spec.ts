@@ -69,6 +69,7 @@ import {
   VirusScanFailedError,
 } from '../submission.errors'
 import {
+  CLEAN_FILE_DOWNLOAD_RETRY_DELAY_MS,
   downloadCleanFile,
   getQuarantinePresignedPostData,
   transformAttachmentMetasToSignedUrls,
@@ -245,10 +246,13 @@ describe('submission.service', () => {
       expect(actualResult._unsafeUnwrap()).toEqual(expectedSubmissionCount)
     })
 
-    it('should return correct form counts when form response mode is provided', async () => {
+    it('should count both encrypt and multirespondent submissions for storage mode forms', async () => {
       // Arrange
-      const expectedSubmissionCount = 4
-      const subEncryptPromise = times(expectedSubmissionCount, () =>
+      // A storage mode form reverted from multirespondent mode retains its
+      // multirespondent submissions; only email submissions stay excluded.
+      const encryptSubmissionCount = 4
+      const expectedSubmissionCount = encryptSubmissionCount + 1
+      const subEncryptPromise = times(encryptSubmissionCount, () =>
         Submission.create({
           submissionType: SubmissionType.Encrypt,
           form: MOCK_FORM_ID,
@@ -1125,8 +1129,12 @@ describe('submission.service', () => {
         },
       }
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findSingleMetadata')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSingleMetadata')
         .mockResolvedValueOnce(expectedMetadata)
+      // A storage mode form reverted from multirespondent mode retains its
+      // multirespondent submissions, so the encrypt discriminator must not be
+      // used.
+      const encryptMetaSpy = jest.spyOn(EncryptSubmission, 'findSingleMetadata')
 
       // Act
       const actualResult = await SubmissionService.getSubmissionMetadata(
@@ -1139,6 +1147,7 @@ describe('submission.service', () => {
       expect(actualResult.isOk()).toEqual(true)
       expect(actualResult._unsafeUnwrap()).toEqual(expectedMetadata)
       expect(getMetaSpy).toHaveBeenCalledWith(MOCK_FORM_ID, mockSubmissionId)
+      expect(encryptMetaSpy).not.toHaveBeenCalled()
     })
 
     it('should look up multirespondent form metadata across both submission types via the base model', async () => {
@@ -1192,7 +1201,7 @@ describe('submission.service', () => {
       // Arrange
       const mockSubmissionId = new ObjectId().toHexString()
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findSingleMetadata')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSingleMetadata')
         .mockResolvedValueOnce(null)
 
       // Act
@@ -1213,7 +1222,7 @@ describe('submission.service', () => {
       const mockSubmissionId = new ObjectId().toHexString()
       const mockErrorString = 'some database error message'
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findSingleMetadata')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSingleMetadata')
         .mockRejectedValueOnce(new Error(mockErrorString))
 
       // Act
@@ -1248,8 +1257,14 @@ describe('submission.service', () => {
         count: 1,
       }
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findAllMetadataByFormId')
+        .spyOn(Submission, 'findAllEncryptedOrMultirespondentMetadataByFormId')
         .mockResolvedValueOnce(expectedResult)
+      // See getSubmissionMetadata: the encrypt discriminator would hide
+      // multirespondent rows on a reverted storage mode form.
+      const encryptMetaSpy = jest.spyOn(
+        EncryptSubmission,
+        'findAllMetadataByFormId',
+      )
 
       // Act
       const actualResult = await SubmissionService.getSubmissionMetadataList(
@@ -1263,6 +1278,7 @@ describe('submission.service', () => {
       expect(getMetaSpy).toHaveBeenCalledWith(MOCK_FORM_ID, {
         page: undefined,
       })
+      expect(encryptMetaSpy).not.toHaveBeenCalled()
     })
 
     it('should list multirespondent form metadata across both submission types via the base model', async () => {
@@ -1339,7 +1355,7 @@ describe('submission.service', () => {
         count: 1,
       }
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findAllMetadataByFormId')
+        .spyOn(Submission, 'findAllEncryptedOrMultirespondentMetadataByFormId')
         .mockResolvedValueOnce(expectedResult)
 
       // Act
@@ -1361,7 +1377,7 @@ describe('submission.service', () => {
       // Arrange
       const mockErrorString = 'some database error message'
       const getMetaSpy = jest
-        .spyOn(EncryptSubmission, 'findAllMetadataByFormId')
+        .spyOn(Submission, 'findAllEncryptedOrMultirespondentMetadataByFormId')
         .mockRejectedValueOnce(new Error(mockErrorString))
 
       // Act
@@ -1396,15 +1412,20 @@ describe('submission.service', () => {
       } as StorageModeSubmissionData
 
       const getSubmissionSpy = jest
-        .spyOn(EncryptSubmission, 'findEncryptedSubmissionById')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSubmissionById')
         .mockResolvedValueOnce(expected)
+      // See getSubmissionMetadata: the encrypt discriminator would hide
+      // multirespondent rows on a reverted storage mode form.
+      const encryptLookupSpy = jest.spyOn(
+        EncryptSubmission,
+        'findEncryptedSubmissionById',
+      )
       const mockFormId = new ObjectId().toHexString()
       const mockSubmissionId = new ObjectId().toHexString()
 
       // Act
       const actualResult = await SubmissionService.getEncryptedSubmissionData(
         FormResponseMode.Encrypt,
-
         mockFormId,
         mockSubmissionId,
       )
@@ -1416,13 +1437,14 @@ describe('submission.service', () => {
         mockFormId,
         mockSubmissionId,
       )
+      expect(encryptLookupSpy).not.toHaveBeenCalled()
     })
 
     it('should return SubmissionNotFoundError when submissionId does not exist in the database', async () => {
       // Arrange
       // Return null submission.
       const getSubmissionSpy = jest
-        .spyOn(EncryptSubmission, 'findEncryptedSubmissionById')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSubmissionById')
         .mockResolvedValueOnce(null)
       const mockFormId = new ObjectId().toHexString()
       const mockSubmissionId = new ObjectId().toHexString()
@@ -1453,7 +1475,7 @@ describe('submission.service', () => {
       // Return error when querying for submission.
       const mockErrorString = 'some error'
       const getSubmissionSpy = jest
-        .spyOn(EncryptSubmission, 'findEncryptedSubmissionById')
+        .spyOn(Submission, 'findEncryptedOrMultirespondentSubmissionById')
         .mockRejectedValueOnce(new Error(mockErrorString))
       const mockFormId = new ObjectId().toHexString()
       const mockSubmissionId = new ObjectId().toHexString()
@@ -1540,13 +1562,23 @@ describe('submission.service', () => {
   })
 
   describe('getSubmissionCursor', () => {
-    it('should return cursor successfully when date range is not provided', async () => {
+    it('should stream storage mode forms across both submission types via the base model', async () => {
       // Arrange
+      // A storage mode form reverted from multirespondent mode retains its
+      // multirespondent submissions; the encrypt discriminator cursor would
+      // silently omit them from the download stream.
+      const encryptCursorSpy = jest.spyOn(
+        EncryptSubmission,
+        'getSubmissionCursorByFormId',
+      )
       const mockCursor = jest.fn() as unknown as ReturnType<
-        typeof EncryptSubmission.getSubmissionCursorByFormId
+        typeof Submission.getEncryptedOrMultirespondentSubmissionCursorByFormId
       >
       const getSubmissionSpy = jest
-        .spyOn(EncryptSubmission, 'getSubmissionCursorByFormId')
+        .spyOn(
+          Submission,
+          'getEncryptedOrMultirespondentSubmissionCursorByFormId',
+        )
         .mockReturnValueOnce(mockCursor)
       const mockFormId = new ObjectId().toHexString()
 
@@ -1564,6 +1596,7 @@ describe('submission.service', () => {
         undefined,
         undefined,
       )
+      expect(encryptCursorSpy).not.toHaveBeenCalled()
       expect(actualResult.isOk()).toEqual(true)
       expect(actualResult._unsafeUnwrap()).toEqual(mockCursor)
     })
@@ -1610,10 +1643,13 @@ describe('submission.service', () => {
     it('should return cursor successfully when date range is provided', async () => {
       // Arrange
       const mockCursor = jest.fn() as unknown as ReturnType<
-        typeof EncryptSubmission.getSubmissionCursorByFormId
+        typeof Submission.getEncryptedOrMultirespondentSubmissionCursorByFormId
       >
       const getSubmissionSpy = jest
-        .spyOn(EncryptSubmission, 'getSubmissionCursorByFormId')
+        .spyOn(
+          Submission,
+          'getEncryptedOrMultirespondentSubmissionCursorByFormId',
+        )
         .mockReturnValueOnce(mockCursor)
       const mockFormId = new ObjectId().toHexString()
       const mockDateRange = {
@@ -1643,8 +1679,8 @@ describe('submission.service', () => {
     it('should return MalformedParametersError when start date is invalid', async () => {
       // Arrange
       const getSubmissionSpy = jest.spyOn(
-        EncryptSubmission,
-        'getSubmissionCursorByFormId',
+        Submission,
+        'getEncryptedOrMultirespondentSubmissionCursorByFormId',
       )
 
       const mockFormId = new ObjectId().toHexString()
@@ -1671,8 +1707,8 @@ describe('submission.service', () => {
     it('should return MalformedParametersError when end date is invalid', async () => {
       // Arrange
       const getSubmissionSpy = jest.spyOn(
-        EncryptSubmission,
-        'getSubmissionCursorByFormId',
+        Submission,
+        'getEncryptedOrMultirespondentSubmissionCursorByFormId',
       )
 
       const mockFormId = new ObjectId().toHexString()
@@ -1740,8 +1776,8 @@ describe('submission.service', () => {
     it('should return MalformedParametersError when limit is invalid ie, negative', () => {
       // Arrange
       const getSubmissionSpy = jest.spyOn(
-        EncryptSubmission,
-        'getSubmissionCursorByFormId',
+        Submission,
+        'getEncryptedOrMultirespondentSubmissionCursorByFormId',
       )
       const mockFormId = new ObjectId().toHexString()
       const mockDateRange = {
@@ -2472,6 +2508,76 @@ describe('submission.service', () => {
     })
   })
 
+  describe('uploadAttachments', () => {
+    const MOCK_FORM_ID = new ObjectId().toHexString()
+    const MOCK_ATTACHMENTS = {
+      fieldOne: { encryptedFile: { binary: 'one' } },
+      fieldTwo: { encryptedFile: { binary: 'two' } },
+    }
+
+    afterEach(() => jest.restoreAllMocks())
+
+    const upload = async (
+      target?: SubmissionService.AttachmentUploadTarget,
+    ) => {
+      const putSpy = jest
+        .spyOn(s3Operations, 'putObject')
+        .mockResolvedValue({} as never)
+      const result = await SubmissionService.uploadAttachments(
+        MOCK_FORM_ID,
+        MOCK_ATTACHMENTS,
+        target,
+      )
+      return {
+        metadata: Object.fromEntries(result._unsafeUnwrap()),
+        puts: putSpy.mock.calls.map(([{ Bucket, Key, Body }]) => ({
+          Bucket,
+          Key,
+          Body: String(Body),
+        })),
+      }
+    }
+
+    it.each([
+      [
+        'the attachment bucket with no key prefix by default',
+        undefined,
+        aws.attachmentS3Bucket,
+        '',
+      ],
+      [
+        'the given bucket under the given key prefix',
+        { bucket: 'given-bucket', keyPrefix: 'webhook-v1/' },
+        'given-bucket',
+        'webhook-v1/',
+      ],
+    ])(
+      'should upload each attachment keyed by form id to %s',
+      async (_case, target, expectedBucket, expectedKeyStart) => {
+        const { metadata, puts } = await upload(target)
+
+        const key = expect.stringMatching(
+          new RegExp(
+            `^${expectedKeyStart}${MOCK_FORM_ID}/[0-9a-f]{40}/[0-9a-f]{64}$`,
+          ),
+        )
+        expect(metadata).toEqual({ fieldOne: key, fieldTwo: key })
+        expect(puts).toEqual([
+          {
+            Bucket: expectedBucket,
+            Key: metadata.fieldOne,
+            Body: JSON.stringify(MOCK_ATTACHMENTS.fieldOne),
+          },
+          {
+            Bucket: expectedBucket,
+            Key: metadata.fieldTwo,
+            Body: JSON.stringify(MOCK_ATTACHMENTS.fieldTwo),
+          },
+        ])
+      },
+    )
+  })
+
   describe('validateAttachments', () => {
     it('should reject email mode submissions when attachments are more than 7MB', async () => {
       const processedResponse1 = generateNewAttachmentResponse({
@@ -3197,17 +3303,85 @@ describe('submission.service', () => {
       expect(actualResult._unsafeUnwrapErr()).toEqual(new InvalidFileKeyError())
     })
 
-    it('should return errAsync(DownloadCleanFileFailedError) if file download failed', async () => {
+    // Run the retry backoff instantly so tests don't wait on real timers.
+    const runDownloadCleanFile = async (
+      ...args: Parameters<typeof downloadCleanFile>
+    ) => {
+      jest.useFakeTimers()
+      try {
+        const resultPromise = downloadCleanFile(...args)
+        await jest.advanceTimersByTimeAsync(CLEAN_FILE_DOWNLOAD_RETRY_DELAY_MS)
+        return await resultPromise
+      } finally {
+        jest.useRealTimers()
+      }
+    }
+
+    it('should return errAsync(DownloadCleanFileFailedError) if file download failed after retrying once', async () => {
       // Arrange
       const awsSpy = jest
         .spyOn(s3Operations, 'getObject')
         .mockRejectedValueOnce(new Error('download failed'))
+        .mockRejectedValueOnce(new Error('download failed again'))
 
       // Act
       // empty string for version id to simulate failure
-      const actualResult = await downloadCleanFile(
+      const actualResult = await runDownloadCleanFile(
         MOCK_VALID_UUID,
         '',
+        'mock-bucket-name',
+      )
+
+      // Assert
+      expect(awsSpy).toHaveBeenCalledTimes(2)
+      expect(actualResult.isErr()).toEqual(true)
+      expect(actualResult._unsafeUnwrapErr()).toEqual(
+        new DownloadCleanFileFailedError(),
+      )
+    })
+
+    it('should return okAsync(buffer) if the first download fails transiently and the retry succeeds', async () => {
+      // Arrange
+      const content = 'Mock file content after retry'
+      const dnsError = Object.assign(
+        new Error('getaddrinfo EAI_AGAIN s3.ap-southeast-1.amazonaws.com'),
+        { code: 'EAI_AGAIN' },
+      )
+      const awsSpy = jest
+        .spyOn(s3Operations, 'getObject')
+        .mockRejectedValueOnce(dnsError)
+        .mockResolvedValueOnce({
+          Body: {
+            transformToByteArray: () => Promise.resolve(Buffer.from(content)),
+          },
+        } as never)
+
+      // Act
+      const actualResult = await runDownloadCleanFile(
+        MOCK_VALID_UUID,
+        'your-version-id',
+        'mock-bucket-name',
+      )
+
+      // Assert
+      expect(awsSpy).toHaveBeenCalledTimes(2)
+      expect(actualResult.isOk()).toEqual(true)
+      expect(actualResult._unsafeUnwrap().toString()).toEqual(content)
+    })
+
+    it('should not retry and return errAsync(DownloadCleanFileFailedError) on an S3 4xx error', async () => {
+      // Arrange
+      const noSuchKeyError = Object.assign(new Error('NoSuchKey'), {
+        $metadata: { httpStatusCode: 404 },
+      })
+      const awsSpy = jest
+        .spyOn(s3Operations, 'getObject')
+        .mockRejectedValueOnce(noSuchKeyError)
+
+      // Act
+      const actualResult = await runDownloadCleanFile(
+        MOCK_VALID_UUID,
+        'your-version-id',
         'mock-bucket-name',
       )
 
@@ -3224,16 +3398,17 @@ describe('submission.service', () => {
       const awsSpy = jest
         .spyOn(s3Operations, 'getObject')
         .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({})
 
       // Act
-      const actualResult = await downloadCleanFile(
+      const actualResult = await runDownloadCleanFile(
         MOCK_VALID_UUID,
         'your-version-id',
         'mock-bucket-name',
       )
 
       // Assert
-      expect(awsSpy).toHaveBeenCalledOnce()
+      expect(awsSpy).toHaveBeenCalledTimes(2)
       expect(actualResult.isErr()).toEqual(true)
       expect(actualResult._unsafeUnwrapErr()).toEqual(
         new DownloadCleanFileFailedError(),

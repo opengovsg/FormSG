@@ -2,7 +2,7 @@
 import { SyntheticEvent, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { UseQueryResult } from 'react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import {
   Modal,
   ModalContent,
@@ -58,8 +58,7 @@ export default {
     layout: 'fullscreen',
     // Pages fill the viewport; fit-to-content would crop them.
     argos: { fitToContent: false },
-    // Prevent flaky tests due to modal animating in.
-    msw: userHandlers({ delay: 0 }),
+    msw: { handlers: { default: userHandlers({ delay: 0 }) } },
   },
 } as Meta
 

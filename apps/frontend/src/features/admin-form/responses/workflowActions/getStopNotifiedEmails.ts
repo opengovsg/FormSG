@@ -1,17 +1,16 @@
 import {
   AdminSubmittedStep,
+  FormWorkflowStepAuth,
+  SubmissionAuthType,
   WorkflowEventDto,
   WorkflowEventType,
 } from 'formsg-shared/types'
 
-export type DecryptedResponseLike = {
-  _id: string
-  answer?: unknown
-}
-
 export type WorkflowHistory = {
   submittedSteps: AdminSubmittedStep[]
-  workflow: { _id: string; step_name?: string }[]
+  // The submission's own copy of the logins, never today's form settings
+  authType?: SubmissionAuthType
+  workflow: { _id: string; step_name?: string; auth?: FormWorkflowStepAuth }[]
   workflowEvents?: WorkflowEventDto[]
 }
 
@@ -28,10 +27,20 @@ export const getStepRecipients = ({
   stepNumber: number
 }): string[] => {
   const previousStep = submittedSteps[stepNumber - 2]
+  const stepOneSentBackTo =
+    stepNumber === 1
+      ? (events
+          .filter(
+            (event) =>
+              event.type === WorkflowEventType.SentBack &&
+              event.stepNumber === 1,
+          )
+          .slice(-1)[0]?.emails ?? [])
+      : []
   return unique([
     ...(previousStep && 'nextStepRecipientEmails' in previousStep
       ? (previousStep.nextStepRecipientEmails ?? [])
-      : []),
+      : stepOneSentBackTo),
     ...events
       .filter(
         (event) =>
@@ -39,42 +48,5 @@ export const getStepRecipients = ({
           event.stepNumber === stepNumber,
       )
       .flatMap((event) => event.emails),
-  ])
-}
-
-export const getStopNotifiedEmails = ({
-  history,
-  events,
-  responses = [],
-  otherEmails,
-  stepOneEmailFieldId,
-  stepIdsToNotify,
-}: {
-  history: WorkflowHistory
-  events?: WorkflowEventDto[]
-  responses?: DecryptedResponseLike[]
-  otherEmails: string[]
-  stepOneEmailFieldId?: string
-  stepIdsToNotify: string[]
-}): string[] => {
-  const pendingStepNumber = history.submittedSteps.length + 1
-  const stepOneAnswer = responses.find(
-    ({ _id }) => _id === stepOneEmailFieldId,
-  )?.answer
-
-  return unique([
-    ...otherEmails,
-    ...(typeof stepOneAnswer === 'string' && stepOneAnswer
-      ? [stepOneAnswer]
-      : []),
-    ...history.workflow.flatMap((step, index) =>
-      stepIdsToNotify.includes(step._id) && index + 1 <= pendingStepNumber
-        ? getStepRecipients({
-            submittedSteps: history.submittedSteps,
-            events,
-            stepNumber: index + 1,
-          })
-        : [],
-    ),
   ])
 }

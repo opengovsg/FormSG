@@ -34,10 +34,14 @@ import * as FeatureFlagService from '../../../feature-flags/feature-flags.servic
 import * as FormService from '../../../form/form.service'
 import { SubmissionNotFoundError } from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
-import { generateHashedSubmitterId } from '../../submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../submission.utils'
 import {
   createFormsgAndRetrieveForm,
   encryptSubmission,
+  ensureMrfStepLoginNotSuspended,
   handleNdiResponses,
   scanAndRetrieveAttachments,
   validateMultirespondentRemindBody,
@@ -610,6 +614,9 @@ describe('Multirespondent Submission Middleware', () => {
         expect(mockReq.formsg.encryptedPayload.hashedSubmitterId).toEqual(
           generateHashedSubmitterId('S1234567A', MOCK_FORM_ID),
         )
+        expect(mockReq.formsg.encryptedPayload.legacyHashedSubmitterId).toEqual(
+          generateLegacyHashedSubmitterId('S1234567A'),
+        )
         expect(mockReq.formsg.encryptedPayload.submitterId).toEqual('S1234567A')
       })
 
@@ -1081,6 +1088,100 @@ describe('Multirespondent Submission Middleware', () => {
       )
     })
 
+    it('checks a later step’s Myinfo answers when its stored fields have ObjectId IDs', async () => {
+      // Arrange: later-step fields come from the stored submission, so their
+      // IDs are ObjectIds while response keys are strings.
+      const identityFieldId = new ObjectId().toHexString()
+      jest
+        .mocked(MyInfoService.fetchMyInfoHashes)
+        .mockReturnValue(okAsync({ name: 'mock-hash' }))
+      jest
+        .mocked(MyInfoService.checkMyInfoHashes)
+        .mockReturnValue(okAsync(new Set([MOCK_MYINFO_FIELD_ID])))
+      const mockReq = createMockReq({ formId: MOCK_FORM_ID })
+      mockReq.body.responses = MOCK_MYINFO_RESPONSES
+      mockReq.formsg = {
+        formDef: MOCK_MYINFO_FORM_DEF,
+        mrfSubmission: { myInfoReadOnlyFields: ['step-one-field'] },
+        loginFilledFieldIds: [identityFieldId],
+        stepAuth: {
+          kind: 'verified',
+          workflowStep: 1,
+          stepFields: [
+            {
+              ...MOCK_MYINFO_FORM_DEF.form_fields[0],
+              _id: new ObjectId(MOCK_MYINFO_FIELD_ID),
+            },
+          ],
+          session: {
+            authType: FormAuthType.MyInfo,
+            uinFin: 'S1234567D',
+            myInfoAuthSessionId: 'auth-session',
+          },
+        },
+      }
+      const mockNext = jest.fn()
+
+      // Act
+      await verifyMyInfoHashes(mockReq, createMockRes() as any, mockNext)
+
+      // Assert
+      expect(mockNext).toHaveBeenCalled()
+      expect(MyInfoService.fetchMyInfoHashes).toHaveBeenCalledWith(
+        'S1234567D',
+        MOCK_FORM_ID,
+        { authSessionId: 'auth-session', workflowStep: 1 },
+      )
+      expect(mockReq.formsg.myInfoReadOnlyFields).toEqual([
+        'step-one-field',
+        MOCK_MYINFO_FIELD_ID,
+        identityFieldId,
+      ])
+    })
+
+    it('stamps provenance.myinfoVerified on a later step’s login-filled identities', async () => {
+      // Arrange: emails read provenance, not the read-only list, so later-step
+      // identities need the stamp to show '[Myinfo]' like Step 1's do.
+      const identityFieldId = new ObjectId().toHexString()
+      const mockReq = createMockReq({ formId: MOCK_FORM_ID })
+      mockReq.body.responses = {
+        [identityFieldId]: {
+          fieldType: BasicField.Nric,
+          answer: { value: 'S1234567D' },
+          question: 'NRIC/FIN',
+          provenance: {},
+        },
+      }
+      mockReq.formsg = {
+        formDef: MOCK_MYINFO_FORM_DEF,
+        mrfSubmission: { myInfoReadOnlyFields: [] },
+        loginFilledFieldIds: [identityFieldId],
+        stepAuth: {
+          kind: 'verified',
+          workflowStep: 1,
+          stepFields: [
+            {
+              _id: new ObjectId(identityFieldId),
+              fieldType: BasicField.Nric,
+              title: 'NRIC/FIN',
+            },
+          ],
+          session: { authType: FormAuthType.SP, uinFin: 'S1234567D' },
+        },
+      }
+      const mockNext = jest.fn()
+
+      // Act
+      await verifyMyInfoHashes(mockReq, createMockRes() as any, mockNext)
+
+      // Assert
+      expect(mockNext).toHaveBeenCalled()
+      expect(mockReq.formsg.myInfoReadOnlyFields).toEqual([identityFieldId])
+      expect(mockReq.body.responses[identityFieldId].provenance).toEqual({
+        myinfoVerified: true,
+      })
+    })
+
     it('should stamp provenance.myinfoVerified on responses whose child hash keys were verified', async () => {
       // Arrange
       setupMyInfoLoginMocks()
@@ -1302,6 +1403,73 @@ describe('Multirespondent Submission Middleware', () => {
     })
   })
 
+  describe('ensureMrfStepLoginNotSuspended', () => {
+    const STEP = { workflow_type: 'static', emails: [], edit: [] }
+    const NO_LATER_LOGIN = [STEP, STEP]
+    const LATER_LOGIN = [STEP, { ...STEP, auth: { auth_type: 'MyInfo' } }]
+
+    it.each([
+      {
+        name: 'blocks a new submission on a form with a later-step login',
+        formWorkflow: LATER_LOGIN,
+        savedWorkflow: undefined,
+        isBlocked: true,
+      },
+      {
+        name: 'blocks an update whose saved workflow has one, even if the form dropped it',
+        formWorkflow: NO_LATER_LOGIN,
+        savedWorkflow: LATER_LOGIN,
+        isBlocked: true,
+      },
+      {
+        name: 'allows an update whose saved workflow has none',
+        formWorkflow: LATER_LOGIN,
+        savedWorkflow: NO_LATER_LOGIN,
+        isBlocked: false,
+      },
+      {
+        name: 'allows a new submission on a form without one',
+        formWorkflow: NO_LATER_LOGIN,
+        savedWorkflow: undefined,
+        isBlocked: false,
+      },
+    ])(
+      'with the kill switch on, $name',
+      ({ formWorkflow, savedWorkflow, isBlocked }) => {
+        const mockReq = createMockReq({ formId: 'form-id' })
+        mockReq.growthbook.isOn.mockImplementation(
+          (flag: string) => flag === featureFlags.mrfStepLoginKillSwitch,
+        )
+        mockReq.formsg = {
+          formDef: { _id: 'form-id', workflow: formWorkflow },
+          mrfSubmission: savedWorkflow && {
+            _id: 'submission-id',
+            workflow: savedWorkflow,
+          },
+        }
+        const mockNext = jest.fn()
+        const mockRes = createMockRes()
+
+        ensureMrfStepLoginNotSuspended(mockReq, mockRes as any, mockNext)
+
+        expect(mockNext).toHaveBeenCalledTimes(isBlocked ? 0 : 1)
+        expect(mockRes.status.mock.calls).toEqual(
+          isBlocked ? [[StatusCodes.UNPROCESSABLE_ENTITY]] : [],
+        )
+      },
+    )
+
+    it('lets a later-step login through while the kill switch is off', () => {
+      const mockReq = createMockReq({ formId: 'form-id' })
+      mockReq.formsg = { formDef: { _id: 'form-id', workflow: LATER_LOGIN } }
+      const mockNext = jest.fn()
+
+      ensureMrfStepLoginNotSuspended(mockReq, createMockRes() as any, mockNext)
+
+      expect(mockNext).toHaveBeenCalled()
+    })
+  })
+
   describe('verifyLoginIdentityAnswers', () => {
     const MOCK_FORM_ID = new ObjectId().toHexString()
     const UID_FIELD_ID = new ObjectId().toHexString()
@@ -1373,6 +1541,39 @@ describe('Multirespondent Submission Middleware', () => {
         UID_FIELD_ID,
         UEN_FIELD_ID,
       ])
+    })
+
+    it('stamps provenance.myinfoVerified on verified identity answers', async () => {
+      const mockNext = jest.fn()
+      const mockReq = createIdentityMockReq('FOREIGN12345')
+
+      await verifyLoginIdentityAnswers(
+        mockReq,
+        createMockRes() as any,
+        mockNext,
+      )
+
+      expect(mockNext).toHaveBeenCalled()
+      expect(mockReq.body.responses[UID_FIELD_ID].provenance).toEqual({
+        myinfoVerified: true,
+      })
+      expect(mockReq.body.responses[UEN_FIELD_ID].provenance).toEqual({
+        myinfoVerified: true,
+      })
+    })
+
+    it('does not stamp provenance when verification is rejected', async () => {
+      const mockNext = jest.fn()
+      const mockReq = createIdentityMockReq('S9999999Z')
+
+      await verifyLoginIdentityAnswers(
+        mockReq,
+        createMockRes() as any,
+        mockNext,
+      )
+
+      expect(mockNext).not.toHaveBeenCalled()
+      expect(mockReq.body.responses[UID_FIELD_ID].provenance).toEqual({})
     })
 
     it('rejects an identity answer that differs from the login', async () => {
@@ -1911,6 +2112,117 @@ describe('Multirespondent Submission Middleware', () => {
       )
       expect(mockNext).not.toHaveBeenCalled()
       expect(mockRes.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should reject submission when a non-editable field has no previous response', async () => {
+      jest.mocked(adaptV3ToV4).mockReturnValue({
+        [EDITABLE_FIELD_ID]: MOCK_V4_ADAPTED_RESPONSES[EDITABLE_FIELD_ID],
+      } as any)
+      const mockReq = createMockReq({
+        formId: MOCK_FORM_ID,
+        submissionId: MOCK_SUBMISSION_ID,
+      })
+      mockReq.body.responses = {
+        [EDITABLE_FIELD_ID]: {
+          fieldType: BasicField.ShortText,
+          answer: { value: 'updated' },
+          question: 'Editable Field',
+          provenance: {},
+        },
+        [NON_EDITABLE_FIELD_ID]: {
+          fieldType: BasicField.ShortText,
+          answer: { value: 'injected' },
+          question: 'Non-editable Field',
+          provenance: {},
+        },
+      }
+      mockReq.body.submissionSecretKey = 'submission-secret-key'
+      mockReq.formsg = {
+        formDef: {
+          _id: MOCK_FORM_ID,
+          form_fields: SNAPSHOT_FORM_FIELDS,
+          form_logics: [],
+          workflow: SNAPSHOT_WORKFLOW,
+        },
+        mrfSubmission: MOCK_MRF_SUBMISSION_V1,
+      }
+
+      const mockNext = jest.fn()
+      const mockRes = createMockRes()
+
+      await validateMultirespondentSubmission(mockReq, mockRes as any, mockNext)
+
+      expect(mockNext).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(400)
+    })
+
+    describe('previous answers left out of the submission', () => {
+      const submitEditableFieldOnly = async (
+        mergedVisibleFieldIds: Set<string>,
+      ) => {
+        jest
+          .mocked(LogicAdaptor.getVisibleFieldIdsV3)
+          .mockReturnValueOnce(ok(new Set([EDITABLE_FIELD_ID])) as any)
+          .mockReturnValueOnce(ok(mergedVisibleFieldIds) as any)
+        const mockReq = createMockReq({
+          formId: MOCK_FORM_ID,
+          submissionId: MOCK_SUBMISSION_ID,
+        })
+        mockReq.body.responses = {
+          [EDITABLE_FIELD_ID]: {
+            fieldType: BasicField.ShortText,
+            answer: { value: 'updated' },
+            question: 'Editable Field',
+            provenance: {},
+          },
+        }
+        mockReq.body.submissionSecretKey = 'submission-secret-key'
+        mockReq.formsg = {
+          formDef: {
+            _id: MOCK_FORM_ID,
+            form_fields: SNAPSHOT_FORM_FIELDS,
+            form_logics: [],
+            workflow: SNAPSHOT_WORKFLOW,
+          },
+          mrfSubmission: MOCK_MRF_SUBMISSION_V1,
+        }
+        const mockNext = jest.fn()
+
+        await validateMultirespondentSubmission(
+          mockReq,
+          createMockRes() as any,
+          mockNext,
+        )
+
+        return { responses: mockReq.body.responses, mockNext }
+      }
+
+      it('puts back a non-editable answer that is still visible', async () => {
+        const { responses, mockNext } = await submitEditableFieldOnly(
+          ALL_VISIBLE_FIELD_IDS,
+        )
+
+        expect(responses[NON_EDITABLE_FIELD_ID]).toEqual(
+          MOCK_V4_ADAPTED_RESPONSES[NON_EDITABLE_FIELD_ID],
+        )
+        expect(mockNext).toHaveBeenCalled()
+      })
+
+      it('drops a non-editable answer whose field is now hidden', async () => {
+        const { responses, mockNext } = await submitEditableFieldOnly(
+          new Set([EDITABLE_FIELD_ID]),
+        )
+
+        expect(responses).not.toHaveProperty(NON_EDITABLE_FIELD_ID)
+        expect(
+          jest.mocked(MrfUtils.validateMrfFieldResponses),
+        ).toHaveBeenCalledWith(
+          expect.objectContaining({
+            responses: { [EDITABLE_FIELD_ID]: expect.anything() },
+          }),
+        )
+        expect(mockNext).toHaveBeenCalled()
+      })
     })
 
     it('should carry forward server-owned provenance from the previous response on re-submitted non-editable fields', async () => {

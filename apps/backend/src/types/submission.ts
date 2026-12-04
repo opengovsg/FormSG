@@ -39,7 +39,7 @@ export interface WebhookData {
   paymentContent?: PaymentWebhookEventObject | object
   workflowContent?: WorkflowWebhookEventObject
   encryptedSubmissionSecretKey?: string
-  formFields?: Record<string, Pick<FormFieldMeta, 'question'>>
+  formFields?: Record<string, Pick<FormFieldMeta, 'question' | 'subFields'>>
 }
 
 export interface WebhookView {
@@ -102,6 +102,7 @@ type EncryptSaveIfSubmitterIdIsUniqueType = (
   formId: string,
   submitterId: string,
   submissionContent: EncryptSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<IEncryptedSubmissionSchema | null>
 
 type MultirespondentSaveIfSubmitterIdIsUniqueType = (
@@ -109,6 +110,7 @@ type MultirespondentSaveIfSubmitterIdIsUniqueType = (
   submitterId: string,
   zeroIndexedStepNumber: number,
   submissionContent: MultirespondentSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<
   (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
 >
@@ -244,7 +246,8 @@ export interface IMultirespondentSubmissionSchema
   submissionType: SubmissionType.Multirespondent
   getWebhookView(): Promise<WebhookView>
   mrfVersion: number
-  workflowEvents?: IWorkflowEvent[]
+  correctionClearFieldIds?: string[]
+  workflowEvents: IWorkflowEvent[]
   stoppedAt?: Date
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   stoppedBy?: any
@@ -308,6 +311,7 @@ export type MultirespondentSubmissionData = {
   | 'form_fields'
   | 'form_logics'
   | 'myInfoReadOnlyFields'
+  | 'authType'
   | 'workflow'
   | 'submissionPublicKey'
   | 'encryptedSubmissionSecretKey'
@@ -320,7 +324,9 @@ export type MultirespondentSubmissionData = {
   | 'workflowStep'
   | 'mrfVersion'
   | 'submittedSteps'
+  | 'stepTokenHash'
   | 'encryptedStepToken'
+  | 'correctionClearFieldIds'
   | 'workflowEvents'
   | 'stoppedAt'
 > &

@@ -1284,6 +1284,7 @@ export class MailService {
     responseJson,
     attachments,
     replyTo,
+    emailType = EmailType.WorkflowCompletion,
   }: {
     emails: string[]
     formId: string
@@ -1292,9 +1293,10 @@ export class MailService {
     submissionId?: string
     timestamp: string
     formQuestionAnswers: QuestionAnswer[]
-    responseJson: string
+    responseJson?: string
     attachments?: Mail.Attachment[]
     replyTo?: string
+    emailType?: EmailType.WorkflowCompletion | EmailType.AdminResponse
   }): ResultAsync<true, MailGenerationError | MailSendError> => {
     const emailTemplateData: EmailData = {
       formTitle,
@@ -1310,7 +1312,7 @@ export class MailService {
       subject: `Response received - ${formTitle} (${responseId})`,
       htmlData: emailTemplateData,
       attachments,
-      emailType: EmailType.WorkflowCompletion,
+      emailType,
       actionName: 'sendMrfWorkflowCompletionEmail',
       submissionId,
       replyTo,
@@ -1380,7 +1382,7 @@ export class MailService {
     timestamp: string
     isRejected: boolean
     formQuestionAnswers: QuestionAnswer[]
-    responseJson: string
+    responseJson?: string
     attachments?: Mail.Attachment[]
     replyTo?: string
   }): ResultAsync<true, MailGenerationError | MailSendError> =>
@@ -1391,6 +1393,101 @@ export class MailService {
         : WorkflowOutcome.APPROVED,
       emailType: EmailType.WorkflowApproval,
       actionName: 'sendMrfApprovalEmail',
+    })
+
+  sendMrfWorkflowSentBackEmail = ({
+    emails,
+    formId,
+    formTitle,
+    responseId,
+    responseUrl,
+    remarks,
+  }: {
+    emails: string[]
+    formId: string
+    formTitle: string
+    responseId: string
+    responseUrl: string
+    remarks?: string
+  }): ResultAsync<true, MailGenerationError | MailSendError> =>
+    this.#sendEmailWithTemplate({
+      emails,
+      formId,
+      subject: `Amendments requested - ${formTitle} (${responseId})`,
+      htmlData: {
+        emailTitle: `Amend your part of ${formTitle}`,
+        emailBody: [
+          'The form admin has sent this response back to you for amendments. The answers given so far are filled in.',
+          ...(remarks ? ['', 'Remarks from the form admin:', remarks] : []),
+        ].join('\n'),
+        formTitle,
+        responseId,
+        reviewUrl: responseUrl,
+      },
+      emailType: EmailType.WorkflowSentBack,
+      actionName: 'sendMrfWorkflowSentBackEmail',
+    })
+
+  sendMrfWorkflowFixStepEmail = ({
+    emails,
+    formId,
+    formTitle,
+    responseId,
+    responseUrl,
+    remarks,
+  }: {
+    emails: string[]
+    formId: string
+    formTitle: string
+    responseId: string
+    responseUrl: string
+    remarks?: string
+  }): ResultAsync<true, MailGenerationError | MailSendError> =>
+    this.#sendEmailWithTemplate({
+      emails,
+      formId,
+      subject: `Fix requested - ${formTitle} (${responseId})`,
+      htmlData: {
+        emailTitle: `Fix your part of ${formTitle}`,
+        emailBody: [
+          'The form admin has asked you to fix your answers. Once you submit, the response goes back to the step it was at.',
+          ...(remarks ? ['', 'Remarks from the form admin:', remarks] : []),
+        ].join('\n'),
+        formTitle,
+        responseId,
+        reviewUrl: responseUrl,
+      },
+      emailType: EmailType.WorkflowFixStep,
+      actionName: 'sendMrfWorkflowFixStepEmail',
+    })
+
+  sendMrfWorkflowStepFixedEmail = ({
+    emails,
+    formId,
+    formTitle,
+    responseId,
+    responseUrl,
+  }: {
+    emails: string[]
+    formId: string
+    formTitle: string
+    responseId: string
+    responseUrl: string
+  }): ResultAsync<true, MailGenerationError | MailSendError> =>
+    this.#sendEmailWithTemplate({
+      emails,
+      formId,
+      subject: `Ready for you again - ${formTitle} (${responseId})`,
+      htmlData: {
+        emailTitle: `Continue your part of ${formTitle}`,
+        emailBody:
+          'An earlier step was fixed, so the link you had no longer works. Use this link to complete your step.',
+        formTitle,
+        responseId,
+        reviewUrl: responseUrl,
+      },
+      emailType: EmailType.WorkflowFixStep,
+      actionName: 'sendMrfWorkflowStepFixedEmail',
     })
 
   sendMrfWorkflowStoppedEmail = (props: {

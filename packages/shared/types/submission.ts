@@ -274,6 +274,8 @@ export type MultirespondentSubmissionDto = SubmissionDtoBase & {
   payment?: SubmissionPaymentDto
   form_fields: FormFieldDto[]
   form_logics: LogicDto[]
+  // Step 1's login, copied from the form with the workflow
+  authType: SubmissionAuthType
   workflow: FormWorkflowDto
   verifiedContent?: string
   submissionPublicKey: string
@@ -293,6 +295,7 @@ export type MultirespondentSubmissionDto = SubmissionDtoBase & {
 
 export type PublicMultirespondentSubmissionDto = Omit<
   MultirespondentSubmissionDto,
+  | 'authType'
   | 'workflow'
   | 'form_fields'
   | 'encryptedStepToken'
@@ -300,6 +303,7 @@ export type PublicMultirespondentSubmissionDto = Omit<
   | 'submittedSteps'
   | 'workflowEvents'
 > & {
+  correctionClearFieldIds?: string[]
   form_fields: StrippedFormFieldDto[]
   workflow: StrippedFormWorkflowDto
   encryptedStepToken: undefined
@@ -317,7 +321,7 @@ export const StorageModeSubmissionStreamDto = StorageModeSubmissionBase.pick({
   verifiedContent: true,
   version: true,
 }).extend({
-  attachmentMetadata: z.record(z.string()),
+  attachmentMetadata: z.record(z.string(), z.string()),
   payment: z.optional(SubmissionPaymentDto),
   _id: SubmissionId,
   created: DateString,
@@ -338,7 +342,7 @@ export const MultirespondentSubmissionStreamDto =
     version: true,
     mrfVersion: true,
   }).extend({
-    attachmentMetadata: z.record(z.string()),
+    attachmentMetadata: z.record(z.string(), z.string()),
     payment: z.optional(SubmissionPaymentDto),
     _id: SubmissionId,
     created: DateString,

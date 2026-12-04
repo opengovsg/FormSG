@@ -74,6 +74,34 @@ export class MrfAssigneeAlreadyAssignedError extends ApplicationError {
   }
 }
 
+export class MrfSendBackInvalidStepError extends ApplicationError {
+  constructor(
+    message = 'A workflow can only be sent back to a step after the first and before the pending step.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_SEND_BACK_INVALID_STEP)
+  }
+}
+
+export class MrfSendBackClearFailedError extends ApplicationError {
+  constructor(
+    message = 'The form fields could not be cleared. Refresh the page and try again.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_SEND_BACK_CLEAR_FAILED)
+  }
+}
+
+export class MrfFixChangesWorkflowPathError extends ApplicationError {
+  constructor(
+    message = 'These changes would change who handles later steps or which questions they answer. Undo them, or ask the form admin to send this response back instead.',
+  ) {
+    super(
+      message,
+      undefined,
+      ErrorCodes.SUBMISSION_MRF_FIX_CHANGES_WORKFLOW_PATH,
+    )
+  }
+}
+
 export class MrfWorkflowNotPendingError extends ApplicationError {
   constructor(message = 'This workflow is no longer pending.') {
     super(message, undefined, ErrorCodes.SUBMISSION_MRF_WORKFLOW_NOT_PENDING)
@@ -392,6 +420,26 @@ export class SubmissionEncryptionMismatchError extends ApplicationError {
   }
 }
 
+export class MrfStepLinkSupersededError extends ApplicationError {
+  constructor(
+    message = 'This link is no longer in use. If you were asked to make changes, use the link in the latest email you received for this form.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_STEP_LINK_SUPERSEDED)
+  }
+}
+
+/**
+ * Thrown when the step the request was checked against is no longer the
+ * pending step: the submission advanced, completed or was rejected meanwhile.
+ */
+export class MrfSubmissionStaleError extends ApplicationError {
+  constructor(
+    message = 'This response has already been updated. Reload to continue.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_STALE)
+  }
+}
+
 /**
  * Thrown when an MRF submission currently has a step token to gate write permissions.
  * token but the submitted step is missing this token or the provided token does not
@@ -402,5 +450,17 @@ export class StepTokenVerificationError extends ApplicationError {
     message = 'You cannot submit this form because the link is invalid. Please check the link and try again.',
   ) {
     super(message, undefined, ErrorCodes.SUBMISSION_MRF_STEP_TOKEN_INVALID)
+  }
+}
+
+/**
+ * Returned while the mrf-step-login-kill-switch flag blocks forms and
+ * submissions that use a later-step login.
+ */
+export class MrfStepLoginSuspendedError extends ApplicationError {
+  constructor(
+    message = 'This form is temporarily unavailable. Please try again later, or contact the form admin.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_STEP_LOGIN_SUSPENDED)
   }
 }

@@ -10,6 +10,8 @@ export interface ResponsesIndividualResponse {
   previousResponse: string
   nextResponse: string
   statusTrackingLinkLabel: string
+  responsesTab: string
+  activityTab: string
   workflowActions: {
     whoIsNotifiedLabel: string
     whoIsNotifiedNone: string
@@ -24,20 +26,31 @@ export interface ResponsesIndividualResponse {
       title: string
       stepNumber: string
       stepNameLabel: string
-      stepCompleted: string
-      stepCompletedSentTo: string
+      submitted: string
+      stepSubmitted: string
       stepApproved: string
-      stepApprovedSentTo: string
-      stepNotApproved: string
+      stepRejected: string
+      stepSent: string
+      actorClause: string
       assigneeAdded: string
+      reminderTriggered: string
       reminderSent: string
       stopped: string
+      notificationRecipients: string
+      sentBack: string
+      fixStep: string
+      remarks: string
     }
     reassignButton: string
+    sendBackButton: string
+    fixingStep: string
     addAssigneeModal: {
+      currentlyAssignedLabel: string
+      noCurrentAssignees: string
       title: string
       description: string
       label: string
+      requiredEmail: string
       invalidEmail: string
       alreadyAssigned: string
       confirm: string
@@ -46,9 +59,31 @@ export interface ResponsesIndividualResponse {
     stopModal: {
       title: string
       description: string
-      notifyHeading: string
+      label: string
       confirm: string
       toastSuccess: string
+    }
+    sendBackModal: {
+      recipientsLabel: string
+      title: string
+      description: string
+      stepLabel: string
+      stepOneEmailLabel: string
+      stepOneEmailDescription: string
+      remarksLabel: string
+      remarksDescription: string
+      remarksTooLong: string
+      descriptionWithChoices: string
+      routeLabel: string
+      redoConsequence: string
+      fixStepConsequence: string
+      keepFilledLabel: string
+      keepConsequence: string
+      clearConsequence: string
+      clearCorrectionConsequence: string
+      confirm: string
+      toastSuccess: string
+      fixStepToastSuccess: string
     }
   }
   paymentSection: {

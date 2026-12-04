@@ -6,10 +6,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // Fixing the issue of the hook setting undefined string as the value when none is provided.
 
 function getValueFromSessionStorage(key: string) {
-  if (typeof sessionStorage === 'undefined') {
+  let storedValue: string
+  try {
+    storedValue = sessionStorage.getItem(key) ?? 'null'
+  } catch {
     return null
   }
-  const storedValue = sessionStorage.getItem(key) ?? 'null'
   try {
     return JSON.parse(storedValue)
   } catch (error) {
@@ -20,10 +22,14 @@ function getValueFromSessionStorage(key: string) {
 }
 
 function saveValueToSessionStorage<S>(key: string, value: S) {
-  if (typeof sessionStorage === 'undefined' || value === undefined) {
-    return null
+  if (value === undefined) {
+    return
   }
-  return sessionStorage.setItem(key, JSON.stringify(value))
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    return
+  }
 }
 
 /**
@@ -59,6 +65,16 @@ export function useSessionStorage<S>(
 ): UseSessionstorateStateReturnValue<S> {
   const [value, setValue] = useState(() => initialize(key, initialState))
 
+  // A value read from storage needs no write-back. Writing it on mount would
+  // bring back an entry another hook instance removed in the meantime.
+  const valueReadFromStorage = useRef<
+    { key: string; value: S } | null | undefined
+  >(undefined)
+  if (valueReadFromStorage.current === undefined) {
+    valueReadFromStorage.current =
+      getValueFromSessionStorage(key) === null ? null : { key, value }
+  }
+
   const isUpdateFromCrossDocumentListener = useRef(false)
   const isUpdateFromWithinDocumentListener = useRef(false)
   const customEventTypeName = useMemo(() => {
@@ -71,7 +87,18 @@ export function useSessionStorage<S>(
      * to keep track of whether setValue is from another
      * storage event
      */
-    if (!isUpdateFromCrossDocumentListener.current && value !== undefined) {
+    const isUnchangedSinceRead =
+      !!valueReadFromStorage.current &&
+      valueReadFromStorage.current.key === key &&
+      valueReadFromStorage.current.value === value
+    // Only the first, unchanged value skips the write. After any change, a
+    // later return to the read value (A → B → A) must be saved again.
+    if (!isUnchangedSinceRead) valueReadFromStorage.current = null
+    if (
+      !isUpdateFromCrossDocumentListener.current &&
+      value !== undefined &&
+      !isUnchangedSinceRead
+    ) {
       saveValueToSessionStorage(key, value)
     }
   }, [key, value])
@@ -182,7 +209,11 @@ export function useSessionStorage<S>(
   )
 
   const remove = useCallback(() => {
-    sessionStorage.removeItem(key)
+    try {
+      sessionStorage.removeItem(key)
+    } catch {
+      return
+    }
   }, [key])
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment

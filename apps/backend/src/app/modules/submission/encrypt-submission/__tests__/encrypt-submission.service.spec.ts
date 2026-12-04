@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import { ObjectId } from 'bson'
+import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import {
   BasicField,
   EmailResponse,
@@ -14,6 +15,8 @@ import { errAsync, ok, okAsync } from 'neverthrow'
 
 import { getEncryptSubmissionModel } from 'src/app/models/submission.server.model'
 import * as FormService from 'src/app/modules/form/form.service'
+import { WebhookValidationError } from 'src/app/modules/webhook/webhook.errors'
+import { WebhookFactory } from 'src/app/modules/webhook/webhook.factory'
 import { AutoreplyPdfGenerationError } from 'src/app/services/mail/mail.errors'
 import MailService from 'src/app/services/mail/mail.service'
 import * as MailUtils from 'src/app/services/mail/mail.utils'
@@ -36,9 +39,11 @@ const EncryptSubmission = getEncryptSubmissionModel(mongoose)
 jest.mock('src/app/services/mail/mail.service')
 jest.mock('src/app/modules/form/form.service')
 jest.mock('src/app/services/mail/mail.utils')
+jest.mock('src/app/modules/webhook/webhook.factory')
 const MockMailService = jest.mocked(MailService)
 const MockFormService = jest.mocked(FormService)
 const MockMailUtils = jest.mocked(MailUtils)
+const MockWebhookFactory = jest.mocked(WebhookFactory)
 
 describe('encrypt-submission.service', () => {
   beforeAll(async () => await dbHandler.connect())
@@ -522,6 +527,75 @@ describe('encrypt-submission.service', () => {
       })
     })
 
+    describe('webhook', () => {
+      const MOCK_WEBHOOK_FORM = {
+        ...MOCK_NON_PAYMENT_ENCRYPT_FORM,
+        webhook: { url: 'https://example.com/webhook', isRetryEnabled: false },
+      } as IPopulatedEncryptedForm
+
+      const mockSubmission = {
+        id: MOCK_SUBMISSION_ID,
+        form: new ObjectId(),
+        created: new Date(),
+      } as IEncryptedSubmissionSchema
+
+      beforeEach(() => {
+        jest.clearAllMocks()
+        MockMailService.sendSubmissionToAdmin.mockReturnValue(okAsync(true))
+        MockFormService.retrieveFullFormById.mockReturnValue(
+          okAsync(MOCK_WEBHOOK_FORM),
+        )
+        MockMailUtils.generateAutoreplyPdf.mockReturnValue(
+          okAsync(MOCK_PDF_ATTACHMENT_BUFFER),
+        )
+      })
+
+      it('should still send the admin notification email when the webhook fails', async () => {
+        // Arrange
+        MockWebhookFactory.sendInitialWebhook.mockReturnValue(
+          errAsync(new WebhookValidationError()),
+        )
+
+        // Act
+        const postSubmissionActionStatus =
+          await performEncryptPostSubmissionActions({
+            submission: mockSubmission,
+            responses: [],
+            emailFields: [],
+            submissionAttachments: [],
+            respondentEmails: [],
+          })
+
+        // Assert
+        expect(postSubmissionActionStatus).toEqual(ok(true))
+        expect(MockWebhookFactory.sendInitialWebhook).toHaveBeenCalledWith(
+          mockSubmission,
+          MOCK_WEBHOOK_FORM.webhook.url,
+          false,
+        )
+        expect(MockMailService.sendSubmissionToAdmin).toHaveBeenCalledTimes(1)
+      })
+
+      it('should send the admin notification email when the webhook succeeds', async () => {
+        // Arrange
+        MockWebhookFactory.sendInitialWebhook.mockReturnValue(okAsync(true))
+
+        // Act
+        const postSubmissionActionStatus =
+          await performEncryptPostSubmissionActions({
+            submission: mockSubmission,
+            responses: [],
+            emailFields: [],
+            submissionAttachments: [],
+            respondentEmails: [],
+          })
+
+        // Assert
+        expect(postSubmissionActionStatus).toEqual(ok(true))
+        expect(MockMailService.sendSubmissionToAdmin).toHaveBeenCalledTimes(1)
+      })
+    })
+
     describe('sendSubmissionToAdmin', () => {
       beforeEach(() => {
         jest.clearAllMocks()
@@ -727,6 +801,74 @@ describe('encrypt-submission.service', () => {
               dataCollationData: expect.arrayContaining([
                 expect.objectContaining({
                   question: 'Name',
+                  answer: 'Test Answer',
+                }),
+              ]),
+            }),
+          )
+        })
+      })
+
+      describe('JSON for email notifications setting', () => {
+        const growthbookWithJsonSettingFlag = (isFlagOn: boolean) =>
+          ({
+            getAttributes: jest.fn(() => ({})),
+            setAttributes: jest.fn(),
+            isOn: jest.fn(
+              (flag: string) =>
+                flag === featureFlags.settingsIntegrationsJson && isFlagOn,
+            ),
+            getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+          }) as never
+
+        const submitToFormWithJsonTurnedOff = (isFlagOn: boolean) => {
+          MockFormService.retrieveFullFormById.mockReturnValue(
+            okAsync({
+              ...MOCK_NON_PAYMENT_ENCRYPT_FORM,
+              admin: { email: 'admin@example.com' },
+              isEmailJsonDisabled: true,
+            } as IPopulatedEncryptedForm),
+          )
+          const mockResponses: ProcessedFieldResponse[] = [
+            {
+              _id: new ObjectId().toHexString(),
+              question: 'Test Question',
+              answer: 'Test Answer',
+              fieldType: BasicField.ShortText,
+            },
+          ]
+          return performEncryptPostSubmissionActions({
+            submission: {
+              id: MOCK_SUBMISSION_ID,
+              form: new ObjectId(),
+              created: new Date(),
+            } as IEncryptedSubmissionSchema,
+            responses: mockResponses,
+            emailFields: mockResponses,
+            submissionAttachments: [],
+            respondentEmails: [],
+            growthbook: growthbookWithJsonSettingFlag(isFlagOn),
+          })
+        }
+
+        it('should leave the JSON out of the admin email when the admin has turned it off', async () => {
+          await submitToFormWithJsonTurnedOff(true)
+
+          expect(MockMailService.sendSubmissionToAdmin).toHaveBeenCalledTimes(1)
+          expect(
+            MockMailService.sendSubmissionToAdmin.mock.calls[0][0]
+              .dataCollationData,
+          ).toBeUndefined()
+        })
+
+        it('should keep the JSON in the admin email while the flag is off, even if the admin turned it off', async () => {
+          await submitToFormWithJsonTurnedOff(false)
+
+          expect(MockMailService.sendSubmissionToAdmin).toHaveBeenCalledWith(
+            expect.objectContaining({
+              dataCollationData: expect.arrayContaining([
+                expect.objectContaining({
+                  question: 'Test Question',
                   answer: 'Test Answer',
                 }),
               ]),

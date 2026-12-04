@@ -1,4 +1,3 @@
-import bcrypt from 'bcrypt'
 import {
   myInfoCountries,
   myInfoDialects,
@@ -12,6 +11,7 @@ import {
 import {
   BasicField,
   ChildrenCompoundFieldBase,
+  FormFieldDto,
   FormResponseMode,
   MyInfoAttribute as InternalAttr,
   MyInfoAttribute,
@@ -21,9 +21,13 @@ import {
 } from 'formsg-shared/types'
 import { formatMyinfoDate } from 'formsg-shared/utils/dates'
 import { hasProp } from 'formsg-shared/utils/has-prop'
-import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
+import {
+  getLoginIdentityAttr,
+  isLoginIdentityField,
+} from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
 import jwt from 'jsonwebtoken'
+import { compact, uniq } from 'lodash'
 import moment from 'moment'
 import { FlattenMaps } from 'mongoose'
 import { err, ok, Result } from 'neverthrow'
@@ -50,6 +54,7 @@ import {
   MyInfoMissingHashError,
   MyInfoMissingLoginCookieError,
 } from './myinfo.errors'
+import { compareMyInfoValue, hashMyInfoValue } from './myinfo.hash'
 import {
   MyInfoChildKey,
   MyInfoComparePromises,
@@ -59,7 +64,6 @@ import {
 } from './myinfo.types'
 
 const logger = createLoggerWithLabel(module)
-const HASH_SALT_ROUNDS = 1
 
 /**
  * See hashFieldValues for usage.
@@ -100,9 +104,15 @@ function hashChildrenFieldValues(
       if (subField === MyInfoChildAttributes.ChildDateOfBirth) {
         myInfoFormattedValue = formatMyinfoDate(value)
       }
-      readOnlyHashPromises[
-        getMyInfoChildHashKey(field._id, subField, childIdx, childName)
-      ] = bcrypt.hash(myInfoFormattedValue, HASH_SALT_ROUNDS)
+      const hashKey = getMyInfoChildHashKey(
+        field._id,
+        subField,
+        childIdx,
+        childName,
+      )
+      readOnlyHashPromises[hashKey] = new Promise((resolve) =>
+        resolve(hashMyInfoValue(hashKey, myInfoFormattedValue)),
+      )
     })
   })
 }
@@ -111,11 +121,14 @@ function hashChildrenFieldValues(
  * Hashes field values which are prefilled and MyInfo-verified.
  * @param prefilledFormFields Fields with fieldValue prefilled using MyInfo and disabled
  * set to true if the prefilled value is MyInfo-verified
+ * @param skipUinFin true for a later MRF step's login, whose NRIC/FIN answer is
+ * filled from the login session rather than checked against a hash
  * @returns object mapping MyInfo attributes to Promises of their hashes
  */
 export const hashFieldValues = (
   prefilledFormFields: PossiblyPrefilledField[],
   childrenBirthRecords?: MyInfoChildData,
+  { skipUinFin = false }: { skipUinFin?: boolean } = {},
 ): MyInfoHashPromises => {
   const readOnlyHashPromises: MyInfoHashPromises = {}
 
@@ -129,9 +142,11 @@ export const hashFieldValues = (
       return
     }
     if (!field.myInfo?.attr || !field.fieldValue || !field.disabled) return
-    readOnlyHashPromises[field.myInfo.attr] = bcrypt.hash(
-      field.fieldValue.toString(),
-      HASH_SALT_ROUNDS,
+    if (skipUinFin && field.myInfo.attr === MyInfoAttribute.UinFin) return
+    const attr = field.myInfo.attr
+    const value = field.fieldValue.toString()
+    readOnlyHashPromises[attr] = new Promise((resolve) =>
+      resolve(hashMyInfoValue(attr, value)),
     )
   })
 
@@ -160,7 +175,7 @@ const compareSingleHash = (
   field: VisibleMyInfoResponse,
 ): Promise<boolean> => {
   const transformedAnswer = transformAnswer(field)
-  return bcrypt.compare(transformedAnswer, hash)
+  return compareMyInfoValue(field.myInfo.attr, transformedAnswer, hash)
 }
 
 /**
@@ -335,6 +350,25 @@ export const getMyInfoAttr = (
 }
 
 /**
+ * Unique MyInfo attributes to request for the given fields, with compound
+ * fields exploded into their sub-attributes.
+ */
+export const getUniqueMyInfoAttrsForFields = (
+  fields: readonly (IFieldSchema | FlattenMaps<IFieldSchema> | FormFieldDto)[],
+): InternalAttr[] =>
+  compact(
+    uniq(
+      fields.flatMap((field) =>
+        // The NRIC/FIN field is filled from the login, not prefilled from
+        // MyInfo, but still records uinfin. MyInfo always grants uinfin.
+        getLoginIdentityAttr(field) === MyInfoAttribute.UinFin
+          ? MyInfoAttribute.UinFin
+          : getMyInfoAttr(field as FlattenMaps<IFieldSchema>),
+      ),
+    ),
+  ) as InternalAttr[]
+
+/**
  * Helper function to get a MyInfo child's hash key inside an IHashes.
  *
  * @param fieldId The ID of the field the Child response belongs to.
@@ -428,8 +462,20 @@ export const handleMyInfoChildHashResponse = (
       [...candidates.entries()].map(async ([childIdx, record]) => {
         const matches = await Promise.all(
           childAnswer.map((attrAnswer, subFieldIndex) => {
-            const hash = record[subFields[subFieldIndex]]
-            return hash ? bcrypt.compare(attrAnswer, hash) : undefined
+            const subField = subFields[subFieldIndex]
+            const hash = record[subField]
+            return hash
+              ? compareMyInfoValue(
+                  getMyInfoChildHashKey(
+                    field._id,
+                    subField,
+                    childIdx,
+                    childName,
+                  ),
+                  attrAnswer,
+                  hash,
+                )
+              : undefined
           }),
         )
         return { childIdx, matches }

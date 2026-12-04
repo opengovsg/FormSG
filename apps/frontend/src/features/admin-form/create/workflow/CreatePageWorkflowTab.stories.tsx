@@ -1,14 +1,17 @@
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
+import { expect, screen, userEvent, within } from 'storybook/test'
 
 import { featureFlags } from 'formsg-shared/constants'
 import {
   AttachmentSize,
   BasicField,
   FormFieldDto,
+  MyInfoAttribute,
 } from 'formsg-shared/types/field'
 import {
   AdminFormDto,
+  FormAuthType,
   FormResponseMode,
   FormStatus,
   FormWorkflowStepDto,
@@ -19,6 +22,8 @@ import {
 import {
   createFormBuilderMocks,
   getAdminFormSettings,
+  MOCK_CORPPASS_UEN_FIELD,
+  MOCK_MYINFO_NAME_FIELD,
   patchAdminFormSettings,
 } from '~/mocks/msw/handlers/admin-form'
 import { getUser } from '~/mocks/msw/handlers/user'
@@ -27,6 +32,7 @@ import { StoryRouter, viewportModes } from '~utils/storybook'
 
 import { CreatePageSidebarProvider } from '~features/admin-form/create/common'
 
+import { useAdminWorkflowStore } from './adminWorkflowStore'
 import { CreatePageWorkflowTab } from './CreatePageWorkflowTab'
 
 const withCreatePageSidebar = (Story: StoryFn) => (
@@ -57,6 +63,9 @@ export default {
           responseMode: FormResponseMode.Multirespondent,
           workflow: [],
         }),
+        settings: [
+          getAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+        ],
       },
     },
   },
@@ -263,23 +272,59 @@ const FORM_WITH_WORKFLOW: Partial<AdminFormDto> = {
   workflow: [workflow_step_1, workflow_step_2],
 }
 
-const redesignOn = new GrowthBook({
-  features: { [featureFlags.workflowBuilderRedesign]: { defaultValue: true } },
-})
-
-const withRedesignOn = (Story: StoryFn) => (
-  <GrowthBookProvider growthbook={redesignOn}>
-    <Story />
-  </GrowthBookProvider>
-)
-
 const Template: StoryFn = () => <CreatePageWorkflowTab />
 export const NoWorkflow = Template.bind({})
-NoWorkflow.parameters = { argos: { modes: viewportModes('mobile') } }
+NoWorkflow.parameters = {
+  argos: { modes: viewportModes('mobile') },
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Private,
+      }),
+    },
+  },
+}
+
+export const NoWorkflowFormOpen = Template.bind({})
+NoWorkflowFormOpen.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Public,
+      }),
+    },
+  },
+}
+NoWorkflowFormOpen.play = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /start with guided setup/i }),
+  )
+  await screen.findByText(/you can only edit your workflow/i)
+}
 
 export const WithWorkflow = Template.bind({})
 WithWorkflow.parameters = {
-  msw: { handlers: { default: buildMswRoutes(FORM_WITH_WORKFLOW) } },
+  msw: {
+    handlers: {
+      default: [
+        ...buildMswRoutes(FORM_WITH_WORKFLOW),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            emails: ['admin@example.gov.sg'],
+            stepsToNotify: [workflow_step_2._id],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
+  },
   documentation: {
     storyDescription:
       'The whole step card is clickable and shows a hover affordance (border, background, pencil tint). Hover only appears in the canvas, as there is no pseudo-state addon.',
@@ -298,37 +343,32 @@ export const Step1 = Template.bind({})
 Step1.parameters = {
   msw: {
     handlers: {
-      default: buildMswRoutes({
-        ...FORM_WITH_WORKFLOW,
-        workflow: [workflow_step_1],
-      }),
+      default: [
+        ...buildMswRoutes({
+          ...FORM_WITH_WORKFLOW,
+          workflow: [workflow_step_1],
+        }),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            emails: ['admin@example.gov.sg'],
+            stepsToNotify: [],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
     },
   },
   documentation: {
     storyDescription:
-      'Step 1 of a workflow should not show any respondent selected',
+      'A workflow that stops at step 1. The completion email card waits for a second step, so the page ends at the Add step button.',
   },
 }
 
 export const Step3Approval = Template.bind({})
 Step3Approval.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        ...FORM_WITH_WORKFLOW,
-        workflow: [
-          workflow_step_1,
-          workflow_step_2,
-          workflow_step_3_with_approval,
-        ],
-      }),
-    },
-  },
-}
-
-export const Step3ApprovalRedesignOn = Template.bind({})
-Step3ApprovalRedesignOn.decorators = [withRedesignOn]
-Step3ApprovalRedesignOn.parameters = {
   msw: {
     handlers: {
       default: buildMswRoutes({
@@ -350,23 +390,6 @@ Step3ApprovalRedesignOn.parameters = {
 
 export const Step3ApprovalFieldDeleted = Template.bind({})
 Step3ApprovalFieldDeleted.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        ...FORM_WITH_WORKFLOW,
-        workflow: [
-          workflow_step_1,
-          workflow_step_2,
-          workflow_step_3_with_deleted_approval,
-        ],
-      }),
-    },
-  },
-}
-
-export const Step3ApprovalFieldDeletedRedesignOn = Template.bind({})
-Step3ApprovalFieldDeletedRedesignOn.decorators = [withRedesignOn]
-Step3ApprovalFieldDeletedRedesignOn.parameters = {
   msw: {
     handlers: {
       default: buildMswRoutes({
@@ -426,6 +449,22 @@ Step2AllFieldsDeleted.parameters = {
   },
 }
 
+export const Step1FieldsPickedOutOfOrder = Template.bind({})
+Step1FieldsPickedOutOfOrder.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        status: FormStatus.Private,
+        workflow: [
+          { ...workflow_step_1, edit: [form_field_2._id, form_field_1._id] },
+          workflow_step_2,
+        ],
+      }),
+    },
+  },
+}
+
 export const Step2ValidConditionalRecipientSelected = Template.bind({})
 Step2ValidConditionalRecipientSelected.parameters = {
   msw: {
@@ -456,63 +495,48 @@ Step2InvalidConditionalRecipientSelected.parameters = {
   },
 }
 
-export const WithWorkflowRedesignOn = Template.bind({})
-WithWorkflowRedesignOn.decorators = [withRedesignOn]
-WithWorkflowRedesignOn.parameters = {
+export const WithWorkflowClosedForm = Template.bind({})
+WithWorkflowClosedForm.parameters = {
   msw: {
-    handlers: [
-      ...buildMswRoutes(FORM_WITH_WORKFLOW),
-      getAdminFormSettings({
-        mode: FormResponseMode.Multirespondent,
-        overrides: {
+    handlers: {
+      default: [
+        ...buildMswRoutes({
+          ...FORM_WITH_WORKFLOW,
           status: FormStatus.Private,
-          emails: ['admin@example.gov.sg'],
-          stepsToNotify: [workflow_step_2._id],
-          stepOneEmailNotificationFieldId: form_field_5._id,
-        } satisfies Partial<MultirespondentFormSettings>,
-      }),
-      patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
-    ],
+        }),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            emails: ['admin@example.gov.sg'],
+            stepsToNotify: [workflow_step_2._id],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
   },
 }
 
-export const WithWorkflowRedesignOnClosedForm = Template.bind({})
-WithWorkflowRedesignOnClosedForm.decorators = [withRedesignOn]
-WithWorkflowRedesignOnClosedForm.parameters = {
+export const NoCompletionEmail = Template.bind({})
+NoCompletionEmail.parameters = {
   msw: {
-    handlers: [
-      ...buildMswRoutes({ ...FORM_WITH_WORKFLOW, status: FormStatus.Private }),
-      getAdminFormSettings({
-        mode: FormResponseMode.Multirespondent,
-        overrides: {
-          status: FormStatus.Private,
-          emails: ['admin@example.gov.sg'],
-          stepsToNotify: [workflow_step_2._id],
-          stepOneEmailNotificationFieldId: form_field_5._id,
-        } satisfies Partial<MultirespondentFormSettings>,
-      }),
-      patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
-    ],
-  },
-}
-
-export const NoCompletionEmailRedesignOn = Template.bind({})
-NoCompletionEmailRedesignOn.decorators = [withRedesignOn]
-NoCompletionEmailRedesignOn.parameters = {
-  msw: {
-    handlers: [
-      ...buildMswRoutes(FORM_WITH_WORKFLOW),
-      getAdminFormSettings({
-        mode: FormResponseMode.Multirespondent,
-        overrides: {
-          status: FormStatus.Private,
-          emails: [],
-          stepsToNotify: [],
-          stepOneEmailNotificationFieldId: '',
-        } satisfies Partial<MultirespondentFormSettings>,
-      }),
-      patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
-    ],
+    handlers: {
+      default: [
+        ...buildMswRoutes(FORM_WITH_WORKFLOW),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            emails: [],
+            stepsToNotify: [],
+            stepOneEmailNotificationFieldId: '',
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
   },
   documentation: {
     storyDescription:
@@ -520,43 +544,8 @@ NoCompletionEmailRedesignOn.parameters = {
   },
 }
 
-export const Step1RedesignOn = Template.bind({})
-Step1RedesignOn.decorators = [withRedesignOn]
-Step1RedesignOn.parameters = {
-  msw: {
-    handlers: [
-      ...buildMswRoutes({ ...FORM_WITH_WORKFLOW, workflow: [workflow_step_1] }),
-      getAdminFormSettings({
-        mode: FormResponseMode.Multirespondent,
-        overrides: {
-          status: FormStatus.Private,
-          emails: ['admin@example.gov.sg'],
-          stepsToNotify: [],
-          stepOneEmailNotificationFieldId: form_field_5._id,
-        } satisfies Partial<MultirespondentFormSettings>,
-      }),
-      patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
-    ],
-  },
-  documentation: {
-    storyDescription:
-      'A workflow that stops at step 1. The completion email card waits for a second step, so the page ends at the Add step button.',
-  },
-}
-
-export const NoWorkflowRedesignOn = Template.bind({})
-NoWorkflowRedesignOn.decorators = [withRedesignOn]
-NoWorkflowRedesignOn.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({ ...FORM_WITH_WORKFLOW, workflow: [] }),
-    },
-  },
-}
-
-export const NewStepOnPrivateFormRedesignOn = Template.bind({})
-NewStepOnPrivateFormRedesignOn.decorators = [withRedesignOn]
-NewStepOnPrivateFormRedesignOn.parameters = {
+export const NewStepOnPrivateForm = Template.bind({})
+NewStepOnPrivateForm.parameters = {
   msw: {
     handlers: {
       default: buildMswRoutes({
@@ -588,8 +577,10 @@ const webhookWorkflowParameters = (
         getAdminFormSettings({
           overrides: { responseMode: FormResponseMode.Multirespondent },
         }),
+        // Closed, since an open form blocks workflow edits outright.
         ...buildMswRoutes({
           ...FORM_WITH_WORKFLOW,
+          status: FormStatus.Private,
           workflow,
           webhook: { url, isRetryEnabled: false, webhookFormat },
         }),
@@ -608,11 +599,6 @@ SingleStepPlumberWebhook.parameters = webhookWorkflowParameters(
   'https://plumber.gov.sg/webhooks/abc',
 )
 
-export const SingleStepGenericWebhookRedesign = Template.bind({})
-SingleStepGenericWebhookRedesign.decorators = [withRedesignOn]
-SingleStepGenericWebhookRedesign.parameters =
-  SingleStepGenericWebhook.parameters
-
 export const NoWorkflowGenericWebhook = Template.bind({})
 NoWorkflowGenericWebhook.parameters = webhookWorkflowParameters(
   'https://example.com/webhook',
@@ -625,3 +611,119 @@ SingleStepV4Webhook.parameters = webhookWorkflowParameters(
   [workflow_step_1],
   'v4',
 )
+
+const stepLoginFlags = new GrowthBook({
+  features: {
+    [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.isNricFieldEnabled]: { defaultValue: true },
+  },
+})
+
+const stepLoginFields: FormFieldDto[] = [
+  { ...form_field_5, title: 'Requester email' },
+  { ...form_field_6, title: 'Approver email' },
+  { ...form_field_1, title: 'Approve this request?' },
+  {
+    _id: '620115cf3bc125001349f901',
+    title: 'Requester NRIC/FIN',
+    description: '',
+    required: true,
+    disabled: false,
+    fieldType: BasicField.Nric,
+    myInfo: { attr: MyInfoAttribute.UinFin },
+  },
+  MOCK_MYINFO_NAME_FIELD,
+  MOCK_CORPPASS_UEN_FIELD,
+]
+
+/** Singpass and Corppass logins on different steps. */
+export const StepLoginMixedProviders = Template.bind({})
+StepLoginMixedProviders.decorators = [
+  (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={stepLoginFlags}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+StepLoginMixedProviders.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...buildMswRoutes({
+          ...FORM_WITH_WORKFLOW,
+          status: FormStatus.Private,
+          authType: FormAuthType.MyInfo,
+          hasUsedGuidedMode: true,
+          form_fields: stepLoginFields,
+          workflow: [
+            {
+              _id: '61e6857c9c794b0012f1c6f8',
+              workflow_type: WorkflowType.Static,
+              emails: [],
+              step_name: 'Requester',
+              edit: [form_field_5._id, '620115cf3bc125001349f901'],
+            },
+            {
+              _id: '61e6857c9c794b0012f1c6f9',
+              workflow_type: WorkflowType.Static,
+              emails: ['approver@agency.gov.sg'],
+              step_name: 'Approving officer',
+              edit: [form_field_1._id, MOCK_CORPPASS_UEN_FIELD._id],
+              approval_field: form_field_1._id,
+              is_approval_enabled: true,
+              auth: { auth_type: FormAuthType.CP },
+            },
+            {
+              _id: '61e6857c9c794b0012f1c6fa',
+              workflow_type: WorkflowType.Dynamic,
+              field: form_field_6._id,
+              step_name: 'Processing officer',
+              edit: [form_field_6._id],
+            },
+          ],
+        }),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            authType: FormAuthType.MyInfo,
+            isSingleSubmission: false,
+            emails: ['admin@agency.gov.sg'],
+            stepsToNotify: [],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
+  },
+}
+
+export const GuidedFieldsAccordion = Template.bind({})
+GuidedFieldsAccordion.decorators = StepLoginMixedProviders.decorators
+GuidedFieldsAccordion.parameters = StepLoginMixedProviders.parameters
+GuidedFieldsAccordion.play = async ({ canvasElement }) => {
+  const canvas = within(canvasElement)
+  await canvas.findByRole('button', { name: /add step/i })
+  useAdminWorkflowStore.getState().setGuidedSetup(true)
+  useAdminWorkflowStore.getState().setToCreating()
+  await canvas.findByRole('textbox', { name: /step name/i })
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await expect(
+    canvas.getByRole('button', { name: 'Assign fields to this person' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+}
+
+export const GuidedLoginAccordion = Template.bind({})
+GuidedLoginAccordion.decorators = GuidedFieldsAccordion.decorators
+GuidedLoginAccordion.parameters = GuidedFieldsAccordion.parameters
+GuidedLoginAccordion.play = async (context) => {
+  await GuidedFieldsAccordion.play?.(context)
+  const canvas = within(context.canvasElement)
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await expect(
+    canvas.getByRole('button', { name: 'Choose how this person logs in' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(await canvas.findByRole('radio', { name: /^Corppass/ }))
+}

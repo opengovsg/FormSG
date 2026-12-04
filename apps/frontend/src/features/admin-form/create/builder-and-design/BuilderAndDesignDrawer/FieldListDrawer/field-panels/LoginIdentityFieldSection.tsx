@@ -1,44 +1,35 @@
 import { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link as ReactLink } from 'react-router-dom'
-import { Box, Text } from '@chakra-ui/react'
+import { Link as ReactLink } from 'react-router'
+import { Box, Text, useDisclosure } from '@chakra-ui/react'
 import { Droppable } from '@hello-pangea/dnd'
 
-import {
-  getLoginIdentityAttrsForAuthType,
-  LoginIdentityAttribute,
-} from 'formsg-shared/utils/login-identity'
+import { MyInfoAttribute } from 'formsg-shared/types/field'
+import { FormStatus } from 'formsg-shared/types/form'
+import { LoginIdentityAttribute } from 'formsg-shared/utils/login-identity'
 
 import { ADMINFORM_SETTINGS_SINGPASS_SUBROUTE } from '~constants/routes'
 import InlineMessage from '~components/InlineMessage'
 import Link from '~components/Link'
 
+import { SubmitterIdConversionModal } from '~features/admin-form/settings/components/AuthSettingsSection/SubmitterIdConversionModal'
+import { getNextQuestionNumber } from '~features/form/utils'
+
 import { useCreateTabForm } from '../../../useCreateTabForm'
 import { DraggableLoginIdentityFieldListOption } from '../FieldListOption'
 
 import { FieldSection } from './FieldSection'
+import { LoginFieldSetupModal } from './LoginFieldSetupModal'
+import { useFormUsesLogin } from './useFormUsesLogin'
 import { useLoginFieldLimit } from './useLoginFieldLimit'
 import { useOfferedLoginIdentityAttrs } from './useOfferedLoginIdentityAttrs'
 
 // Trans fills in the link text from the translation.
-const SettingsLink = ({ children }: { children?: ReactNode }) => (
+export const SettingsLink = ({ children }: { children?: ReactNode }) => (
   <Link as={ReactLink} to={ADMINFORM_SETTINGS_SINGPASS_SUBROUTE}>
     {children}
   </Link>
 )
-
-const ConvertFirstText = () => {
-  const { t } = useTranslation('translation', {
-    keyPrefix: 'features.adminForm.sidebar.fields.loginIdentity',
-  })
-  return (
-    <Trans
-      t={t}
-      i18nKey="convertFirst"
-      components={{ settingsLink: <SettingsLink /> }}
-    />
-  )
-}
 
 const MessageBox = ({
   children,
@@ -78,12 +69,13 @@ export const LoginIdentityMessage = ({
   })
   const { data: form } = useCreateTabForm()
   const { isAtLimit } = useLoginFieldLimit()
+  const { offersIdentityAttr, setupDestination } = useFormUsesLogin()
   if (!form) return null
 
-  const isLoginMissing = !getLoginIdentityAttrsForAuthType(
-    form.authType,
-  ).includes(attrs[0])
+  const isLoginMissing = !offersIdentityAttr(attrs[0])
   const isConvertFirst = !isLoginMissing && form.isSubmitterIdCollectionEnabled
+
+  if (isConvertFirst) return null
 
   return (
     <MessageBox
@@ -91,15 +83,15 @@ export const LoginIdentityMessage = ({
         isAtLimit && !isLoginMissing && !isConvertFirst ? 'error' : 'info'
       }
     >
-      {isLoginMissing ? (
+      {isLoginMissing && setupDestination ? (
+        t('setup.chooseField', { loginName })
+      ) : isLoginMissing ? (
         <Trans
           t={t}
           i18nKey="loginMissing"
           values={{ loginName }}
           components={{ settingsLink: <SettingsLink /> }}
         />
-      ) : isConvertFirst ? (
-        <ConvertFirstText />
       ) : (
         <>
           {info} <LoginFieldLimitText />
@@ -114,30 +106,35 @@ export const LoginIdentityFieldSection = ({
   droppableId,
   searchValue,
   withSectionLabel = true,
-  showConvertFirst = false,
 }: {
   // Fixed order: the drop handler reads the dragged attr by this index.
   attrs: LoginIdentityAttribute[]
   droppableId: string
   searchValue: string
   withSectionLabel?: boolean
-  showConvertFirst?: boolean
 }): JSX.Element | null => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.adminForm.sidebar.fields.loginIdentity',
   })
+  const { t: tCommon } = useTranslation()
+  const convertModal = useDisclosure()
+  const setupModal = useDisclosure()
   const { data: form, isLoading } = useCreateTabForm()
   const { isAtLimit } = useLoginFieldLimit()
 
   const filteredAttrs = useOfferedLoginIdentityAttrs(attrs, searchValue)
+  const { offersIdentityAttr, setupDestination } = useFormUsesLogin()
   if (!form || filteredAttrs.length === 0) return null
 
-  const isLoginMissing = !getLoginIdentityAttrsForAuthType(
-    form.authType,
-  ).includes(attrs[0])
+  const isLoginMissing = !offersIdentityAttr(attrs[0])
   const isCollectedBySettings = form.isSubmitterIdCollectionEnabled
+  const mustCloseToConvert =
+    isCollectedBySettings && form.status === FormStatus.Public
   const isSectionDisabled =
-    isLoading || isLoginMissing || isCollectedBySettings || isAtLimit
+    isLoading ||
+    (isLoginMissing && !setupDestination) ||
+    isAtLimit ||
+    mustCloseToConvert
 
   const options = filteredAttrs.map(({ attr, originalIndex }) => (
     <DraggableLoginIdentityFieldListOption
@@ -145,26 +142,50 @@ export const LoginIdentityFieldSection = ({
       index={originalIndex}
       attr={attr}
       isDisabled={isSectionDisabled}
+      isDragDisabled={isCollectedBySettings || isLoginMissing}
+      onSetup={
+        isLoginMissing && setupDestination ? setupModal.onOpen : undefined
+      }
+      onConvert={isCollectedBySettings ? convertModal.onOpen : undefined}
     />
   ))
 
   return (
-    <Droppable isDropDisabled droppableId={droppableId}>
-      {(provided) => (
-        <Box ref={provided.innerRef} {...provided.droppableProps}>
-          {showConvertFirst && isCollectedBySettings && !isLoginMissing && (
-            <MessageBox>
-              <ConvertFirstText />
-            </MessageBox>
-          )}
-          {withSectionLabel ? (
-            <FieldSection label={t('sectionLabel')}>{options}</FieldSection>
-          ) : (
-            options
-          )}
-          <Box display="none">{provided.placeholder}</Box>
-        </Box>
+    <>
+      {setupModal.isOpen && setupDestination && (
+        <LoginFieldSetupModal
+          provider={
+            attrs[0] === MyInfoAttribute.UinFin ? 'singpass' : 'corppass'
+          }
+          destination={setupDestination}
+          onClose={setupModal.onClose}
+        />
       )}
-    </Droppable>
+      <SubmitterIdConversionModal
+        authType={form.authType}
+        isOpen={convertModal.isOpen}
+        onClose={convertModal.onClose}
+        nextQuestionNumber={getNextQuestionNumber(form.form_fields)}
+      />
+      {mustCloseToConvert && !isLoginMissing && (
+        <MessageBox>
+          {tCommon(
+            'features.adminForm.settings.singpass.submitterIdCollection.closeFormToConvert',
+          )}
+        </MessageBox>
+      )}
+      <Droppable isDropDisabled droppableId={droppableId}>
+        {(provided) => (
+          <Box ref={provided.innerRef} {...provided.droppableProps}>
+            {withSectionLabel ? (
+              <FieldSection label={t('sectionLabel')}>{options}</FieldSection>
+            ) : (
+              options
+            )}
+            <Box display="none">{provided.placeholder}</Box>
+          </Box>
+        )}
+      </Droppable>
+    </>
   )
 }

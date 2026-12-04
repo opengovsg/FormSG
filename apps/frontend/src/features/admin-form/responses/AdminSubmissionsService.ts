@@ -207,6 +207,7 @@ export const getDecryptedSubmissionById = async ({
       encryptedSubmission.submissionType === SubmissionType.Multirespondent
         ? {
             submittedSteps: encryptedSubmission.submittedSteps ?? [],
+            authType: encryptedSubmission.authType,
             workflow: encryptedSubmission.workflow,
             workflowEvents: encryptedSubmission.workflowEvents ?? [],
           }
@@ -332,4 +333,66 @@ export const addAssignees = ({
   ApiService.post<{ stepNumber: number; emails: string[] }>(
     `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/assignees`,
     { emails, submissionSecretKey, stepToken, expectedStepNumber },
+  ).then(({ data }) => data)
+
+export const sendBackWorkflow = ({
+  formId,
+  submissionId,
+  targetStepNumber,
+  expectedStepNumber,
+  submissionSecretKey,
+  remarks,
+  stepOneRecipientEmail,
+  clearResponses,
+}: {
+  formId: string
+  submissionId: string
+  targetStepNumber: number
+  expectedStepNumber: number
+  submissionSecretKey: string
+  remarks?: string
+  stepOneRecipientEmail?: string
+  clearResponses: boolean
+}): Promise<{ stepNumber: number; emails: string[] }> =>
+  ApiService.post<{ stepNumber: number; emails: string[] }>(
+    `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/send-back`,
+    {
+      targetStepNumber,
+      expectedStepNumber,
+      submissionSecretKey,
+      remarks,
+      stepOneRecipientEmail,
+      clearResponses,
+    },
+  ).then(({ data }) => data)
+
+export const fixWorkflowStep = ({
+  formId,
+  submissionId,
+  targetStepNumber,
+  expectedStepNumber,
+  submissionSecretKey,
+  remarks,
+  clearResponses,
+  stepOneRecipientEmail,
+}: {
+  formId: string
+  submissionId: string
+  targetStepNumber: number
+  expectedStepNumber: number
+  submissionSecretKey: string
+  clearResponses: boolean
+  remarks?: string
+  stepOneRecipientEmail?: string
+}): Promise<{ stepNumber: number; emails: string[] }> =>
+  ApiService.post<{ stepNumber: number; emails: string[] }>(
+    `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/fix-step`,
+    {
+      targetStepNumber,
+      expectedStepNumber,
+      submissionSecretKey,
+      remarks,
+      clearResponses,
+      stepOneRecipientEmail,
+    },
   ).then(({ data }) => data)

@@ -7,17 +7,25 @@ export const enSG: Fields = {
       "These fields fill in from the respondent's Corppass login.",
     loginMissing:
       'Enable {loginName} in the <settingsLink>Settings</settingsLink> tab to access these fields.',
-    convertFirst:
-      'This form collects NRIC/FIN/UENs through <settingsLink>Singpass settings</settingsLink>. Convert that setting to add these fields.',
-    convertedToast:
-      'Your form now collects NRIC/FIN/UENs with login fields at the bottom of the form.',
-    fieldLimit:
-      'Only {max} Myinfo, NRIC/FIN and UEN fields are allowed ({count}/{max}).',
+    setup: {
+      title: 'Set up {loginName} login',
+      chooseField: 'These fields require {loginName} login.',
+      settings: 'Enable {loginName} in Login Settings to use this field.',
+      workflow:
+        'At least one of your Workflow steps must be using {loginName} logins. Go to your Workflow to set it up.',
+      settingsAction: 'Go to Login Settings',
+      workflowAction: 'Go to Workflow',
+    },
+    convertedToast: {
+      singpass: 'The field "NRIC/FIN" was created.',
+      corppass: 'The fields "NRIC/FIN" and "UEN" were created.',
+    },
+    fieldLimit: 'Only {max} Myinfo fields are allowed ({count}/{max}).',
     // Keyed by login identity attribute.
     details: {
       uinfin:
         'The NRIC/FIN of the respondent. This field is verified by ICA for Singaporeans/PRs & foreigners on Long-Term Visit Pass, and by MOM for Employment Pass holders.',
-      uen: "The UEN of the respondent's organisation. This field is verified by Corppass.",
+      uen: "The UEN of the respondent's organisation. If the organisation doesn't have a UEN, such as a foreign company, this is its Entity ID in Corppass. This field is verified by Corppass.",
       uid: 'The NRIC/FIN or foreign ID of the respondent. This field is verified by Corppass.',
     },
   },
@@ -242,6 +250,17 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    restrictFileTypes: {
+      title: 'Restrict file types',
+      inputLabel: 'File types allowed',
+      placeholder: '.pdf\n.docx\n.jpg',
+      error: {
+        duplicate: 'Please remove duplicate file types',
+        empty: 'Please enter at least one file type',
+        invalid:
+          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+      },
+    },
     error: {
       exceedSize:
         "You have exceeded your form's attachment size limit of {maxTotalSizeMb} MB",

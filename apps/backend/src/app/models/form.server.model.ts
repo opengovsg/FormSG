@@ -31,12 +31,12 @@ import {
   FormStatus,
   FormWebhookResponseModeSettings,
   FormWebhookSettings,
+  FormWorkflowDto,
   Language,
   LogicConditionState,
   LogicDto,
   LogicType,
   MultirespondentFormSettings,
-  MyInfoAttribute,
   PaymentChannel,
   PaymentType,
   PublicMultirespondentFormDto,
@@ -48,14 +48,19 @@ import {
 import { reorder } from 'formsg-shared/utils/immutable-array-fns'
 import { getApplicableIfStates } from 'formsg-shared/utils/logic'
 import {
-  getLoginIdentityAttr,
   getLoginIdentityConfigErrors,
   isLoginField,
   isMyInfoDataField,
 } from 'formsg-shared/utils/login-identity'
+import {
+  formUsesAuthType,
+  getLoginFieldPublishErrors,
+  getResultingLoginErrors,
+  hasLaterStepLogin,
+} from 'formsg-shared/utils/step-login'
 import { stripDropdownFieldOptionsToRecipientsMap } from 'formsg-shared/utils/strip-dropdown-field-optionsToRecipientsMap'
 import { stripWorkflowEmails } from 'formsg-shared/utils/strip-workflow-emails'
-import { compact, omit, pick, uniq } from 'lodash'
+import { omit, pick } from 'lodash'
 import mongoose, {
   ClientSession,
   Mongoose,
@@ -91,7 +96,7 @@ import {
 import { IPopulatedUser, IUserSchema } from '../../types/user'
 import { OverrideProps } from '../modules/form/admin-form/admin-form.types'
 import { getFormFieldById, transformEmails } from '../modules/form/form.utils'
-import { getMyInfoAttr } from '../modules/myinfo/myinfo.util'
+import { getUniqueMyInfoAttrsForFields } from '../modules/myinfo/myinfo.util'
 import { validateWebhookUrl } from '../modules/webhook/webhook.validation'
 
 import { ProductSchema } from './payments/productSchema'
@@ -128,10 +133,16 @@ import LogicSchema, {
 import { CustomFormLogoSchema, FormLogoSchema } from './form_logo.server.schema'
 import { FORM_WHITELISTED_SUBMITTER_IDS_ID } from './form_whitelist.server.model'
 import WorkflowStepSchema, {
+  ESRVC_ID_SCHEMA,
   WorkflowStepConditionalSchema,
   WorkflowStepDynamicSchema,
+  WorkflowStepHybridSchema,
   WorkflowStepStaticSchema,
 } from './form_workflow_step.server.schema'
+import {
+  getStepLoginAuthenticationConfigGuard,
+  saveWithAuthenticationConfigGuard,
+} from './form-authentication-config'
 import getUserModel from './user.server.model'
 import { isPositiveInteger } from './utils'
 
@@ -144,6 +155,7 @@ const FORM_SCHEMA_COMMON_DUPLICATE_PARAMS = [
   'endPage',
   'authType',
   'isSaveDraftEnabled',
+  'isEmailJsonDisabled',
   'isSubmitterIdCollectionEnabled',
   'isSingleSubmission',
   'inactiveMessage',
@@ -285,7 +297,8 @@ const SavedViewSchema = new Schema<FormSavedView>({
         {
           _id: false,
           columnId: { type: String, required: true },
-          text: { type: String, required: true },
+          text: { type: String },
+          values: { type: [String], default: undefined },
         },
       ],
       default: undefined,
@@ -576,11 +589,21 @@ MultirespondentFormSchema.methods.getWhitelistedSubmitterIds = function () {
 MultirespondentFormSchema.methods.getDuplicateParams = function (
   overrideProps: OverrideProps,
 ) {
-  const newForm = pick(this, [
-    ...FORM_SCHEMA_COMMON_DUPLICATE_PARAMS,
-    'workflow',
-  ]) as PickDuplicateForm
-  return { ...newForm, ...overrideProps }
+  if (!hasLaterStepLogin(this.workflow)) {
+    const newForm = pick(this, [
+      ...FORM_SCHEMA_COMMON_DUPLICATE_PARAMS,
+      'workflow',
+    ]) as PickDuplicateForm
+    return { ...newForm, ...overrideProps }
+  }
+  const newForm = pick(this, FORM_SCHEMA_COMMON_DUPLICATE_PARAMS)
+  // Later steps keep their login but not their Corppass e-service ID
+  const sourceWorkflow: FormWorkflowDto = this.toObject().workflow ?? []
+  const workflow = sourceWorkflow.map((step) =>
+    step.auth ? { ...step, auth: omit(step.auth, 'esrvc_id') } : step,
+  )
+  return { ...newForm, workflow, ...overrideProps } as PickDuplicateForm &
+    OverrideProps
 }
 
 const MultirespondentFormWorkflowPath = MultirespondentFormSchema.path(
@@ -598,6 +621,10 @@ MultirespondentFormWorkflowPath.discriminator(
 MultirespondentFormWorkflowPath.discriminator(
   WorkflowType.Conditional,
   WorkflowStepConditionalSchema,
+)
+MultirespondentFormWorkflowPath.discriminator(
+  WorkflowType.Hybrid,
+  WorkflowStepHybridSchema,
 )
 
 // Payments on multirespondent forms are only supported when the form behaves
@@ -667,9 +694,16 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         validate: [
           {
             validator: function (this: IFormSchema) {
+              // Any step's Singpass login may fill Myinfo fields; the
+              // pre-validate hook checks each field's owning step.
               return (
-                this.authType === FormAuthType.MyInfo ||
-                !(this.form_fields ?? []).some(isMyInfoDataField)
+                formUsesAuthType(
+                  {
+                    authType: this.authType ?? FormAuthType.NIL,
+                    workflow: this.get('workflow'),
+                  },
+                  FormAuthType.MyInfo,
+                ) || !(this.form_fields ?? []).some(isMyInfoDataField)
               )
             },
             message: 'Myinfo fields need Singpass login.',
@@ -874,6 +908,11 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         default: true,
       },
 
+      isEmailJsonDisabled: {
+        type: Boolean,
+        default: false,
+      },
+
       savedViews: {
         type: [SavedViewSchema],
         default: [],
@@ -908,11 +947,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       // whether esrvcId is available, and mongoose@v6 now saves objects with keys
       // in the order the keys are specifified in the schema instead of the object.
       // See https://mongoosejs.com/docs/migrating_to_6.html#schema-defined-document-key-order.
-      esrvcId: {
-        type: String,
-        required: false,
-        validate: [/^\S*$/i, 'e-service ID must not contain whitespace'],
-      },
+      esrvcId: { ...ESRVC_ID_SCHEMA, required: false },
 
       status: {
         type: String,
@@ -1104,19 +1139,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       if (this.authType !== FormAuthType.MyInfo) {
         return []
       }
-
-      // Compact is used to remove undefined from array
-      return compact(
-        uniq(
-          this.form_fields?.flatMap((field) =>
-            // The NRIC/FIN field is filled from the login, not prefilled from
-            // MyInfo, but still records uinfin. MyInfo always grants uinfin.
-            getLoginIdentityAttr(field) === MyInfoAttribute.UinFin
-              ? MyInfoAttribute.UinFin
-              : getMyInfoAttr(field),
-          ),
-        ),
-      )
+      return getUniqueMyInfoAttrsForFields(this.form_fields ?? [])
     },
   )
 
@@ -1331,9 +1354,11 @@ const compileFormModel = (db: Mongoose): IFormModel => {
   }
 
   FormDocumentSchema.methods.updateFormFieldById = function (
+    this: IFormDocument,
     fieldId: string,
     newField: FormFieldDto,
   ) {
+    const checkedConfig = getStepLoginAuthenticationConfigGuard(this)
     const fieldToUpdate = getFormFieldById(this.form_fields, fieldId)
     if (!fieldToUpdate) return Promise.resolve(null)
 
@@ -1343,13 +1368,15 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       fieldToUpdate.set(newField)
     }
 
-    return this.save()
+    return saveWithAuthenticationConfigGuard(this, checkedConfig)
   }
 
   FormDocumentSchema.methods.insertFormField = function (
+    this: IFormDocument,
     newField: FormField,
     to?: number,
   ) {
+    const checkedConfig = getStepLoginAuthenticationConfigGuard(this)
     const formFields = this.form_fields as Types.DocumentArray<IFieldSchema>
     // Must use undefined check since number can be 0; i.e. falsey.
     if (to !== undefined) {
@@ -1358,13 +1385,15 @@ const compileFormModel = (db: Mongoose): IFormModel => {
     } else {
       formFields.push(newField)
     }
-    return this.save()
+    return saveWithAuthenticationConfigGuard(this, checkedConfig)
   }
 
   FormDocumentSchema.methods.insertFormFields = function (
+    this: IFormDocument,
     newFields: FormField[],
     to?: number,
   ) {
+    const checkedConfig = getStepLoginAuthenticationConfigGuard(this)
     const formFields = this.form_fields as Types.DocumentArray<IFieldSchema>
     // Must use undefined check since number can be 0; i.e. falsey.
     if (to !== undefined) {
@@ -1373,12 +1402,13 @@ const compileFormModel = (db: Mongoose): IFormModel => {
     } else {
       formFields.push(...newFields)
     }
-    return this.save()
+    return saveWithAuthenticationConfigGuard(this, checkedConfig)
   }
 
   FormDocumentSchema.method<IFormDocument>(
     'duplicateFormFieldByIdAndIndex',
     function (fieldId: string, insertionIndex: number) {
+      const checkedConfig = getStepLoginAuthenticationConfigGuard(this)
       const fieldToDuplicate = getFormFieldById(this.form_fields, fieldId)
       if (!fieldToDuplicate) return Promise.resolve(null)
 
@@ -1389,7 +1419,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       ) as FormFieldSchema
 
       this.form_fields.splice(insertionIndex, 0, duplicatedField)
-      return this.save()
+      return saveWithAuthenticationConfigGuard(this, checkedConfig)
     },
   )
 
@@ -1399,6 +1429,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       fieldId: string,
       newPosition: number,
     ): Promise<IFormDocument | null> {
+      const checkedConfig = getStepLoginAuthenticationConfigGuard(this)
       const existingFieldPosition = this.form_fields.findIndex(
         (f) => String(f._id) === fieldId,
       )
@@ -1412,7 +1443,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         newPosition,
       )
       this.form_fields = updatedFormFields
-      return this.save()
+      return saveWithAuthenticationConfigGuard(this, checkedConfig)
     },
   )
 
@@ -1704,13 +1735,20 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       return next(validationError)
     }
 
-    const loginIdentityErrors = getLoginIdentityConfigErrors({
+    const loginConfig = {
       authType: this.authType ?? FormAuthType.NIL,
       responseMode: this.responseMode,
       isSubmitterIdCollectionEnabled: this.isSubmitterIdCollectionEnabled,
       form_fields: this.form_fields,
       workflow: this.get('workflow'),
-    })
+    }
+    // Step login rules apply only to forms with a later-step login. Only an
+    // admin with mrf-singpass-all-steps on can add a form's first one.
+    const loginIdentityErrors = !hasLaterStepLogin(loginConfig.workflow)
+      ? getLoginIdentityConfigErrors(loginConfig)
+      : this.status === FormStatus.Public
+        ? getLoginFieldPublishErrors(loginConfig)
+        : getResultingLoginErrors(loginConfig)
     if (loginIdentityErrors.length > 0) {
       const validationError = this.invalidate(
         'form_fields',

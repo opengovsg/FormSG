@@ -46,7 +46,10 @@ import {
   contentFormatToWebhookVersion,
   mrfVersionToContentFormat,
 } from '../modules/submission/multirespondent-submission/webhook/webhook-payload-policy'
-import { buildMrfMetadata } from '../modules/submission/submission.utils'
+import {
+  buildMrfMetadata,
+  matchSubmitterId,
+} from '../modules/submission/submission.utils'
 import {
   buildAdminSubmittedStepsMongoProjection,
   projectSubmittedStepForWebhook,
@@ -225,13 +228,15 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
   formId,
   submitterId,
   submissionContent,
+  legacySubmitterId?: string,
 ) {
+  const submitterQuery = {
+    form: formId,
+    submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+  }
   const session = await this.startSession()
   session.startTransaction()
-  const beforeCreateRes = await this.exists({
-    form: formId,
-    submitterId,
-  })
+  const beforeCreateRes = await this.exists(submitterQuery)
     .setOptions({ readPreference: 'primary' })
     .session(session)
     .exec()
@@ -243,7 +248,7 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
 
   await this.create([submissionContent], { session })
 
-  const afterCreateRes = await this.find({ form: formId, submitterId }, null, {
+  const afterCreateRes = await this.find(submitterQuery, null, {
     limit: 2,
     readPreference: 'primary',
   })
@@ -287,13 +292,16 @@ SubmissionSchema.statics.findEncryptedOrMultirespondentSubmissionById =
         form_fields: 1,
         form_logics: 1,
         myInfoReadOnlyFields: 1,
+        authType: 1,
         workflow: 1,
         submissionPublicKey: 1,
         encryptedSubmissionSecretKey: 1,
         workflowStep: 1,
         mrfVersion: 1,
         ...buildAdminSubmittedStepsMongoProjection(),
+        stepTokenHash: 1,
         encryptedStepToken: 1,
+        correctionClearFieldIds: 1,
         workflowEvents: 1,
         stoppedAt: 1,
       })
@@ -853,6 +861,14 @@ const submittedStepSchema = new Schema(
   { _id: false },
 )
 
+function isStepSubmittedEvent(this: { type: WorkflowEventType }) {
+  return this.type === WorkflowEventType.StepSubmitted
+}
+
+function isAdminWorkflowEvent(this: { type: WorkflowEventType }) {
+  return this.type !== WorkflowEventType.StepSubmitted
+}
+
 const workflowEventSchema = new Schema(
   {
     type: {
@@ -863,11 +879,30 @@ const workflowEventSchema = new Schema(
     actorId: {
       type: Schema.Types.ObjectId,
       ref: USER_SCHEMA_ID,
-      required: true,
+      required: isAdminWorkflowEvent,
     },
     actorEmail: {
       type: String,
-      required: true,
+      required: isAdminWorkflowEvent,
+    },
+    outcome: {
+      type: String,
+      enum: [
+        WorkflowStatus.COMPLETED,
+        WorkflowStatus.APPROVED,
+        WorkflowStatus.REJECTED,
+      ],
+      required: isStepSubmittedEvent,
+    },
+    snapshotKey: {
+      type: String,
+    },
+    fromStepNumber: {
+      type: Number,
+      min: 1,
+    },
+    remarks: {
+      type: String,
     },
     stepNumber: {
       type: Number,
@@ -929,6 +964,7 @@ export const MultirespondentSubmissionSchema = new Schema<
   mrfVersion: {
     type: Number,
   },
+  correctionClearFieldIds: { type: [String], default: undefined },
   submittedSteps: {
     type: [submittedStepSchema],
     default: [],
@@ -946,12 +982,12 @@ export const MultirespondentSubmissionSchema = new Schema<
     // Defer loading of the ref due to circular dependency on schema IDs.
     ref: () => PAYMENT_SCHEMA_ID,
   },
-  // RATIONALE: admin actions live on the submission so that an action and its
-  // log entry are written in one conditional update. Only ever $push to this
+  // RATIONALE: workflow events live on the submission so that an action and
+  // its log entry are written in one conditional update. Only ever $push to this
   // array; assigning it from a loaded document and saving drops newer events.
   workflowEvents: {
     type: [workflowEventSchema],
-    default: undefined,
+    default: [],
   },
   stoppedAt: {
     type: Date,
@@ -1007,7 +1043,10 @@ MultirespondentSubmissionSchema.methods.getWebhookView = async function (
     encryptedSubmissionSecretKey: this.encryptedSubmissionSecretKey,
     ...(contentFormat === 'v4'
       ? {
-          formFields: buildWebhookFormFields(this.form_fields),
+          formFields: buildWebhookFormFields(
+            this.form_fields,
+            this.myInfoReadOnlyFields ?? [],
+          ),
         }
       : {}),
     verifiedContent: this.verifiedContent,
@@ -1035,17 +1074,35 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
     submitterId: string,
     zeroIndexedStepNumber: number,
     submissionContent: MultirespondentSubmissionContent,
+    legacySubmitterId?: string,
   ): Promise<
     (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
   > {
     const submitterIdKey = `submittedSteps.${zeroIndexedStepNumber}.submitterId`
-    const session = await this.startSession()
-    session.startTransaction()
-    const beforeCreateRes = await this.exists({
-      form: formId,
+    const stepSubmitterQuery = {
       submissionType: SubmissionType.Multirespondent,
       [submitterIdKey]: submitterId,
-    })
+    }
+    // A mode-migrated form keeps its pre-migration storage responses, which
+    // carry the submitter id at the top level, so step one must count both.
+    const submitterQuery =
+      zeroIndexedStepNumber === 0
+        ? {
+            form: formId,
+            $or: [
+              stepSubmitterQuery,
+              {
+                submissionType: SubmissionType.Encrypt,
+                submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+              },
+            ],
+          }
+        : { form: formId, ...stepSubmitterQuery }
+    const SubmissionModel =
+      this.db.model<ISubmissionSchema>(SUBMISSION_SCHEMA_ID)
+    const session = await this.startSession()
+    session.startTransaction()
+    const beforeCreateRes = await SubmissionModel.exists(submitterQuery)
       .setOptions({ readPreference: 'primary' })
       .session(session)
       .exec()
@@ -1058,18 +1115,10 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
 
     await this.create([submissionContent], { session })
 
-    const afterCreateRes = await this.find(
-      {
-        form: formId,
-        submissionType: SubmissionType.Multirespondent,
-        [submitterIdKey]: submitterId,
-      },
-      null,
-      {
-        limit: 2,
-        readPreference: 'primary',
-      },
-    )
+    const afterCreateRes = await SubmissionModel.find(submitterQuery, null, {
+      limit: 2,
+      readPreference: 'primary',
+    })
       .session(session)
       .exec()
     if (afterCreateRes.length != 1) {
@@ -1080,7 +1129,9 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
 
     await session.commitTransaction()
     await session.endSession()
-    return afterCreateRes[0]
+    return afterCreateRes[0] as unknown as IMultirespondentSubmissionSchema & {
+      _id: mongoose.Types.ObjectId
+    }
   }
 
 MultirespondentSubmissionSchema.statics.findSingleMetadata = function (
@@ -1301,6 +1352,7 @@ MultirespondentSubmissionSchema.statics.findEncryptedSubmissionById = function (
       mrfVersion: 1,
       ...buildAdminSubmittedStepsMongoProjection(),
       encryptedStepToken: 1,
+      correctionClearFieldIds: 1,
       workflowEvents: 1,
       stoppedAt: 1,
     })

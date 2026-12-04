@@ -1,10 +1,8 @@
 import { useMemo } from 'react'
-import { Outlet, useParams } from 'react-router-dom'
+import { Outlet, useParams } from 'react-router'
 import { Flex } from '@chakra-ui/react'
-import { useFeatureIsOn, useFeatureValue } from '@growthbook/growthbook-react'
+import { useFeatureValue } from '@growthbook/growthbook-react'
 import { get } from 'lodash'
-
-import { featureFlags } from 'formsg-shared/constants'
 
 import { useGrowthBookFormId } from '~contexts/GrowthbookContext'
 import { fillHeightCss } from '~utils/fillHeightCss'
@@ -20,6 +18,7 @@ import AdminFeedbackContainer from '~features/workspace/components/AdminFeedback
 import { StorageResponsesProvider } from '../responses/ResponsesPage/storage/StorageResponsesProvider'
 
 import AdminFormNavbar from './components/AdminFormNavbar'
+import { FormOriginOnEntryModal } from './components/FormOriginOnEntryModal'
 import { useAdminForm } from './queries'
 
 /**
@@ -49,8 +48,6 @@ export const AdminFormLayout = (): JSX.Element => {
     () => getBannerProps(bannerContent || bannerContentGB),
     [bannerContent, bannerContentGB],
   )
-
-  const isFiveStarEnabled = useFeatureIsOn(featureFlags.fiveStarAdminRating)
 
   const { error } = useAdminForm()
   const { user } = useUser()
@@ -84,9 +81,8 @@ export const AdminFormLayout = (): JSX.Element => {
       <StorageResponsesProvider>
         <Outlet />
       </StorageResponsesProvider>
-      {user && isFiveStarEnabled && (
-        <AdminFeedbackContainer userId={user._id} />
-      )}
+      <FormOriginOnEntryModal />
+      {user && <AdminFeedbackContainer userId={user._id} />}
     </Flex>
   )
 }

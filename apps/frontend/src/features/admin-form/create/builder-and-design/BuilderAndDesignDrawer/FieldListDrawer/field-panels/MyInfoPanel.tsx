@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link as ReactLink } from 'react-router-dom'
-import { Box, Text } from '@chakra-ui/react'
+import { Box, Text, useDisclosure } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import { Droppable } from '@hello-pangea/dnd'
 
@@ -8,7 +7,6 @@ import { featureFlags } from 'formsg-shared/constants'
 import { FormAuthType, FormResponseMode } from 'formsg-shared/types'
 
 import { GUIDE_MYINFO_BUILDER_FIELD } from '~constants/links'
-import { ADMINFORM_SETTINGS_SINGPASS_SUBROUTE } from '~constants/routes'
 import InlineMessage from '~components/InlineMessage'
 import Link from '~components/Link'
 
@@ -27,16 +25,18 @@ import {
   CREATE_MYINFO_PERSONAL_FIELDS_ORDERED,
 } from '~features/admin-form/create/builder-and-design/constants'
 import { MYINFO_FIELD_TO_DRAWER_META } from '~features/admin-form/create/constants'
-import { useUser } from '~features/user/queries'
 
 import { useCreateTabForm } from '../../../../builder-and-design/useCreateTabForm'
 import { DraggableMyInfoFieldListOption } from '../FieldListOption'
 
 import { FieldSection } from './FieldSection'
+import { LoginFieldSetupModal } from './LoginFieldSetupModal'
 import {
   LoginFieldLimitText,
   LoginIdentityFieldSection,
+  SettingsLink,
 } from './LoginIdentityFieldSection'
+import { useFormUsesLogin } from './useFormUsesLogin'
 import { useLoginFieldLimit } from './useLoginFieldLimit'
 import { useOfferedLoginIdentityAttrs } from './useOfferedLoginIdentityAttrs'
 import { filterFieldsBySearchValue } from './utils'
@@ -47,24 +47,27 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
   })
   const { data: form, isLoading } = useCreateTabForm()
 
-  const { user } = useUser()
   const isMrfChildrenEnabled = useFeatureIsOn(featureFlags.mrfChildren)
+  const isStorageChildrenEnabled = useFeatureIsOn(featureFlags.storageChildren)
   const offeredIdentityAttrs = useOfferedLoginIdentityAttrs(
     CREATE_MYINFO_IDENTITY_FIELDS_ORDERED,
     searchValue,
   )
 
-  // Children fields remain admin-beta-gated everywhere; on MRF forms they
-  // additionally require the mrf-children feature flag (default off).
   const showChildrenSection =
-    user?.betaFlags?.children &&
-    (form?.responseMode === FormResponseMode.Encrypt ||
-      (form?.responseMode === FormResponseMode.Multirespondent &&
-        isMrfChildrenEnabled))
+    (form?.responseMode === FormResponseMode.Encrypt &&
+      isStorageChildrenEnabled) ||
+    (form?.responseMode === FormResponseMode.Multirespondent &&
+      isMrfChildrenEnabled)
 
   const { isAtLimit } = useLoginFieldLimit()
+  const { usesLogin, setupDestination } = useFormUsesLogin()
+  const setupModal = useDisclosure()
+  const isLoginMissing = !usesLogin(FormAuthType.MyInfo)
   const isMyInfoDisabled =
-    !form || form.authType !== FormAuthType.MyInfo || isAtLimit
+    !form || (isLoginMissing && !setupDestination) || isAtLimit
+  const onSetup =
+    isLoginMissing && setupDestination ? setupModal.onOpen : undefined
   const isDisabled = isMyInfoDisabled || isLoading
 
   const filteredCreateMyInfoPersonalFields = filterFieldsBySearchValue(
@@ -106,6 +109,7 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
               {filteredCreateMyInfoPersonalFields.map(
                 ({ fieldType, originalIndex }) => (
                   <DraggableMyInfoFieldListOption
+                    onSetup={onSetup}
                     index={originalIndex}
                     isDisabled={isDisabled}
                     key={originalIndex}
@@ -123,6 +127,13 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
 
   return (
     <>
+      {setupModal.isOpen && setupDestination && (
+        <LoginFieldSetupModal
+          provider="singpass"
+          destination={setupDestination}
+          onClose={setupModal.onClose}
+        />
+      )}
       <MyInfoMessage />
       {/* Without identity options, keep the original Personal section layout. */}
       {offeredIdentityAttrs.length > 0 ? (
@@ -132,7 +143,6 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
             droppableId={CREATE_MYINFO_IDENTITY_DROP_ID}
             searchValue={searchValue}
             withSectionLabel={false}
-            showConvertFirst
           />
           {renderPersonalFields()}
         </FieldSection>
@@ -147,6 +157,7 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
                 {filteredCreateMyInfoContactFields.map(
                   ({ fieldType, originalIndex }) => (
                     <DraggableMyInfoFieldListOption
+                      onSetup={onSetup}
                       index={originalIndex}
                       isDisabled={isDisabled}
                       key={originalIndex}
@@ -168,6 +179,7 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
                 {filteredCreateMyInfoParticularsFields.map(
                   ({ fieldType, originalIndex }) => (
                     <DraggableMyInfoFieldListOption
+                      onSetup={onSetup}
                       index={originalIndex}
                       isDisabled={isDisabled}
                       key={originalIndex}
@@ -189,6 +201,7 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
                 {filteredCreateMyInfoMarriageFields.map(
                   ({ fieldType, originalIndex }) => (
                     <DraggableMyInfoFieldListOption
+                      onSetup={onSetup}
                       index={originalIndex}
                       isDisabled={isDisabled}
                       key={originalIndex}
@@ -211,6 +224,7 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
                   {filteredCreateMyInfoChildrenFields.map(
                     ({ fieldType, originalIndex }) => (
                       <DraggableMyInfoFieldListOption
+                        onSetup={onSetup}
                         index={originalIndex}
                         isDisabled={isDisabled}
                         key={originalIndex}
@@ -229,18 +243,35 @@ export const MyInfoFieldPanel = ({ searchValue }: { searchValue: string }) => {
   )
 }
 
-const MyInfoText = ({ authType }: { authType: FormAuthType }): JSX.Element => {
+const MyInfoText = ({
+  isSingpassUsed,
+}: {
+  isSingpassUsed: boolean
+}): JSX.Element => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.adminForm.sidebar.fields.myInfoPanel',
   })
 
-  if (authType !== FormAuthType.MyInfo) {
+  const { setupDestination } = useFormUsesLogin()
+  const { t: tCommon } = useTranslation()
+  if (!isSingpassUsed) {
+    if (setupDestination)
+      return (
+        <Text>
+          {tCommon(
+            'features.adminForm.sidebar.fields.loginIdentity.setup.chooseField',
+            {
+              loginName: tCommon(
+                'features.adminForm.sidebar.workflow.stepLogin.singpass',
+              ),
+            },
+          )}
+        </Text>
+      )
     return (
       <Text>
         {t('singpassDisabledBefore')}{' '}
-        <Link as={ReactLink} to={ADMINFORM_SETTINGS_SINGPASS_SUBROUTE}>
-          {t('singpassDisabledSettings')}
-        </Link>{' '}
+        <SettingsLink>{t('singpassDisabledSettings')}</SettingsLink>{' '}
         {t('singpassDisabledAfter')}
       </Text>
     )
@@ -259,15 +290,13 @@ const MyInfoText = ({ authType }: { authType: FormAuthType }): JSX.Element => {
 const MyInfoMessage = (): JSX.Element | null => {
   const { data: form } = useCreateTabForm()
   const { isAtLimit } = useLoginFieldLimit()
+  const { usesLogin } = useFormUsesLogin()
+  const isSingpassUsed = usesLogin(FormAuthType.MyInfo)
 
   return form ? (
     <Box px="1.5rem" pt="2rem" pb="1.5rem">
-      <InlineMessage
-        variant={
-          isAtLimit && form.authType === FormAuthType.MyInfo ? 'error' : 'info'
-        }
-      >
-        <MyInfoText authType={form.authType} />
+      <InlineMessage variant={isAtLimit && isSingpassUsed ? 'error' : 'info'}>
+        <MyInfoText isSingpassUsed={isSingpassUsed} />
       </InlineMessage>
     </Box>
   ) : null

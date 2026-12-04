@@ -22,6 +22,7 @@ import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import { WebhookFactory } from 'src/app/modules/webhook/webhook.factory'
 import { webhookStatsdClient } from 'src/app/modules/webhook/webhook.statsd-client'
+import { EmailType } from 'src/app/services/mail/mail.constants'
 import { AutoreplyPdfGenerationError } from 'src/app/services/mail/mail.errors'
 import MailService from 'src/app/services/mail/mail.service'
 import * as MailUtils from 'src/app/services/mail/mail.utils'
@@ -29,6 +30,7 @@ import {
   IMultirespondentSubmissionSchema,
   IPopulatedForm,
   IPopulatedMultirespondentForm,
+  IWorkflowEvent,
   WebhookView,
 } from 'src/types'
 import { MultirespondentSubmissionDto, SnapshottedFormDef } from 'src/types/api'
@@ -39,6 +41,7 @@ import * as FormService from '../../../form/form.service'
 import {
   MrfReminderInvalidWorkflowStepError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSubmissionStaleError,
   MrfWorkflowStoppedError,
   SubmissionSaveError,
 } from '../../submission.errors'
@@ -99,6 +102,12 @@ describe('multirespondent-submission.service', () => {
   beforeEach(() => {
     MockMailUtils.generateAutoreplyPdf.mockReturnValue(
       okAsync(Buffer.from('mock pdf buffer')),
+    )
+    MockSnapshotStore.writeSnapshot.mockImplementation((snapshot) =>
+      okAsync({
+        token: 'audit-token',
+        key: `${snapshot.formId}/${snapshot.submissionId}/${snapshot.submissionIndex}/audit-token.json`,
+      }),
     )
   })
 
@@ -186,6 +195,7 @@ describe('multirespondent-submission.service', () => {
       })
       const encryptedPayload = buildMinimalEncryptedPayload({
         hashedSubmitterId: mockHashedSubmitterId,
+        legacyHashedSubmitterId: 'mock-legacy-hashed-submitter-id',
       })
 
       const result = await createMultiRespondentFormSubmission({
@@ -208,6 +218,7 @@ describe('multirespondent-submission.service', () => {
             }),
           ]),
         }),
+        'mock-legacy-hashed-submitter-id',
       )
       expect(saveProtoSpy).not.toHaveBeenCalled()
       expect(result.isOk()).toBe(true)
@@ -591,6 +602,7 @@ describe('multirespondent-submission.service', () => {
             } as MultirespondentSubmissionDto,
             logMeta: {} as any,
             attachments: MOCK_SUBMISSION_ATTACHMENTS,
+            isEmailJsonDisabled: false,
           })
 
           // Assert
@@ -684,6 +696,7 @@ describe('multirespondent-submission.service', () => {
             } as MultirespondentSubmissionDto,
             logMeta: {} as any,
             attachments: MOCK_SUBMISSION_ATTACHMENTS,
+            isEmailJsonDisabled: false,
           })
 
           // Assert
@@ -1142,6 +1155,10 @@ describe('multirespondent-submission.service', () => {
         expect(
           sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emails.length,
         ).toBe(2)
+        // and is typed as the admin notification so bounces are handled
+        expect(
+          sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emailType,
+        ).toBe(EmailType.AdminResponse)
       })
     })
 
@@ -1237,6 +1254,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1365,6 +1383,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1491,6 +1510,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1624,6 +1644,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // next workflow step email is sent only
@@ -1764,6 +1785,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentWorkflowStep,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -1917,6 +1939,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentWorkflowStep,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2063,6 +2086,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: threeStepApprovalWorkflow.length - 1, // last step
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2206,6 +2230,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2368,6 +2393,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2514,6 +2540,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: threeStepApprovalWorkflow.length - 1, // last step
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2592,6 +2619,49 @@ describe('multirespondent-submission.service', () => {
       expect(
         sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emails.length,
       ).toBe(1)
+    })
+
+    it('types the completion email as a workflow completion when the form has steps', async () => {
+      // Arrange
+      const sendMrfWorkflowCompletionEmailSpy = jest.spyOn(
+        MailService,
+        'sendMrfWorkflowCompletionEmail',
+      )
+      const singleStepWorkflow: FormWorkflowStepDto[] = [
+        {
+          _id: new ObjectId().toHexString(),
+          workflow_type: WorkflowType.Static,
+          emails: [],
+          edit: [],
+        },
+      ]
+
+      // Act
+      await performMultiRespondentPostSubmissionCreateActions({
+        submission: {
+          id: mockSubmissionId,
+        } as unknown as IMultirespondentSubmissionSchema,
+        submissionId: mockSubmissionId,
+        form: {
+          _id: mockFormId,
+          workflow: singleStepWorkflow,
+          emails: ['email1@example.com'],
+        } as IPopulatedMultirespondentForm,
+        encryptedPayload: {
+          encryptedContent: 'encryptedContent',
+          version: 1,
+          submissionPublicKey: 'submissionPublicKey',
+          encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
+        } as MultirespondentSubmissionDto,
+        attachments: MOCK_SUBMISSION_ATTACHMENTS,
+        logMeta: {} as any,
+      })
+
+      // Assert
+      expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
+      expect(sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emailType).toBe(
+        EmailType.WorkflowCompletion,
+      )
     })
 
     it('sends completion email with pdf attachment when single step mrf is completed', async () => {
@@ -2737,6 +2807,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -2845,6 +2916,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -2903,6 +2975,7 @@ describe('multirespondent-submission.service', () => {
             workflowStep: lastStepIndex,
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
+          isEmailJsonDisabled: false,
         })
 
         expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
@@ -2968,6 +3041,7 @@ describe('multirespondent-submission.service', () => {
             workflowStep: 2,
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
+          isEmailJsonDisabled: false,
         })
 
         expect(
@@ -3058,6 +3132,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3133,6 +3208,7 @@ describe('multirespondent-submission.service', () => {
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
         attachments: MOCK_SUBMISSION_ATTACHMENTS,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3209,6 +3285,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3305,6 +3382,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -4085,6 +4163,495 @@ describe('multirespondent-submission.service', () => {
         .mockReturnValue(okAsync(true))
     })
 
+    const retryTokenOf = (step?: {
+      snapshotTokens?: { v1?: string; v4?: string }
+    }) => step?.snapshotTokens?.v1 ?? step?.snapshotTokens?.v4
+
+    const expectOnlyStepSubmittedSnapshot = () => {
+      expect(MockSnapshotStore.writeSnapshot).toHaveBeenCalledTimes(1)
+      expect(
+        MockSnapshotStore.writeSnapshot.mock.calls[0][0].contentFormat,
+      ).toBe('v4')
+    }
+
+    describe('step submitted events', () => {
+      const Model = getMultirespondentSubmissionModel(mongoose)
+      const fourStepWorkflow: FormWorkflowStepDto[] = [0, 1, 2, 3].map(
+        (index) => ({
+          _id: new ObjectId().toHexString(),
+          workflow_type: WorkflowType.Static,
+          emails: [`step${index + 1}@example.com`],
+          edit: [fieldId],
+        }),
+      )
+      const legacySteps = [
+        {
+          isApproval: false,
+          submittedAt: '2026-10-01T01:00:00.000Z',
+          nextStepRecipientEmails: ['step2@example.com'],
+        },
+        {
+          isApproval: true,
+          status: WorkflowStatus.APPROVED,
+          submittedAt: '2026-10-02T01:00:00.000Z',
+          nextStepRecipientEmails: ['step3@example.com'],
+        },
+        {
+          isApproval: false,
+          submittedAt: '2026-10-03T01:00:00.000Z',
+          nextStepRecipientEmails: ['step4@example.com'],
+        },
+      ]
+      const createLegacyRowAtStepFour = async (
+        workflowEvents?: Record<string, unknown>[],
+      ) => {
+        const row = await Model.create({
+          form: mockFormId,
+          submissionType: SubmissionType.Multirespondent,
+          form_fields: [],
+          form_logics: [],
+          workflow: fourStepWorkflow,
+          submissionPublicKey: 'pk',
+          encryptedSubmissionSecretKey: 'esk',
+          encryptedContent: 'ec',
+          version: 2,
+          workflowStep: 2,
+          submittedSteps: legacySteps,
+        })
+        await Model.updateOne(
+          { _id: row._id },
+          workflowEvents
+            ? { $set: { workflowEvents } }
+            : { $unset: { workflowEvents: 1 } },
+        )
+        return row
+      }
+      const submitStepFour = (submissionId: unknown) =>
+        updateMultiRespondentFormSubmission({
+          submissionId: String(submissionId),
+          snapshottedFormDef: buildSnapshottedFormDef({
+            workflow: fourStepWorkflow,
+            webhook: undefined,
+          }),
+          encryptedPayload: buildV4Payload({ workflowStep: 3 }),
+          logMeta: { action: 'test' },
+        })
+      const stepSubmittedEvents = (events: IWorkflowEvent[] = []) =>
+        events.filter(({ type }) => type === WorkflowEventType.StepSubmitted)
+
+      it('records the first step with a link to its snapshot', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok', key: 'key-step-1' }),
+        )
+
+        const result = await createMultiRespondentFormSubmission({
+          form: buildV4Form({ webhook: undefined }),
+          encryptedPayload: buildV4Payload(),
+          logMeta: { action: 'test' },
+        })
+
+        const saved = await Model.findById(
+          result._unsafeUnwrap().submission._id,
+        ).lean()
+        expectOnlyStepSubmittedSnapshot()
+        expect(saved?.workflowEvents).toEqual([
+          expect.objectContaining({
+            type: WorkflowEventType.StepSubmitted,
+            stepNumber: 1,
+            outcome: WorkflowStatus.COMPLETED,
+            snapshotKey: 'key-step-1',
+          }),
+        ])
+      })
+
+      it("links to the webhook's V4 snapshot instead of writing another", async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok-plumber', key: 'key-plumber' }),
+        )
+
+        const result = await createMultiRespondentFormSubmission({
+          form: buildV4Form(),
+          encryptedPayload: buildV4Payload(),
+          logMeta: { action: 'test' },
+        })
+
+        expect(MockSnapshotStore.writeSnapshot).toHaveBeenCalledTimes(1)
+        expect(
+          result._unsafeUnwrap().submission.workflowEvents[0],
+        ).toMatchObject({ snapshotKey: 'key-plumber' })
+      })
+
+      it('backfills earlier steps without a snapshot link', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok', key: 'key-step-4' }),
+        )
+        const row = await createLegacyRowAtStepFour()
+
+        expect((await submitStepFour(row._id)).isOk()).toBe(true)
+
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.submittedSteps).toHaveLength(4)
+        expect(stepSubmittedEvents(saved?.workflowEvents)).toEqual([
+          expect.objectContaining({
+            stepNumber: 1,
+            outcome: WorkflowStatus.COMPLETED,
+            emails: ['step2@example.com'],
+            created: new Date(legacySteps[0].submittedAt),
+          }),
+          expect.objectContaining({
+            stepNumber: 2,
+            outcome: WorkflowStatus.APPROVED,
+            emails: ['step3@example.com'],
+            created: new Date(legacySteps[1].submittedAt),
+          }),
+          expect.objectContaining({
+            stepNumber: 3,
+            outcome: WorkflowStatus.COMPLETED,
+            emails: ['step4@example.com'],
+            created: new Date(legacySteps[2].submittedAt),
+          }),
+          expect.objectContaining({
+            stepNumber: 4,
+            outcome: WorkflowStatus.COMPLETED,
+            snapshotKey: 'key-step-4',
+          }),
+        ])
+        expect(
+          stepSubmittedEvents(saved?.workflowEvents)
+            .slice(0, 3)
+            .map((event) => 'snapshotKey' in event),
+        ).toEqual([false, false, false])
+      })
+
+      it('only backfills steps that have no event yet', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok', key: 'key-step-4' }),
+        )
+        const row = await createLegacyRowAtStepFour([
+          {
+            type: WorkflowEventType.StepSubmitted,
+            stepNumber: 1,
+            outcome: WorkflowStatus.COMPLETED,
+            emails: ['step2@example.com'],
+            created: new Date(legacySteps[0].submittedAt),
+            snapshotKey: 'key-step-1',
+          },
+        ])
+
+        await submitStepFour(row._id)
+
+        const saved = await Model.findById(row._id).lean()
+        expect(
+          stepSubmittedEvents(saved?.workflowEvents).map((event) => [
+            event.stepNumber,
+            event.type === WorkflowEventType.StepSubmitted
+              ? event.snapshotKey
+              : null,
+          ]),
+        ).toEqual([
+          [1, 'key-step-1'],
+          [2, undefined],
+          [3, undefined],
+          [4, 'key-step-4'],
+        ])
+      })
+
+      it('records a step submitted again, keeping its earlier event', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok', key: 'key-step-2-again' }),
+        )
+        const earlierEvents = [1, 2, 3].map((stepNumber) => ({
+          type: WorkflowEventType.StepSubmitted,
+          stepNumber,
+          outcome: WorkflowStatus.COMPLETED,
+          emails: [`step${stepNumber + 1}@example.com`],
+          created: new Date(legacySteps[stepNumber - 1].submittedAt),
+          snapshotKey: `key-step-${stepNumber}`,
+        }))
+        const row = await Model.create({
+          form: mockFormId,
+          submissionType: SubmissionType.Multirespondent,
+          form_fields: [],
+          form_logics: [],
+          workflow: fourStepWorkflow,
+          submissionPublicKey: 'pk',
+          encryptedSubmissionSecretKey: 'esk',
+          encryptedContent: 'ec',
+          version: 2,
+          workflowStep: 0,
+          submittedSteps: [legacySteps[0]],
+          workflowEvents: earlierEvents,
+        })
+
+        const result = await updateMultiRespondentFormSubmission({
+          submissionId: String(row._id),
+          snapshottedFormDef: buildSnapshottedFormDef({
+            workflow: fourStepWorkflow,
+            webhook: undefined,
+          }),
+          encryptedPayload: buildV4Payload({ workflowStep: 1 }),
+          logMeta: { action: 'test' },
+        })
+
+        expect(result.isOk()).toBe(true)
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.submittedSteps).toHaveLength(2)
+        expect(
+          stepSubmittedEvents(saved?.workflowEvents).map((event) => [
+            event.stepNumber,
+            event.type === WorkflowEventType.StepSubmitted && event.snapshotKey,
+          ]),
+        ).toEqual([
+          [1, 'key-step-1'],
+          [2, 'key-step-2'],
+          [3, 'key-step-3'],
+          [2, 'key-step-2-again'],
+        ])
+      })
+
+      it('reports a submit whose step link was replaced after it was checked as stale', async () => {
+        const row = await Model.create({
+          form: mockFormId,
+          submissionType: SubmissionType.Multirespondent,
+          form_fields: [],
+          form_logics: [],
+          workflow: fourStepWorkflow,
+          submissionPublicKey: 'pk',
+          encryptedSubmissionSecretKey: 'esk',
+          encryptedContent: 'ec',
+          version: 2,
+          workflowStep: 0,
+          submittedSteps: [legacySteps[0]],
+          stepTokenHash: 'hash-after-send-back',
+        })
+        MockSnapshotStore.writeSnapshot.mockClear()
+
+        const result = await updateMultiRespondentFormSubmission({
+          submissionId: String(row._id),
+          snapshottedFormDef: buildSnapshottedFormDef({
+            workflow: fourStepWorkflow,
+            webhook: undefined,
+          }),
+          encryptedPayload: buildV4Payload({ workflowStep: 1 }),
+          expectedPrevious: {
+            workflowStep: 0,
+            stepTokenHash: 'hash-when-checked',
+          },
+          logMeta: { action: 'test' },
+        })
+
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+          MrfSubmissionStaleError,
+        )
+        expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.submittedSteps).toHaveLength(1)
+        expect(saved?.stepTokenHash).toBe('hash-after-send-back')
+      })
+
+      describe('with the step state the request was checked against', () => {
+        const expectedPrevious = {
+          workflowStep: 0,
+          stepTokenHash: 'hash-when-checked',
+        }
+        const createPendingStep2 = (
+          state: { workflowStep: number; stepTokenHash: string } = {
+            workflowStep: 0,
+            stepTokenHash: 'hash-when-checked',
+          },
+        ) =>
+          Model.create({
+            form: mockFormId,
+            submissionType: SubmissionType.Multirespondent,
+            form_fields: [],
+            form_logics: [],
+            workflow: fourStepWorkflow,
+            submissionPublicKey: 'pk',
+            encryptedSubmissionSecretKey: 'esk',
+            encryptedContent: 'ec',
+            version: 2,
+            submittedSteps: [legacySteps[0]],
+            ...state,
+          })
+        const submitStep2 = (submissionId: string) =>
+          updateMultiRespondentFormSubmission({
+            submissionId,
+            snapshottedFormDef: buildSnapshottedFormDef({
+              workflow: fourStepWorkflow,
+              webhook: undefined,
+            }),
+            encryptedPayload: buildV4Payload({ workflowStep: 1 }),
+            expectedPrevious,
+            logMeta: { action: 'test' },
+          })
+
+        it('saves the step while the submission is still at that state', async () => {
+          const row = await createPendingStep2()
+
+          const result = await submitStep2(String(row._id))
+
+          expect(result.isOk()).toBe(true)
+          const saved = await Model.findById(row._id).lean()
+          expect(saved?.submittedSteps).toHaveLength(2)
+        })
+
+        it('reports a submission that already advanced as stale', async () => {
+          const row = await createPendingStep2({
+            workflowStep: 1,
+            stepTokenHash: 'hash-for-step-3',
+          })
+          MockSnapshotStore.writeSnapshot.mockClear()
+
+          const result = await submitStep2(String(row._id))
+
+          expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+            MrfSubmissionStaleError,
+          )
+          expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+          const saved = await Model.findById(row._id).lean()
+          expect(saved?.submittedSteps).toHaveLength(1)
+          expect(saved?.stepTokenHash).toBe('hash-for-step-3')
+        })
+
+        it('reports a concurrent advance between the read and the save as stale', async () => {
+          const row = await createPendingStep2()
+          const findById = Model.findById.bind(Model)
+          // A concurrent submit advances the stored submission after this
+          // request has read it.
+          jest.spyOn(Model, 'findById').mockImplementationOnce(((id: string) =>
+            findById(id).then(async (submission) => {
+              await Model.updateOne(
+                { _id: id },
+                { $set: { workflowStep: 1, stepTokenHash: 'hash-for-step-3' } },
+              )
+              return submission
+            })) as unknown as typeof Model.findById)
+
+          const result = await submitStep2(String(row._id))
+
+          expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+            MrfSubmissionStaleError,
+          )
+          const saved = await Model.findById(row._id).lean()
+          expect(saved?.submittedSteps).toHaveLength(1)
+          expect(saved?.stepTokenHash).toBe('hash-for-step-3')
+        })
+      })
+
+      it('records step 1 submitted again after a send back to step 1', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          okAsync({ token: 'tok', key: 'key-step-1-again' }),
+        )
+        const row = await Model.create({
+          form: mockFormId,
+          submissionType: SubmissionType.Multirespondent,
+          form_fields: [],
+          form_logics: [],
+          workflow: fourStepWorkflow,
+          submissionPublicKey: 'pk',
+          encryptedSubmissionSecretKey: 'esk',
+          encryptedContent: 'ec',
+          version: 2,
+          workflowStep: -1,
+          submittedSteps: [],
+          workflowEvents: [
+            {
+              type: WorkflowEventType.StepSubmitted,
+              stepNumber: 1,
+              outcome: WorkflowStatus.COMPLETED,
+              emails: ['step2@example.com'],
+              created: new Date(legacySteps[0].submittedAt),
+              snapshotKey: 'key-step-1',
+            },
+            {
+              type: WorkflowEventType.SentBack,
+              actorId: new ObjectId(),
+              actorEmail: 'admin@example.com',
+              stepNumber: 1,
+              fromStepNumber: 2,
+              emails: ['applicant@example.com'],
+              created: new Date(),
+            },
+          ],
+        })
+
+        const result = await updateMultiRespondentFormSubmission({
+          submissionId: String(row._id),
+          snapshottedFormDef: buildSnapshottedFormDef({
+            workflow: fourStepWorkflow,
+            webhook: undefined,
+          }),
+          encryptedPayload: buildV4Payload({ workflowStep: 0 }),
+          logMeta: { action: 'test' },
+        })
+
+        expect(result.isOk()).toBe(true)
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.submittedSteps).toHaveLength(1)
+        expect(saved?.workflowStep).toBe(0)
+        expect(
+          stepSubmittedEvents(saved?.workflowEvents).map((event) => [
+            event.stepNumber,
+            event.type === WorkflowEventType.StepSubmitted && event.snapshotKey,
+          ]),
+        ).toEqual([
+          [1, 'key-step-1'],
+          [1, 'key-step-1-again'],
+        ])
+      })
+
+      it('keeps an admin event written after the respondent loaded the submission', async () => {
+        const row = await createLegacyRowAtStepFour()
+        const findById = Model.findById.bind(Model)
+        jest.spyOn(Model, 'findById').mockImplementationOnce(((id: unknown) =>
+          findById(id)
+            .exec()
+            .then(async (doc) => {
+              await Model.updateOne(
+                { _id: id },
+                {
+                  $push: {
+                    workflowEvents: {
+                      type: WorkflowEventType.ReminderSent,
+                      actorId: new ObjectId(),
+                      actorEmail: 'admin@example.com',
+                      stepNumber: 4,
+                      emails: ['step4@example.com'],
+                      created: new Date(),
+                    },
+                  },
+                },
+              )
+              return doc
+            })) as unknown as typeof Model.findById)
+
+        expect((await submitStepFour(row._id)).isOk()).toBe(true)
+
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.workflowEvents.map(({ type }) => type)).toEqual(
+          expect.arrayContaining([
+            WorkflowEventType.ReminderSent,
+            WorkflowEventType.StepSubmitted,
+          ]),
+        )
+        expect(stepSubmittedEvents(saved?.workflowEvents)).toHaveLength(4)
+      })
+
+      it('fails the submission and saves nothing when the snapshot cannot be written', async () => {
+        MockSnapshotStore.writeSnapshot.mockReturnValue(
+          errAsync(new SnapshotWriteError()),
+        )
+        const row = await createLegacyRowAtStepFour()
+
+        const result = await submitStepFour(row._id)
+
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(SnapshotWriteError)
+        const saved = await Model.findById(row._id).lean()
+        expect(saved?.submittedSteps).toHaveLength(3)
+        expect(saved?.workflowEvents ?? []).toHaveLength(0)
+      })
+    })
+
     // ---- Committed-step-has-a-readable-snapshot (write side) ----
 
     it.each([
@@ -4092,7 +4659,7 @@ describe('multirespondent-submission.service', () => {
       {
         scenario: 'verified read-only MyInfo',
         readOnly: true,
-        expectedQuestion: 'Q1',
+        expectedQuestion: '[Myinfo] Q1',
       },
     ])(
       'creates a first-step snapshot with $scenario labels and saves its retry token',
@@ -4143,7 +4710,7 @@ describe('multirespondent-submission.service', () => {
       {
         scenario: 'verified read-only MyInfo',
         readOnly: true,
-        expectedQuestion: 'Q1',
+        expectedQuestion: '[Myinfo] Q1',
       },
     ])(
       'snapshots the next step with saved $scenario labels and records its retry token',
@@ -4200,7 +4767,7 @@ describe('multirespondent-submission.service', () => {
       },
     )
 
-    it('does not write a snapshot when the write-condition is false (mrfVersion 1)', async () => {
+    it('writes only the step submitted snapshot when the write-condition is false (mrfVersion 1)', async () => {
       const result = await createMultiRespondentFormSubmission({
         form: buildV4Form(),
         encryptedPayload: buildV4Payload({ mrfVersion: 1 }),
@@ -4208,7 +4775,10 @@ describe('multirespondent-submission.service', () => {
       })
 
       expect(result.isOk()).toBe(true)
-      expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+      expectOnlyStepSubmittedSnapshot()
+      expect(
+        retryTokenOf(result._unsafeUnwrap().submission.submittedSteps?.[0]),
+      ).toBeUndefined()
     })
 
     it.each`
@@ -4234,13 +4804,17 @@ describe('multirespondent-submission.service', () => {
         })
 
         expect(result.isOk()).toBe(true)
+        const isV1Delivery = webhookFormat !== 'v4'
         expect(MockSnapshotStore.writeSnapshot).toHaveBeenCalledTimes(
-          expectWritten ? 1 : 0,
+          expectWritten && isV1Delivery ? 2 : 1,
         )
+        expect(
+          !!retryTokenOf(result._unsafeUnwrap().submission.submittedSteps?.[0]),
+        ).toBe(expectWritten)
       },
     )
 
-    it('does not write a snapshot for a generic V4 row on update when the webhook would not be delivered', async () => {
+    it('writes only the step submitted snapshot for a generic V4 row on update when the webhook would not be delivered', async () => {
       const Model = getMultirespondentSubmissionModel(mongoose)
       const row = await Model.create({
         form: mockFormId,
@@ -4269,7 +4843,9 @@ describe('multirespondent-submission.service', () => {
       })
 
       expect(result.isOk()).toBe(true)
-      expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+      expectOnlyStepSubmittedSnapshot()
+      const saved = await Model.findById(row._id)
+      expect(retryTokenOf(saved?.submittedSteps?.[1])).toBeUndefined()
     })
 
     it('still writes a snapshot for a plumber V4 row with no flags on', async () => {
@@ -4284,7 +4860,7 @@ describe('multirespondent-submission.service', () => {
       expect(MockSnapshotStore.writeSnapshot).toHaveBeenCalledTimes(1)
     })
 
-    it('does not write a snapshot when retries are disabled', async () => {
+    it('writes only the step submitted snapshot when retries are disabled', async () => {
       const result = await createMultiRespondentFormSubmission({
         form: buildV4Form({
           webhook: { url: PLUMBER_URL, isRetryEnabled: false } as any,
@@ -4294,7 +4870,10 @@ describe('multirespondent-submission.service', () => {
       })
 
       expect(result.isOk()).toBe(true)
-      expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+      expectOnlyStepSubmittedSnapshot()
+      expect(
+        retryTokenOf(result._unsafeUnwrap().submission.submittedSteps?.[0]),
+      ).toBeUndefined()
     })
 
     it.each<[string, FormWebhook | undefined]>([
@@ -4309,7 +4888,7 @@ describe('multirespondent-submission.service', () => {
       })
 
       expect(result._unsafeUnwrap().snapshot).toBeUndefined()
-      expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+      expectOnlyStepSubmittedSnapshot()
     })
 
     it('delivers V1 with an in-memory snapshot when retries are disabled', async () => {
@@ -4332,7 +4911,7 @@ describe('multirespondent-submission.service', () => {
       const { submission, snapshot } = created._unsafeUnwrap()
 
       expect(snapshot?.contentFormat).toBe('v1')
-      expect(MockSnapshotStore.writeSnapshot).not.toHaveBeenCalled()
+      expectOnlyStepSubmittedSnapshot()
 
       await performMultiRespondentPostSubmissionCreateActions({
         submission,
@@ -4527,6 +5106,7 @@ describe('multirespondent-submission.service', () => {
           encryptedPayload: buildV4Payload({ workflowStep: 1 }),
           logMeta: {} as any,
           growthbook,
+          isEmailJsonDisabled: false,
         })
         await flushPromises()
 
@@ -4740,6 +5320,7 @@ describe('multirespondent-submission.service', () => {
       expect(sendSpy.mock.calls[0][4]).toEqual({
         submissionIndex: (submission.submittedSteps?.length ?? 1) - 1,
         contentFormat: 'v4',
+        token: 'tok-A',
       })
     })
 
@@ -4802,12 +5383,14 @@ describe('multirespondent-submission.service', () => {
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
         growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
       expect(sendSpy.mock.calls[0][4]).toEqual({
         submissionIndex: 1,
         contentFormat: 'v4',
+        token: 'tok-step-2',
       })
     })
 
@@ -4848,6 +5431,7 @@ describe('multirespondent-submission.service', () => {
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
         growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
@@ -4907,6 +5491,7 @@ describe('multirespondent-submission.service', () => {
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
         growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
@@ -5178,6 +5763,60 @@ describe('multirespondent-submission.service', () => {
       // Assert
       expect(webhookSpy).not.toHaveBeenCalled()
       expect(actualResult.isOk()).toBeTrue()
+    })
+  })
+
+  describe('JSON for email notifications setting', () => {
+    it('should leave the JSON out of the workflow completion email when the admin has turned it off', async () => {
+      // Arrange
+      const sendMrfWorkflowCompletionEmailSpy = jest
+        .spyOn(MailService, 'sendMrfWorkflowCompletionEmail')
+        .mockReturnValue(okAsync(true))
+      const growthbookWithJsonSettingFlagOn = {
+        getAttributes: jest.fn(() => ({})),
+        setAttributes: jest.fn(),
+        isOn: jest.fn(
+          (flag: string) => flag === featureFlags.settingsIntegrationsJson,
+        ),
+        getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+      } as never
+
+      // Act
+      await performMultiRespondentPostSubmissionCreateActions({
+        submission: {
+          id: mockSubmissionId,
+        } as unknown as IMultirespondentSubmissionSchema,
+        submissionId: mockSubmissionId,
+        form: {
+          _id: mockFormId,
+          title: 'Test Form',
+          form_fields: [],
+          stepsToNotify: [],
+          workflow: [],
+          emails: ['admin@example.com'],
+          isEmailJsonDisabled: true,
+          admin: {
+            agency: {
+              fullName: 'Government Technology Agency',
+            },
+          },
+        } as unknown as IPopulatedMultirespondentForm,
+        encryptedPayload: {
+          encryptedContent: 'encryptedContent',
+          version: 1,
+          submissionPublicKey: 'submissionPublicKey',
+          encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
+          responses: {},
+        } as MultirespondentSubmissionDto,
+        logMeta: {} as any,
+        growthbook: growthbookWithJsonSettingFlagOn,
+      })
+
+      // Assert
+      expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
+      expect(
+        sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].responseJson,
+      ).toBeUndefined()
     })
   })
 })

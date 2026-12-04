@@ -1,4 +1,4 @@
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { Meta, StoryFn } from '@storybook/react-vite'
 
 import { FormColorTheme } from 'formsg-shared/types'
@@ -33,7 +33,7 @@ export default {
     layout: 'fullscreen',
     // Pages fill the viewport; fit-to-content would crop them.
     argos: { fitToContent: false },
-    msw: [getPublicFormResponse()],
+    msw: { handlers: { default: [getPublicFormResponse()] } },
   },
 } as Meta<FormEndPageProps>
 
@@ -54,6 +54,16 @@ Default.args = {
     timestamp: 1648545566989,
   },
   handleSubmitFeedback: (inputs) => console.log(inputs),
+}
+
+export const BulletedParagraph = Template.bind({})
+BulletedParagraph.args = {
+  ...Default.args,
+  endPage: {
+    ...Default.args.endPage!,
+    paragraph:
+      'Thank you for registering. What happens next:\n\n* We will review your application\n* You will receive an email within 3 working days\n* Contact us at hello@example.gov.sg if you have questions',
+  },
 }
 
 export const ColorThemeGreen = Template.bind({})

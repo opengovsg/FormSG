@@ -1,12 +1,13 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { formatInTimeZone } from 'date-fns-tz'
 
 import { DateString } from 'formsg-shared/types'
 import {
   FormAuthType,
+  FormOrigin,
   FormResponseMode,
   FormSettings,
   FormStatus,
@@ -38,6 +39,7 @@ import {
   updateFormAuthType,
   updateFormCaptcha,
   updateFormCloseAt,
+  updateFormEmailJson,
   updateFormEmails,
   updateFormEsrvcId,
   updateFormHasMultiLang,
@@ -45,6 +47,7 @@ import {
   updateFormIsSaveDraftEnabled,
   updateFormIssueNotification,
   updateFormLimit,
+  updateFormOrigins,
   updateFormRespondentCopy,
   updateFormStatus,
   updateFormSupportedLanguages,
@@ -130,6 +133,15 @@ export const useMutateFormSettings = () => {
       generateErrorToast(error.message)
     },
     [generateErrorToast],
+  )
+
+  const mutateFormOrigins = useMutation(
+    (formOrigin: FormOrigin) => updateFormOrigins(formId, formOrigin),
+    {
+      // So reopening this form later doesn't ask again.
+      onSuccess: () => queryClient.invalidateQueries(adminFormKeys.id(formId)),
+      onError: handleError,
+    },
   )
 
   const mutateFormStatus = useMutation(
@@ -301,6 +313,22 @@ export const useMutateFormSettings = () => {
             : t(
                 'features.adminForm.settings.mutations.issueNotification.disabled',
               ),
+        })
+      },
+      onError: handleError,
+    },
+  )
+
+  const mutateFormEmailJson = useMutation(
+    (nextIsEmailJsonDisabled: boolean) =>
+      updateFormEmailJson(formId, nextIsEmailJsonDisabled),
+    {
+      onSuccess: (newData) => {
+        handleSuccess({
+          newData,
+          toastDescription: newData.isEmailJsonDisabled
+            ? t('features.adminForm.settings.mutations.emailJson.disabled')
+            : t('features.adminForm.settings.mutations.emailJson.enabled'),
         })
       },
       onError: handleError,
@@ -517,7 +545,9 @@ export const useMutateFormSettings = () => {
         handleSuccess({
           newData,
           toastDescription: t(
-            'features.adminForm.sidebar.fields.loginIdentity.convertedToast',
+            newData.authType === FormAuthType.CP
+              ? 'features.adminForm.sidebar.fields.loginIdentity.convertedToast.corppass'
+              : 'features.adminForm.sidebar.fields.loginIdentity.convertedToast.singpass',
           ),
         })
         // Convert also changes the form fields and MRF Step 1.
@@ -652,6 +682,7 @@ export const useMutateFormSettings = () => {
   )
 
   return {
+    mutateFormOrigins,
     mutateWebhookFormat,
     mutateWebhookRetries,
     mutateFormWebhookUrl,
@@ -664,6 +695,7 @@ export const useMutateFormSettings = () => {
     mutateFormIsSaveDraftEnabled,
     mutateFormCaptcha,
     mutateFormIssueNotification,
+    mutateFormEmailJson,
     mutateFormEmails,
     mutateMrfEmailNotifications,
     mutateMrfStatusTracker,

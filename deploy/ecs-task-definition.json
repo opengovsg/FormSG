@@ -9,7 +9,8 @@
       "cpu": "<FORMSG_APP_RESERVED_CPU>",
       "environment": [
         { "name": "DD_SERVICE", "value": "formsg" },
-        { "name": "DD_ENV", "value": "<DD_ENV>" }
+        { "name": "DD_ENV", "value": "<DD_ENV>" },
+        { "name": "DD_TAGS", "value": "product:formsg" }
       ],
       "secrets": [
         {
@@ -84,6 +85,10 @@
           "name": "SES_CONFIG_SET",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/SES_CONFIG_SET"
         },
+        {
+          "name": "SES_SNS_TOPIC_ARNS",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/SES_SNS_TOPIC_ARNS"
+        },
         { "name": "DB_HOST", "valueFrom": "/<ENVIRONMENT_SITE_NAME>/DB_HOST" },
         {
           "name": "CUSTOM_CLOUDWATCH_LOG_GROUP",
@@ -96,6 +101,14 @@
         {
           "name": "GOGOV_API_KEY",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/GOGOV_API_KEY"
+        },
+        {
+          "name": "ONEMAP_EMAIL",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONEMAP_EMAIL"
+        },
+        {
+          "name": "ONEMAP_PASSWORD",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONEMAP_PASSWORD"
         },
         {
           "name": "CRON_PAYMENT_API_SECRET",
@@ -408,6 +421,10 @@
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/RBI_IP_LIST"
         },
         {
+          "name": "UEN_HIDDEN_ENTITY_TYPES",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/UEN_HIDDEN_ENTITY_TYPES"
+        },
+        {
           "name": "SSO_CLIENT_ID",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/SSO_CLIENT_ID"
         },
@@ -485,7 +502,9 @@
         { "name": "DD_SERVICE", "value": "formsg" },
         { "name": "DD_ENV", "value": "<DD_ENV>" },
         { "name": "DD_LOGS_INJECTION", "value": "true" },
-        { "name": "DD_RUNTIME_METRICS_ENABLED", "value": "true" }
+        { "name": "DD_RUNTIME_METRICS_ENABLED", "value": "true" },
+        { "name": "DD_EXTRA_TAGS", "value": "product:formsg" },
+        { "name": "DD_DOGSTATSD_TAGS", "value": "product:formsg" }
       ],
       "mountPoints": [],
       "volumesFrom": [],

@@ -1,12 +1,19 @@
 import {
+  AdminWorkflowEventType,
   DateString,
+  SubmittedStep,
   WorkflowEventDto,
   WorkflowEventType,
+  WorkflowStatus,
 } from 'formsg-shared/types'
 import mongoose from 'mongoose'
 import { ResultAsync } from 'neverthrow'
 
-import { IWorkflowEvent } from '../../../types'
+import {
+  IAdminWorkflowEvent,
+  IStepSubmittedEvent,
+  IWorkflowEvent,
+} from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import { getMultirespondentSubmissionModel } from '../../models/submission.server.model'
 import { getMongoErrorMessage } from '../../utils/handle-mongo-error'
@@ -24,17 +31,23 @@ export const buildWorkflowEvent = ({
   actor,
   stepNumber,
   emails,
+  fromStepNumber,
+  remarks,
 }: {
-  type: WorkflowEventType
+  type: AdminWorkflowEventType
   actor: { _id?: unknown; email: string }
   stepNumber: number
   emails: string[]
-}): IWorkflowEvent => ({
+  fromStepNumber?: number
+  remarks?: string
+}): IAdminWorkflowEvent => ({
   type,
   actorId: actor._id,
   actorEmail: actor.email,
   stepNumber,
   emails,
+  ...(fromStepNumber === undefined ? {} : { fromStepNumber }),
+  ...(remarks ? { remarks } : {}),
   created: new Date(),
 })
 
@@ -48,11 +61,11 @@ export const recordWorkflowEvent = ({
   ...eventParams
 }: {
   submission: { _id?: unknown }
-  type: WorkflowEventType
+  type: AdminWorkflowEventType
   actor: { _id?: unknown; email: string }
   stepNumber: number
   emails: string[]
-}): ResultAsync<IWorkflowEvent, DatabaseError> => {
+}): ResultAsync<IAdminWorkflowEvent, DatabaseError> => {
   const event = buildWorkflowEvent(eventParams)
   return ResultAsync.fromPromise(
     MultirespondentSubmission.updateOne(
@@ -74,20 +87,82 @@ export const recordWorkflowEvent = ({
   ).map(() => event)
 }
 
+export const buildStepSubmittedEvent = ({
+  stepNumber,
+  step,
+  snapshotKey,
+}: {
+  stepNumber: number
+  step: SubmittedStep
+  snapshotKey?: string
+}): IStepSubmittedEvent => ({
+  type: WorkflowEventType.StepSubmitted,
+  stepNumber,
+  outcome:
+    step.isApproval && step.status ? step.status : WorkflowStatus.COMPLETED,
+  emails:
+    step.isApproval && step.status === WorkflowStatus.REJECTED
+      ? []
+      : (step.nextStepRecipientEmails ?? []),
+  created: new Date(step.submittedAt),
+  ...(snapshotKey ? { snapshotKey } : {}),
+})
+
 /**
- * @returns the events as sent to admins, oldest first
+ * @returns events for submitted steps that have none yet, without snapshot keys
+ */
+export const buildMissingStepSubmittedEvents = (
+  submittedSteps: SubmittedStep[] = [],
+  events: IWorkflowEvent[] = [],
+): IStepSubmittedEvent[] => {
+  const recordedStepNumbers = new Set(
+    events
+      .filter(({ type }) => type === WorkflowEventType.StepSubmitted)
+      .map(({ stepNumber }) => stepNumber),
+  )
+  return submittedSteps
+    .map((step, index) => ({ step, stepNumber: index + 1 }))
+    .filter(({ stepNumber }) => !recordedStepNumbers.has(stepNumber))
+    .map(buildStepSubmittedEvent)
+}
+
+export const isAdminWorkflowEvent = (
+  event: IWorkflowEvent,
+): event is IAdminWorkflowEvent =>
+  event.type !== WorkflowEventType.StepSubmitted
+
+const toWorkflowEventDto = (event: IWorkflowEvent): WorkflowEventDto => {
+  const created = new Date(event.created).toISOString() as DateString
+  if (isAdminWorkflowEvent(event)) {
+    return {
+      type: event.type,
+      actorEmail: event.actorEmail,
+      stepNumber: event.stepNumber,
+      emails: event.emails,
+      ...(event.type === WorkflowEventType.SentBack ||
+      event.type === WorkflowEventType.FixStep
+        ? { fromStepNumber: event.fromStepNumber, remarks: event.remarks }
+        : {}),
+      created,
+    }
+  }
+  return {
+    type: event.type,
+    stepNumber: event.stepNumber,
+    outcome: event.outcome,
+    emails: event.emails,
+    created,
+  }
+}
+
+/**
+ * @returns the events as sent to admins, oldest first, without snapshot keys
  */
 export const toWorkflowEventDtos = (
   events: IWorkflowEvent[] = [],
 ): WorkflowEventDto[] =>
   events
-    .map((event) => ({
-      type: event.type,
-      actorEmail: event.actorEmail,
-      stepNumber: event.stepNumber,
-      emails: event.emails,
-      created: new Date(event.created).toISOString() as DateString,
-    }))
+    .map(toWorkflowEventDto)
     .sort((a, b) => a.created.localeCompare(b.created))
 
 /**
@@ -108,3 +183,32 @@ export const getAddedAssignees = (
         .flatMap(({ emails }) => emails.map((email) => email.toLowerCase())),
     ),
   )
+
+/**
+ * @returns the events after the latest send back, so counts kept per step
+ * start afresh when a step is reached again
+ */
+export const getEventsSinceLastSendBack = (
+  events: IWorkflowEvent[] = [],
+): IWorkflowEvent[] => {
+  const lastSendBack = events.reduce(
+    (latest, event, index) =>
+      event.type === WorkflowEventType.SentBack ? index : latest,
+    -1,
+  )
+  return events.slice(lastSendBack + 1)
+}
+
+/**
+ * @returns who the workflow was last sent back to at step 1, which has no
+ * earlier step to route it
+ */
+export const getStepOneSendBackRecipients = (
+  events: IWorkflowEvent[] = [],
+): string[] =>
+  events
+    .filter(
+      (event) =>
+        event.type === WorkflowEventType.SentBack && event.stepNumber === 1,
+    )
+    .slice(-1)[0]?.emails ?? []

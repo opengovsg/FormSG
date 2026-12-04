@@ -8,19 +8,17 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Box, FormControl, FormErrorMessage, Skeleton } from '@chakra-ui/react'
 import { get, isEmpty, noop } from 'lodash'
-import isEmail from 'validator/lib/isEmail'
 
 import { BasicField } from 'formsg-shared/types'
 
 import { useOptionalAdminEmailValidationRules } from '~utils/formValidation'
 import { MultiSelect, SingleSelect } from '~components/Dropdown'
+import { EmailListInput } from '~components/EmailListInput'
 import FormLabel from '~components/FormControl/FormLabel'
-import { TagInput } from '~components/TagInput'
 
 import { useAddFieldPicker } from '~features/admin-form/create/common/useAddFieldPicker'
 import { BASICFIELD_TO_DRAWER_META } from '~features/admin-form/create/constants'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
-import { useIsWorkflowBuilderRedesign } from '~features/admin-form/create/workflow/hooks/useIsWorkflowBuilderRedesign'
 
 export const WORKFLOW_EMAIL_MULTISELECT_NAME = 'email-multi-select'
 export const STEP_1_RESPONDENT_NOTIFY_EMAIL_SINGLESELECT_NAME =
@@ -38,9 +36,8 @@ export interface MrfEmailRecipientControlProps {
   isDisabled: boolean
   isHighContrast: boolean
   otherPartiesPlaceholder?: string
-  onOtherPartiesBlur: () => void
+  onOtherPartiesBlur?: () => void
   onSelectBlur?: () => void
-  hideOtherPartiesTooltip?: boolean
 }
 
 export interface MrfEmailRecipientsFieldGroupProps extends MrfEmailRecipientControlProps {
@@ -53,14 +50,12 @@ const OtherPartiesRecipientControl = ({
   isHighContrast,
   otherPartiesPlaceholder,
   onOtherPartiesBlur,
-  hideOtherPartiesTooltip,
 }: MrfEmailRecipientControlProps): JSX.Element => {
   const { t } = useTranslation()
   const { errors } = useFormState({
     control,
     name: OTHER_PARTIES_EMAIL_INPUT_NAME,
   })
-  const isRedesign = useIsWorkflowBuilderRedesign()
   const optionalAdminEmailValidationRules =
     useOptionalAdminEmailValidationRules()
 
@@ -74,13 +69,9 @@ const OtherPartiesRecipientControl = ({
         mb="0.75rem"
         tooltipVariant="info"
         tooltipPlacement="top"
-        tooltipText={
-          hideOtherPartiesTooltip
-            ? undefined
-            : t(
-                'features.adminForm.settings.emailNotifications.section.mrf.respondents.others.tooltipText',
-              )
-        }
+        tooltipText={t(
+          'features.adminForm.settings.emailNotifications.section.mrf.respondents.others.tooltipText',
+        )}
         isHighContrast={isHighContrast}
       >
         {t(
@@ -94,22 +85,19 @@ const OtherPartiesRecipientControl = ({
           optionalAdminEmailValidationRules as RegisterOptions<MrfEmailRecipientsFormData>
         }
         render={({ field }) => (
-          <TagInput
+          <EmailListInput
             placeholder={isDisabled ? undefined : otherPartiesPlaceholder}
             {...field}
             value={field.value as string[]}
             isDisabled={isDisabled}
             onBlur={onOtherPartiesBlur}
-            tagValidation={isEmail}
           />
         )}
       />
       {isEmpty(errors[OTHER_PARTIES_EMAIL_INPUT_NAME]) ? (
         <FormLabel.Description color="secondary.400" mt="0.5rem">
           {t(
-            isRedesign
-              ? 'features.adminForm.settings.emailNotifications.section.mrf.respondents.others.descriptionRedesign'
-              : 'features.adminForm.settings.emailNotifications.section.mrf.respondents.others.description',
+            'features.adminForm.settings.emailNotifications.section.mrf.respondents.others.description',
           )}
         </FormLabel.Description>
       ) : (
@@ -128,11 +116,9 @@ const StepOneRecipientControl = ({
 }: MrfEmailRecipientControlProps): JSX.Element => {
   const { t } = useTranslation()
   const { isLoading, emailFormFields = [] } = useAdminFormWorkflow()
-  const isRedesign = useIsWorkflowBuilderRedesign()
   const { withAddFieldItem, withAddFieldAction } = useAddFieldPicker({
     label: t('features.adminForm.sidebar.workflow.addField.email'),
     fieldType: BasicField.Email,
-    enabled: isRedesign,
   })
 
   const emailFieldItems = emailFormFields.map(
@@ -184,7 +170,6 @@ const WorkflowStepsRecipientControl = ({
 }: MrfEmailRecipientControlProps): JSX.Element => {
   const { t } = useTranslation()
   const { isLoading, formWorkflow } = useAdminFormWorkflow()
-  const isRedesign = useIsWorkflowBuilderRedesign()
 
   const formWorkflowStepsWithStepNumber =
     formWorkflow?.map((step, index) => ({
@@ -196,9 +181,7 @@ const WorkflowStepsRecipientControl = ({
     <>
       <FormLabel mb="0.75rem" textColor="secondary.700">
         {t(
-          isRedesign
-            ? 'features.adminForm.settings.emailNotifications.section.mrf.respondents.stepN.label.overallRedesign'
-            : 'features.adminForm.settings.emailNotifications.section.mrf.respondents.stepN.label.overall',
+          'features.adminForm.settings.emailNotifications.section.mrf.respondents.stepN.label.overall',
         )}
       </FormLabel>
       <Skeleton isLoaded={!isLoading}>

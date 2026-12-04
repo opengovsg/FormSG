@@ -9,8 +9,10 @@ import {
 
 const BASE_PAYMENT_INFO = {
   client_secret: 'sample_client_secret',
+  status: 'requires_payment_method' as const,
+  description: null,
+  use_server_confirmation: false,
   publishableKey: 'sample_pub_key',
-  payment_intent_id: 'sample_piid',
   submissionId: 'sample_responseid',
   products: [],
   amount: 1000,
@@ -39,7 +41,7 @@ export const getPaymentInfoResponse = ({
   return http.get<{ paymentId: string }, never, PartialDeep<GetPaymentInfoDto>>(
     '/api/v3/payments/:paymentId/getinfo',
     async () => {
-      await MswDelay(delay)
+      await MswDelay(delay ?? 0)
       return HttpResponse.json({
         ...BASE_PAYMENT_INFO,
         ...overrides,
@@ -58,7 +60,7 @@ export const getPaymentReceiptStatusResponse = ({
     never,
     PaymentReceiptStatusDto
   >('/api/v3/payments/:formId/:paymentId/receipt/status', async () => {
-    await MswDelay(delay)
+    await MswDelay(delay ?? 0)
     return HttpResponse.json({ isReady: true, paymentDate: null })
   })
 }

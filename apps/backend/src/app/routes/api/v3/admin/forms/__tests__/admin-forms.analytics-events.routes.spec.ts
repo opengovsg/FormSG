@@ -65,6 +65,9 @@ describe('admin-forms.analytics-events.routes', () => {
         savedViewId: new Types.ObjectId().toHexString(),
         isSavedViewModified: true,
         responsesCount: 42,
+        dateRange: { startDate: '2026-01-01', endDate: '2026-01-31' },
+        columnFilters: [{ columnId: 'a', type: 'values' }],
+        downloadVersion: 'v1',
       }
 
       const response = await post(form._id, {
@@ -81,6 +84,34 @@ describe('admin-forms.analytics-events.routes', () => {
           admin: defaultUser._id,
           content,
           created: expect.any(Date),
+        }),
+      ])
+    })
+
+    it('should return 204 and store a download finished event', async () => {
+      const content = {
+        downloadVersion: 'v2',
+        formats: ['attachments'],
+        outcome: 'partial',
+        durationMs: 1200,
+        expectedCount: 3,
+        successCount: 2,
+        errorCount: 1,
+        failedDownloadCount: 1,
+        zipBytes: 4096,
+      }
+
+      const response = await post(form._id, {
+        type: AnalyticsEventType.ResultsDownloadFinished,
+        content,
+      })
+
+      expect(response.status).toEqual(204)
+      const events = await AnalyticsEventModel.find().lean()
+      expect(events).toEqual([
+        expect.objectContaining({
+          type: AnalyticsEventType.ResultsDownloadFinished,
+          content,
         }),
       ])
     })
@@ -125,6 +156,67 @@ describe('admin-forms.analytics-events.routes', () => {
           savedViewAgeMs: 999999999,
         },
       })
+
+      expect(response.status).toEqual(400)
+      expect(await AnalyticsEventModel.countDocuments()).toEqual(0)
+    })
+
+    it.each([
+      [AnalyticsEventType.ResultsFilterApplied, { filter: 'date_range' }],
+      [
+        AnalyticsEventType.ResultsFilterApplied,
+        { filter: 'column', columnId: 'submissionTime' },
+      ],
+      [
+        AnalyticsEventType.ResultsSortApplied,
+        { direction: 'asc', columnId: 'submissionTime' },
+      ],
+      [
+        AnalyticsEventType.ResultsColumnToggled,
+        { visible: false, columnId: 'submissionTime' },
+      ],
+    ])(
+      'should return 204 and store a %s event with %j',
+      async (type, content) => {
+        const response = await post(form._id, { type, content })
+
+        expect(response.status).toEqual(204)
+        const events = await AnalyticsEventModel.find().lean()
+        expect(events).toEqual([expect.objectContaining({ type, content })])
+      },
+    )
+
+    it.each([
+      [AnalyticsEventType.ResultsFilterApplied, { filter: 'column' }],
+      [
+        AnalyticsEventType.ResultsFilterApplied,
+        { filter: 'date_range', columnId: 'submissionTime' },
+      ],
+      [
+        AnalyticsEventType.ResultsSortApplied,
+        { direction: 'dsc', columnId: 'submissionTime' },
+      ],
+      [AnalyticsEventType.ResultsColumnToggled, { visible: true }],
+      [
+        AnalyticsEventType.ResultsDownload,
+        {
+          dashboardVersion: 'v2',
+          formats: ['csv'],
+          scope: 'bulk',
+          columnFilters: [{ columnId: 'a', type: 'text', text: 'S1234567D' }],
+        },
+      ],
+      [
+        AnalyticsEventType.ResultsDownload,
+        {
+          dashboardVersion: 'v2',
+          formats: ['csv'],
+          scope: 'bulk',
+          dateRange: { startDate: '01/01/2026', endDate: '2026-01-31' },
+        },
+      ],
+    ])('should return 400 for a %s event with %j', async (type, content) => {
+      const response = await post(form._id, { type, content })
 
       expect(response.status).toEqual(400)
       expect(await AnalyticsEventModel.countDocuments()).toEqual(0)

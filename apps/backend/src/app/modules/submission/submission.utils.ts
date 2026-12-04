@@ -145,9 +145,15 @@ import {
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
+  MrfFixChangesWorkflowPathError,
   MrfReminderInvalidWorkflowStepError,
   MrfReminderLimitReachedError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSendBackClearFailedError,
+  MrfSendBackInvalidStepError,
+  MrfStepLinkSupersededError,
+  MrfStepLoginSuspendedError,
+  MrfSubmissionStaleError,
   MrfWorkflowActionsUnavailableError,
   MrfWorkflowNotPendingError,
   MrfWorkflowOverflowError,
@@ -241,9 +247,20 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.FORBIDDEN,
         errorMessage: error.message,
       }
+    case MrfStepLinkSupersededError:
     case StepTokenVerificationError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
+        errorMessage: error.message,
+      }
+    case MrfSubmissionStaleError:
+      return {
+        statusCode: StatusCodes.CONFLICT,
+        errorMessage: error.message,
+      }
+    case MrfStepLoginSuspendedError:
+      return {
+        statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
         errorMessage: error.message,
       }
     case FormRespondentSingleSubmissionValidationError:
@@ -481,6 +498,9 @@ const errorMapper: MapRouteError = (
           'This workflow has been stopped. Please contact the form admin that gave you this link.',
         errorMessageKey: submissionErrorKey('mrf.workflowStopped'),
       }
+    case MrfSendBackInvalidStepError:
+    case MrfSendBackClearFailedError:
+    case MrfFixChangesWorkflowPathError:
     case MrfAssigneeAlreadyAssignedError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
@@ -966,6 +986,15 @@ export const generateHashedSubmitterId = (id: string, salt: string) => {
     .digest('hex')
 }
 
+export const generateLegacyHashedSubmitterId = (id: string) =>
+  generateHashedSubmitterId(id, 'undefined')
+
+export const matchSubmitterId = (
+  submitterId: string,
+  legacySubmitterId?: string,
+) =>
+  legacySubmitterId ? { $in: [submitterId, legacySubmitterId] } : submitterId
+
 /**
  * Returns the cookie name based on auth type
  * Valid AuthTypes are SP / CP / MyInfo
@@ -991,7 +1020,11 @@ export const getCookieNameByAuthType = (
 export const getMrfSubmissionWorkflowStatus = (
   submittedSteps: SubmittedStep[],
   numTotalSteps: number,
+  workflowStep?: number,
 ): WorkflowStatus | undefined => {
+  if (submittedSteps.length <= 0 && numTotalSteps > 0 && workflowStep === -1) {
+    return WorkflowStatus.PENDING
+  }
   if (submittedSteps.length <= 0 || numTotalSteps <= 0) {
     // NOTE: this occurs when no steps are recorded for submissions prior to this change or when no workflow is defined.
     return undefined
@@ -1036,6 +1069,7 @@ export const buildMrfMetadata = ({
   const workflowStatus = getMrfSubmissionWorkflowStatus(
     submittedSteps ?? [],
     workflow.length,
+    workflowStep,
   )
 
   const lastSubmittedAt =
@@ -1059,6 +1093,23 @@ export const buildMrfMetadata = ({
     ...(stoppedAt ? { stoppedAt: new Date(stoppedAt).toISOString() } : {}),
   }
 }
+
+// TODO (settings-integrations-json): return !isEmailJsonDisabled alone when GA
+export const shouldIncludeEmailJson = ({
+  growthbook,
+  isEmailJsonDisabled,
+}: {
+  growthbook?: GrowthBook
+  isEmailJsonDisabled?: boolean
+}): boolean =>
+  !(
+    growthbook?.isOn(featureFlags.settingsIntegrationsJson) &&
+    isEmailJsonDisabled
+  )
+
+// TODO (keep-v4-response-format): remove once no admin relies on the old format
+export const isKeepV4ResponseFormatOn = (growthbook?: GrowthBook): boolean =>
+  growthbook?.isOn(featureFlags.keepV4ResponseFormat) ?? false
 
 export const isAdminEmailPdfEnabled = ({
   growthbook,

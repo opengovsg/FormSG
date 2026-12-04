@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiFilterAlt } from 'react-icons/bi'
+import { useParams } from 'react-router'
 import {
   Box,
   Divider,
@@ -10,7 +11,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 
-import { DateString } from 'formsg-shared/types'
+import { AnalyticsEventType, DateString } from 'formsg-shared/types'
 
 import Button from '~components/Button'
 import {
@@ -19,10 +20,12 @@ import {
 } from '~components/DateRangePicker'
 import Menu from '~components/Menu'
 
+import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
+
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
 import { useToolbarMenuDisclosure } from './hooks/useToolbarMenuDisclosure'
-import { ColumnFilterRow } from './ColumnFilterRow'
+import { ColumnFilterRow, ColumnValuesFilterRow } from './ColumnFilterRow'
 import { toolbarMenuButtonProps } from './toolbarButtonProps'
 import { useUnlockedResponses } from './UnlockedResponsesProvider'
 
@@ -50,6 +53,7 @@ export const FilterMenu = ({
     useUnlockedResponses()
   const [openColumnId, setOpenColumnId] = useState<string>()
   const { dateRange, setDateRange } = useStorageResponsesContext()
+  const { formId } = useParams()
 
   const [draftDateRange, setDraftDateRange] = useState(dateRange)
 
@@ -76,6 +80,12 @@ export const FilterMenu = ({
     setDraftDateRange(nextDateRange)
     if (nextDateRange.length === 0 || nextDateRange.length === 2) {
       setDateRange(nextDateRange)
+    }
+    if (nextDateRange.length === 2) {
+      logAnalyticsEvent(formId, {
+        type: AnalyticsEventType.ResultsFilterApplied,
+        content: { filter: 'date_range' },
+      })
     }
   }
 
@@ -109,7 +119,9 @@ export const FilterMenu = ({
             display="flex"
             flexDirection="column"
             maxH="28rem"
-            minW="20rem"
+            // RATIONALE: fits the date range picker's ~18.75rem minimum width.
+            minW="21rem"
+            maxW="21rem"
             pb={0}
           >
             <Box flex={1} minH={0} overflowY="auto">
@@ -131,24 +143,38 @@ export const FilterMenu = ({
 
               <SectionLabel>{columnsLabel}</SectionLabel>
               <Stack spacing={0} pt="0.5rem" pb="0.5rem">
-                {columnOptions.map(({ id, label }) => (
-                  <ColumnFilterRow
-                    key={id}
-                    label={label}
-                    text={
-                      columnFilters.find(({ columnId }) => columnId === id)
-                        ?.text ?? ''
-                    }
-                    isOpen={openColumnId === id}
-                    onOpen={() => setOpenColumnId(id)}
-                    onClose={() =>
+                {columnOptions.map(({ id, label, filterValues }) => {
+                  const filter = columnFilters.find(
+                    ({ columnId }) => columnId === id,
+                  )
+                  const rowProps = {
+                    label,
+                    isOpen: openColumnId === id,
+                    onOpen: () => setOpenColumnId(id),
+                    onClose: () =>
                       setOpenColumnId((current) =>
                         current === id ? undefined : current,
-                      )
-                    }
-                    onFilter={(text) => setColumnFilter(id, text)}
-                  />
-                ))}
+                      ),
+                  }
+                  return filterValues ? (
+                    <ColumnValuesFilterRow
+                      key={id}
+                      {...rowProps}
+                      filterValues={filterValues}
+                      values={
+                        filter && 'values' in filter ? filter.values : undefined
+                      }
+                      onFilter={(values) => setColumnFilter(id, values)}
+                    />
+                  ) : (
+                    <ColumnFilterRow
+                      key={id}
+                      {...rowProps}
+                      text={filter && 'text' in filter ? filter.text : ''}
+                      onFilter={(text) => setColumnFilter(id, text)}
+                    />
+                  )
+                })}
               </Stack>
             </Box>
             {hasFilters && (

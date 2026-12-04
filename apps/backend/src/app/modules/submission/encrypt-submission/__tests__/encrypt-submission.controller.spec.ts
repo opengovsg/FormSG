@@ -25,6 +25,7 @@ import * as MyInfoUtil from 'src/app/modules/myinfo/myinfo.util'
 import * as OidcService from 'src/app/modules/spcp/spcp.oidc.service/index'
 import { OidcServiceType } from 'src/app/modules/spcp/spcp.oidc.service/spcp.oidc.service.types'
 import * as EncryptSubmissionService from 'src/app/modules/submission/encrypt-submission/encrypt-submission.service'
+import * as SubmissionService from 'src/app/modules/submission/submission.service'
 import * as VerifiedContentService from 'src/app/modules/verified-content/verified-content.service'
 import {
   EncryptVerificationContentParams,
@@ -41,6 +42,7 @@ import { EncryptSubmissionDto, FormCompleteDto } from 'src/types/api'
 
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getCookieNameByAuthType,
 } from '../../submission.utils'
 import { submitEncryptModeFormForTest } from '../encrypt-submission.controller'
@@ -285,6 +287,9 @@ describe('encrypt-submission.controller', () => {
       const saveIfSubmitterIdIsUniqueSpy = jest
         .spyOn(EncryptSubmission, 'saveIfSubmitterIdIsUnique')
         .mockResolvedValueOnce(null)
+      const logMatchSpy = jest
+        .spyOn(SubmissionService, 'logPreviousFormatSubmitterIdMatch')
+        .mockResolvedValueOnce()
 
       const mockFormId = new ObjectId()
       const mockSpAuthTypeAndIsSingleSubmissionEnabledForm = {
@@ -335,6 +340,18 @@ describe('encrypt-submission.controller', () => {
           String(mockFormId),
         ),
       )
+      expect(saveIfSubmitterIdIsUniqueSpy.mock.calls[0][3]).toEqual(
+        generateLegacyHashedSubmitterId(
+          MOCK_JWT_PAYLOAD.userName.toUpperCase(),
+        ),
+      )
+      expect(logMatchSpy).toHaveBeenCalledWith({
+        formId: String(mockFormId),
+        legacySubmitterId: generateLegacyHashedSubmitterId(
+          MOCK_JWT_PAYLOAD.userName.toUpperCase(),
+        ),
+        logMeta: expect.any(Object),
+      })
     })
 
     it('should hash submitterId for CP form', async () => {

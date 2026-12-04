@@ -40,7 +40,10 @@ import {
 import { CpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.cp'
 import { SpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.sp'
 import { CodeVerifierCookieName, JwtName } from '../../../spcp/spcp.types'
-import { generateHashedSubmitterId } from '../../../submission/submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../../submission/submission.utils'
 import { FormNotFoundError, PrivateFormError } from '../../form.errors'
 import * as FormService from '../../form.service'
 import * as PublicFormController from '../public-form.controller'
@@ -89,6 +92,7 @@ describe('public-form.controller', () => {
       admin: MOCK_USER,
       _id: MOCK_FORM_ID,
       title: MOCK_SCRUBBED_FORM.title,
+      form_fields: [],
       getUniqueMyInfoAttrs: jest.fn().mockReturnValue([MyInfoAttribute.Name]),
       getPublicView: jest.fn().mockReturnValue(MOCK_SCRUBBED_FORM),
     }
@@ -854,6 +858,13 @@ describe('public-form.controller', () => {
             MOCK_SP_FORM._id,
           ),
         )
+        expect(
+          checkHasSingleSubmissionValidationFailureSpy.mock.calls[0][2],
+        ).toEqual(
+          generateLegacyHashedSubmitterId(
+            MOCK_SPCP_SESSION.userName.toUpperCase(),
+          ),
+        )
 
         // Assert that status is not set, which defaults to intended 200 ok
         expect(mockRes.status).not.toHaveBeenCalled()
@@ -1240,7 +1251,9 @@ describe('public-form.controller', () => {
         redirectURL: MOCK_REDIRECT_URL,
       })
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        CodeVerifierCookieName.SP,
+        expect.stringMatching(
+          new RegExp(`^${CodeVerifierCookieName.SP}_[0-9a-f]{32}$`),
+        ),
         MOCK_CODE_VERIFIER,
         expect.anything(),
       )
@@ -1361,7 +1374,9 @@ describe('public-form.controller', () => {
         redirectURL: MOCK_REDIRECT_URL,
       })
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        CodeVerifierCookieName.CP,
+        expect.stringMatching(
+          new RegExp(`^${CodeVerifierCookieName.CP}_[0-9a-f]{32}$`),
+        ),
         MOCK_CODE_VERIFIER,
         expect.anything(),
       )

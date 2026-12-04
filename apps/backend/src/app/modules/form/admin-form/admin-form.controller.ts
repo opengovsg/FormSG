@@ -18,6 +18,7 @@ import {
   AdminDashboardFormMetaDto,
   BasicField,
   CreateFormBodyDto,
+  DeleteWorkflowAuthDto,
   DeserializeTransform,
   DuplicateFormBodyDto,
   EndPageUpdateDto,
@@ -29,6 +30,7 @@ import {
   FormFeedbackMetaDto,
   FormFieldDto,
   FormLogoState,
+  FormMetadata,
   FormOrigin,
   FormResponseMode,
   FormSavedView,
@@ -37,7 +39,7 @@ import {
   FormWebhookResponseModeSettings,
   FormWebhookSettings,
   FormWorkflowDto,
-  FormWorkflowStepDto,
+  FormWorkflowStepWriteDto,
   Language,
   LogicConditionState,
   LogicDto,
@@ -97,10 +99,11 @@ import {
   DeleteFirstWorkflowStepError,
   EditFieldError,
   GoGovServerError,
-  WorkflowDeletionDisabledError,
 } from './admin-form.errors'
 import {
   createWorkflowStepValidator,
+  deleteWorkflowStepValidator,
+  deleteWorkflowValidator,
   getWebhookSettingsValidator,
   updateSettingsValidator,
   updateWebhookSettingsValidator,
@@ -1162,8 +1165,7 @@ export const handleCopyTemplateForm = [
  * Handler for POST /admin/forms/all-transfer-owner.
  * @security session
  *
- * @returns 200 with true if transfer was successful
- * @returns 400 when new owner is not in the database yet
+ * @returns 200 with true if transfer was successful, or if new owner is not in the database yet
  * @returns 400 when new owner is already current owner
  * @returns 422 when user in session cannot be retrieved from the database
  * @returns 500 when database error occurs
@@ -1272,6 +1274,19 @@ export const handleTransferFormOwnership = [
   transferFormOwnership,
 ] as ControllerHandler[]
 
+// TODO (settings-integrations-json): remove when GA
+const isEmailJsonSettingOnFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+): boolean => {
+  void growthbook?.setAttributes({
+    ...growthbook.getAttributes(),
+    adminEmail: user.email,
+    adminAgency: user.agency?.shortName,
+  })
+  return growthbook?.isOn(featureFlags.settingsIntegrationsJson) ?? false
+}
+
 /**
  * Handler for POST /adminform.
  * @security session
@@ -1294,7 +1309,7 @@ export const createForm: ControllerHandler<
 
   return (
     // Step 1: Retrieve currently logged in user.
-    UserService.findUserById(sessionUserId)
+    UserService.getPopulatedUserById(sessionUserId)
       // Step 2: Create form with given params and set admin to logged in user.
       .andThen((user) => {
         // Step 2a: For multirespondent forms, add user's email to emails array if not provided
@@ -1311,6 +1326,7 @@ export const createForm: ControllerHandler<
             admin: user._id,
           },
           workspaceId,
+          isEmailJsonSettingOnFor(req.growthbook, user),
         )
       })
       .map((createdForm) => {
@@ -1488,21 +1504,13 @@ export const _handleUpdateSettings: ControllerHandler<
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const settingsToPatch = req.body
 
-  // Step 1: Retrieve currently logged in user.
-  return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      // Step 2: Retrieve form with write permission check.
-      AuthService.getFormAfterPermissionChecks({
-        user,
-        formId,
-        level: PermissionLevel.Write,
-      }),
-    )
-    .andThen((retrievedForm) =>
+  return getWritableFormWithStepLoginFlag(sessionUserId, formId, req.growthbook)
+    .andThen(({ form: retrievedForm, isStepLoginEnabled }) =>
       AdminFormService.updateFormSettings(
         retrievedForm,
         settingsToPatch,
         checkIsMrfWebhooksV4Enabled(retrievedForm, req.growthbook),
+        isStepLoginEnabled,
       ),
     )
     .map((updatedSettings) => res.status(StatusCodes.OK).json(updatedSettings))
@@ -1543,6 +1551,70 @@ export const handleUpdateSettings = [
   _handleUpdateSettings,
 ] as ControllerHandler[]
 
+type FormOriginsDto = Pick<FormMetadata, 'formOrigins'>
+
+export const _handleUpdateFormOrigins: ControllerHandler<
+  { formId: string },
+  FormOriginsDto | ErrorDto,
+  FormOriginsDto
+> = (req, res) => {
+  const { formId } = req.params
+  const sessionUserId = (req.session as AuthedSessionData).user._id
+
+  return UserService.getPopulatedUserById(sessionUserId)
+    .andThen((user) =>
+      AuthService.getFormAfterPermissionChecks({
+        user,
+        formId,
+        level: PermissionLevel.Write,
+      }),
+    )
+    .andThen((form) =>
+      AdminFormService.updateFormMetadata(form, {
+        formOrigins: req.body.formOrigins,
+      }),
+    )
+    .map((metadata) =>
+      res.status(StatusCodes.OK).json({ formOrigins: metadata?.formOrigins }),
+    )
+    .mapErr((error) => {
+      logger.error({
+        message: 'Error occurred when updating form origins',
+        meta: {
+          action: 'handleUpdateFormOrigins',
+          ...createReqMeta(req),
+          userId: sessionUserId,
+          formId,
+        },
+        error,
+      })
+      const { errorMessage, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json({ message: errorMessage })
+    })
+}
+
+/**
+ * Handler for PUT /forms/:formId/form-origins.
+ * Saves the answer to the form origin question on an existing form, e.g.
+ * when an admin opens a form that was never asked.
+ * @security session
+ *
+ * @returns 200 with the saved form origins
+ * @returns 400 when body is malformed
+ * @returns 403 when current user does not have write permission
+ * @returns 404 when form cannot be found
+ * @returns 410 when form is archived
+ * @returns 500 when database error occurs
+ */
+export const handleUpdateFormOrigins = [
+  celebrate({
+    [Segments.BODY]: clientMetadataValidator.fork(['formOrigins'], (schema) =>
+      schema.required(),
+    ),
+  }),
+  _handleUpdateFormOrigins,
+] as ControllerHandler[]
+
 const LOGIN_IDENTITY_FIELDS_DISABLED =
   'NRIC/FIN/UEN login fields are not enabled.'
 
@@ -1560,6 +1632,36 @@ const isNricFieldEnabledFor = (
   })
   return growthbook?.isOn(featureFlags.isNricFieldEnabled) ?? false
 }
+
+// Admin gate only: respondent paths honour a saved step login regardless.
+// Later-step login fills NRIC/FIN/UEN fields, so it also needs that flag.
+const isMrfStepLoginEnabledFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean =>
+  isNricFieldEnabledFor(growthbook, user, formId) &&
+  (growthbook?.isOn(featureFlags.mrfStepLogin) ?? false)
+
+/**
+ * Retrieves the form with write permission, and whether step logins are on
+ * for this admin and form.
+ */
+const getWritableFormWithStepLoginFlag = (
+  sessionUserId: string,
+  formId: string,
+  growthbook: GrowthBook | undefined,
+) =>
+  UserService.getPopulatedUserById(sessionUserId).andThen((user) =>
+    AuthService.getFormAfterPermissionChecks({
+      user,
+      formId,
+      level: PermissionLevel.Write,
+    }).map((form) => ({
+      form,
+      isStepLoginEnabled: isMrfStepLoginEnabledFor(growthbook, user, formId),
+    })),
+  )
 
 /**
  * Handler for POST /forms/:formId/settings/submitter-id-collection/convert.
@@ -1702,28 +1804,21 @@ const guidedModeOf = (form: IPopulatedForm): boolean | undefined =>
 export const _handleCreateWorkflowStep: ControllerHandler<
   { formId: string },
   FormWorkflowDto | ErrorDto,
-  FormWorkflowStepDto
+  FormWorkflowStepWriteDto
 > = (req, res) => {
   const { formId } = req.params
   const workflowStepToCreate = req.body
   const sessionUserId = (req.session as AuthedSessionData).user._id
   let hasUsedGuidedMode: boolean | undefined
 
-  // Step 1: Retrieve currently logged in user.
   return (
-    UserService.getPopulatedUserById(sessionUserId)
-      .andThen((user) =>
-        // Step 2: Retrieve form with write permission check.
-        AuthService.getFormAfterPermissionChecks({
-          user,
-          formId,
-          level: PermissionLevel.Write,
-        }),
-      )
-      // Step 3: User has permissions, proceed to create form field with provided body.
-      .andThen((form) => {
+    getWritableFormWithStepLoginFlag(sessionUserId, formId, req.growthbook)
+      // User has permissions, proceed to create form field with provided body.
+      .andThen(({ form, isStepLoginEnabled }) => {
         hasUsedGuidedMode = guidedModeOf(form)
-        return AdminFormService.createWorkflowStep(form, workflowStepToCreate)
+        return AdminFormService.createWorkflowStep(form, workflowStepToCreate, {
+          isStepLoginEnabled,
+        })
       })
       .map((updatedWorkflow) => {
         if (hasUsedGuidedMode) {
@@ -1770,29 +1865,21 @@ const _handleUpdateWorkflowStep: ControllerHandler<
     stepNumber: number
   },
   FormWorkflowDto | ErrorDto,
-  FormWorkflowStepDto
+  FormWorkflowStepWriteDto
 > = (req, res) => {
   const { formId, stepNumber } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const updatedWorkflowStep = req.body
   let hasUsedGuidedMode: boolean | undefined
 
-  // Step 1: Retrieve currently logged in user.
-  return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      // Step 2: Retrieve form with write permission check.
-      AuthService.getFormAfterPermissionChecks({
-        user,
-        formId,
-        level: PermissionLevel.Write,
-      }),
-    )
-    .andThen((retrievedForm) => {
+  return getWritableFormWithStepLoginFlag(sessionUserId, formId, req.growthbook)
+    .andThen(({ form: retrievedForm, isStepLoginEnabled }) => {
       hasUsedGuidedMode = guidedModeOf(retrievedForm)
       return AdminFormService.updateFormWorkflowStep(
         retrievedForm,
         stepNumber,
         updatedWorkflowStep,
+        { isStepLoginEnabled },
       )
     })
     .map((updatedWorkflow) => {
@@ -1833,17 +1920,6 @@ export const handleUpdateWorkflowStep = [
   _handleUpdateWorkflowStep,
 ] as ControllerHandler[]
 
-const isWorkflowDeletionEnabledFor = (
-  growthbook: GrowthBook | undefined,
-  adminEmail: string,
-): boolean => {
-  void growthbook?.setAttributes({
-    ...growthbook.getAttributes(),
-    adminEmail,
-  })
-  return growthbook?.isOn(featureFlags.workflowBuilderRedesign) ?? false
-}
-
 /**
  * Handler for DELETE /:formId/workflow
  *
@@ -1861,27 +1937,34 @@ const isWorkflowDeletionEnabledFor = (
  * @returns 422 when the form is not a multi-respondent form
  * @returns 500 when a database error occurs
  */
-export const handleDeleteWorkflow: ControllerHandler<
+export const _handleDeleteWorkflow: ControllerHandler<
   { formId: string },
-  FormWorkflowDto | ErrorDto
+  FormWorkflowDto | ErrorDto,
+  DeleteWorkflowAuthDto
 > = (req, res) => {
   const { formId } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
   let hasUsedGuidedMode: boolean | undefined
+  let isStepLoginEnabled = false
 
   return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      isWorkflowDeletionEnabledFor(req.growthbook, user.email)
-        ? AuthService.getFormAfterPermissionChecks({
-            user,
-            formId,
-            level: PermissionLevel.Write,
-          })
-        : errAsync(new WorkflowDeletionDisabledError()),
-    )
+    .andThen((user) => {
+      isStepLoginEnabled = isMrfStepLoginEnabledFor(
+        req.growthbook,
+        user,
+        formId,
+      )
+      return AuthService.getFormAfterPermissionChecks({
+        user,
+        formId,
+        level: PermissionLevel.Write,
+      })
+    })
     .andThen((retrievedForm) => {
       hasUsedGuidedMode = guidedModeOf(retrievedForm)
-      return AdminFormService.deleteFormWorkflow(retrievedForm)
+      return AdminFormService.deleteFormWorkflow(retrievedForm, req.body, {
+        isStepLoginEnabled,
+      })
     })
     .map((updatedWorkflow) => {
       if (hasUsedGuidedMode) {
@@ -1914,31 +1997,50 @@ export const handleDeleteWorkflow: ControllerHandler<
     })
 }
 
-export const handleDeleteWorkflowStep: ControllerHandler<
+export const handleDeleteWorkflow = [
+  deleteWorkflowValidator,
+  _handleDeleteWorkflow,
+] as ControllerHandler[]
+
+export const _handleDeleteWorkflowStep: ControllerHandler<
   {
     formId: string
     stepNumber: number
   },
-  FormWorkflowDto | ErrorDto
+  FormWorkflowDto | ErrorDto,
+  Pick<
+    DeleteWorkflowAuthDto,
+    'delete_auth_field_ids' | 'expected_last_modified'
+  >
 > = (req, res) => {
   const { formId, stepNumber } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
   let hasUsedGuidedMode: boolean | undefined
+  let isStepLoginEnabled = false
 
   return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      isWorkflowDeletionEnabledFor(req.growthbook, user.email) &&
-      Number(stepNumber) === 0
+    .andThen((user) => {
+      isStepLoginEnabled = isMrfStepLoginEnabledFor(
+        req.growthbook,
+        user,
+        formId,
+      )
+      return Number(stepNumber) === 0
         ? errAsync(new DeleteFirstWorkflowStepError())
         : AuthService.getFormAfterPermissionChecks({
             user,
             formId,
             level: PermissionLevel.Write,
-          }),
-    )
+          })
+    })
     .andThen((retrievedForm) => {
       hasUsedGuidedMode = guidedModeOf(retrievedForm)
-      return AdminFormService.deleteFormWorkflowStep(retrievedForm, stepNumber)
+      return AdminFormService.deleteFormWorkflowStep(
+        retrievedForm,
+        stepNumber,
+        req.body,
+        { isStepLoginEnabled },
+      )
     })
     .map((updatedWorkflow) => {
       if (hasUsedGuidedMode) {
@@ -1972,6 +2074,11 @@ export const handleDeleteWorkflowStep: ControllerHandler<
       return res.status(statusCode).json({ message: errorMessage })
     })
 }
+
+export const handleDeleteWorkflowStep = [
+  deleteWorkflowStepValidator,
+  _handleDeleteWorkflowStep,
+] as ControllerHandler[]
 
 const LIMIT_IN_KB = 250
 const STRING_MAX_LENGTH = LIMIT_IN_KB * KB
@@ -2188,7 +2295,7 @@ export const handleGetSettings: ControllerHandler<
         user,
       })),
     )
-    .andThen(AuthService.checkFormForPermissions(PermissionLevel.Read))
+    .andThen(AuthService.checkFormForPermissions(PermissionLevel.Write))
     .map((form) => res.status(StatusCodes.OK).json(form.getSettings()))
     .mapErr((error) => {
       logger.error({
@@ -2226,7 +2333,7 @@ export const handleGetWhitelistSetting: ControllerHandler<
         user,
       })),
     )
-    .andThen(AuthService.checkFormForPermissions(PermissionLevel.Read))
+    .andThen(AuthService.checkFormForPermissions(PermissionLevel.Write))
     .andThen((form) => EmailSubmissionService.checkFormIsNotEmailMode(form))
     .map(async (form) => AdminFormService.getFormWhitelistSetting(form))
     .andThen((formWhitelistedSubmitterIds) => formWhitelistedSubmitterIds)
@@ -2690,8 +2797,9 @@ const joiSavedViewBody = {
       .items(
         Joi.object({
           columnId: Joi.string().required(),
-          text: Joi.string().trim().min(1).required(),
-        }),
+          text: Joi.string().trim().min(1),
+          values: Joi.array().items(Joi.string()).unique(),
+        }).xor('text', 'values'),
       )
       .unique('columnId')
       .optional(),

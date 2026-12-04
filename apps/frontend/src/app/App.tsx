@@ -5,12 +5,15 @@ import { ReactQueryDevtools } from 'react-query/devtools'
 import { ChakraProvider } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
 
+import { redactSecretQueryParams } from 'formsg-shared/utils/urls'
+
 import { theme } from '~theme/index'
 import { AuthProvider } from '~contexts/AuthContext'
 import { GrowthBookProvider } from '~contexts/GrowthbookContext'
 import { HttpError } from '~services/ApiService'
 
 import { TurnstileChallengeProvider } from '~features/turnstile/TurnstileChallengeProvider'
+import { ForceRefreshModal } from '~features/version-check/ForceRefreshModal'
 
 import { AppHelmet } from './AppHelmet'
 import { AppRouter } from './AppRouter'
@@ -31,6 +34,9 @@ const queryClient = new QueryClient({
   },
 })
 
+// Set before init so every log, the first included, carries the product context
+datadogLogs.setGlobalContextProperty('product', 'formsg')
+
 // Init Datadog browser logs
 datadogLogs.init({
   clientToken: import.meta.env.VITE_APP_DD_RUM_CLIENT_TOKEN || '',
@@ -41,6 +47,13 @@ datadogLogs.init({
   version: import.meta.env.VITE_APP_VERSION,
   forwardErrorsToLogs: true,
   sampleRate: 100,
+  beforeSend: (log) => {
+    log.view.url = redactSecretQueryParams(log.view.url)
+    if (log.view.referrer) {
+      log.view.referrer = redactSecretQueryParams(log.view.referrer)
+    }
+    return true
+  },
 })
 
 export const App = (): JSX.Element => {
@@ -75,6 +88,7 @@ export const App = (): JSX.Element => {
               <AuthProvider>
                 <GrowthBookProvider>
                   <AppRouter />
+                  <ForceRefreshModal />
                 </GrowthBookProvider>
               </AuthProvider>
             </TurnstileChallengeProvider>

@@ -18,10 +18,9 @@ import {
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { stripWorkflowEmails } from 'formsg-shared/utils/strip-workflow-emails'
 import { StatusCodes } from 'http-status-codes'
-import { err, okAsync } from 'neverthrow'
+import { err } from 'neverthrow'
 
 import { IPopulatedMultirespondentForm } from '../../../../types'
-import { isTest } from '../../../config/config'
 import { createLoggerWithLabel } from '../../../config/logger'
 import { isMongoError } from '../../../utils/handle-mongo-error'
 import { createReqMeta, getRequestIp } from '../../../utils/request'
@@ -54,7 +53,10 @@ import {
   getRedirectTargetSpcpOidc,
   validateSpcpForm,
 } from '../../spcp/spcp.util'
-import { generateHashedSubmitterId } from '../../submission/submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../submission/submission.utils'
 import {
   AuthTypeMismatchError,
   FormRespondentNotWhitelistedError,
@@ -66,8 +68,11 @@ import * as FormService from '../form.service'
 import * as PublicFormService from './public-form.service'
 import {
   getLoginIdentityValues,
+  getStepOneMyInfoAttrs,
+  getStepOneMyInfoFields,
   mapFormAuthError,
   mapRouteError,
+  mergePrefilledFields,
   prefillLoginIdentityFields,
 } from './public-form.utils'
 
@@ -91,17 +96,9 @@ export const handleGetPublicForm: ControllerHandler<
     formId,
   }
 
-  const gb = req.growthbook
-  const isMrfResponseLimitEnabled =
-    isTest || (gb?.isOn(featureFlags.mrfResponseLimit) ?? true)
-
   const formResult = await getFormIfPublic(formId)
     .andThen((form) =>
-      // TODO(MRF-SUBMISSION-LIMIT): Remove check once mrf submission limit is stable.
-      form.responseMode === FormResponseMode.Encrypt ||
-      isMrfResponseLimitEnabled
-        ? FormService.checkFormSubmissionLimitAndDeactivateForm(form)
-        : okAsync(form),
+      FormService.checkFormSubmissionLimitAndDeactivateForm(form),
     )
     .andThen((form) => FormService.checkFormSmsLimitAndDeactivateForm(form))
 
@@ -313,6 +310,7 @@ export const handleGetPublicForm: ControllerHandler<
     await FormService.checkHasSingleSubmissionValidationFailure(
       publicForm,
       generateHashedSubmitterId(submitterId, formId),
+      generateLegacyHashedSubmitterId(submitterId),
     )
 
   if (hasSingleSubmissionValidationFailureResult.isErr()) {
@@ -385,7 +383,7 @@ export const handleGetPublicForm: ControllerHandler<
         await MyInfoService.prefillAndSaveMyInfoFields(
           form._id,
           myInfoFields,
-          form.toJSON().form_fields,
+          getStepOneMyInfoFields(form),
         )
 
       if (prefilledFieldsResult.isErr()) {
@@ -414,12 +412,17 @@ export const handleGetPublicForm: ControllerHandler<
           spcpSession,
           form: {
             ...publicForm,
-            form_fields: withLoginIdentities(prefilledFields as FormFieldDto[]),
+            form_fields: withLoginIdentities(
+              mergePrefilledFields(
+                form.toJSON().form_fields as FormFieldDto[],
+                prefilledFields as FormFieldDto[],
+              ),
+            ),
           },
           isIntranetUser,
           myInfoChildrenBirthRecords: (
             myInfoFields as MyInfoData
-          ).getChildrenBirthRecords(form.getUniqueMyInfoAttrs()),
+          ).getChildrenBirthRecords(getStepOneMyInfoAttrs(form)),
         })
     }
     default: {
@@ -553,13 +556,7 @@ export const _handleFormAuthRedirect: ControllerHandler<
         formId,
         adminEmail: form.admin.email,
       })
-      // TODO [CP-PKCE]: Cleanup this flag once the nonce state format is fully
-      // rolled out. Only emit the nonce state format once every instance is
-      // able to parse it, otherwise a callback served by an compute instance running
-      // the older parser rejects the state outright.
-      const useStateNonce =
-        req.growthbook?.isOn(featureFlags.spcpOidcStateNonce) ?? false
-      const nonce = useStateNonce ? randomBytes(16).toString('hex') : undefined
+      const nonce = randomBytes(16).toString('hex')
       // Fail closed: without a growthbook instance, only birth records are fetched.
       const isMrfChildrenEnabled =
         req.growthbook?.isOn(featureFlags.mrfChildren) ?? false
@@ -568,7 +565,7 @@ export const _handleFormAuthRedirect: ControllerHandler<
           return MyInfoFapiService.startLogin({
             formId,
             encodedQuery,
-            requestedAttributes: form.getUniqueMyInfoAttrs(),
+            requestedAttributes: getStepOneMyInfoAttrs(form),
             includeSponsoredChildren: shouldFetchSponsoredChildren(
               form,
               isMrfChildrenEnabled,

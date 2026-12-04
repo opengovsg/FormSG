@@ -17,7 +17,7 @@ import Stripe from 'stripe'
 
 import { Environment, IPopulatedMultirespondentForm } from '../../../../types'
 import { StripePaymentMetadataDto } from '../../../../types/payment'
-import config, { isTest } from '../../../config/config'
+import config from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import { spcpMyInfoConfig } from '../../../config/features/spcp-myinfo.config'
 import {
@@ -27,6 +27,7 @@ import {
 import { stripe } from '../../../loaders/stripe'
 import getPaymentModel from '../../../models/payment.server.model'
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
+import MailService from '../../../services/mail/mail.service'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
@@ -53,6 +54,7 @@ import {
 import * as ReceiverMiddleware from '../receiver/receiver.middleware'
 import {
   InvalidSubmissionTypeError,
+  MrfStepLinkSupersededError,
   MrfWorkflowStoppedError,
   SubmissionFailedError,
   SubmissionSaveError,
@@ -63,6 +65,7 @@ import {
 } from '../submission.service'
 import { mapRouteError, sendRouteError } from '../submission.utils'
 
+import { isFixingStep } from './fix-step'
 import { ensureSubmitterIdIsWhitelisted } from './multirespondent-submission.ensures'
 import * as MultirespondentSubmissionMiddleware from './multirespondent-submission.middleware'
 import {
@@ -70,6 +73,7 @@ import {
   createMultiRespondentFormPendingSubmission,
   createMultiRespondentFormSubmission,
   getMultirespondentSubmission,
+  getPendingStepAssignees,
   getPendingStepRecipientEmailsFromSubmittedStepsMeta,
   performMultiRespondentPostSubmissionCreateActions,
   performMultiRespondentPostSubmissionUpdateActions,
@@ -87,6 +91,8 @@ import {
   createPublicMultirespondentSubmissionDto,
   getMrfCookieName,
 } from './multirespondent-submission.utils'
+import { clearMrfStepAuthCookie } from './step-auth'
+import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
 const Payment = getPaymentModel(mongoose)
@@ -112,20 +118,14 @@ const submitMultirespondentForm = async (
 
   setFormTags(form)
 
-  // TODO(MRF-SUBMISSION-LIMIT): Remove this isMrfResponseLimitEnabled check once mrf submission limit is stable.
   const gb = req.growthbook
-  const isMrfResponseLimitEnabled =
-    isTest || (gb?.isOn(featureFlags.mrfResponseLimit) ?? true)
 
-  const middlewarePipelines = [
+  const ensurePipeline = new Pipeline(
     ensurePublicForm,
     ensureValidCaptcha,
     ensureSubmitterIdIsWhitelisted,
-  ]
-  if (isMrfResponseLimitEnabled) {
-    middlewarePipelines.push(ensureFormWithinSubmissionLimits)
-  }
-  const ensurePipeline = new Pipeline(...middlewarePipelines)
+    ensureFormWithinSubmissionLimits,
+  )
 
   const hasEnsuredAll = await ensurePipeline.execute({
     form,
@@ -320,6 +320,7 @@ const _createPaymentSubmission = async ({
       encryptedPayload,
       verifiedContentPlaintext: req.formsg.verifiedContentPlaintext,
       paymentId,
+      growthbook: req.growthbook,
       logMeta,
     })
   if (createPendingSubmissionResult.isErr()) {
@@ -460,7 +461,12 @@ const updateMultirespondentSubmission = async (
     formId,
   }
 
-  const { formDef: currentForm, snapshottedFormDef } = req.formsg
+  const {
+    formDef: currentForm,
+    snapshottedFormDef,
+    mrfSubmission,
+    stepAuth,
+  } = req.formsg
 
   if (!snapshottedFormDef) {
     return sendRouteError(res, mapRouteError(new SubmissionFailedError()))
@@ -468,16 +474,11 @@ const updateMultirespondentSubmission = async (
 
   setFormTags(currentForm)
 
-  // TODO(MRF-SUBMISSION-LIMIT): Remove this isMrfResponseLimitEnabled check once mrf submission limit is stable.
-  const gb = req.growthbook
-  const isMrfResponseLimitEnabled =
-    gb?.isOn(featureFlags.mrfResponseLimit) ?? true
-
-  const middlewarePipelines = [ensurePublicForm, ensureValidCaptcha]
-  if (isMrfResponseLimitEnabled) {
-    middlewarePipelines.push(ensureFormWithinSubmissionLimits)
-  }
-  const ensurePipeline = new Pipeline(...middlewarePipelines)
+  const ensurePipeline = new Pipeline(
+    ensurePublicForm,
+    ensureValidCaptcha,
+    ensureFormWithinSubmissionLimits,
+  )
 
   const hasEnsuredAll = await ensurePipeline.execute({
     form: currentForm,
@@ -500,6 +501,11 @@ const updateMultirespondentSubmission = async (
       submissionId,
       snapshottedFormDef,
       encryptedPayload,
+      // Only advances from the step this request was checked against.
+      expectedPrevious: mrfSubmission && {
+        workflowStep: mrfSubmission.workflowStep,
+        stepTokenHash: mrfSubmission.stepTokenHash,
+      },
       logMeta,
       growthbook: req.growthbook,
     })
@@ -525,6 +531,12 @@ const updateMultirespondentSubmission = async (
 
   const { submission, snapshot } =
     updateMultiRespondentFormSubmissionResult.value
+  const isFix = !!mrfSubmission && isFixingStep(mrfSubmission)
+
+  // The step is done, so its login cannot be reused.
+  if (stepAuth && stepAuth.kind !== 'open') {
+    clearMrfStepAuthCookie(res, stepAuth.context)
+  }
 
   // Send success back to client
   res.json({
@@ -533,6 +545,32 @@ const updateMultirespondentSubmission = async (
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
   })
+
+  if (isFix) {
+    const emails = getPendingStepAssignees(submission)
+    if (emails.length === 0) return
+    await MailService.sendMrfWorkflowStepFixedEmail({
+      emails,
+      formId,
+      formTitle: snapshottedFormDef.title,
+      responseId: submissionId,
+      responseUrl: `${appUrl}/${getMultirespondentSubmissionEditPath(
+        formId,
+        submissionId,
+        {
+          key: encryptedPayload.submissionSecretKey,
+          stepToken: encryptedPayload.stepToken,
+        },
+      )}`,
+    }).mapErr((error) =>
+      logger.error({
+        message: 'Failed to email the pending step after a fix',
+        meta: logMeta,
+        error,
+      }),
+    )
+    return
+  }
 
   const currentStepNumber = submission.workflowStep
 
@@ -546,6 +584,7 @@ const updateMultirespondentSubmission = async (
     logMeta,
     attachments: req.formsg.unencryptedAttachments,
     growthbook: req.growthbook,
+    isEmailJsonDisabled: currentForm.isEmailJsonDisabled,
   })
 }
 
@@ -558,6 +597,7 @@ export const handleMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.verifyMyInfoHashes,
@@ -574,7 +614,10 @@ export const handleUpdateMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateUpdateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
+  MultirespondentSubmissionMiddleware.verifyMrfStepAuth,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
+  MultirespondentSubmissionMiddleware.fillLoginIdentityResponses,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.verifyMyInfoHashes,
   MultirespondentSubmissionMiddleware.setCurrentWorkflowStep,
@@ -594,7 +637,9 @@ export const handleUpdateMultirespondentSubmission = [
  */
 export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
   { formId: string; submissionId: string },
-  PublicMultirespondentSubmissionDto | ErrorDto
+  PublicMultirespondentSubmissionDto | ErrorDto,
+  unknown,
+  { stepToken?: unknown }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
 
@@ -628,6 +673,20 @@ export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
         }
         if (submissionData.stoppedAt) {
           return errAsync(new MrfWorkflowStoppedError())
+        }
+        const presentedStepToken = req.query.stepToken
+        if (
+          typeof presentedStepToken === 'string' &&
+          presentedStepToken &&
+          submissionData.stepTokenHash &&
+          !stepToken.verify(presentedStepToken, submissionData.stepTokenHash) &&
+          submissionData.workflowEvents?.some(
+            ({ type }) =>
+              type === WorkflowEventType.SentBack ||
+              type === WorkflowEventType.FixStep,
+          )
+        ) {
+          return errAsync(new MrfStepLinkSupersededError())
         }
 
         // Remaining login duration in seconds.

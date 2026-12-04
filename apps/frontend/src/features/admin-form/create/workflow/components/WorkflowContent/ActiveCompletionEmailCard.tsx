@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Box, Divider, Stack, Text } from '@chakra-ui/react'
-import { isEqual, uniq } from 'lodash'
-import isEmail from 'validator/lib/isEmail'
+import { isEqual } from 'lodash'
 
 import { MultirespondentFormSettings } from 'formsg-shared/types/form'
 
@@ -38,8 +37,6 @@ import { SpotlightGroup } from '../Spotlight'
 import { EditStepBlockContainer } from './EditStepBlock/EditStepBlockContainer'
 import { GuidedActionGroup } from './EditStepBlock/GuidedActionGroup'
 import { CompletionEmailLabel } from './CompletionEmailLabel'
-
-const SECTION_REVEAL_SCROLL_DELAY_MS = 100
 
 export interface ActiveCompletionEmailCardProps {
   settings: MultirespondentFormSettings
@@ -77,7 +74,7 @@ export const ActiveCompletionEmailCard = ({
         stepOneEmailNotificationFieldId,
     },
   })
-  const { control, getValues, setValue } = formMethods
+  const { control } = formMethods
 
   const wrapperRef = useRef<HTMLDivElement | null>(null)
 
@@ -125,20 +122,11 @@ export const ActiveCompletionEmailCard = ({
   const otherPartiesPlaceholder =
     (otherParties?.length ?? 0) > 0 ? undefined : 'me@example.com'
 
-  const handleOtherPartiesBlur = () => {
-    const current = getValues(OTHER_PARTIES_EMAIL_INPUT_NAME) ?? []
-    const cleaned = uniq(current.filter((email) => isEmail(email)))
-    if (!isEqual(cleaned, current)) {
-      setValue(OTHER_PARTIES_EMAIL_INPUT_NAME, cleaned, { shouldDirty: true })
-    }
-  }
-
   const recipientControls = useMrfEmailRecipientControls({
     control,
     isDisabled,
     isHighContrast: true,
     otherPartiesPlaceholder,
-    onOtherPartiesBlur: handleOtherPartiesBlur,
   })
 
   const hasSubmittedForPendingSwitch = useRef(false)
@@ -172,7 +160,7 @@ export const ActiveCompletionEmailCard = ({
         borderRadius={cardRadius}
         bg="white"
         border="1px solid"
-        borderColor="neutral.300"
+        borderColor="secondary.200"
         transitionProperty="common"
         transitionDuration="normal"
       >
@@ -244,7 +232,6 @@ export const ActiveCompletionEmailCard = ({
             isDisabled={isDisabled}
             isHighContrast
             otherPartiesPlaceholder={otherPartiesPlaceholder}
-            onOtherPartiesBlur={handleOtherPartiesBlur}
             heading={
               <Text textStyle="body-1" textColor="secondary.700" mb="1.5rem">
                 {t(

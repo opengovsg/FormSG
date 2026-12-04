@@ -44,7 +44,7 @@ export default {
     layout: 'fullscreen',
     // Pages fill the viewport; fit-to-content would crop them.
     argos: { fitToContent: false },
-    msw: DEFAULT_MSW_HANDLERS,
+    msw: { handlers: { default: DEFAULT_MSW_HANDLERS } },
   },
 } as Meta
 
@@ -57,6 +57,54 @@ const Template: (children: React.ReactElement) => StoryFn =
       <PaymentStack>{children}</PaymentStack>
     </PublicFormProvider>
   )
+
+const FullPageTemplate: StoryFn = () => <FormPaymentPage />
+
+export const SucceededPaymentPage = FullPageTemplate.bind({})
+SucceededPaymentPage.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...envHandlers,
+        getPublicFormResponse(),
+        getPaymentInfoResponse({
+          overrides: { status: 'succeeded', client_secret: undefined },
+        }),
+        getPaymentReceiptStatusResponse(),
+      ],
+    },
+  },
+}
+
+export const ProcessingPaymentPage = FullPageTemplate.bind({})
+ProcessingPaymentPage.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...envHandlers,
+        getPublicFormResponse(),
+        getPaymentInfoResponse({
+          overrides: { status: 'processing', client_secret: undefined },
+        }),
+      ],
+    },
+  },
+}
+
+export const CanceledPaymentPage = FullPageTemplate.bind({})
+CanceledPaymentPage.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...envHandlers,
+        getPublicFormResponse(),
+        getPaymentInfoResponse({
+          overrides: { status: 'canceled', client_secret: undefined },
+        }),
+      ],
+    },
+  },
+}
 
 export const PendingPaymentDetails = Template(
   <FixedPaymentItemDetailsBlock
@@ -97,10 +145,14 @@ export const CompleteWithoutReceipt = Template(
   />,
 ).bind({})
 CompleteWithoutReceipt.parameters = {
-  msw: [
-    ...DEFAULT_MSW_HANDLERS,
-    getPaymentReceiptStatusResponse({ delay: 'infinite' }),
-  ],
+  msw: {
+    handlers: {
+      default: [
+        ...DEFAULT_MSW_HANDLERS,
+        getPaymentReceiptStatusResponse({ delay: 'infinite' }),
+      ],
+    },
+  },
 }
 
 export const CompleteWithReceipt = Template(
@@ -121,5 +173,9 @@ export const CompleteWithReceipt = Template(
   />,
 ).bind({})
 CompleteWithReceipt.parameters = {
-  msw: [...DEFAULT_MSW_HANDLERS, getPaymentReceiptStatusResponse()],
+  msw: {
+    handlers: {
+      default: [...DEFAULT_MSW_HANDLERS, getPaymentReceiptStatusResponse()],
+    },
+  },
 }

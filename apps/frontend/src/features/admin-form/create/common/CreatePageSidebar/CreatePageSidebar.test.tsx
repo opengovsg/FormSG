@@ -1,20 +1,15 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { featureFlags } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
 
 import { render } from '~/test-utils'
 
 import { CreatePageSidebar } from './CreatePageSidebar'
 
-const mockUseFeatureIsOn = vi.fn()
+const mockReportSidebarWidth = vi.fn()
 const mockResponseMode = { current: FormResponseMode.Multirespondent }
 const mockIsMobile = { current: false }
-
-vi.mock('@growthbook/growthbook-react', () => ({
-  useFeatureIsOn: (key: string) => mockUseFeatureIsOn(key),
-}))
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -65,7 +60,7 @@ vi.mock(
       handleEndpageClick: vi.fn(),
       handleWorkflowClick: vi.fn(),
       handleIntegrationClick: vi.fn(),
-      reportSidebarWidth: vi.fn(),
+      reportSidebarWidth: mockReportSidebarWidth,
     }),
   }),
 )
@@ -85,63 +80,7 @@ describe('CreatePageSidebar', () => {
     mockIsMobile.current = false
   })
 
-  it('renders MRF tabs in the order Fields, Header, Logic, Thank you, Workflow when the flag is off (control = production)', () => {
-    mockUseFeatureIsOn.mockReturnValue(false)
-    mockResponseMode.current = FormResponseMode.Multirespondent
-
-    render(<CreatePageSidebar />)
-
-    expect(navTrackingOrder()).toEqual([
-      'create_builder.drawer_tab.add_fields',
-      'create_builder.drawer_tab.edit_header',
-      'create_builder.drawer_tab.add_logic',
-      'create_builder.drawer_tab.edit_thank_you_page',
-      'create_builder.drawer_tab.add_workflow',
-    ])
-  })
-
-  it('shows the Integration tab after Thank you when only the integration tab flag is on', () => {
-    mockUseFeatureIsOn.mockImplementation(
-      (key: string) => key === featureFlags.suiteLauncher,
-    )
-    mockResponseMode.current = FormResponseMode.Multirespondent
-
-    render(<CreatePageSidebar />)
-
-    expect(navTrackingOrder()).toEqual([
-      'create_builder.drawer_tab.add_fields',
-      'create_builder.drawer_tab.edit_header',
-      'create_builder.drawer_tab.add_logic',
-      'create_builder.drawer_tab.edit_thank_you_page',
-      'create_builder.drawer_tab.integration',
-      'create_builder.drawer_tab.add_workflow',
-    ])
-  })
-
-  it('hides the Integration tab when the integration tab flag is off, even with nav labels on', () => {
-    mockUseFeatureIsOn.mockImplementation(
-      (key: string) => key === featureFlags.sidebarNavLabels,
-    )
-    mockResponseMode.current = FormResponseMode.Multirespondent
-
-    render(<CreatePageSidebar />)
-
-    expect(navTrackingOrder()).not.toContain(
-      'create_builder.drawer_tab.integration',
-    )
-  })
-
-  it('keeps the production divider above the MRF workflow tab in the control arm', () => {
-    mockUseFeatureIsOn.mockReturnValue(false)
-    mockResponseMode.current = FormResponseMode.Multirespondent
-
-    render(<CreatePageSidebar />)
-
-    expect(screen.getByRole('separator')).toBeInTheDocument()
-  })
-
-  it('shows nav labels, drops the divider, and moves the workflow tab into the middle (after Header) in the treatment arm', () => {
-    mockUseFeatureIsOn.mockReturnValue(true)
+  it('shows nav labels and places the workflow tab after Header for MRF forms', () => {
     mockResponseMode.current = FormResponseMode.Multirespondent
 
     render(<CreatePageSidebar />)
@@ -161,7 +100,6 @@ describe('CreatePageSidebar', () => {
   })
 
   it('offers no collapse toggle on desktop', () => {
-    mockUseFeatureIsOn.mockReturnValue(false)
     mockResponseMode.current = FormResponseMode.Multirespondent
     mockIsMobile.current = false
 
@@ -173,7 +111,6 @@ describe('CreatePageSidebar', () => {
   })
 
   it('collapses the rail to a single toggle on mobile, and expands it again', async () => {
-    mockUseFeatureIsOn.mockReturnValue(false)
     mockResponseMode.current = FormResponseMode.Multirespondent
     mockIsMobile.current = true
 
@@ -188,6 +125,12 @@ describe('CreatePageSidebar', () => {
       screen.queryByTestId('sidebar-collapse-toggle'),
     ).not.toBeInTheDocument()
 
+    expect(
+      screen.getByRole('button', { name: 'Collapse sidebar' }),
+    ).toHaveAttribute(
+      'data-dd-action-name',
+      'create_builder.sidebar.toggle_collapse',
+    )
     await userEvent.click(
       screen.getByRole('button', { name: 'Collapse sidebar' }),
     )
@@ -209,8 +152,7 @@ describe('CreatePageSidebar', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('omits the workflow tab and divider for non-MRF forms', () => {
-    mockUseFeatureIsOn.mockReturnValue(false)
+  it('omits the workflow tab for non-MRF forms', () => {
     mockResponseMode.current = FormResponseMode.Encrypt
 
     render(<CreatePageSidebar />)

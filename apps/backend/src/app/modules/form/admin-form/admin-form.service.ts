@@ -15,11 +15,13 @@ import { MYINFO_ATTRIBUTE_MAP } from 'formsg-shared/constants/field/myinfo'
 import {
   AdminDashboardFormMetaDto,
   BasicField,
+  DeleteWorkflowAuthDto,
   DropdownFieldBase,
   DuplicateFormOverwriteDto,
   EndPageUpdateDto,
   FieldCreateDto,
   FieldUpdateDto,
+  FormAuthType,
   FormFieldDto,
   FormLogoState,
   FormMetadata,
@@ -31,7 +33,8 @@ import {
   FormStatus,
   FormWebhook,
   FormWorkflowDto,
-  FormWorkflowStepDto,
+  FormWorkflowStep,
+  FormWorkflowStepWriteDto,
   LogicDto,
   MultirespondentFormSettings,
   PaymentChannel,
@@ -59,6 +62,14 @@ import {
   isMFinSeriesValid,
   isNricValid,
 } from 'formsg-shared/utils/nric-validation'
+import {
+  CORPPASS_STEPS_NEED_ESRVC_ID,
+  getLoginFieldPublishErrors,
+  getResultingLoginErrors,
+  hasLaterCorppassStepWithoutEsrvcId,
+  hasLaterStepLogin,
+  usesStepLoginRules,
+} from 'formsg-shared/utils/step-login'
 import { isUenValid } from 'formsg-shared/utils/uen-validation'
 import {
   getIncompleteStepNumbers,
@@ -87,10 +98,12 @@ import {
 } from '../../../../types'
 import { EditFormFieldParams, FormUpdateParams } from '../../../../types/api'
 import { aws as AwsConfig } from '../../../config/config'
+import { uenConfig } from '../../../config/features/uen.config'
 import { createLoggerWithLabel } from '../../../config/logger'
 import getAgencyModel from '../../../models/agency.server.model'
 import getFormModel from '../../../models/form.server.model'
 import getFormWhitelistSubmitterIdsModel from '../../../models/form_whitelist.server.model'
+import { getCheckedAuthenticationConfigFilter } from '../../../models/form-authentication-config'
 import { getWorkspaceModel } from '../../../models/workspace.server.model'
 import {
   createPresignedPostDataPromise,
@@ -114,6 +127,7 @@ import * as UserService from '../../user/user.service'
 import { getWebhookType, toConsumerType } from '../../webhook/webhook.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
 import {
+  ForbiddenFormError,
   FormInvalidResponseModeError,
   FormNotFoundError,
   FormOpenToResponsesError,
@@ -126,11 +140,16 @@ import {
   getFormFieldById,
   getFormFieldIndexById,
   getLogicById,
+  getSavedWorkflow,
   isFormEmailMode,
   isFormEncryptMode,
   isFormMultirespondent,
 } from '../form.utils'
 
+import {
+  getRetainedWorkflowAuth,
+  prepareAuthFieldDeletion,
+} from './admin-form.auth-field-deletion'
 import { PRESIGNED_POST_EXPIRY_SECS } from './admin-form.constants'
 import {
   EditFieldError,
@@ -141,6 +160,14 @@ import {
   SavedViewLimitError,
   SavedViewNotFoundError,
 } from './admin-form.errors'
+import {
+  checkFormLoginWrite,
+  checkWorkflowStepLoginWrite,
+  FormLoginUpdate,
+  STEP_LOGIN_NOT_AVAILABLE,
+  StepLoginWriteError,
+  toSavedWorkflowStep,
+} from './admin-form.step-login'
 import {
   getUpdatedFormFields,
   insertTableShortTextColumnDefaultValidationOptions,
@@ -427,9 +454,8 @@ export const transferFormOwnership = (
  * @param currentOwnerEmail the email of the current owner
  * @param newOwnerEmail the email of the new owner to transfer to
  *
- * @return ok(true) if transfer is successful
- * @return err(MissingUserError) if the current form admin cannot be found
- * @return err(TransferOwnershipError) if new owner cannot be found in the database or new owner email is same as current owner
+ * @return ok(true) if transfer is successful, or if new owner cannot be found in the database
+ * @return err(TransferOwnershipError) if new owner email is same as current owner
  * @return err(DatabaseError) if any database errors like missing admin of current owner occurs
  */
 export const transferAllFormsOwnership = (
@@ -452,18 +478,18 @@ export const transferAllFormsOwnership = (
     // Step 1: Retrieve user document for new owner.
     UserService.findUserByEmail(newOwnerEmail)
       .mapErr((error) => {
-        logger.error({
-          message:
-            'Error occurred whilst finding new owner email to transfer ownership to',
-          meta: logMeta,
-          error,
-        })
-        // Override MissingUserError with more specific message if new owner
-        // cannot be found.
         if (error instanceof MissingUserError) {
-          return new TransferOwnershipError(
-            `${newOwnerEmail} must have logged in once before being added as Owner`,
-          )
+          logger.info({
+            message: 'New owner email to transfer ownership to has no account',
+            meta: logMeta,
+          })
+        } else {
+          logger.error({
+            message:
+              'Error occurred whilst finding new owner email to transfer ownership to',
+            meta: logMeta,
+            error,
+          })
         }
         return error
       })
@@ -504,7 +530,32 @@ export const transferAllFormsOwnership = (
       )
       // Step 3: On success, return true
       .map(() => true)
+      .orElse((error) =>
+        error instanceof MissingUserError ? okAsync(true) : errAsync(error),
+      )
   )
+}
+
+const getHybridStepFieldError = (
+  step: FormWorkflowStep | FormWorkflowStepWriteDto,
+  formFields: FormFieldSchema[] = [],
+): MalformedParametersError | undefined => {
+  if (step.workflow_type !== WorkflowType.Hybrid) return
+  const isFieldOfType = (fieldType: BasicField) => (id: string) =>
+    formFields.some(
+      (field) =>
+        field.fieldType === fieldType && String(field._id) === String(id),
+    )
+  if (!step.email_fields.every(isFieldOfType(BasicField.Email))) {
+    return new MalformedParametersError(
+      'Respondent field must be a valid email field',
+    )
+  }
+  if (!step.dropdown_fields.every(isFieldOfType(BasicField.Dropdown))) {
+    return new MalformedParametersError(
+      'Routing field must be a valid dropdown field',
+    )
+  }
 }
 
 type MultirespondentFormToCreate = Merge<
@@ -519,10 +570,31 @@ type MultirespondentFormToCreate = Merge<
  * @returns ok(created form) on success
  * @returns err(Database*Error) on database errors
  */
+/**
+ * Drops any login a request put on workflow steps. The create-form body
+ * accepts unknown keys, so without this a raw request could save a later-step
+ * login without the checks the workflow step routes run. Step logins are
+ * only added through those routes.
+ */
+const omitWorkflowStepAuth = <T extends object>(params: T): T => {
+  const { workflow } = params as { workflow?: unknown }
+  if (!Array.isArray(workflow)) return params
+  return {
+    ...params,
+    workflow: workflow.map((step: unknown) =>
+      step && typeof step === 'object' ? omit(step, 'auth') : step,
+    ),
+  }
+}
+
 export const createForm = (
   // isSaveDraftEnabled omitted: creation decides it, not the caller.
-  formParams: Omit<Merge<IForm, { admin: string }>, 'isSaveDraftEnabled'>,
+  formParams: Omit<
+    Merge<IForm, { admin: string }>,
+    'isSaveDraftEnabled' | 'isEmailJsonDisabled'
+  >,
   workspaceId?: string,
+  startWithEmailJsonOff = false,
 ): ResultAsync<
   IFormDocument,
   | DatabaseError
@@ -553,6 +625,13 @@ export const createForm = (
           'All respondent fields in workflow must be email fields',
         ),
       )
+    }
+    for (const step of workflow) {
+      const hybridStepFieldError = getHybridStepFieldError(
+        step,
+        formParams.form_fields,
+      )
+      if (hybridStepFieldError) return errAsync(hybridStepFieldError)
     }
 
     const isFirstStepApproval = workflow[0] && workflow[0].approval_field
@@ -608,8 +687,12 @@ export const createForm = (
   }
 
   // Copied forms bypass createForm, so they keep inheriting their source's
-  // setting; the schema default stays false for forms predating the field.
-  const newFormParams = { ...formParams, isSaveDraftEnabled: true }
+  // settings; the schema defaults stay false for forms predating the fields.
+  const newFormParams = {
+    ...omitWorkflowStepAuth(formParams),
+    isSaveDraftEnabled: true,
+    isEmailJsonDisabled: startWithEmailJsonOff,
+  }
 
   if (workspaceId)
     return ResultAsync.fromPromise(
@@ -697,6 +780,9 @@ type DuplicateFormOpts = {
   formOrigins?: FormMetadata['formOrigins']
 }
 
+export const LATER_STEP_LOGIN_DUPLICATE_MODE_ERROR =
+  'This form uses login on later workflow steps, so it can only be duplicated as a multi-respondent form.'
+
 /**
  * Duplicates given formId and replace owner with newAdminId.
  * @param originalForm the form to be duplicated
@@ -710,11 +796,32 @@ export const duplicateForm = (
   newAdminId: string,
   overrideParams: DuplicateFormOverwriteDto,
   opts?: DuplicateFormOpts,
-): ResultAsync<IFormDocument, FormNotFoundError | DatabaseError> => {
+): ResultAsync<
+  IFormDocument,
+  FormNotFoundError | DatabaseError | MalformedParametersError
+> => {
   const overrideProps = processDuplicateOverrideProps(
     overrideParams,
     newAdminId,
   )
+  // Without a workflow, Step 1's login would have to fill the fields later steps fill in.
+  if (
+    isFormMultirespondent(originalForm) &&
+    overrideProps.responseMode !== FormResponseMode.Multirespondent &&
+    hasLaterStepLogin(originalForm.workflow) &&
+    getResultingLoginErrors({
+      authType: originalForm.authType,
+      responseMode: overrideProps.responseMode,
+      isSubmitterIdCollectionEnabled:
+        originalForm.isSubmitterIdCollectionEnabled,
+      form_fields: originalForm.form_fields,
+      workflow: [],
+    }).length > 0
+  ) {
+    return errAsync(
+      new MalformedParametersError(LATER_STEP_LOGIN_DUPLICATE_MODE_ERROR),
+    )
+  }
   const { workspaceId, overrideEmails, isFromTemplate, formOrigins } =
     opts ?? {}
 
@@ -732,9 +839,11 @@ export const duplicateForm = (
   const duplicateParams = originalForm.getDuplicateParams(overrideProps)
 
   if (overrideEmails) {
-    // override emails for static workflow steps
     duplicateParams.workflow?.forEach((step) => {
-      if (step.workflow_type === WorkflowType.Static) {
+      if (
+        step.workflow_type === WorkflowType.Static ||
+        step.workflow_type === WorkflowType.Hybrid
+      ) {
         step.emails = overrideEmails
       }
     })
@@ -1451,7 +1560,7 @@ export const checkIsWhitelistSettingValid = (
     return !(
       isNricValid(entry) ||
       isMFinSeriesValid(entry) ||
-      isUenValid(entry)
+      isUenValid(entry, uenConfig.hiddenEntityTypes)
     )
   })
   // check for invalid entries
@@ -1668,20 +1777,115 @@ const getCheckedWebhookFilterIfMultistepWorkflow = (
   stepCount: number,
 ) => (stepCount >= 2 ? getCheckedWebhookFilter(form) : {})
 
+/** Request-only step keys that only step login rules accept. */
+const hasStepLoginRequestKeys = (step: FormWorkflowStepWriteDto): boolean =>
+  !!step.auth ||
+  !!step.first_step_login ||
+  step.expected_last_modified !== undefined ||
+  step.delete_auth_field_ids !== undefined
+
+/**
+ * The step login rules that creating and updating the step at `stepNumber`
+ * share. Without step login rules, no login keys are accepted and only Step 1
+ * can edit Myinfo fields, so approvers can't override verified data.
+ */
+const checkStepLoginRules = (
+  form: IPopulatedForm,
+  step: FormWorkflowStepWriteDto,
+  {
+    stepNumber,
+    isStepLoginEnabled,
+  }: { stepNumber: number; isStepLoginEnabled: boolean },
+): Result<
+  {
+    useStepLoginRules: boolean
+    stepToSave: FormWorkflowDto[0]
+    formLogin?: FormLoginUpdate
+    // Guards the save against a concurrent login change.
+    authConfigFilter: Record<string, unknown>
+  },
+  StepLoginWriteError
+> => {
+  const useStepLoginRules = usesStepLoginRules(
+    getSavedWorkflow(form),
+    isStepLoginEnabled,
+  )
+  if (!useStepLoginRules) {
+    if (hasStepLoginRequestKeys(step)) {
+      return err(new MalformedParametersError(STEP_LOGIN_NOT_AVAILABLE))
+    }
+    const editFieldIds = new Set((step.edit ?? []).map(String))
+    if (
+      stepNumber !== 0 &&
+      form.form_fields.some(
+        (field) =>
+          isMyInfoDataField(field) && editFieldIds.has(field._id.toString()),
+      )
+    ) {
+      return err(
+        new MalformedParametersError(
+          'Myinfo fields can only be edited in the first step of the workflow',
+        ),
+      )
+    }
+  }
+
+  const stepToSave = toSavedWorkflowStep(step) as FormWorkflowDto[0]
+  // A request without auth keeps the saved login. auth: null removes it.
+  const savedAuth = getSavedWorkflow(form)[stepNumber]?.auth
+  if (!('auth' in step) && savedAuth) stepToSave.auth = savedAuth
+  if (!useStepLoginRules) {
+    return ok({ useStepLoginRules, stepToSave, authConfigFilter: {} })
+  }
+
+  return checkWorkflowStepLoginWrite({
+    form,
+    stepNumber,
+    // Checks the login being saved, so a kept one isn't read as removed.
+    step: { ...step, auth: stepToSave.auth },
+    isStepLoginEnabled,
+  }).map(({ formLogin }) => ({
+    useStepLoginRules,
+    stepToSave,
+    formLogin,
+    authConfigFilter: getCheckedAuthenticationConfigFilter(form),
+  }))
+}
+
+/** Request-only delete keys that only step login rules accept. */
+const hasStepLoginDeleteKeys = (input: DeleteWorkflowAuthDto): boolean =>
+  input.retained_auth_type !== undefined ||
+  input.retained_esrvc_id !== undefined ||
+  input.expected_last_modified !== undefined ||
+  input.delete_auth_field_ids !== undefined
+
 const checkResultingWorkflowIsAllowed = (
   form: IPopulatedForm,
   workflow: FormWorkflowDto,
+  {
+    authType = form.authType,
+    formFields = form.form_fields,
+    useStepLoginRules,
+  }: {
+    authType?: FormAuthType
+    // The fields the write leaves behind, when it also deletes some.
+    formFields?: IPopulatedForm['form_fields']
+    useStepLoginRules: boolean
+  },
 ): Result<true, MalformedParametersError> => {
-  // Workflow query updates bypass the form's document validation hook.
-  const identityErrors = getLoginIdentityConfigErrors({
-    authType: form.authType,
+  const loginConfig = {
+    authType,
     responseMode: form.responseMode,
     isSubmitterIdCollectionEnabled: form.isSubmitterIdCollectionEnabled,
-    form_fields: form.form_fields,
+    form_fields: formFields,
     workflow,
-  })
-  if (identityErrors.length) {
-    return err(new MalformedParametersError(identityErrors.join(' ')))
+  }
+  // Workflow query updates bypass the form's document validation hooks.
+  const loginErrors = useStepLoginRules
+    ? getResultingLoginErrors(loginConfig)
+    : getLoginIdentityConfigErrors(loginConfig)
+  if (loginErrors.length) {
+    return err(new MalformedParametersError(loginErrors.join(' ')))
   }
 
   if (
@@ -1698,7 +1902,13 @@ const checkResultingWorkflowIsAllowed = (
     return ok(true)
   }
 
-  const incompleteStepNumbers = findIncompleteSteps(form, workflow)
+  // Every caller is MRF-only and the resulting login errors are already empty.
+  if (useStepLoginRules && hasLaterCorppassStepWithoutEsrvcId(workflow))
+    return err(new MalformedParametersError(CORPPASS_STEPS_NEED_ESRVC_ID))
+  const incompleteStepNumbers = getIncompleteStepNumbers(
+    workflow,
+    formFields as unknown as FormFieldDto[],
+  )
   return incompleteStepNumbers.length === 0
     ? ok(true)
     : err(incompleteStepsError(incompleteStepNumbers, 'before saving'))
@@ -1706,15 +1916,28 @@ const checkResultingWorkflowIsAllowed = (
 
 export const createWorkflowStep = (
   originalForm: IPopulatedForm,
-  newWorkflowStep: FormWorkflowStepDto,
+  newWorkflowStep: FormWorkflowStepWriteDto,
+  { isStepLoginEnabled = false }: { isStepLoginEnabled?: boolean } = {},
 ): ResultAsync<
   FormWorkflowDto,
-  DatabaseError | MalformedParametersError | FormChangedWhileEditingError
+  | DatabaseError
+  | MalformedParametersError
+  | ForbiddenFormError
+  | FormOpenToResponsesError
+  | FormChangedWhileEditingError
 > => {
   if (originalForm.responseMode !== FormResponseMode.Multirespondent) {
     return errAsync(
       new FormInvalidResponseModeError(
         'Cannot update workflow step for non-multirespondent mode forms',
+      ),
+    )
+  }
+
+  if (originalForm.status === FormStatus.Public) {
+    return errAsync(
+      new FormOpenToResponsesError(
+        'Close your form to new responses before adding workflow steps',
       ),
     )
   }
@@ -1744,6 +1967,12 @@ export const createWorkflowStep = (
     }
   }
 
+  const hybridStepFieldError = getHybridStepFieldError(
+    newWorkflowStep,
+    originalForm.form_fields,
+  )
+  if (hybridStepFieldError) return errAsync(hybridStepFieldError)
+
   const isFirstStep =
     (originalForm as IPopulatedMultirespondentForm).workflow.length === 0
   if (isFirstStep && newWorkflowStep.approval_field) {
@@ -1752,25 +1981,6 @@ export const createWorkflowStep = (
         'First step of workflow cannot be an approval step',
       ),
     )
-  }
-
-  // TODO(MRF-MYINFO): Remove this restriction once Myinfo fields are
-  // supported in workflow steps >= 2. Currently, only step 1 (the first
-  // respondent) can include Myinfo fields to prevent approvers from
-  // overriding verified data.
-  if (!isFirstStep) {
-    const editFieldIds = new Set((newWorkflowStep.edit ?? []).map(String))
-    const myInfoFieldInEdit = originalForm.form_fields.find(
-      (field) =>
-        isMyInfoDataField(field) && editFieldIds.has(field._id.toString()),
-    )
-    if (myInfoFieldInEdit) {
-      return errAsync(
-        new MalformedParametersError(
-          'Myinfo fields can only be edited in the first step of the workflow',
-        ),
-      )
-    }
   }
 
   const selectedApprovalField = newWorkflowStep.approval_field
@@ -1818,10 +2028,41 @@ export const createWorkflowStep = (
   const originalMrfForm = originalForm as IPopulatedMultirespondentForm
   const originalWorkflow = originalMrfForm.workflow ?? []
 
-  // Create new workflow step
-  const updatedWorkflow = originalWorkflow.concat(newWorkflowStep)
+  const loginCheck = checkStepLoginRules(originalForm, newWorkflowStep, {
+    stepNumber: originalWorkflow.length,
+    isStepLoginEnabled,
+  })
+  if (loginCheck.isErr()) return errAsync(loginCheck.error)
+  const { useStepLoginRules, stepToSave, formLogin, authConfigFilter } =
+    loginCheck.value
 
-  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow)
+  // Create new workflow step
+  let updatedWorkflow = originalWorkflow.concat(stepToSave)
+
+  // A new Step 1 can switch the form's login, as an update can. The admin
+  // confirms the fields no login can fill, and they go in the same write.
+  let formFields = originalForm.form_fields
+  let deletionGuard = {}
+  let deletionUpdate = {}
+  if (useStepLoginRules) {
+    const deletion = prepareAuthFieldDeletion({
+      form: originalForm,
+      workflow: updatedWorkflow,
+      authType: formLogin?.authType ?? originalForm.authType,
+      confirmedIds: newWorkflowStep.delete_auth_field_ids,
+      expectedLastModified: newWorkflowStep.expected_last_modified,
+    })
+    if (deletion.isErr()) return errAsync(deletion.error)
+    updatedWorkflow = deletion.value.workflow
+    formFields = deletion.value.form_fields
+    ;({ deletionGuard, deletionUpdate } = deletion.value)
+  }
+
+  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow, {
+    authType: formLogin?.authType,
+    formFields,
+    useStepLoginRules,
+  })
   if (check.isErr()) return errAsync(check.error)
 
   const MultirespondentFormModel = getFormModelByResponseMode(
@@ -1832,13 +2073,16 @@ export const createWorkflowStep = (
     MultirespondentFormModel.findOneAndUpdate(
       {
         _id: originalMrfForm._id,
+        ...authConfigFilter,
+        ...deletionGuard,
         'payments_field.enabled': { $ne: true },
         ...getCheckedWebhookFilterIfMultistepWorkflow(
           originalForm,
           updatedWorkflow.length,
         ),
       },
-      { workflow: updatedWorkflow },
+      // Step 1's login is saved with the step so neither lands without the other.
+      { workflow: updatedWorkflow, ...formLogin, ...deletionUpdate },
       {
         new: true,
         runValidators: true,
@@ -1868,10 +2112,15 @@ export const createWorkflowStep = (
 export const updateFormWorkflowStep = (
   originalForm: IPopulatedForm,
   stepNumber: number,
-  updatedWorkflowStep: FormWorkflowStepDto,
+  updatedWorkflowStep: FormWorkflowStepWriteDto,
+  { isStepLoginEnabled = false }: { isStepLoginEnabled?: boolean } = {},
 ): ResultAsync<
   FormWorkflowDto,
-  DatabaseError | FormChangedWhileEditingError
+  | DatabaseError
+  | MalformedParametersError
+  | ForbiddenFormError
+  | FormOpenToResponsesError
+  | FormChangedWhileEditingError
 > => {
   if (originalForm.responseMode !== FormResponseMode.Multirespondent) {
     return errAsync(
@@ -1898,6 +2147,12 @@ export const updateFormWorkflowStep = (
     }
   }
 
+  const hybridStepFieldError = getHybridStepFieldError(
+    updatedWorkflowStep,
+    originalForm.form_fields,
+  )
+  if (hybridStepFieldError) return errAsync(hybridStepFieldError)
+
   const isFirstStep = stepNumber === 0
   if (isFirstStep && updatedWorkflowStep.approval_field) {
     return errAsync(
@@ -1905,25 +2160,6 @@ export const updateFormWorkflowStep = (
         'First step of workflow cannot be an approval step',
       ),
     )
-  }
-
-  // TODO(MRF-MYINFO): Remove this restriction once MyInfo fields are
-  // supported in workflow steps >= 2. Currently, only step 1 (the first
-  // respondent) can include MyInfo fields to prevent approvers from
-  // overriding verified data.
-  if (!isFirstStep) {
-    const editFieldIds = new Set((updatedWorkflowStep.edit ?? []).map(String))
-    const myInfoFieldInEdit = originalForm.form_fields.find(
-      (field) =>
-        isMyInfoDataField(field) && editFieldIds.has(field._id.toString()),
-    )
-    if (myInfoFieldInEdit) {
-      return errAsync(
-        new MalformedParametersError(
-          'MyInfo fields cannot be edited in non-first steps of the workflow',
-        ),
-      )
-    }
   }
 
   const selectedApprovalField = updatedWorkflowStep.approval_field
@@ -1977,11 +2213,42 @@ export const updateFormWorkflowStep = (
     return errAsync(new MalformedParametersError('Invalid step number'))
   }
 
-  const updatedWorkflow = originalMrfForm.workflow.map((step, index) =>
-    index === stepNumber ? updatedWorkflowStep : step,
+  const loginCheck = checkStepLoginRules(originalForm, updatedWorkflowStep, {
+    stepNumber,
+    isStepLoginEnabled,
+  })
+  if (loginCheck.isErr()) return errAsync(loginCheck.error)
+  const { useStepLoginRules, stepToSave, formLogin, authConfigFilter } =
+    loginCheck.value
+
+  let updatedWorkflow = originalMrfForm.workflow.map((step, index) =>
+    index === stepNumber ? stepToSave : step,
   )
 
-  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow)
+  let formFields = originalForm.form_fields
+  let deletionGuard = {}
+  let deletionUpdate = {}
+  if (useStepLoginRules) {
+    const deletion = prepareAuthFieldDeletion({
+      form: originalForm,
+      workflow: updatedWorkflow,
+      authType:
+        updatedWorkflowStep.first_step_login?.auth_type ??
+        originalForm.authType,
+      confirmedIds: updatedWorkflowStep.delete_auth_field_ids,
+      expectedLastModified: updatedWorkflowStep.expected_last_modified,
+    })
+    if (deletion.isErr()) return errAsync(deletion.error)
+    updatedWorkflow = deletion.value.workflow
+    ;({ deletionGuard, deletionUpdate } = deletion.value)
+    formFields = deletion.value.form_fields
+  }
+
+  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow, {
+    authType: formLogin?.authType,
+    formFields,
+    useStepLoginRules,
+  })
   if (check.isErr()) return errAsync(check.error)
 
   const MultirespondentFormModel = getFormModelByResponseMode(
@@ -1992,12 +2259,19 @@ export const updateFormWorkflowStep = (
     MultirespondentFormModel.findOneAndUpdate(
       {
         _id: originalMrfForm._id,
+        ...authConfigFilter,
+        ...deletionGuard,
         ...getCheckedWebhookFilterIfMultistepWorkflow(
           originalForm,
           updatedWorkflow.length,
         ),
       },
-      { workflow: updatedWorkflow },
+      // Step 1's login is saved with the step so neither lands without the other.
+      {
+        workflow: updatedWorkflow,
+        ...formLogin,
+        ...deletionUpdate,
+      },
       {
         new: true,
         runValidators: true,
@@ -2047,12 +2321,16 @@ export const updateFormWorkflowStep = (
  */
 export const deleteFormWorkflow = (
   originalForm: IPopulatedForm,
+  input: DeleteWorkflowAuthDto = {},
+  { isStepLoginEnabled = false }: { isStepLoginEnabled?: boolean } = {},
 ): ResultAsync<
   FormWorkflowDto,
   | DatabaseError
   | FormNotFoundError
+  | FormChangedWhileEditingError
   | FormInvalidResponseModeError
   | FormOpenToResponsesError
+  | MalformedParametersError
 > => {
   if (originalForm.responseMode !== FormResponseMode.Multirespondent) {
     return errAsync(
@@ -2071,15 +2349,63 @@ export const deleteFormWorkflow = (
   }
 
   const originalMrfForm = originalForm as IPopulatedMultirespondentForm
+  const useStepLoginRules = usesStepLoginRules(
+    getSavedWorkflow(originalForm),
+    isStepLoginEnabled,
+  )
+  if (!useStepLoginRules && hasStepLoginDeleteKeys(input)) {
+    return errAsync(new MalformedParametersError(STEP_LOGIN_NOT_AVAILABLE))
+  }
+
+  // With step logins, the admin picks which step's login the form keeps and
+  // confirms the login fields that no longer have a step to fill them.
+  let guard = {}
+  let update: Record<string, unknown> = { workflow: [] }
+  if (useStepLoginRules) {
+    const retained = getRetainedWorkflowAuth(originalMrfForm, input)
+    if (retained.isErr()) return errAsync(retained.error)
+    const deletion = prepareAuthFieldDeletion({
+      form: originalForm,
+      workflow: [],
+      authType: retained.value.authType,
+      confirmedIds: input.delete_auth_field_ids,
+      expectedLastModified: input.expected_last_modified,
+    })
+    if (deletion.isErr()) return errAsync(deletion.error)
+    const check = checkResultingWorkflowIsAllowed(originalForm, [], {
+      authType: retained.value.authType,
+      formFields: deletion.value.form_fields,
+      useStepLoginRules,
+    })
+    if (check.isErr()) return errAsync(check.error)
+    // The admin chose which login to keep from the form as it was: every
+    // write bumps lastModified, so this rejects any change since.
+    guard = {
+      ...getCheckedAuthenticationConfigFilter(originalForm),
+      lastModified: originalForm.lastModified,
+    }
+    update = {
+      workflow: [],
+      ...retained.value,
+      form_fields: deletion.value.form_fields,
+      form_logics: deletion.value.form_logics,
+      ...(retained.value.authType !== originalForm.authType
+        ? {
+            isSingleSubmission: false,
+            whitelistedSubmitterIds: { isWhitelistEnabled: false },
+          }
+        : {}),
+    }
+  }
 
   const MultirespondentFormModel = getFormModelByResponseMode(
     originalForm.responseMode,
   ) as IMultirespondentFormModel
 
   return ResultAsync.fromPromise(
-    MultirespondentFormModel.findByIdAndUpdate(
-      originalMrfForm._id,
-      { workflow: [] },
+    MultirespondentFormModel.findOneAndUpdate(
+      { _id: originalMrfForm._id, ...guard },
+      update,
       { new: true, runValidators: true },
     ).exec(),
     (error) => {
@@ -2095,7 +2421,12 @@ export const deleteFormWorkflow = (
     },
   ).andThen((updatedForm) => {
     if (!updatedForm) {
-      return errAsync(new FormNotFoundError())
+      // Only the step login path guards the write on the form's state.
+      return errAsync(
+        useStepLoginRules
+          ? new FormChangedWhileEditingError()
+          : new FormNotFoundError(),
+      )
     }
     return okAsync((updatedForm as IMultirespondentFormSchema).workflow)
   })
@@ -2104,6 +2435,11 @@ export const deleteFormWorkflow = (
 export const deleteFormWorkflowStep = (
   originalForm: IPopulatedForm,
   stepNumber: number,
+  input: Pick<
+    DeleteWorkflowAuthDto,
+    'delete_auth_field_ids' | 'expected_last_modified'
+  > = {},
+  { isStepLoginEnabled = false }: { isStepLoginEnabled?: boolean } = {},
 ): ResultAsync<
   FormWorkflowDto,
   DatabaseError | FormChangedWhileEditingError
@@ -2130,11 +2466,45 @@ export const deleteFormWorkflowStep = (
     return errAsync(new MalformedParametersError('Invalid step number'))
   }
 
-  const updatedWorkflow = originalWorkflow.filter(
+  let updatedWorkflow = originalWorkflow.filter(
     (_step, index) => index !== targetStepNumber,
   )
 
-  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow)
+  const useStepLoginRules = usesStepLoginRules(
+    getSavedWorkflow(originalForm),
+    isStepLoginEnabled,
+  )
+  if (!useStepLoginRules && hasStepLoginDeleteKeys(input)) {
+    return errAsync(new MalformedParametersError(STEP_LOGIN_NOT_AVAILABLE))
+  }
+
+  // With step logins, removing a step can leave login fields with no step
+  // whose login fills them; the admin confirms deleting those first.
+  let formFields = originalForm.form_fields
+  let guard = {}
+  let deletionUpdate = {}
+  if (useStepLoginRules) {
+    const deletion = prepareAuthFieldDeletion({
+      form: originalForm,
+      workflow: updatedWorkflow,
+      authType: originalForm.authType,
+      confirmedIds: input.delete_auth_field_ids,
+      expectedLastModified: input.expected_last_modified,
+    })
+    if (deletion.isErr()) return errAsync(deletion.error)
+    updatedWorkflow = deletion.value.workflow
+    formFields = deletion.value.form_fields
+    guard = {
+      ...getCheckedAuthenticationConfigFilter(originalForm),
+      ...deletion.value.deletionGuard,
+    }
+    deletionUpdate = deletion.value.deletionUpdate
+  }
+
+  const check = checkResultingWorkflowIsAllowed(originalForm, updatedWorkflow, {
+    formFields,
+    useStepLoginRules,
+  })
   if (check.isErr()) return errAsync(check.error)
 
   const MultirespondentFormModel = getFormModelByResponseMode(
@@ -2145,12 +2515,13 @@ export const deleteFormWorkflowStep = (
     MultirespondentFormModel.findOneAndUpdate(
       {
         _id: originalMrfForm._id,
+        ...guard,
         ...getCheckedWebhookFilterIfMultistepWorkflow(
           originalForm,
           updatedWorkflow.length,
         ),
       },
-      { workflow: updatedWorkflow },
+      { workflow: updatedWorkflow, ...deletionUpdate },
       {
         new: true,
         runValidators: true,
@@ -2310,9 +2681,11 @@ export const updateFormSettings = (
   originalForm: IPopulatedForm,
   body: SettingsUpdateDto,
   isV4Enabled = false,
+  isStepLoginEnabled = false,
 ): ResultAsync<
   FormSettings,
   | MalformedParametersError
+  | FormOpenToResponsesError
   | FormChangedWhileEditingError
   | DatabaseError
   | DatabaseValidationError
@@ -2356,6 +2729,25 @@ export const updateFormSettings = (
     }
   }
 
+  const useStepLoginRules = usesStepLoginRules(
+    getSavedWorkflow(originalForm),
+    isStepLoginEnabled,
+  )
+
+  if (useStepLoginRules && body.status === FormStatus.Public) {
+    const loginErrors = getLoginFieldPublishErrors({
+      authType: body.authType ?? originalForm.authType,
+      responseMode: originalForm.responseMode,
+      isSubmitterIdCollectionEnabled:
+        body.isSubmitterIdCollectionEnabled ??
+        originalForm.isSubmitterIdCollectionEnabled,
+      form_fields: originalForm.form_fields,
+      workflow: getSavedWorkflow(originalForm),
+    })
+    if (loginErrors.length)
+      return errAsync(new MalformedParametersError(loginErrors.join(' ')))
+  }
+
   if (
     body.status === FormStatus.Public &&
     originalForm.responseMode === FormResponseMode.Multirespondent
@@ -2374,11 +2766,16 @@ export const updateFormSettings = (
     }
   }
 
+  const changesLogin =
+    body.authType !== undefined ||
+    body.esrvcId !== undefined ||
+    body.isSubmitterIdCollectionEnabled !== undefined
   // Settings updates skip the form's save hooks, so check the login identity
   // fields against the login and toggle they would end up with.
   if (
-    body.authType !== undefined ||
-    body.isSubmitterIdCollectionEnabled !== undefined
+    !useStepLoginRules &&
+    (body.authType !== undefined ||
+      body.isSubmitterIdCollectionEnabled !== undefined)
   ) {
     const loginIdentityErrors = getLoginIdentityConfigErrors({
       authType: body.authType ?? originalForm.authType,
@@ -2387,15 +2784,35 @@ export const updateFormSettings = (
         body.isSubmitterIdCollectionEnabled ??
         originalForm.isSubmitterIdCollectionEnabled,
       form_fields: originalForm.form_fields,
-      workflow: isFormMultirespondent(originalForm)
-        ? originalForm.workflow
-        : [],
+      workflow: getSavedWorkflow(originalForm),
     })
     if (loginIdentityErrors.length > 0) {
       return errAsync(
         new MalformedParametersError(loginIdentityErrors.join(' ')),
       )
     }
+  }
+  if (useStepLoginRules && changesLogin) {
+    const loginCheck = checkFormLoginWrite(
+      {
+        ...pick(originalForm, [
+          'authType',
+          'esrvcId',
+          'status',
+          'responseMode',
+          'form_fields',
+        ]),
+        isSubmitterIdCollectionEnabled:
+          body.isSubmitterIdCollectionEnabled ??
+          originalForm.isSubmitterIdCollectionEnabled,
+      },
+      {
+        authType: body.authType ?? originalForm.authType,
+        ...(body.esrvcId !== undefined ? { esrvcId: body.esrvcId } : {}),
+      },
+      getSavedWorkflow(originalForm),
+    )
+    if (loginCheck.isErr()) return errAsync(loginCheck.error)
   }
 
   // Don't allow emails updates or single response per submitterId
@@ -2469,6 +2886,10 @@ export const updateFormSettings = (
     ModelToUse.findOneAndUpdate(
       {
         _id: originalForm._id,
+        ...(useStepLoginRules &&
+        (body.status === FormStatus.Public || changesLogin)
+          ? getCheckedAuthenticationConfigFilter(originalForm)
+          : {}),
         ...noSecondStepFilterIfRequiresSingleStep,
         ...(isFormMultirespondent(originalForm) && changesWebhookFormatOrUrl
           ? getCheckedWebhookFilter(originalForm)

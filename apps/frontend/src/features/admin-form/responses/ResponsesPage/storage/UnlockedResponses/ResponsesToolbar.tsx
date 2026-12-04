@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { BiSave } from 'react-icons/bi'
-import { Flex, useBreakpointValue, useDisclosure } from '@chakra-ui/react'
+import { Flex, useDisclosure, useMediaQuery } from '@chakra-ui/react'
 
 import { MAX_SAVED_VIEWS } from 'formsg-shared/constants'
 
@@ -27,14 +27,17 @@ export const ResponsesToolbar = (): JSX.Element => {
     { returnObjects: true },
   )
   const saveViewModal = useDisclosure()
-  const isIconOnly =
-    useBreakpointValue({ base: true, xl: false }, { ssr: false }) ?? true
+  const [hasRoomForLabels] = useMediaQuery('(min-width: 70em)', {
+    ssr: false,
+  })
+  const isIconOnly = !hasRoomForLabels
   const {
     columnOptions,
     currentViewState,
     hasActiveFilters,
     savedViews,
     selectedViewId,
+    selectView,
   } = useUnlockedResponses()
   // On a saved view, saving overwrites that view rather than adding one, so
   // only its own contents count as already saved and the limit does not apply.
@@ -124,7 +127,12 @@ export const ResponsesToolbar = (): JSX.Element => {
         isOpen={saveViewModal.isOpen}
         onClose={saveViewModal.onClose}
         onSave={(name) =>
-          createView(toSavedViewInput(name, currentViewState, columnOptions))
+          createView(toSavedViewInput(name, currentViewState, columnOptions), {
+            onSuccess: (views) => {
+              const created = views[views.length - 1]
+              if (created) selectView(created._id)
+            },
+          })
         }
       />
     </Flex>

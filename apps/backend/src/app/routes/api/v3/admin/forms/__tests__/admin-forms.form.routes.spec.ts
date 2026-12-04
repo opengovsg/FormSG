@@ -823,9 +823,14 @@ describe('admin-form.form.routes', () => {
       )
     })
 
-    it('should return 400 when the new owner is not in the database', async () => {
+    it('should return 200 with true without transferring forms when the new owner is not in the database', async () => {
       // Arrange
       const emailNotInDb = 'notindb@example.com'
+      const ownForm = await EmailFormModel.create({
+        title: 'Own form',
+        emails: [defaultUser.email],
+        admin: defaultUser._id,
+      })
 
       // Act
       const response = await request
@@ -833,10 +838,10 @@ describe('admin-form.form.routes', () => {
         .send({ email: emailNotInDb })
 
       // Assert
-      expect(response.status).toEqual(400)
-      expect(response.body).toEqual({
-        message: `${emailNotInDb} must have logged in once before being added as Owner`,
-      })
+      expect(response.status).toEqual(200)
+      expect(response.body).toEqual(true)
+      const formAfter = await FormModel.findById(ownForm._id)
+      expect(String(formAfter?.admin)).toEqual(String(defaultUser._id))
     })
 
     it('should return 400 when the new owner is already the current owner', async () => {
@@ -1152,7 +1157,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(403)
       expect(response.body).toEqual({
-        message: `User ${defaultUser.email} not authorized to perform delete operation on Form ${randomForm._id} with title: ${randomForm.title}.`,
+        message: `User ${defaultUser.email} not authorized to perform delete operation on Form ${randomForm._id}.`,
       })
     })
 
@@ -1634,7 +1639,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(403)
       expect(response.body).toEqual({
-        message: `User ${defaultUser.email} not authorized to perform read operation on Form ${randomForm._id} with title: ${randomForm.title}.`,
+        message: `User ${defaultUser.email} not authorized to perform read operation on Form ${randomForm._id}.`,
       })
     })
 
@@ -2295,7 +2300,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(403)
       expect(response.body).toEqual({
-        message: `User ${defaultUser.email} not authorized to perform read operation on Form ${MOCK_FORM._id} with title: ${MOCK_FORM.title}.`,
+        message: `User ${defaultUser.email} not authorized to perform read operation on Form ${MOCK_FORM._id}.`,
       })
     })
 
@@ -2886,7 +2891,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(403)
       expect(response.body).toEqual({
-        message: `User ${defaultUser.email} not authorized to perform write operation on Form ${randomForm._id} with title: ${randomForm.title}.`,
+        message: `User ${defaultUser.email} not authorized to perform write operation on Form ${randomForm._id}.`,
       })
     })
 
@@ -3057,7 +3062,7 @@ describe('admin-form.form.routes', () => {
         startPage: MOCK_START_PAGE,
       })
       const expectedResponse = {
-        message: `User ${defaultUser.email} not authorized to perform write operation on Form ${form._id} with title: ${form.title}.`,
+        message: `User ${defaultUser.email} not authorized to perform write operation on Form ${form._id}.`,
       }
       // Act
       const resp = await request
@@ -3348,6 +3353,40 @@ describe('admin-form.form.routes', () => {
     it('should return 400 when csat is out of 1-5 range', async () => {
       // Act
       const resp = await request.post(`/admin/forms/feedback`).send({ csat: 6 })
+
+      // Assert
+      expect(resp.status).toBe(400)
+      expect(resp.body.message).toEqual('Validation failed')
+    })
+
+    it.each(['download-v1', 'download-v2'])(
+      'should store and tag a %s triggerSource',
+      async (triggerSource) => {
+        // Arrange
+        const distributionSpy = jest.spyOn(statsdClient, 'distribution')
+
+        // Act
+        const resp = await request
+          .post(`/admin/forms/feedback`)
+          .send({ csat: MOCK_CSAT, triggerSource })
+
+        // Assert
+        expect(resp.status).toBe(200)
+        expect(resp.body.feedback.triggerSource).toEqual(triggerSource)
+        expect(distributionSpy).toHaveBeenCalledWith(
+          'formsg.users.feedback.csat',
+          MOCK_CSAT,
+          1,
+          expect.objectContaining({ triggerSource }),
+        )
+      },
+    )
+
+    it('should return 400 for an unknown triggerSource', async () => {
+      // Act
+      const resp = await request
+        .post(`/admin/forms/feedback`)
+        .send({ csat: MOCK_CSAT, triggerSource: 'download' })
 
       // Assert
       expect(resp.status).toBe(400)

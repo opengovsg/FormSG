@@ -31,8 +31,10 @@ let isFlagOn = true
 
 const routerWithGrowthbook = Router()
 routerWithGrowthbook.use((req, _res, next) => {
-  ;(req as unknown as { growthbook: { isOn: () => boolean } }).growthbook = {
+  ;(req as unknown as { growthbook: unknown }).growthbook = {
     isOn: () => isFlagOn,
+    getAttributes: () => ({}),
+    setAttributes: async () => undefined,
   }
   next()
 })
@@ -212,6 +214,6 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
 
     expect(response.status).toEqual(403)
     const stored = await MultirespondentSubmission.findById(submission._id)
-    expect(stored?.workflowEvents).toBeUndefined()
+    expect(stored?.workflowEvents).toEqual([])
   })
 })

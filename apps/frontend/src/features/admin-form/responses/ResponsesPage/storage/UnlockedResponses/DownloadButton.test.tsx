@@ -1,10 +1,11 @@
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
   AnalyticsEventType,
+  DateString,
   FormSavedView,
   Language,
   SavedViewSortDirection,
@@ -14,6 +15,8 @@ import i18n from '~/i18n/i18n'
 
 import { theme } from '~theme/index'
 
+import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
+
 import { DownloadButton } from './DownloadButton'
 import { ResponsesViewState } from './savedViews'
 
@@ -21,7 +24,14 @@ const FORM_ID = '0123456789abcdef01234567'
 
 const mockLogAnalyticsEvent = vi.fn()
 const mockMutate = vi.fn()
+let mockOnSuccess: (result: {
+  successCount: number
+  expectedCount: number
+  errorCount: number
+}) => void = () => undefined
+let mockOnSettled: (result?: Record<string, unknown>) => void = () => undefined
 let mockIsDelightful = true
+let mockIsOneZip = false
 let mockContext: Record<string, unknown> = {}
 
 vi.mock('~features/analytics/AnalyticsEventService', () => ({
@@ -30,6 +40,7 @@ vi.mock('~features/analytics/AnalyticsEventService', () => ({
 
 vi.mock('~features/admin-form/responses/hooks', () => ({
   useIsDelightfulDashboard: () => mockIsDelightful,
+  useIsOneZipDownload: () => mockIsOneZip,
 }))
 
 vi.mock('./UnlockedResponsesProvider', () => ({
@@ -44,10 +55,21 @@ vi.mock('../StorageResponsesContext', () => ({
 }))
 
 vi.mock('../useDecryptionWorkers', () => ({
-  default: () => ({
-    handleBulkDownloadMutation: { mutate: mockMutate, isLoading: false },
-    abortDecryption: vi.fn(),
-  }),
+  default: ({
+    mutateProps,
+  }: {
+    mutateProps: {
+      onSuccess: typeof mockOnSuccess
+      onSettled: typeof mockOnSettled
+    }
+  }) => {
+    mockOnSuccess = mutateProps.onSuccess
+    mockOnSettled = mutateProps.onSettled
+    return {
+      handleBulkDownloadMutation: { mutate: mockMutate, isLoading: false },
+      abortDecryption: vi.fn(),
+    }
+  },
 }))
 
 vi.mock('~templates/NavigationPrompt', () => ({
@@ -86,14 +108,17 @@ const VIEW_STATE: ResponsesViewState = {
 
 const renderButton = ({
   isDelightful = true,
+  isOneZip = false,
   selectedViewId = 'all-responses',
   currentViewState = VIEW_STATE,
 }: {
   isDelightful?: boolean
+  isOneZip?: boolean
   selectedViewId?: string
   currentViewState?: ResponsesViewState
 } = {}) => {
   mockIsDelightful = isDelightful
+  mockIsOneZip = isOneZip
   mockContext = {
     visibleSubmissionIds: undefined,
     isFullyLoaded: false,
@@ -143,6 +168,7 @@ describe('DownloadButton analytics events', () => {
       type: AnalyticsEventType.ResultsDownload,
       content: {
         dashboardVersion: 'v1',
+        downloadVersion: 'v1',
         formats: ['csv'],
         scope: 'bulk',
         responsesCount: 12,
@@ -160,8 +186,10 @@ describe('DownloadButton analytics events', () => {
       type: AnalyticsEventType.ResultsDownload,
       content: {
         dashboardVersion: 'v2',
+        downloadVersion: 'v1',
         formats: ['pdf'],
         scope: 'bulk',
+        columnFilters: [{ columnId: 'a', type: 'text' }],
         savedViewId: VIEW._id,
         isSavedViewModified: false,
         responsesCount: 12,
@@ -201,5 +229,125 @@ describe('DownloadButton analytics events', () => {
         }),
       }),
     )
+  })
+
+  it('logs the date range and column filters of a v2 download', async () => {
+    renderButton({
+      currentViewState: {
+        ...VIEW_STATE,
+        dateRange: ['2026-01-01', '2026-01-31'] as DateString[],
+        columnFilters: [
+          { columnId: 'a', text: 'pending' },
+          { columnId: 'b', values: ['Yes', 'No'] },
+        ],
+      },
+    })
+
+    await startDownload(/pdf/i)
+
+    expect(mockLogAnalyticsEvent).toHaveBeenCalledWith(
+      FORM_ID,
+      expect.objectContaining({
+        content: expect.objectContaining({
+          dateRange: { startDate: '2026-01-01', endDate: '2026-01-31' },
+          columnFilters: [
+            { columnId: 'a', type: 'text' },
+            { columnId: 'b', type: 'values' },
+          ],
+        }),
+      }),
+    )
+  })
+})
+
+describe('DownloadButton finished event', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+  beforeEach(() => vi.clearAllMocks())
+
+  it('logs how a one-zip download ended, once', async () => {
+    renderButton({ isOneZip: true })
+    await startDownload(/pdf/i)
+
+    act(() =>
+      mockOnSettled({
+        expectedCount: 12,
+        successCount: 11,
+        errorCount: 1,
+        failedDownloads: [{ refNo: 'a', name: 'b.pdf', reason: 'pdf' }],
+        zipBytes: 2048,
+      }),
+    )
+    act(() => mockOnSettled())
+
+    const finished = mockLogAnalyticsEvent.mock.calls.filter(
+      ([, event]) => event.type === AnalyticsEventType.ResultsDownloadFinished,
+    )
+    expect(finished).toEqual([
+      [
+        FORM_ID,
+        {
+          type: AnalyticsEventType.ResultsDownloadFinished,
+          content: {
+            downloadVersion: 'v2',
+            formats: ['pdf'],
+            outcome: 'partial',
+            durationMs: expect.any(Number),
+            expectedCount: 12,
+            successCount: 11,
+            errorCount: 1,
+            failedDownloadCount: 1,
+            zipBytes: 2048,
+          },
+        },
+      ],
+    ])
+  })
+})
+
+describe('DownloadButton CSAT trigger', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+  beforeEach(() => useAdminFeedbackStore.getState().reset())
+
+  const finishDownload = (successCount: number, errorCount = 0) =>
+    act(() =>
+      mockOnSuccess({
+        successCount,
+        expectedCount: successCount + errorCount,
+        errorCount,
+      }),
+    )
+
+  it.each([
+    [false, 'download-v1'],
+    [true, 'download-v2'],
+  ])(
+    'asks for CSAT after a full download (v2: %s)',
+    (isDelightful, triggerSource) => {
+      renderButton({ isDelightful })
+
+      finishDownload(12)
+
+      expect(useAdminFeedbackStore.getState()).toMatchObject({
+        isEligible: true,
+        triggerSource,
+        formId: FORM_ID,
+      })
+    },
+  )
+
+  it('does not ask after a partly failed download', () => {
+    renderButton()
+
+    finishDownload(10, 2)
+
+    expect(useAdminFeedbackStore.getState().isEligible).toBe(false)
+  })
+
+  it('does not ask when nothing was decrypted', () => {
+    renderButton()
+
+    finishDownload(0)
+
+    expect(useAdminFeedbackStore.getState().isEligible).toBe(false)
   })
 })

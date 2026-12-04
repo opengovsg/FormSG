@@ -1,5 +1,8 @@
 import { useDisclosure } from '@chakra-ui/react'
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
+
+import { featureFlags } from 'formsg-shared/constants'
 
 import {
   fullScreenDecorator,
@@ -29,7 +32,6 @@ export default {
     layout: 'fullscreen',
     // Pages fill the viewport; fit-to-content would crop them.
     argos: { fitToContent: false },
-    // Prevent flaky tests due to modal animating in.
   },
 } as Meta<DownloadWithAttachmentModalProps>
 
@@ -125,6 +127,23 @@ ConfirmationScreenPdfsOnlyDesktop.args = {
   },
 }
 
+const oneZipGrowthBook = new GrowthBook({
+  features: {
+    [featureFlags.attachmentsMultiUploadAndOneZip]: { defaultValue: true },
+  },
+})
+
+export const ConfirmationScreenOneZipDesktop = Template.bind({})
+ConfirmationScreenOneZipDesktop.decorators = [
+  (Story) => (
+    <GrowthBookProvider growthbook={oneZipGrowthBook}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+ConfirmationScreenOneZipDesktop.args =
+  ConfirmationScreenResponsesAndAttachmentsAndPdfsDesktop.args
+
 export const DownloadingStateDesktop = Template.bind({})
 DownloadingStateDesktop.parameters = {
   argos: { modes: viewportModes('mobile') },
@@ -135,6 +154,11 @@ DownloadingStateDesktop.args = {
   isDownloading: false,
   responsesCount: 12345,
 }
+
+export const DownloadingStateOneZipDesktop = Template.bind({})
+DownloadingStateOneZipDesktop.decorators =
+  ConfirmationScreenOneZipDesktop.decorators
+DownloadingStateOneZipDesktop.args = DownloadingStateDesktop.args
 
 export const CompleteStateDesktop = Template.bind({})
 CompleteStateDesktop.parameters = { argos: { modes: viewportModes('mobile') } }

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { Text } from '@chakra-ui/react'
 import { Meta, StoryFn } from '@storybook/react-vite'
-import { userEvent, within } from 'storybook/test'
+import { http, HttpResponse } from 'msw'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { BasicField } from 'formsg-shared/types/field'
 
@@ -191,11 +192,31 @@ ValidPostalCodeApiFail.args = {
   },
 }
 
+ValidPostalCodeApiFail.parameters = {
+  msw: {
+    handlers: {
+      postalCodeLookup: http.get(
+        '/api/v3/address/postal-codes/:postalCode',
+        () =>
+          HttpResponse.json(
+            { message: 'No address found for this postal code' },
+            { status: 404 },
+          ),
+      ),
+    },
+  },
+}
 ValidPostalCodeApiFail.play = async ({ canvasElement }) => {
   const canvas = within(canvasElement)
+  const findAddress = canvas.getByRole('button', { name: /Find Address/i })
 
-  // Simulate clicking the "Submit" button
-  userEvent.click(canvas.getByRole('button', { name: /Find Address/i }))
+  await userEvent.click(findAddress)
+  const [error] = await canvas.findAllByText(
+    'Address cannot be found. Please fill in details manually',
+  )
+  await expect(error).toBeVisible()
+  // The button stays disabled for 2s after a lookup to throttle requests.
+  await waitFor(() => expect(findAddress).toBeEnabled(), { timeout: 3000 })
 }
 
 export const DisabledHighContrast = Template.bind({})

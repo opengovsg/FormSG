@@ -10,7 +10,6 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 
-import { BxsChevronDown } from '~assets/icons/BxsChevronDown'
 import IconButton from '~components/IconButton'
 
 import { StatusTrackerToggle } from '~features/admin-form/settings/components/EmailNotificationsSection/StatusTrackerToggle'
@@ -20,7 +19,6 @@ import {
   useAdminWorkflowStore,
 } from '../../adminWorkflowStore'
 import { useAdminFormWorkflow } from '../../hooks/useAdminFormWorkflow'
-import { useIsWorkflowBuilderRedesign } from '../../hooks/useIsWorkflowBuilderRedesign'
 import { useIsWorkflowGuidedMode } from '../../hooks/useIsWorkflowGuidedMode'
 import { useWorkflowSurfaces } from '../../hooks/useWorkflowSurfaces'
 import { GuidedWrapUp } from '../../types'
@@ -35,7 +33,7 @@ import { Spotlight } from '../Spotlight'
 import { CompletionEmailBlock } from './CompletionEmailBlock'
 import { NewStepBlock } from './NewStepBlock'
 import { WorkflowBlockFactory } from './WorkflowBlockFactory'
-import { WorkflowCompletionMessageBlock } from './WorkflowCompletionMessageBlock'
+import { WorkflowStepBlockDivider } from './WorkflowStepBlockDivider'
 
 export const STEP_CONNECTOR_TEST_ID = 'workflow-step-connector'
 
@@ -44,7 +42,6 @@ const WORKFLOW_CARD_PADDING = '1.5rem'
 export const WorkflowContent = (): JSX.Element | null => {
   const { t } = useTranslation()
   const { formWorkflow, isLoading } = useAdminFormWorkflow()
-  const isRedesign = useIsWorkflowBuilderRedesign()
   const isGuidedMode = useIsWorkflowGuidedMode()
   const guidedWrapUp = useAdminWorkflowStore(guidedWrapUpSelector)
   const isOnStatusTracking =
@@ -83,7 +80,7 @@ export const WorkflowContent = (): JSX.Element | null => {
           ref={workflowCardRef}
           bg="white"
           border="1px solid"
-          borderColor="neutral.300"
+          borderColor="secondary.200"
           borderRadius={cardRadius}
           padding={WORKFLOW_CARD_PADDING}
           pos="relative"
@@ -94,22 +91,20 @@ export const WorkflowContent = (): JSX.Element | null => {
               <Text as="h2" textStyle="h2">
                 Workflow
               </Text>
-              {isRedesign ? (
-                <IconButton
-                  variant="clear"
-                  colorScheme="danger"
-                  color={iconRestColor}
-                  transitionProperty="common"
-                  transitionDuration="normal"
-                  _hover={{ color: 'danger.500', bg: 'danger.100' }}
-                  _active={{ color: 'danger.500', bg: 'danger.200' }}
-                  aria-label={t(
-                    'features.adminForm.sidebar.workflow.aria.deleteWorkflow',
-                  )}
-                  icon={<BiTrash />}
-                  onClick={onDeleteModalOpen}
-                />
-              ) : null}
+              <IconButton
+                variant="clear"
+                colorScheme="danger"
+                color={iconRestColor}
+                transitionProperty="common"
+                transitionDuration="normal"
+                _hover={{ color: 'danger.500', bg: 'danger.100' }}
+                _active={{ color: 'danger.500', bg: 'danger.200' }}
+                aria-label={t(
+                  'features.adminForm.sidebar.workflow.aria.deleteWorkflow',
+                )}
+                icon={<BiTrash />}
+                onClick={onDeleteModalOpen}
+              />
             </Flex>
             <Divider />
             <GuidedSetupToggle />
@@ -126,44 +121,16 @@ export const WorkflowContent = (): JSX.Element | null => {
         </Box>
         <GuidedSetupFinishedPeekCard />
       </Stack>
-      <Stack spacing="0" divider={<WorkflowStepBlockDivider />}>
+      <Stack
+        spacing="0"
+        divider={<WorkflowStepBlockDivider testId={STEP_CONNECTOR_TEST_ID} />}
+      >
         {formWorkflow?.map((step, i) => (
           <WorkflowBlockFactory key={i} stepNumber={i} step={step} />
         ))}
         {isReportingCompletedStep ? null : <NewStepBlock />}
       </Stack>
-      {formWorkflow?.length ? (
-        isRedesign ? (
-          <CompletionEmailBlock />
-        ) : (
-          <WorkflowCompletionMessageBlock />
-        )
-      ) : null}
+      {formWorkflow?.length ? <CompletionEmailBlock /> : null}
     </Stack>
   )
 }
-
-const WorkflowStepBlockDivider = () => (
-  <Box
-    data-testid={STEP_CONNECTOR_TEST_ID}
-    alignSelf="center"
-    justifyContent="center"
-    border="none"
-  >
-    <Divider
-      orientation="vertical"
-      h="1rem"
-      borderLeftWidth="2px"
-      marginLeft="7px"
-      borderColor="secondary.200"
-    />
-    <BxsChevronDown />
-    <Divider
-      orientation="vertical"
-      h="1rem"
-      borderLeftWidth="2px"
-      marginLeft="7px"
-      borderColor="secondary.200"
-    />
-  </Box>
-)

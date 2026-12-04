@@ -1,7 +1,12 @@
 import { GrowthBook } from '@growthbook/growthbook'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  sendBackMiscAllowsClearAnswers,
+  sendBackMiscAllowsFixStep,
+  WorkflowActionsSendBackMiscValue,
+} from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
-import { errAsync, okAsync } from 'neverthrow'
+import { err, errAsync, ok, okAsync } from 'neverthrow'
 
 import * as AuthService from '../../auth/auth.service'
 import { PermissionLevel } from '../../form/admin-form/admin-form.types'
@@ -13,10 +18,12 @@ export const checkWorkflowActionAllowed = ({
   userId,
   formId,
   growthbook,
+  flag = featureFlags.workflowActions,
 }: {
   userId: string
   formId: string
   growthbook?: GrowthBook
+  flag?: string
 }) =>
   UserService.findUserById(userId)
     .andThen((user) =>
@@ -30,8 +37,38 @@ export const checkWorkflowActionAllowed = ({
       if (form.responseMode !== FormResponseMode.Multirespondent) {
         return errAsync(new FormInvalidResponseModeError())
       }
-      if (!growthbook?.isOn(featureFlags.workflowActions)) {
+      void growthbook?.setAttributes({
+        ...growthbook.getAttributes(),
+        formId,
+        adminEmail: user.email,
+      })
+      if (!growthbook?.isOn(flag)) {
         return errAsync(new MrfWorkflowActionsUnavailableError())
       }
       return okAsync({ form, user })
     })
+
+export const checkSendBackMiscAllowed = <T>(
+  allowed: T,
+  {
+    growthbook,
+    fixStep,
+    clearResponses,
+  }: {
+    growthbook?: GrowthBook
+    fixStep: boolean
+    clearResponses: boolean
+  },
+) => {
+  const value = growthbook?.getFeatureValue<string>(
+    featureFlags.workflowActionsSendBackMisc,
+    WorkflowActionsSendBackMiscValue.OFF,
+  )
+  if (
+    (fixStep && !sendBackMiscAllowsFixStep(value)) ||
+    (clearResponses && !sendBackMiscAllowsClearAnswers(value))
+  ) {
+    return err(new MrfWorkflowActionsUnavailableError())
+  }
+  return ok(allowed)
+}

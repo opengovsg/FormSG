@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.5.1](https://github.com/opengovsg/formsg/compare/sdk-v8.5.0...sdk-v8.5.1) (2026-12-01)
+
+
+### Documentation
+
+* **sdk:** migration guide says V4 keeps the [Myinfo] prefix (#10698) ([#10698](https://github.com/opengovsg/formsg/commit/8c7081cc2e641e6586f9bf6a1ce90182f74558d5))
+
+## [8.5.0](https://github.com/opengovsg/formsg/compare/sdk-v8.4.0...sdk-v8.5.0) (2026-11-24)
+
+
+### Features
+
+* **workflow:** let a step send to typed emails, Email fields and Dropdowns together (#10593) ([#10593](https://github.com/opengovsg/formsg/commit/12b2ff54a12090508efeb8cb62fd8540643a4c3c))
+
+## [8.4.0](https://github.com/opengovsg/formsg/compare/sdk-v8.3.0...sdk-v8.4.0) (2026-10-28)
+
+
+### Features
+
+* **mrf:** [Myinfo] prefix for all verified responses across email and V4 webhook outputs (#10388) ([#10388](https://github.com/opengovsg/formsg/commit/a9e5fe011a245a20b9abc9a4430333a8715a4472))
+
+## [8.3.0](https://github.com/opengovsg/formsg/compare/sdk-v8.2.1...sdk-v8.3.0) (2026-10-27)
+
+
+### Features
+
+* **webhooks:** include table column labels in V4 metadata (#10344) ([#10344](https://github.com/opengovsg/formsg/commit/87e6160517ce2073dbcb7ad85c9a329ef1561f8f))
+
 ## [8.2.1](https://github.com/opengovsg/formsg/compare/sdk-v8.2.0...sdk-v8.2.1) (2026-10-08)
 
 

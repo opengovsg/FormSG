@@ -11,27 +11,40 @@ export type HasTitle = {
 }
 
 type SubmitterIdCollectionLoginStrings = {
+  switchHint: string
+  stopTitle: string
+  stopDescription: string
+  collectLaterDescription: string
   movedToFields: string
+  goToFields: string
   modalTitle: string
-  modalBody: string
-  warning: string
+  outputTitle: string
+  collectionExplanation: string
 }
 
 export interface SingpassSettingsStrings extends HasTitle {
+  loginTitle: string
+  description: string
+  learnMore: string
+  learnMoreMyinfo: string
+  closeFormToEditLogin: string
   submitterIdCollection: {
     toggleLabel: string
+    addNricField: string
     convert: string
+    learnMore: string
+    stopCollecting: string
+    makeTheSwitch: string
     closeFormToConvert: string
     loginFieldsLockAuth: string
     removeIdentityFieldsFirst: string
-    stopHint: string
     autoConvertNotice: string
     otherFormsAutoConvertNotice: string
     preview: {
-      title: string
-      before: string
-      after: string
-      settingsTitle: string
+      howYouCollect: string
+      automationWarning: string
+      checkFullChanges: string
+      responsesUnchanged: string
     }
     singpass: SubmitterIdCollectionLoginStrings
     corppass: SubmitterIdCollectionLoginStrings
@@ -39,6 +52,7 @@ export interface SingpassSettingsStrings extends HasTitle {
 }
 
 export interface SettingsTabsStrings {
+  navLabels: { emails: string; multiLanguage: string }
   newBadge: string
   multiLanguage: string
 }
@@ -96,6 +110,10 @@ export interface SettingsMutationsStrings {
     disabled: string
   }
   issueNotification: {
+    enabled: string
+    disabled: string
+  }
+  emailJson: {
     enabled: string
     disabled: string
   }

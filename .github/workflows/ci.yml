@@ -12,6 +12,8 @@ on:
       - stg-alt2
       - stg-alt3
       - uat
+      - gh-readonly-queue/**
+  merge_group:
   pull_request:
     types: [opened, reopened]
     branches-ignore:
@@ -247,8 +249,9 @@ jobs:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
-      - run: pnpm test:backend:ci --shard=${{ matrix.shard }}/3
+      - run: pnpm test:backend:ci --shard="$SHARD/3"
         env:
+          SHARD: ${{ matrix.shard }}
           DD_TAGS: layer:backend
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
@@ -373,4 +376,5 @@ jobs:
       - run: pnpm test:sdk:coverage
         env:
           DD_TAGS: layer:sdk
+          DD_CIVISIBILITY_ITR_ENABLED: 'false'
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}

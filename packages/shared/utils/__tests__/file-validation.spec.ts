@@ -1,10 +1,17 @@
+import JSZip from 'jszip'
+
 import fs from 'fs'
 import path from 'path'
 
 import {
   getFileExtension,
   getInvalidFileExtensionsInZip,
+  isAllowedFileType,
   isInvalidFileExtension,
+  MAX_ZIP_ENTRY_COUNT,
+  MAX_ZIP_NESTING_DEPTH,
+  normaliseFileType,
+  validateAllowedFileTypes,
 } from '../file-validation'
 
 const RESOURCES = path.join(__dirname, '../../../../__tests__/resources')
@@ -54,6 +61,40 @@ describe('File validation utils', () => {
     })
   })
 
+  describe('normaliseFileType', () => {
+    it('should lower-case and add a leading dot', () => {
+      expect(normaliseFileType(' PDF ')).toEqual('.pdf')
+      expect(normaliseFileType('.Docx')).toEqual('.docx')
+    })
+  })
+
+  describe('validateAllowedFileTypes', () => {
+    it('should allow an empty list and a list of valid extensions', () => {
+      expect(validateAllowedFileTypes([])).toEqual(true)
+      expect(validateAllowedFileTypes(['.pdf', '.docx'])).toEqual(true)
+    })
+
+    it('should reject invalid, untidied or repeated extensions', () => {
+      expect(validateAllowedFileTypes(['.pfd'])).toEqual(false)
+      expect(validateAllowedFileTypes(['.PDF'])).toEqual(false)
+      expect(validateAllowedFileTypes(['.pdf', '.pdf'])).toEqual(false)
+    })
+  })
+
+  describe('isAllowedFileType', () => {
+    it('should allow every file when no file types are given', () => {
+      expect(isAllowedFileType('photo.jpg')).toEqual(true)
+      expect(isAllowedFileType('photo.jpg', [])).toEqual(true)
+    })
+
+    it('should allow only the given file types, in any case', () => {
+      expect(isAllowedFileType('Report.PDF', ['.pdf'])).toEqual(true)
+      expect(isAllowedFileType('photo.jpg', ['.pdf'])).toEqual(false)
+      expect(isAllowedFileType('no-extension', ['.pdf'])).toEqual(false)
+      expect(isAllowedFileType('evil.exe\u0000.pdf', ['.pdf'])).toEqual(false)
+    })
+  })
+
   // Note that blob version is unable to be tested as Jest is running in a node environment.
   describe('getInvalidFileExtensionsInZip with nodebuffer', () => {
     it('should return empty array when there is only valid files', async () => {
@@ -90,6 +131,62 @@ describe('File validation utils', () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'nestedInvalid.zip'))
       const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
       expect(actual).toEqual(['.a', '.oo'])
+    })
+
+    const nestZip = async (depth: number): Promise<Buffer> => {
+      let inner = await new JSZip()
+        .file('leaf.txt', 'leaf')
+        .generateAsync({ type: 'nodebuffer' })
+      for (let i = 0; i < depth; i++) {
+        inner = await new JSZip()
+          .file(`level-${i}.zip`, inner)
+          .generateAsync({ type: 'nodebuffer' })
+      }
+      return inner
+    }
+
+    it('should resolve a zip nested within the allowed depth', async () => {
+      const file = await nestZip(MAX_ZIP_NESTING_DEPTH - 1)
+      await expect(
+        getInvalidFileExtensionsInZip('nodebuffer', file),
+      ).resolves.toEqual([])
+    })
+
+    it('should reject a zip nested beyond the allowed depth', async () => {
+      const file = await nestZip(MAX_ZIP_NESTING_DEPTH + 1)
+      await expect(
+        getInvalidFileExtensionsInZip('nodebuffer', file),
+      ).rejects.toThrow()
+    })
+
+    it('should reject a zip with more entries than allowed', async () => {
+      const zip = new JSZip()
+      for (let i = 0; i < MAX_ZIP_ENTRY_COUNT + 1; i++) {
+        zip.file(`file-${i}.txt`, 'x')
+      }
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+      await expect(
+        getInvalidFileExtensionsInZip('nodebuffer', file),
+      ).rejects.toThrow()
+    })
+
+    it('should not leave an unhandled rejection when a nested zip precedes the entry limit', async () => {
+      const unhandled = jest.fn()
+      process.on('unhandledRejection', unhandled)
+      const zip = new JSZip()
+      zip.file('nested.zip', await nestZip(MAX_ZIP_NESTING_DEPTH + 1))
+      for (let i = 0; i < MAX_ZIP_ENTRY_COUNT; i++) {
+        zip.file(`file-${i}.txt`, 'x')
+      }
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      await expect(
+        getInvalidFileExtensionsInZip('nodebuffer', file),
+      ).rejects.toThrow()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      process.off('unhandledRejection', unhandled)
+      expect(unhandled).not.toHaveBeenCalled()
     })
   })
 })

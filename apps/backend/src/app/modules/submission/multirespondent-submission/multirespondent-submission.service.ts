@@ -5,6 +5,7 @@ import {
   BasicField,
   FormAuthType,
   FormFieldDto,
+  FormLogic,
   FormResponseMode,
   FormWebhook,
   FormWorkflowStepDto,
@@ -15,7 +16,9 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
+import { omit } from 'lodash'
 import moment from 'moment'
 import mongoose from 'mongoose'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -36,12 +39,14 @@ import {
   SnapshottedFormDef,
 } from '../../../../types/api'
 import config, { isTest } from '../../../config/config'
+import formsgSdk from '../../../config/formsg-sdk'
 import {
   createLoggerWithLabel,
   CustomLoggerParams,
 } from '../../../config/logger'
 import { getMultirespondentPendingSubmissionModel } from '../../../models/pending_submission.server.model'
 import { getMultirespondentSubmissionModel } from '../../../models/submission.server.model'
+import { EmailType } from '../../../services/mail/mail.constants'
 import {
   AutoreplyPdfGenerationError,
   MailSendError,
@@ -61,8 +66,12 @@ import { WebhookFactory } from '../../webhook/webhook.factory'
 import { getWebhookType, toConsumerType } from '../../webhook/webhook.service'
 import { SnapshotRef } from '../../webhook/webhook.types'
 import {
+  buildMissingStepSubmittedEvents,
+  buildStepSubmittedEvent,
   buildWorkflowEvent,
   getAddedAssignees,
+  getEventsSinceLastSendBack,
+  getStepOneSendBackRecipients,
 } from '../../workflow-event/workflow-event.service'
 import {
   AttachmentUploadError,
@@ -74,17 +83,25 @@ import {
   MrfReminderInvalidWorkflowStepError,
   MrfReminderLimitReachedError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSendBackClearFailedError,
+  MrfSendBackInvalidStepError,
+  MrfSubmissionStaleError,
   MrfWorkflowNotPendingError,
   MrfWorkflowStoppedError,
   ResponseModeError,
   SubmissionNotFoundError,
   SubmissionSaveError,
 } from '../submission.errors'
-import { uploadAttachments } from '../submission.service'
+import {
+  logPreviousFormatSubmitterIdMatch,
+  uploadAttachments,
+} from '../submission.service'
 import { AttachmentMetadata } from '../submission.types'
 import {
   getMrfSubmissionWorkflowStatus,
   isAdminEmailPdfEnabled,
+  isKeepV4ResponseFormatOn,
+  shouldIncludeEmailJson,
 } from '../submission.utils'
 import { reportSubmissionResponseTime } from '../submissions.statsd-client'
 
@@ -97,7 +114,10 @@ import {
   buildV1Snapshot,
   buildV4Snapshot,
 } from './webhook/submission-snapshot.producer'
-import { SubmissionSnapshot } from './webhook/submission-snapshot.schema'
+import {
+  SubmissionSnapshot,
+  SubmissionSnapshotV4,
+} from './webhook/submission-snapshot.schema'
 import { writeSnapshot } from './webhook/submission-snapshot.store'
 import { encryptAndUploadAttachmentInV1 } from './webhook/v1-attachment.producer'
 import {
@@ -124,6 +144,7 @@ import {
   shouldSendMrfWebhook,
   shouldWriteMrfSnapshot,
 } from './webhook/webhook-send-eligibility'
+import { isFixingStep } from './fix-step'
 import { MultirespondentSubmissionContent } from './multirespondent-submission.types'
 import {
   buildMrfResponseJson,
@@ -136,8 +157,17 @@ import {
   getResponsesDataFromMrfResponses,
   retrieveWorkflowStepEmailAddresses,
 } from './multirespondent-submission.utils'
+import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
+
+const writeStepSubmittedSnapshot = (
+  deliveryV4SnapshotKey: string | undefined,
+  buildSnapshot: () => SubmissionSnapshotV4,
+): ResultAsync<string, SnapshotWriteError> =>
+  deliveryV4SnapshotKey
+    ? okAsync(deliveryV4SnapshotKey)
+    : writeSnapshot(buildSnapshot()).map(({ key }) => key)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 const MultirespondentPendingSubmission =
   getMultirespondentPendingSubmissionModel(mongoose)
@@ -147,11 +177,11 @@ const appUrl =
     : config.app.appUrl
 
 const toPlainFormFields = (
-  formFields: IPopulatedMultirespondentForm['form_fields'],
+  formFields: IPopulatedMultirespondentForm['form_fields'] | FormFieldDto[],
 ): FormFieldDto[] => JSON.parse(JSON.stringify(formFields)) as FormFieldDto[]
 
 const toPlainFormLogics = (
-  formLogics: IPopulatedMultirespondentForm['form_logics'],
+  formLogics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[],
 ): LogicDto[] => JSON.parse(JSON.stringify(formLogics)) as LogicDto[]
 
 export type SavedMultirespondentSubmission = {
@@ -162,7 +192,7 @@ export type SavedMultirespondentSubmission = {
 }
 
 /**
- * Builds the first step's V1 snapshot, uploading its V1 attachments to the V1 attachments bucket.
+ * Builds the first step's V1 snapshot, uploading its V1 attachment copies.
  * Callers decide whether to store this snapshot to the V1 snapshots bucket.
  */
 const buildFirstStepV1Snapshot = ({
@@ -170,11 +200,13 @@ const buildFirstStepV1Snapshot = ({
   encryptedPayload,
   verifiedContentPlaintext,
   snapshotBase,
+  useSharedAttachmentBucket,
   logMeta,
 }: {
   form: IPopulatedMultirespondentForm
   encryptedPayload: MultirespondentSubmissionDto
   verifiedContentPlaintext?: Record<string, string>
+  useSharedAttachmentBucket: boolean
   snapshotBase: Pick<
     SubmissionSnapshot,
     'formId' | 'submissionId' | 'submissionIndex' | 'workflowStep' | 'createdAt'
@@ -204,6 +236,7 @@ const buildFirstStepV1Snapshot = ({
     formId: String(form._id),
     responses: encryptedPayload.responses,
     formPublicKey: form.publicKey,
+    useSharedAttachmentBucket,
     logMeta,
   }).map((attachments) =>
     buildV1Snapshot({
@@ -288,6 +321,7 @@ interface sendNextStepEmailProps {
   formId: string
   submissionId: string
   responses: FieldResponsesV4
+  growthbook?: GrowthBook
 }
 
 const sendNextStepEmail = ({
@@ -298,6 +332,7 @@ const sendNextStepEmail = ({
   formId,
   submissionId,
   responses,
+  growthbook,
 }: sendNextStepEmailProps): ResultAsync<
   true,
   InvalidWorkflowTypeError | MailSendError
@@ -317,6 +352,7 @@ const sendNextStepEmail = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
   return (
@@ -375,7 +411,7 @@ export const getPendingStepRecipientEmailsFromSubmittedStepsMeta = ({
   | MrfReminderRecipientEmailsEmptyError
 > => {
   return getMultirespondentSubmission(submissionId).andThen(
-    ({ workflow, submittedSteps, stoppedAt, workflowEvents }) => {
+    ({ workflow, workflowStep, submittedSteps, stoppedAt, workflowEvents }) => {
       if (stoppedAt) return errAsync(new MrfWorkflowStoppedError())
 
       const logMeta = {
@@ -385,18 +421,18 @@ export const getPendingStepRecipientEmailsFromSubmittedStepsMeta = ({
       }
 
       const isPending =
-        submittedSteps &&
-        submittedSteps.length > 0 &&
+        !!submittedSteps &&
         getMrfSubmissionWorkflowStatus(
           submittedSteps as SubmittedStep[],
           workflow.length,
+          workflowStep,
         ) === WorkflowStatus.PENDING
 
-      const pendingStep = isPending
-        ? submittedSteps[submittedSteps.length - 1]
-        : null
-
-      if (!pendingStep || !submittedSteps) {
+      if (
+        !isPending ||
+        !submittedSteps ||
+        isFixingStep({ workflowStep, submittedSteps })
+      ) {
         logger.error({
           message:
             'Failed to find details for pending step to send mrf next step submission reminder email',
@@ -406,7 +442,7 @@ export const getPendingStepRecipientEmailsFromSubmittedStepsMeta = ({
       }
 
       const reminderStepNumber = submittedSteps.length + 1
-      const remindersSent = (workflowEvents ?? []).filter(
+      const remindersSent = getEventsSinceLastSendBack(workflowEvents).filter(
         (event) =>
           event.type === WorkflowEventType.ReminderSent &&
           event.stepNumber === reminderStepNumber,
@@ -419,7 +455,10 @@ export const getPendingStepRecipientEmailsFromSubmittedStepsMeta = ({
 
       const recipientEmails = Array.from(
         new Set([
-          ...(pendingStep.nextStepRecipientEmails ?? []),
+          ...(submittedSteps.length > 0
+            ? (submittedSteps[submittedSteps.length - 1]
+                .nextStepRecipientEmails ?? [])
+            : getStepOneSendBackRecipients(workflowEvents)),
           ...getAddedAssignees(workflowEvents, reminderStepNumber),
         ]),
       )
@@ -612,6 +651,7 @@ const sendMrfOutcomeEmails = ({
   pdfResult,
   growthbook,
   workflowEvents,
+  isEmailJsonDisabled,
 }: {
   currentStepNumber: number
   form: Pick<
@@ -625,6 +665,7 @@ const sendMrfOutcomeEmails = ({
     | 'workflow'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
   responses: FieldResponsesV4
   latestSubmissionTimestamp: string
@@ -638,6 +679,7 @@ const sendMrfOutcomeEmails = ({
   >
   growthbook?: GrowthBook
   workflowEvents?: IWorkflowEvent[]
+  isEmailJsonDisabled: boolean
 }): ResultAsync<
   true,
   InvalidWorkflowTypeError | MailSendError | AutoreplyPdfGenerationError
@@ -690,20 +732,37 @@ const sendMrfOutcomeEmails = ({
         const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
           formFields: form.form_fields,
           responses,
+          keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
         })
 
         // TODO (formid-json): remove when Form ID in response JSON is GA
         const includeFormIdInResponseJson: boolean =
           growthbook?.getFeatureValue(featureFlags.formIdJson, false) ?? false
 
-        const responseJson = buildMrfResponseJson({
-          formFields: form.form_fields,
-          responses,
-          formId: includeFormIdInResponseJson ? String(form._id) : undefined,
-          responseId: submissionId,
-          timestamp: latestSubmissionTimestamp,
-          delimiter: getFormDelimiter(form.metadata),
+        const includeResponseJson = shouldIncludeEmailJson({
+          growthbook,
+          isEmailJsonDisabled,
         })
+
+        const responseJson = includeResponseJson
+          ? buildMrfResponseJson({
+              formFields: form.form_fields,
+              responses,
+              formId: includeFormIdInResponseJson
+                ? String(form._id)
+                : undefined,
+              responseId: submissionId,
+              timestamp: latestSubmissionTimestamp,
+              delimiter: getFormDelimiter(form.metadata),
+              getVisibleFieldIds: () =>
+                getVisibleFieldIdsV4({
+                  v4Responses: responses,
+                  formFields: toPlainFormFields(form.form_fields),
+                  formLogics: toPlainFormLogics(form.form_logics ?? []),
+                }),
+              keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
+            })
+          : undefined
 
         const emailAttachments = []
         emailAttachments.push(...(attachments ?? []))
@@ -742,6 +801,12 @@ const sendMrfOutcomeEmails = ({
 
         return MailService.sendMrfWorkflowCompletionEmail({
           emails: destinationEmails,
+          // With no steps this is the form's admin notification, and the bounce
+          // handler only acts on that type, so the form still closes when every
+          // recipient bounces, as a storage form would.
+          emailType: form.workflow.length
+            ? EmailType.WorkflowCompletion
+            : EmailType.AdminResponse,
           formId: String(form._id),
           formTitle: form.title,
           responseId: submissionId,
@@ -776,6 +841,7 @@ const sendMrfRespondentCopyEmails = ({
   formFields,
   currentStepActiveFields,
   pdfResult,
+  growthbook,
 }: {
   form: Pick<
     IPopulatedMultirespondentForm | SnapshottedFormDef,
@@ -792,6 +858,7 @@ const sendMrfRespondentCopyEmails = ({
     Mail.Attachment | undefined,
     AutoreplyPdfGenerationError
   >
+  growthbook?: GrowthBook
 }): ResultAsync<
   true,
   InvalidWorkflowTypeError | MailSendError | AutoreplyPdfGenerationError
@@ -820,6 +887,7 @@ const sendMrfRespondentCopyEmails = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
   return pdfResult
@@ -917,6 +985,7 @@ export const createMultiRespondentFormSubmission = ({
         version,
         mrfVersion,
         hashedSubmitterId,
+        legacyHashedSubmitterId,
         stepTokenHash,
         encryptedStepToken,
       } = encryptedPayload
@@ -1028,8 +1097,14 @@ export const createMultiRespondentFormSubmission = ({
               hashedSubmitterId,
               0,
               submissionContent,
+              legacyHashedSubmitterId,
             )
           if (!uniqueSavedSubmission) {
+            await logPreviousFormatSubmitterIdMatch({
+              formId: String(form._id),
+              legacySubmitterId: legacyHashedSubmitterId,
+              logMeta,
+            })
             const formSingleSubmissionError =
               new FormRespondentSingleSubmissionValidationError()
             logger.error({
@@ -1072,58 +1147,76 @@ export const createMultiRespondentFormSubmission = ({
             verifiedContentPlaintext,
             logMeta,
             snapshotBase,
+            useSharedAttachmentBucket:
+              growthbook?.isOn(featureFlags.mrfV1AttachmentsSharedBucket) ??
+              false,
           })
         }
         if (webhookContentFormat === 'v4' && shouldWriteSnapshot) {
-          return okAsync(
-            buildV4Snapshot({
-              ...snapshotBase,
-              ...v4OnlyContent,
-              formFields: buildWebhookFormFields(form.form_fields),
-              encryptedContent,
-              encryptedSubmissionSecretKey,
-            }),
-          )
+          return okAsync(buildFirstStepV4Snapshot())
         }
         return okAsync(undefined)
       }
 
+      const buildFirstStepV4Snapshot = () =>
+        buildV4Snapshot({
+          ...snapshotBase,
+          ...v4OnlyContent,
+          formFields: buildWebhookFormFields(
+            form.form_fields,
+            encryptedPayload.myInfoReadOnlyFields ?? [],
+          ),
+          encryptedContent,
+          encryptedSubmissionSecretKey,
+        })
+
       return buildSnapshotForDelivery().andThen((snapshot) => {
         const snapshotToWrite = shouldWriteSnapshot ? snapshot : undefined
         const writeSnapshotIfNeeded: ResultAsync<
-          undefined,
+          string | undefined,
           SnapshotWriteError
         > = snapshotToWrite
-          ? writeSnapshot(snapshotToWrite).map(({ token }) => {
+          ? writeSnapshot(snapshotToWrite).map(({ token, key }) => {
               submittedStepMeta.snapshotTokens = {
                 [snapshotToWrite.contentFormat]: token,
               }
-              return undefined
+              return snapshotToWrite.contentFormat === 'v4' ? key : undefined
             })
           : okAsync(undefined)
 
-        return writeSnapshotIfNeeded.andThen(() =>
-          ResultAsync.fromPromise(
-            saveSubmission().then((submission) => ({
-              submission,
-              responseMetadata,
-              snapshot,
-            })),
-            (error) => {
-              if (
-                error instanceof FormRespondentSingleSubmissionValidationError
-              ) {
-                return error
-              }
-              logger.error({
-                message: 'Multirespondent submission save error',
-                meta: logMeta,
-                error,
-              })
-              return new SubmissionSaveError()
-            },
-          ),
-        )
+        return writeSnapshotIfNeeded
+          .andThen((deliveryV4Key) =>
+            writeStepSubmittedSnapshot(deliveryV4Key, buildFirstStepV4Snapshot),
+          )
+          .andThen((snapshotKey) => {
+            submissionContent.workflowEvents = [
+              buildStepSubmittedEvent({
+                stepNumber: 1,
+                step: submittedStepMeta,
+                snapshotKey,
+              }),
+            ]
+            return ResultAsync.fromPromise(
+              saveSubmission().then((submission) => ({
+                submission,
+                responseMetadata,
+                snapshot,
+              })),
+              (error) => {
+                if (
+                  error instanceof FormRespondentSingleSubmissionValidationError
+                ) {
+                  return error
+                }
+                logger.error({
+                  message: 'Multirespondent submission save error',
+                  meta: logMeta,
+                  error,
+                })
+                return new SubmissionSaveError()
+              },
+            )
+          })
       })
     })
     .map(({ submission, responseMetadata, snapshot }) => {
@@ -1157,12 +1250,14 @@ export const createMultiRespondentFormPendingSubmission = ({
   encryptedPayload,
   verifiedContentPlaintext,
   paymentId,
+  growthbook,
   logMeta,
 }: {
   form: IPopulatedMultirespondentForm
   encryptedPayload: MultirespondentSubmissionDto
   verifiedContentPlaintext?: Record<string, string>
   paymentId: string
+  growthbook?: GrowthBook
   logMeta: CustomLoggerParams['meta']
 }): ResultAsync<
   IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId },
@@ -1225,23 +1320,51 @@ export const createMultiRespondentFormPendingSubmission = ({
       submissionContent,
     )
 
+    const snapshotBase = {
+      formId: String(form._id),
+      submissionId: String(pendingSubmission._id),
+      submissionIndex: 0,
+      workflowStep: 0,
+      createdAt: submittedStepMeta.submittedAt,
+    }
+
     return buildFirstStepV1Snapshot({
       form,
       encryptedPayload,
       verifiedContentPlaintext,
       logMeta,
-      snapshotBase: {
-        formId: String(form._id),
-        submissionId: String(pendingSubmission._id),
-        submissionIndex: 0,
-        workflowStep: 0,
-        createdAt: submittedStepMeta.submittedAt,
-      },
+      snapshotBase,
+      useSharedAttachmentBucket:
+        growthbook?.isOn(featureFlags.mrfV1AttachmentsSharedBucket) ?? false,
     })
       .andThen(writeSnapshot)
-      .andThen(({ token }) => {
+      .andThen(({ token }) =>
+        writeStepSubmittedSnapshot(undefined, () =>
+          buildV4Snapshot({
+            ...snapshotBase,
+            formFields: buildWebhookFormFields(
+              form.form_fields,
+              encryptedPayload.myInfoReadOnlyFields ?? [],
+            ),
+            encryptedContent,
+            encryptedSubmissionSecretKey,
+            verifiedContent,
+            attachmentMetadata: Object.fromEntries(
+              attachmentMetadata ?? new Map(),
+            ),
+          }),
+        ).map((snapshotKey) => ({ token, snapshotKey })),
+      )
+      .andThen(({ token, snapshotKey }) => {
         pendingSubmission.submittedSteps = [
           { ...submittedStepMeta, snapshotTokens: { v1: token } },
+        ]
+        pendingSubmission.workflowEvents = [
+          buildStepSubmittedEvent({
+            stepNumber: 1,
+            step: submittedStepMeta,
+            snapshotKey,
+          }),
         ]
         return ResultAsync.fromPromise(pendingSubmission.save(), (error) => {
           logger.error({
@@ -1407,6 +1530,7 @@ const generatePdfAttachmentIfRequired = ({
   const responsesData = getResponsesDataFromMrfResponses({
     formFields: form.form_fields,
     responses,
+    keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
   const autoReplyData = {
@@ -1582,6 +1706,8 @@ const sendMrfInitialWebhookIfEligible = ({
         const snapshotRef: SnapshotRef = {
           submissionIndex,
           contentFormat: 'v1',
+          token:
+            submission.submittedSteps?.[submissionIndex]?.snapshotTokens?.v1,
         }
         return resolveInitialV1View({
           submission,
@@ -1613,7 +1739,13 @@ const sendMrfInitialWebhookIfEligible = ({
         send(
           data,
           snapshotDetails.snapshot
-            ? { submissionIndex, contentFormat: 'v4' }
+            ? {
+                submissionIndex,
+                contentFormat: 'v4',
+                token:
+                  submission.submittedSteps?.[submissionIndex]?.snapshotTokens
+                    ?.v4,
+              }
             : undefined,
         ),
       )
@@ -1708,6 +1840,7 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
     formFields: form.form_fields,
     currentStepActiveFields,
     pdfResult: sendMrfRespondentCopyEmailsPdfResult,
+    growthbook,
   }).mapErr((error) => {
     logger.error({
       message: 'Send multirespondent respondent copy email error',
@@ -1742,6 +1875,7 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
     formId: form._id,
     submissionId,
     responses,
+    growthbook,
   })
     .mapErr((error) => {
       logger.error({
@@ -1762,6 +1896,7 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
         pdfResult: sendMrfOutcomeEmailsPdfResult,
         growthbook,
         workflowEvents: submission.workflowEvents,
+        isEmailJsonDisabled: form.isEmailJsonDisabled,
       })
     })
     .mapErr((error) => {
@@ -1829,12 +1964,16 @@ export const updateMultiRespondentFormSubmission = ({
   submissionId,
   snapshottedFormDef,
   encryptedPayload,
+  expectedPrevious,
   logMeta,
   growthbook,
 }: {
   submissionId: string
   snapshottedFormDef: SnapshottedFormDef
   encryptedPayload: MultirespondentSubmissionDto
+  // Stored step state the request was checked against. The update only
+  // applies while the submission is still at that step.
+  expectedPrevious?: { workflowStep: number; stepTokenHash?: string }
   logMeta: CustomLoggerParams['meta']
   growthbook?: GrowthBook
 }): ResultAsync<
@@ -1842,6 +1981,7 @@ export const updateMultiRespondentFormSubmission = ({
   | AttachmentUploadError
   | SubmissionSaveError
   | SubmissionNotFoundError
+  | MrfSubmissionStaleError
   | PossibleDatabaseError
   | SnapshotWriteError
 > => {
@@ -1868,6 +2008,17 @@ export const updateMultiRespondentFormSubmission = ({
       }
       if (submission.stoppedAt) {
         return errAsync(new MrfWorkflowStoppedError())
+      }
+      if (
+        expectedPrevious &&
+        (submission.workflowStep !== expectedPrevious.workflowStep ||
+          submission.stepTokenHash !== expectedPrevious.stepTokenHash)
+      ) {
+        logger.warn({
+          message: 'Submission advanced since the request was checked',
+          meta: { ...logMeta, submissionId },
+        })
+        return errAsync(new MrfSubmissionStaleError())
       }
       return okAsync({ submission, attachmentMetadata })
     })
@@ -1951,6 +2102,16 @@ export const updateMultiRespondentFormSubmission = ({
 
       const submissionIndex = submission.submittedSteps?.length ?? 0
 
+      if (workflowStep < submissionIndex) {
+        return saveFixedStep({
+          submission,
+          encryptedPayload,
+          attachmentMetadata,
+          expectedPrevious,
+          logMeta,
+        })
+      }
+
       submission.responseMetadata = responseMetadata
       submission.submissionPublicKey = submissionPublicKey
       submission.encryptedSubmissionSecretKey = encryptedSubmissionSecretKey
@@ -1962,6 +2123,10 @@ export const updateMultiRespondentFormSubmission = ({
       submission.mrfVersion = mrfVersion
       submission.stepTokenHash = stepTokenHash
       submission.encryptedStepToken = encryptedStepToken
+      // Omitted when this step verified no login answers; keeps the stored list.
+      if (encryptedPayload.myInfoReadOnlyFields) {
+        submission.myInfoReadOnlyFields = encryptedPayload.myInfoReadOnlyFields
+      }
 
       const webhook = snapshottedFormDef.webhook
       const webhookConsumerType = webhook?.url
@@ -1989,61 +2154,104 @@ export const updateMultiRespondentFormSubmission = ({
         logMeta: { ...logMeta, submissionId },
       })
 
+      const buildStepV4Snapshot = () =>
+        buildV4Snapshot({
+          formId: String(snapshottedFormDef._id),
+          submissionId: String(submission._id),
+          submissionIndex,
+          workflowStep,
+          encryptedContent,
+          encryptedSubmissionSecretKey,
+          formFields: buildWebhookFormFields(
+            snapshottedFormDef.form_fields,
+            submission.myInfoReadOnlyFields ?? [],
+          ),
+          verifiedContent,
+          attachmentMetadata: Object.fromEntries(
+            attachmentMetadata ?? new Map(),
+          ),
+          createdAt: submittedStepMeta.submittedAt,
+        })
+
       const snapshot =
         webhookContentFormat === 'v4' && shouldWriteSnapshot
-          ? buildV4Snapshot({
-              formId: String(snapshottedFormDef._id),
-              submissionId: String(submission._id),
-              submissionIndex,
-              workflowStep,
-              encryptedContent,
-              encryptedSubmissionSecretKey,
-              formFields: buildWebhookFormFields(
-                snapshottedFormDef.form_fields,
-              ),
-              verifiedContent,
-              attachmentMetadata: Object.fromEntries(
-                attachmentMetadata ?? new Map(),
-              ),
-              createdAt: submittedStepMeta.submittedAt,
-            })
+          ? buildStepV4Snapshot()
           : undefined
 
-      const writeSnapshotIfNeeded: ResultAsync<undefined, SnapshotWriteError> =
-        snapshot
-          ? writeSnapshot(snapshot).map(({ token }) => {
-              submittedStepMeta.snapshotTokens = {
-                [snapshot.contentFormat]: token,
-              }
-              return undefined
-            })
-          : okAsync(undefined)
-
-      return writeSnapshotIfNeeded.andThen(() => {
-        // NOTE: Append AFTER the token is recorded so the value survives mongoose's
-        // subdocument cast (which copies the plain object into the array).
-        submission.submittedSteps = [
-          ...(submission.submittedSteps ?? []),
-          submittedStepMeta,
-        ]
-
-        return ResultAsync.fromPromise(
-          submission
-            .save()
-            .then(() => ({ submission, responseMetadata, snapshot })),
-          (error) => {
-            if (error instanceof mongoose.Error.VersionError) {
-              return transformMongoError(error)
+      const writeSnapshotIfNeeded: ResultAsync<
+        string | undefined,
+        SnapshotWriteError
+      > = snapshot
+        ? writeSnapshot(snapshot).map(({ token, key }) => {
+            submittedStepMeta.snapshotTokens = {
+              [snapshot.contentFormat]: token,
             }
-            logger.error({
-              message: 'Multirespondent submission save error',
-              meta: logMeta,
-              error,
-            })
-            return new SubmissionSaveError()
-          },
+            return key
+          })
+        : okAsync(undefined)
+
+      return writeSnapshotIfNeeded
+        .andThen((deliveryV4Key) =>
+          writeStepSubmittedSnapshot(deliveryV4Key, buildStepV4Snapshot),
         )
-      })
+        .andThen((snapshotKey) => {
+          const previousSteps = submission.submittedSteps ?? []
+          const stepSubmittedEvents = [
+            ...buildMissingStepSubmittedEvents(
+              previousSteps,
+              submission.workflowEvents,
+            ),
+            buildStepSubmittedEvent({
+              stepNumber: submissionIndex + 1,
+              step: submittedStepMeta,
+              snapshotKey,
+            }),
+          ]
+
+          // NOTE: Append AFTER the token is recorded so the value survives mongoose's
+          // subdocument cast (which copies the plain object into the array).
+          submission.submittedSteps = [...previousSteps, submittedStepMeta]
+          submission.workflowEvents.push(...stepSubmittedEvents)
+
+          // Saves only if no concurrent request has advanced the submission.
+          if (expectedPrevious) {
+            submission.$where = {
+              workflowStep: expectedPrevious.workflowStep,
+              stepTokenHash: expectedPrevious.stepTokenHash ?? {
+                $exists: false,
+              },
+            }
+          }
+          return ResultAsync.fromPromise(
+            submission
+              .save()
+              .then(() => ({ submission, responseMetadata, snapshot })),
+            (error) => {
+              // The array edits version the save, so mongoose reports a
+              // $where miss as a VersionError rather than DocumentNotFound.
+              if (
+                expectedPrevious &&
+                (error instanceof mongoose.Error.DocumentNotFoundError ||
+                  error instanceof mongoose.Error.VersionError)
+              ) {
+                logger.warn({
+                  message: 'Submission advanced by a concurrent request',
+                  meta: { ...logMeta, submissionId },
+                })
+                return new MrfSubmissionStaleError()
+              }
+              if (error instanceof mongoose.Error.VersionError) {
+                return transformMongoError(error)
+              }
+              logger.error({
+                message: 'Multirespondent submission save error',
+                meta: logMeta,
+                error,
+              })
+              return new SubmissionSaveError()
+            },
+          )
+        })
     })
     .map(({ submission, responseMetadata, snapshot }) => {
       logger.info({
@@ -2065,6 +2273,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
   logMeta,
   attachments,
   growthbook,
+  isEmailJsonDisabled,
 }: {
   submission: IMultirespondentSubmissionSchema
   snapshot?: SubmissionSnapshot
@@ -2075,6 +2284,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
   logMeta: CustomLoggerParams['meta']
   attachments?: IAttachmentInfo[]
   growthbook?: GrowthBook
+  isEmailJsonDisabled: boolean
 }): ResultAsync<
   boolean,
   | InvalidWorkflowTypeError
@@ -2179,6 +2389,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
     currentStepActiveFields:
       snapshottedFormDef.workflow[currentStepNumber]?.edit ?? [],
     pdfResult: sendMrfRespondentCopyEmailsPdfResult,
+    growthbook,
   }).mapErr((error) => {
     logger.error({
       message: 'Send multirespondent respondent copy email error',
@@ -2200,6 +2411,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
       pdfResult: sendMrfOutcomeEmailsPdfResult,
       growthbook,
       workflowEvents: submission.workflowEvents,
+      isEmailJsonDisabled,
     }).mapErr((error) => {
       logger.error({
         message: 'Send mrf outcome email error',
@@ -2219,6 +2431,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
     attachments: attachments,
     pdfResult: sendMrfOutcomeEmailsPdfResult,
     growthbook,
+    isEmailJsonDisabled,
     workflowEvents: submission.workflowEvents,
   })
     .mapErr((error) => {
@@ -2242,6 +2455,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
         formId: snapshottedFormDef._id,
         submissionId,
         responses,
+        growthbook,
       }).mapErr((error) => {
         logger.error({
           message: 'Send multirespondent workflow email error',
@@ -2305,6 +2519,7 @@ export const stopMultirespondentSubmission = ({
         getMrfSubmissionWorkflowStatus(
           (submission.submittedSteps ?? []) as SubmittedStep[],
           submission.workflow.length,
+          submission.workflowStep,
         ) === WorkflowStatus.PENDING
       if (!isPending) return errAsync(new MrfWorkflowNotPendingError())
       return okAsync(submission)
@@ -2349,6 +2564,464 @@ export const stopMultirespondentSubmission = ({
       stopped ? okAsync(stopped) : errAsync(new MrfWorkflowNotPendingError()),
     )
 
+export const getFieldIdsClearedBySendBack = (
+  workflow: { edit?: unknown[] }[],
+  targetStepNumber: number,
+): string[] => {
+  const editableIn = (steps: { edit?: unknown[] }[]) =>
+    steps.flatMap((step) => (step.edit ?? []).map(String))
+  const keptFieldIds = new Set(
+    editableIn(workflow.slice(0, targetStepNumber - 1)),
+  )
+  return Array.from(
+    new Set(editableIn(workflow.slice(targetStepNumber - 1))),
+  ).filter((fieldId) => !keptFieldIds.has(fieldId))
+}
+
+type SendBackClearUpdate = {
+  $set?: { encryptedContent: string }
+  $unset?: Record<string, ''>
+}
+
+const clearSentBackResponses = ({
+  submission,
+  targetStepNumber,
+  submissionSecretKey,
+}: {
+  submission: IMultirespondentSubmissionSchema
+  targetStepNumber: number
+  submissionSecretKey: string
+}): Result<SendBackClearUpdate, MrfSendBackClearFailedError> => {
+  const decrypted = formsgSdk.cryptoV3.decryptFromSubmissionKey(
+    submissionSecretKey,
+    {
+      encryptedContent: submission.encryptedContent,
+      version: submission.version,
+    },
+  )
+  if (!decrypted) {
+    return err(new MrfSendBackClearFailedError())
+  }
+  const clearedFieldIds = getFieldIdsClearedBySendBack(
+    submission.workflow,
+    targetStepNumber,
+  )
+  return ok({
+    $set: {
+      encryptedContent: formsgSdk.crypto.encrypt(
+        omit(decrypted.responses, clearedFieldIds),
+        submission.submissionPublicKey,
+      ),
+    },
+    $unset: Object.fromEntries(
+      clearedFieldIds.map((fieldId) => [`attachmentMetadata.${fieldId}`, '']),
+    ),
+  })
+}
+
+export const sendBackMultirespondentSubmission = ({
+  formId,
+  formPublicKey,
+  submissionId,
+  targetStepNumber,
+  expectedStepNumber,
+  remarks,
+  stepOneRecipientEmail,
+  canSendBackToStepOne,
+  clearResponses,
+  submissionSecretKey,
+  actor,
+}: {
+  formId: string
+  formPublicKey: string
+  submissionId: string
+  targetStepNumber: number
+  expectedStepNumber: number
+  remarks?: string
+  stepOneRecipientEmail?: string
+  canSendBackToStepOne: boolean
+  clearResponses: boolean
+  submissionSecretKey: string
+  actor: { _id?: unknown; email: string }
+}): ResultAsync<
+  { stepNumber: number; emails: string[]; stepToken: string },
+  | DatabaseError
+  | SubmissionNotFoundError
+  | MrfWorkflowNotPendingError
+  | MrfSendBackInvalidStepError
+  | MrfSendBackClearFailedError
+> =>
+  getMultirespondentSubmission(submissionId)
+    .andThen((submission) => {
+      if (String(submission.form) !== formId) {
+        return errAsync(new SubmissionNotFoundError())
+      }
+      const submittedSteps = (submission.submittedSteps ??
+        []) as SubmittedStep[]
+      const pendingStepNumber = submittedSteps.length + 1
+      const isPending =
+        !submission.stoppedAt &&
+        getMrfSubmissionWorkflowStatus(
+          submittedSteps,
+          submission.workflow.length,
+          submission.workflowStep,
+        ) === WorkflowStatus.PENDING
+      if (
+        !isPending ||
+        pendingStepNumber !== expectedStepNumber ||
+        submission.workflowStep !== submittedSteps.length - 1
+      ) {
+        return errAsync(new MrfWorkflowNotPendingError())
+      }
+      const isToStepOne = targetStepNumber === 1
+      if (
+        targetStepNumber < 1 ||
+        targetStepNumber >= pendingStepNumber ||
+        (isToStepOne &&
+          (!canSendBackToStepOne ||
+            !stepOneRecipientEmail ||
+            !!submission.verifiedContent))
+      ) {
+        return errAsync(new MrfSendBackInvalidStepError())
+      }
+      const keptSteps = submittedSteps.slice(0, targetStepNumber - 1)
+      const emails = Array.from(
+        new Set(
+          [
+            ...(isToStepOne
+              ? [stepOneRecipientEmail as string]
+              : (keptSteps[keptSteps.length - 1].nextStepRecipientEmails ??
+                [])),
+            ...(isToStepOne
+              ? []
+              : getAddedAssignees(submission.workflowEvents, targetStepNumber)),
+          ].map((email) => email.toLowerCase()),
+        ),
+      )
+      const clear = clearResponses
+        ? clearSentBackResponses({
+            submission,
+            targetStepNumber,
+            submissionSecretKey,
+          })
+        : ok<SendBackClearUpdate>({})
+      return clear.isErr()
+        ? errAsync(clear.error)
+        : okAsync({
+            submission,
+            keptSteps,
+            pendingStepNumber,
+            emails,
+            clear: clear.value,
+          })
+    })
+    .andThen(({ submission, keptSteps, pendingStepNumber, emails, clear }) => {
+      const newStepToken = stepToken.generate()
+      return ResultAsync.fromPromise(
+        MultirespondentSubmission.findOneAndUpdate(
+          {
+            _id: submission._id,
+            form: formId,
+            __v: submission.__v,
+            stoppedAt: { $exists: false },
+            submittedSteps: { $size: pendingStepNumber - 1 },
+          },
+          {
+            $set: {
+              ...clear.$set,
+              submittedSteps: keptSteps,
+              workflowStep: targetStepNumber - 2,
+              stepTokenHash: stepToken.hash(newStepToken),
+              encryptedStepToken: stepToken.wrap(newStepToken, formPublicKey),
+            },
+            ...(clear.$unset ? { $unset: clear.$unset } : {}),
+            $push: {
+              workflowEvents: {
+                $each: [
+                  ...buildMissingStepSubmittedEvents(
+                    (submission.submittedSteps ?? []) as SubmittedStep[],
+                    submission.workflowEvents,
+                  ),
+                  buildWorkflowEvent({
+                    type: WorkflowEventType.SentBack,
+                    actor,
+                    stepNumber: targetStepNumber,
+                    fromStepNumber: pendingStepNumber,
+                    emails,
+                    remarks,
+                  }),
+                ],
+              },
+            },
+            $inc: { __v: 1 },
+          },
+          { new: true },
+        ).exec(),
+        (error) => {
+          logger.error({
+            message: 'Error sending back multirespondent submission',
+            meta: {
+              action: 'sendBackMultirespondentSubmission',
+              formId,
+              submissionId,
+            },
+            error,
+          })
+          return transformMongoError(error)
+        },
+      ).andThen((updated) =>
+        updated
+          ? okAsync({
+              stepNumber: targetStepNumber,
+              emails,
+              stepToken: newStepToken,
+            })
+          : errAsync(new MrfWorkflowNotPendingError()),
+      )
+    })
+
+const saveFixedStep = <T extends IMultirespondentSubmissionSchema>({
+  submission,
+  encryptedPayload,
+  attachmentMetadata,
+  expectedPrevious,
+  logMeta,
+}: {
+  submission: T
+  encryptedPayload: MultirespondentSubmissionDto
+  attachmentMetadata?: Map<string, string>
+  expectedPrevious?: { workflowStep: number; stepTokenHash?: string }
+  logMeta: CustomLoggerParams['meta']
+}): ResultAsync<
+  {
+    submission: T
+    responseMetadata: MultirespondentSubmissionDto['responseMetadata']
+    snapshot: undefined
+  },
+  SubmissionSaveError | MrfSubmissionStaleError | PossibleDatabaseError
+> => {
+  const submittedSteps = (submission.submittedSteps ?? []) as SubmittedStep[]
+  const fixedStep = submittedSteps[encryptedPayload.workflowStep]
+
+  submission.responseMetadata = encryptedPayload.responseMetadata
+  submission.submissionPublicKey = encryptedPayload.submissionPublicKey
+  submission.encryptedSubmissionSecretKey =
+    encryptedPayload.encryptedSubmissionSecretKey
+  submission.encryptedContent = encryptedPayload.encryptedContent
+  submission.verifiedContent = encryptedPayload.verifiedContent
+  submission.version = encryptedPayload.version
+  submission.correctionClearFieldIds = undefined
+  submission.workflowStep = submittedSteps.length - 1
+  submission.attachmentMetadata = attachmentMetadata
+  submission.mrfVersion = encryptedPayload.mrfVersion
+  submission.stepTokenHash = encryptedPayload.stepTokenHash
+  submission.encryptedStepToken = encryptedPayload.encryptedStepToken
+  if (encryptedPayload.myInfoReadOnlyFields) {
+    submission.myInfoReadOnlyFields = encryptedPayload.myInfoReadOnlyFields
+  }
+  submission.workflowEvents.push({
+    ...buildStepSubmittedEvent({
+      stepNumber: encryptedPayload.workflowStep + 1,
+      step: fixedStep,
+    }),
+    created: new Date(),
+    emails: [],
+  })
+  if (expectedPrevious) {
+    submission.$where = {
+      workflowStep: expectedPrevious.workflowStep,
+      stepTokenHash: expectedPrevious.stepTokenHash ?? { $exists: false },
+    }
+  }
+  return ResultAsync.fromPromise(
+    submission.save().then(() => ({
+      submission,
+      responseMetadata: encryptedPayload.responseMetadata,
+      snapshot: undefined,
+    })),
+    (error) => {
+      if (
+        expectedPrevious &&
+        (error instanceof mongoose.Error.DocumentNotFoundError ||
+          error instanceof mongoose.Error.VersionError)
+      ) {
+        return new MrfSubmissionStaleError()
+      }
+      logger.error({
+        message: 'Multirespondent fixed step save error',
+        meta: logMeta,
+        error,
+      })
+      return new SubmissionSaveError()
+    },
+  )
+}
+
+/**
+ * @returns who the pending step is assigned to, including people added to it
+ */
+export const getPendingStepAssignees = (
+  submission: Pick<
+    IMultirespondentSubmissionSchema,
+    'submittedSteps' | 'workflowEvents'
+  >,
+): string[] => {
+  const submittedSteps = (submission.submittedSteps ?? []) as SubmittedStep[]
+  return Array.from(
+    new Set(
+      [
+        ...(submittedSteps.length > 0
+          ? (submittedSteps[submittedSteps.length - 1]
+              .nextStepRecipientEmails ?? [])
+          : getStepOneSendBackRecipients(submission.workflowEvents)),
+        ...getAddedAssignees(
+          submission.workflowEvents,
+          submittedSteps.length + 1,
+        ),
+      ].map((email) => email.toLowerCase()),
+    ),
+  )
+}
+
+export const startFixingStep = ({
+  formId,
+  formPublicKey,
+  submissionId,
+  targetStepNumber,
+  expectedStepNumber,
+  remarks,
+  clearResponses = false,
+  stepOneRecipientEmail,
+  canFixStepOne,
+  actor,
+}: {
+  formId: string
+  formPublicKey: string
+  submissionId: string
+  targetStepNumber: number
+  expectedStepNumber: number
+  clearResponses?: boolean
+  remarks?: string
+  stepOneRecipientEmail?: string
+  canFixStepOne: boolean
+  actor: { _id?: unknown; email: string }
+}): ResultAsync<
+  { stepNumber: number; emails: string[]; stepToken: string },
+  | DatabaseError
+  | SubmissionNotFoundError
+  | MrfWorkflowNotPendingError
+  | MrfSendBackInvalidStepError
+> =>
+  getMultirespondentSubmission(submissionId)
+    .andThen((submission) => {
+      if (String(submission.form) !== formId) {
+        return errAsync(new SubmissionNotFoundError())
+      }
+      const submittedSteps = (submission.submittedSteps ??
+        []) as SubmittedStep[]
+      const pendingStepNumber = submittedSteps.length + 1
+      const isPending =
+        !submission.stoppedAt &&
+        getMrfSubmissionWorkflowStatus(
+          submittedSteps,
+          submission.workflow.length,
+          submission.workflowStep,
+        ) === WorkflowStatus.PENDING
+      if (
+        !isPending ||
+        pendingStepNumber !== expectedStepNumber ||
+        submission.workflowStep !== submittedSteps.length - 1
+      ) {
+        return errAsync(new MrfWorkflowNotPendingError())
+      }
+      const isToStepOne = targetStepNumber === 1
+      if (
+        targetStepNumber < 1 ||
+        targetStepNumber >= pendingStepNumber ||
+        (isToStepOne &&
+          (!canFixStepOne ||
+            !stepOneRecipientEmail ||
+            !!submission.verifiedContent))
+      ) {
+        return errAsync(new MrfSendBackInvalidStepError())
+      }
+      const emails = Array.from(
+        new Set(
+          [
+            ...(isToStepOne
+              ? [stepOneRecipientEmail as string]
+              : (submittedSteps[targetStepNumber - 2].nextStepRecipientEmails ??
+                [])),
+            ...getAddedAssignees(submission.workflowEvents, targetStepNumber),
+          ].map((email) => email.toLowerCase()),
+        ),
+      )
+      return okAsync({ submission, pendingStepNumber, emails })
+    })
+    .andThen(({ submission, pendingStepNumber, emails }) => {
+      const newStepToken = stepToken.generate()
+      return ResultAsync.fromPromise(
+        MultirespondentSubmission.findOneAndUpdate(
+          {
+            _id: submission._id,
+            form: formId,
+            __v: submission.__v,
+            stoppedAt: { $exists: false },
+            workflowStep: pendingStepNumber - 2,
+            submittedSteps: { $size: pendingStepNumber - 1 },
+          },
+          {
+            $set: {
+              correctionClearFieldIds: clearResponses
+                ? (submission.workflow[targetStepNumber - 1]?.edit ?? []).map(
+                    String,
+                  )
+                : [],
+              workflowStep: targetStepNumber - 2,
+              stepTokenHash: stepToken.hash(newStepToken),
+              encryptedStepToken: stepToken.wrap(newStepToken, formPublicKey),
+            },
+            $push: {
+              workflowEvents: {
+                $each: [
+                  ...buildMissingStepSubmittedEvents(
+                    (submission.submittedSteps ?? []) as SubmittedStep[],
+                    submission.workflowEvents,
+                  ),
+                  buildWorkflowEvent({
+                    type: WorkflowEventType.FixStep,
+                    actor,
+                    stepNumber: targetStepNumber,
+                    fromStepNumber: pendingStepNumber,
+                    emails,
+                    remarks,
+                  }),
+                ],
+              },
+            },
+            $inc: { __v: 1 },
+          },
+          { new: true },
+        ).exec(),
+        (error) => {
+          logger.error({
+            message: 'Error starting to fix a multirespondent step',
+            meta: { action: 'startFixingStep', formId, submissionId },
+            error,
+          })
+          return transformMongoError(error)
+        },
+      ).andThen((updated) =>
+        updated
+          ? okAsync({
+              stepNumber: targetStepNumber,
+              emails,
+              stepToken: newStepToken,
+            })
+          : errAsync(new MrfWorkflowNotPendingError()),
+      )
+    })
+
 export const addAssigneesToPendingStep = ({
   formId,
   submissionId,
@@ -2378,20 +3051,25 @@ export const addAssigneesToPendingStep = ({
         []) as SubmittedStep[]
       const isPending =
         !submission.stoppedAt &&
-        submittedSteps.length > 0 &&
         getMrfSubmissionWorkflowStatus(
           submittedSteps,
           submission.workflow.length,
+          submission.workflowStep,
         ) === WorkflowStatus.PENDING
       const stepNumber = submittedSteps.length + 1
-      if (!isPending || stepNumber !== expectedStepNumber) {
+      if (
+        !isPending ||
+        stepNumber !== expectedStepNumber ||
+        isFixingStep(submission)
+      ) {
         return errAsync(new MrfWorkflowNotPendingError())
       }
 
       const assigned = new Set([
-        ...(
-          submittedSteps[submittedSteps.length - 1].nextStepRecipientEmails ??
-          []
+        ...(submittedSteps.length > 0
+          ? (submittedSteps[submittedSteps.length - 1]
+              .nextStepRecipientEmails ?? [])
+          : getStepOneSendBackRecipients(submission.workflowEvents)
         ).map((email) => email.toLowerCase()),
         ...getAddedAssignees(submission.workflowEvents, stepNumber),
       ])

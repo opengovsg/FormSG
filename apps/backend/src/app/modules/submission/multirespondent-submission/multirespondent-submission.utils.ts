@@ -2,8 +2,13 @@ import type {
   ChildrenAnswerV4,
   FieldResponsesV4,
   FieldResponseV4,
+  StringAnswerV4,
+  TableAnswerV4,
 } from '@opengovsg/formsg-sdk'
-import { CLIENT_CHECKBOX_OTHERS_INPUT_VALUE } from 'formsg-shared/constants'
+import {
+  ATTACHMENT_QUESTION_PREFIX,
+  CLIENT_CHECKBOX_OTHERS_INPUT_VALUE,
+} from 'formsg-shared/constants'
 import {
   MYINFO_ATTRIBUTE_MAP,
   MYINFO_CHILD_TYPE_LABELS,
@@ -16,21 +21,35 @@ import {
   FormMetadata,
   FormWorkflowStepDto,
   MultirespondentSubmissionDto,
-  MyInfoAttribute,
   MyInfoChildAttributes,
   MyInfoChildrenScope,
   PublicMultirespondentSubmissionDto,
   SubmissionPaymentDto,
   SubmissionType,
+  TableFieldDto,
   WorkflowType,
 } from 'formsg-shared/types'
-import { handleAddressResponseDisplay } from 'formsg-shared/utils/address'
+import {
+  answerKey as addressAnswerKeys,
+  handleAddressResponseDisplay,
+} from 'formsg-shared/utils/address'
+import {
+  toAddressInput,
+  toTableInput,
+} from 'formsg-shared/utils/flatten-v4-to-v1'
 import { applyMyInfoPrefixToFormFields } from 'formsg-shared/utils/myinfo-prefix'
+import {
+  computeAddressAnswerValue,
+  computeCheckboxAnswerValue,
+  computeDateAnswerValue,
+  computeTableAnswerValue,
+} from 'formsg-shared/utils/response-value-rules'
 import { SIGNATURE_CAPTURED_STRING } from 'formsg-shared/utils/signature'
 import { stripDropdownFieldOptionsToRecipientsMap } from 'formsg-shared/utils/strip-dropdown-field-optionsToRecipientsMap'
 import { stripWorkflowEmails } from 'formsg-shared/utils/strip-workflow-emails'
+import type { AddressAnswerV4 } from 'formsg-shared/utils/v4-answer'
 import jwt from 'jsonwebtoken'
-import { get } from 'lodash'
+import { get, once, uniqBy } from 'lodash'
 import moment from 'moment'
 import { err, ok, Result } from 'neverthrow'
 
@@ -39,6 +58,7 @@ import {
   FormFieldSchema,
   IMultirespondentSubmissionSchema,
   ISubmissionSchema,
+  ITableFieldSchema,
   MultirespondentSubmissionData,
 } from '../../../../types'
 import {
@@ -57,7 +77,11 @@ import { MyInfoKey } from '../../myinfo/myinfo.types'
 import { getMyInfoChildHashKey } from '../../myinfo/myinfo.util'
 import { startsWithSPCPFieldTitle } from '../../spcp/spcp.util'
 import { toWorkflowEventDtos } from '../../workflow-event/workflow-event.service'
-import { MYINFO_PREFIX } from '../email-submission/email-submission.constants'
+import {
+  MYINFO_PREFIX,
+  SIGNATURE_PREFIX,
+  TABLE_PREFIX,
+} from '../email-submission/email-submission.constants'
 import {
   InvalidWorkflowTypeError,
   ProcessingError,
@@ -71,6 +95,7 @@ import { buildMrfMetadata } from '../submission.utils'
 import { projectSubmittedStepForAdmin } from '../submitted-step-visibility'
 
 import { MrfJwtPayload } from './multirespondent-submission.types'
+import { isMyInfoVerifiedFieldId } from './myinfo-read-only-fields'
 
 export const isSubmissionMultirespondentMode = (
   submission: ISubmissionSchema,
@@ -96,6 +121,7 @@ export const createMultirespondentSubmissionDto = (
       submissionData.myInfoReadOnlyFields ?? [],
     ),
     form_logics: submissionData.form_logics,
+    authType: submissionData.authType,
     workflow: submissionData.workflow,
 
     submissionPublicKey: submissionData.submissionPublicKey,
@@ -136,6 +162,11 @@ export const createPublicMultirespondentSubmissionDto = (
   )
   return {
     ...multirespondentSubmissionDto,
+    ...(submissionData.workflowStep <
+      (submissionData.submittedSteps?.length ?? 0) - 1 &&
+    submissionData.correctionClearFieldIds?.length
+      ? { correctionClearFieldIds: submissionData.correctionClearFieldIds }
+      : {}),
     form_fields: stripDropdownFieldOptionsToRecipientsMap(
       submissionData.form_fields,
     ),
@@ -223,6 +254,22 @@ export const retrieveWorkflowStepEmailAddresses = (
         ),
       )
     }
+    case WorkflowType.Hybrid: {
+      const emails = [
+        ...step.emails,
+        ...step.email_fields.flatMap(
+          (fieldId) => getEmailFromResponses(fieldId, responses) || [],
+        ),
+        ...step.dropdown_fields.flatMap((fieldId) =>
+          getConditionalFieldEmailRecipient(
+            form.form_fields,
+            fieldId,
+            responses,
+          ),
+        ),
+      ]
+      return ok(uniqBy(emails, (email) => email.toLowerCase()))
+    }
     default: {
       return err(new InvalidWorkflowTypeError())
     }
@@ -235,10 +282,26 @@ export const retrieveWorkflowStepEmailAddresses = (
  * @param formFields all form fields in the form. Purpose: used to validate responses against the form field properties.
  * @param responses responses to validate
  * @param workflowStep the workflow step this submission targets (0 = initial submission)
+ * @param stepAuthType login of the step being submitted (Step 1: the form's)
  * @param formAuthType the form's auth type, from the form definition
+ * @param hasMyInfoLogin whether Step 1 or a later step of the submission's saved workflow logs in with MyInfo
+ * @param stepFieldIds fields the step being submitted may fill in
  * @param isMrfChildrenEnabled whether the mrf-children feature flag is on; fail closed when unknown
  * @returns initial responses if all responses are valid, else an error.
  */
+const isFieldRequired = (field: FormFieldDto): boolean => {
+  switch (field.fieldType) {
+    case BasicField.Section:
+    case BasicField.Statement:
+    case BasicField.Image:
+      return false
+    case BasicField.Table:
+      return field.columns.some((column) => column.required)
+    default:
+      return !!field.required
+  }
+}
+
 export const validateMrfFieldResponses = ({
   formId,
   visibleFieldIds,
@@ -246,7 +309,10 @@ export const validateMrfFieldResponses = ({
   responses,
   previousResponses,
   workflowStep,
+  stepAuthType,
   formAuthType,
+  hasMyInfoLogin = false,
+  stepFieldIds = new Set(),
   isMrfChildrenEnabled,
 }: {
   formId: string
@@ -255,7 +321,10 @@ export const validateMrfFieldResponses = ({
   responses: ParsedClearFormFieldResponsesV4
   previousResponses?: ParsedClearFormFieldResponsesV4
   workflowStep: number
+  stepAuthType: FormAuthType
   formAuthType: FormAuthType
+  hasMyInfoLogin?: boolean
+  stepFieldIds?: ReadonlySet<string>
   isMrfChildrenEnabled: boolean
 }): Result<
   ParsedClearFormFieldResponsesV4,
@@ -268,6 +337,19 @@ export const validateMrfFieldResponses = ({
     return acc
   }, {})
 
+  const isMissingRequiredField = formFields.some((field) => {
+    const fieldId = String(field._id)
+    return (
+      stepFieldIds.has(fieldId) &&
+      visibleFieldIds.has(fieldId) &&
+      !responses[fieldId] &&
+      isFieldRequired(field)
+    )
+  })
+  if (isMissingRequiredField) {
+    return err(new ValidateFieldErrorV4('Required field is missing'))
+  }
+
   for (const [responseId, response] of Object.entries(responses)) {
     const formField = idToFieldMap[responseId]
     if (!formField) {
@@ -276,21 +358,23 @@ export const validateMrfFieldResponses = ({
       )
     }
 
-    // Children (MyInfo child records) responses are only accepted on the
-    // initial submission of a MyInfo-authed form, and only while the
-    // mrf-children feature flag is on. MyInfo sessions exist only on step 1;
-    // steps 2+ carry the step-1 answer forward as a non-editable response,
-    // which is accepted only when identical to the previous submission —
-    // a tampered carried-forward answer is still rejected here.
+    // Children (MyInfo child records) responses are only accepted while the
+    // mrf-children feature flag is on, and either filled in by a step after
+    // its own MyInfo login, or carried forward unchanged from an earlier
+    // step. A tampered carried-forward answer is still rejected here.
     if (response.fieldType === BasicField.Children) {
+      const prevResponse = previousResponses?.[responseId]
+      const isFilledByThisStep =
+        stepAuthType === FormAuthType.MyInfo &&
+        (workflowStep === 0 || stepFieldIds.has(responseId))
+      // Only a Myinfo login, on Step 1 or a later step, can have filled it.
+      const isCarriedForward =
+        workflowStep > 0 &&
+        (hasMyInfoLogin || formAuthType === FormAuthType.MyInfo) &&
+        !!prevResponse &&
+        !checkIsResponseChangedV4({ response, prevResponse })
       const isChildrenResponseAllowed =
-        isMrfChildrenEnabled &&
-        formAuthType === FormAuthType.MyInfo &&
-        (workflowStep === 0 ||
-          !checkIsResponseChangedV4({
-            response,
-            prevResponse: previousResponses?.[responseId],
-          }))
+        isMrfChildrenEnabled && (isFilledByThisStep || isCarriedForward)
       if (!isChildrenResponseAllowed) {
         return err(
           new ValidateFieldErrorV4(
@@ -458,11 +542,8 @@ export const stampMyInfoVerifiedOnResponses = (
   // NOTE: MyInfo Children subfields are all assumed to be uneditable, so the
   // myinfoVerified stamp applies to the root children field rather than to
   // each individual subfield.
-  const verified = Array.from(verifiedKeys)
   for (const [fieldId, response] of Object.entries(responses)) {
-    // TODO: implement stamping for all Myinfo fields
-    const childKeyPrefix = `${MyInfoAttribute.ChildrenBirthRecords}.${fieldId}.`
-    if (verified.some((key) => key.startsWith(childKeyPrefix))) {
+    if (isMyInfoVerifiedFieldId(fieldId, verifiedKeys)) {
       response.provenance = { ...response.provenance, myinfoVerified: true }
     }
   }
@@ -595,6 +676,29 @@ export type QuestionAnswerPair = {
   fieldType: BasicField
 }
 
+// TODO (keep-v4-response-format): remove with the flag
+const LEGACY_ATTACHMENT_QUESTION_PREFIX = '[Attachment] '
+
+const getTableQuestionAnswerPairs = (
+  formField: TableFieldDto | ITableFieldSchema,
+  answer: TableAnswerV4 | undefined,
+): QuestionAnswerPair[] => {
+  const { question, answerArray } = computeTableAnswerValue({
+    title: formField.title,
+    columns: formField.columns.map(({ _id, title }) => ({
+      _id: String(_id),
+      title,
+    })),
+    minimumRows: formField.minimumRows,
+    input: toTableInput(answer),
+  })
+  return answerArray.map((row) => ({
+    question: `${TABLE_PREFIX}${question}`,
+    answer: row.join(','),
+    fieldType: BasicField.Table,
+  }))
+}
+
 /**
  * Given a single form field and its response (V4), extracts question-answer pairs.
  * Used for email body/pdf outputs and individualResponsePage displays
@@ -609,14 +713,23 @@ const getQuestionAnswerPairsForOneField = ({
   response,
   includeSignatureDataPngDataUri,
   includeVerifiedPrefix = true,
+  keepV4ResponseFormat,
 }: {
   formField: FormFieldSchema | FormFieldDto
   response: FieldResponseV4
   includeSignatureDataPngDataUri: boolean
   includeVerifiedPrefix?: boolean
+  keepV4ResponseFormat: boolean
 }): QuestionAnswerPair[] => {
   // V4 responses embed question text in response.question
   let questionTitle = response.question || formField.title
+  // Hash-verified Myinfo answers carry provenance.myinfoVerified (stamped
+  // server-side at verification time); mark them the way encrypt mode marks
+  // hashed answers. The JSON dump passes includeVerifiedPrefix=false because
+  // machine consumers need raw question text.
+  if (includeVerifiedPrefix && response.provenance?.myinfoVerified) {
+    questionTitle = `${MYINFO_PREFIX}${questionTitle}`
+  }
   let answer = ''
   const questionAnswerPairs: QuestionAnswerPair[] = []
 
@@ -628,13 +741,23 @@ const getQuestionAnswerPairsForOneField = ({
         hasBeenScanned: boolean
         md5Hash?: string
       }
+      const prefix = keepV4ResponseFormat
+        ? LEGACY_ATTACHMENT_QUESTION_PREFIX
+        : ATTACHMENT_QUESTION_PREFIX
       return [
         {
-          question: `[Attachment] ${questionTitle}`,
+          question: `${prefix}${questionTitle}`,
           answer: attachmentAnswer.value,
           fieldType,
         },
       ]
+    }
+    case BasicField.Date: {
+      const { value } = response.answer as StringAnswerV4
+      answer = keepV4ResponseFormat
+        ? value
+        : computeDateAnswerValue(value).answer
+      break
     }
     case BasicField.Address: {
       const addressAnswer = response.answer as {
@@ -670,6 +793,13 @@ const getQuestionAnswerPairsForOneField = ({
     }
     case BasicField.Table: {
       if (formField.fieldType !== BasicField.Table) break
+      if (!keepV4ResponseFormat) {
+        return getTableQuestionAnswerPairs(
+          formField,
+          response.answer as TableAnswerV4,
+        )
+      }
+      // TODO (keep-v4-response-format): remove with the flag
       const tableAnswer = response.answer as Record<
         string,
         { rowNum: number; value: Record<string, string | number> }
@@ -732,6 +862,12 @@ const getQuestionAnswerPairsForOneField = ({
         value: string[]
         othersInput?: string
       }
+      if (!keepV4ResponseFormat) {
+        answer =
+          computeCheckboxAnswerValue(checkboxAnswer).answerArray.join(', ')
+        break
+      }
+      // TODO (keep-v4-response-format): remove with the flag
       const selectedAnswers = checkboxAnswer.value.filter(
         (val) => val !== CLIENT_CHECKBOX_OTHERS_INPUT_VALUE,
       )
@@ -754,9 +890,10 @@ const getQuestionAnswerPairsForOneField = ({
       // bypass response.question, so re-apply the [Myinfo] prefix for
       // hash-verified answers (encrypt mode gates on hashedFields the same
       // way).
-      const childMyInfoPrefix = response.provenance?.myinfoVerified
-        ? MYINFO_PREFIX
-        : ''
+      const childMyInfoPrefix =
+        includeVerifiedPrefix && response.provenance?.myinfoVerified
+          ? MYINFO_PREFIX
+          : ''
       Object.keys(childrenAnswer)
         .sort()
         .forEach((childKey, childIdx) => {
@@ -811,11 +948,13 @@ export const getQuestionAnswerPairsForMultipleFields = ({
   responses,
   includeSignatureDataPngDataUri = false,
   includeVerifiedPrefix = true,
+  keepV4ResponseFormat,
 }: {
   formFields: FormFieldSchema[] | FormFieldDto[]
   responses: FieldResponsesV4
   includeSignatureDataPngDataUri?: boolean
   includeVerifiedPrefix?: boolean
+  keepV4ResponseFormat: boolean
 }): QuestionAnswerPair[] => {
   const questionAnswerPairs: QuestionAnswerPair[] = []
   if (!formFields || !responses) {
@@ -832,6 +971,7 @@ export const getQuestionAnswerPairsForMultipleFields = ({
         response,
         includeSignatureDataPngDataUri,
         includeVerifiedPrefix,
+        keepV4ResponseFormat,
       })
 
     questionAnswerPairs.push(...questionAnswerPairsForCurrentFormField)
@@ -854,6 +994,11 @@ export const getQuestionAnswerPairsForMultipleFields = ({
 
 export const getFormDelimiter = (metadata?: FormMetadata): string =>
   metadata?.delimiter ?? ', '
+
+const UNANSWERED_QUESTION_PREFIXES: Partial<Record<BasicField, string>> = {
+  [BasicField.Attachment]: ATTACHMENT_QUESTION_PREFIX,
+  [BasicField.Signature]: SIGNATURE_PREFIX,
+}
 
 // Field types that don't carry respondent answers; excluded from JSON dump.
 const NON_RESPONSE_FIELD_TYPES = new Set<string>([
@@ -883,6 +1028,8 @@ export const buildMrfResponseJson = ({
   formId,
   responseId,
   timestamp,
+  getVisibleFieldIds,
+  keepV4ResponseFormat,
 }: {
   formFields: FormFieldSchema[] | FormFieldDto[]
   responses: FieldResponsesV4
@@ -890,6 +1037,8 @@ export const buildMrfResponseJson = ({
   responseId: string
   timestamp: string
   delimiter?: string
+  getVisibleFieldIds: () => Set<string>
+  keepV4ResponseFormat: boolean
 }): string => {
   const entries: { question: string; answer: string }[] = [
     ...(formId !== undefined ? [{ question: 'Form ID', answer: formId }] : []),
@@ -901,16 +1050,49 @@ export const buildMrfResponseJson = ({
     return JSON.stringify(entries)
   }
 
+  const visibleFieldIds = once(getVisibleFieldIds)
+
   for (const field of formFields) {
     if (NON_RESPONSE_FIELD_TYPES.has(field.fieldType)) continue
 
     const response = responses[field._id.toString()]
 
-    if (!response) {
-      entries.push({ question: field.title, answer: '' })
+    if (
+      !response &&
+      field.fieldType === BasicField.Table &&
+      !keepV4ResponseFormat
+    ) {
+      for (const p of getTableQuestionAnswerPairs(field, undefined)) {
+        entries.push({ question: p.question, answer: p.answer })
+      }
       continue
     }
 
+    if (field.fieldType === BasicField.Address && !keepV4ResponseFormat) {
+      const { answerArray } = computeAddressAnswerValue(
+        toAddressInput({
+          answer: response?.answer as AddressAnswerV4 | undefined,
+          isVisible: !!response || visibleFieldIds().has(String(field._id)),
+        }),
+      )
+      answerArray.forEach((answer, i) =>
+        entries.push({
+          question: `${field.title} - ${addressAnswerKeys[i]}`,
+          answer,
+        }),
+      )
+      continue
+    }
+
+    if (!response) {
+      const prefix = keepV4ResponseFormat
+        ? ''
+        : (UNANSWERED_QUESTION_PREFIXES[field.fieldType] ?? '')
+      entries.push({ question: `${prefix}${field.title}`, answer: '' })
+      continue
+    }
+
+    // TODO (keep-v4-response-format): remove with the flag
     if (response.fieldType === BasicField.Address) {
       const addressAnswer = response.answer as Record<string, { value: string }>
       for (const subField of Object.keys(addressAnswer)) {
@@ -931,6 +1113,7 @@ export const buildMrfResponseJson = ({
       // [Verified] prefix is a UX hint for the email body; the JSON dump is
       // for machine consumers and should carry the raw question text.
       includeVerifiedPrefix: false,
+      keepV4ResponseFormat,
     })
     for (const p of pairs) {
       entries.push({ question: p.question, answer: p.answer })
@@ -958,9 +1141,11 @@ export const buildMrfResponseJson = ({
 export const getResponsesDataFromMrfResponses = ({
   formFields,
   responses,
+  keepV4ResponseFormat,
 }: {
   formFields: FormFieldSchema[] | FormFieldDto[]
   responses: FieldResponsesV4
+  keepV4ResponseFormat: boolean
 }): EmailRespondentConfirmationField[] => {
   if (!formFields || !responses) return []
 
@@ -968,6 +1153,7 @@ export const getResponsesDataFromMrfResponses = ({
     formFields,
     responses,
     includeSignatureDataPngDataUri: true,
+    keepV4ResponseFormat,
   })
 
   return questionAnswerPairs.map((questionAnswerPair) => {

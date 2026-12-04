@@ -6,13 +6,18 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   BasicField,
+  FormAuthType,
   FormFieldDto,
   FormResponseMode,
+  FormStatus,
   MyInfoAttribute,
   WorkflowType,
 } from 'formsg-shared/types'
 
-import { getAdminFormView } from '~/mocks/msw/handlers/admin-form'
+import {
+  getAdminFormSettings,
+  getAdminFormView,
+} from '~/mocks/msw/handlers/admin-form'
 
 import { StoryRouter } from '~utils/storybook'
 
@@ -20,7 +25,7 @@ import { CreatePageSidebarProvider } from '~features/admin-form/create/common'
 
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 
-import { EditStepBlock } from './EditStepBlock'
+import { EditLogicBlockProps, EditStepBlock } from './EditStepBlock'
 
 const form_field_1: FormFieldDto = {
   title: 'Approve time off?',
@@ -137,6 +142,7 @@ const mrfFormViewWithFields = [
   getAdminFormView({
     mode: FormResponseMode.Multirespondent,
     overrides: {
+      workflow: [],
       form_fields: [
         form_field_1,
         form_field_2,
@@ -169,7 +175,7 @@ const myinfo_field: FormFieldDto = {
 const mrfFormViewWith = (form_fields: FormFieldDto[]) => [
   getAdminFormView({
     mode: FormResponseMode.Multirespondent,
-    overrides: { form_fields },
+    overrides: { workflow: [], form_fields },
   }),
 ]
 
@@ -196,35 +202,22 @@ export default {
   ],
   parameters: {
     msw: {
-      handlers: mrfFormViewWithFields,
+      handlers: { default: mrfFormViewWithFields },
     },
   },
 }
-
-const redesignOn = new GrowthBook({
-  features: { [featureFlags.workflowBuilderRedesign]: { defaultValue: true } },
-})
-
-const withRedesignOn = (Story: StoryFn) => (
-  <GrowthBookProvider growthbook={redesignOn}>
-    <Story />
-  </GrowthBookProvider>
-)
 
 const GuidedCreation = ({ children }: { children: ReactNode }): JSX.Element => {
   const [isCreating, setIsCreating] = useState(false)
 
   useLayoutEffect(() => {
+    useAdminWorkflowStore.getState().setGuidedSetup(true)
     useAdminWorkflowStore.getState().setToCreating()
     setIsCreating(true)
     return () => useAdminWorkflowStore.getState().reset()
   }, [])
 
-  return (
-    <GrowthBookProvider growthbook={redesignOn}>
-      {isCreating ? children : null}
-    </GrowthBookProvider>
-  )
+  return <>{isCreating ? children : null}</>
 }
 
 const withGuidedCreation = (Story: StoryFn) => (
@@ -259,16 +252,22 @@ export const GuidedStep1Fields = {
   play: revealSections(2),
 }
 
-export const GuidedStep2WhatTheyDo = {
-  args: { stepNumber: 1, submitButtonLabel: 'Add step' },
-  decorators: [withGuidedCreation],
-  play: revealSections(2),
-}
-
 export const GuidedStep2Fields = {
-  args: { stepNumber: 1, submitButtonLabel: 'Add step' },
+  args: {
+    stepNumber: 1,
+    submitButtonLabel: 'Add step',
+    defaultValues: {
+      workflow_type: WorkflowType.Static,
+      emails: ['reviewer@example.gov.sg'],
+    },
+  },
   decorators: [withGuidedCreation],
   play: revealSections(3),
+}
+
+export const GuidedStep2WhatTheyDo = {
+  ...GuidedStep2Fields,
+  play: revealSections(2),
 }
 
 export const Step1Empty = {
@@ -298,7 +297,7 @@ export const Step2FixedEmailDefault = {
     )
     await waitFor(
       async () => {
-        await userEvent.click(await canvas.getByText('Specific email(s)'))
+        await userEvent.click(await canvas.getByText('Specific emails'))
       },
       {
         timeout: 5000,
@@ -325,7 +324,7 @@ export const Step2FixedEmailEmpty = {
     )
     await waitFor(
       async () => {
-        await userEvent.click(await canvas.getByText('Specific email(s)'))
+        await userEvent.click(await canvas.getByText('Specific emails'))
       },
       {
         timeout: 5000,
@@ -340,25 +339,19 @@ export const Step2FixedEmailEmpty = {
 export const Step2ConditionalRoutingEmpty = {
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement)
-    await waitFor(
-      async () =>
-        expect(await canvas.getByText('Save step')).not.toBeDisabled(),
-      {
-        timeout: 5000,
-      },
-    )
-    await waitFor(
-      async () => {
-        await userEvent.click(
-          await canvas.getByText(
-            'Emails assigned to options in a Dropdown field',
-          ),
-        )
-      },
-      {
-        timeout: 5000,
-      },
-    )
+    const conditionalRouting = canvas.getByRole('radio', {
+      name: /Emails assigned to options in a Dropdown field/,
+    })
+    // The radio is disabled while the form loads, and clicking a disabled
+    // radio is a silent no-op, so wait for it before clicking.
+    await waitFor(() => expect(conditionalRouting).toBeEnabled(), {
+      timeout: 5000,
+    })
+    await userEvent.click(conditionalRouting)
+    await expect(conditionalRouting).toBeChecked()
+    await expect(
+      await canvas.findByPlaceholderText('Select a field'),
+    ).toBeVisible()
   },
   args: {
     stepNumber: 1,
@@ -654,7 +647,7 @@ export const Step4ApprovalFieldNotInEditErrorMessage = {
 
     await expect(
       await canvas.findByText(
-        /the selected yes\/no field has not been assigned to this respondent/i,
+        /the selected yes\/no field has not been assigned to this person/i,
         undefined,
         { timeout: 5000 },
       ),
@@ -695,26 +688,27 @@ const selectRespondentOption =
 
 export const EmptyStateFieldsPicker = {
   args: { stepNumber: 0 },
-  decorators: [withRedesignOn],
-  parameters: { msw: { handlers: mrfFormViewWith([]) } },
+  parameters: { msw: { handlers: { default: mrfFormViewWith([]) } } },
 }
 
 export const EmptyStateFieldsPickerMyInfoOnly = {
   args: { stepNumber: 1 },
-  decorators: [withRedesignOn],
-  parameters: { msw: { handlers: mrfFormViewWith([myinfo_field]) } },
+  parameters: {
+    msw: { handlers: { default: mrfFormViewWith([myinfo_field]) } },
+  },
 }
 
 export const EmptyStateEmailRouting = {
   args: { stepNumber: 1 },
-  decorators: [withRedesignOn],
   parameters: {
     msw: {
-      handlers: mrfFormViewWith([
-        form_field_1,
-        form_field_5,
-        dropdown_field_valid_mapping,
-      ]),
+      handlers: {
+        default: mrfFormViewWith([
+          form_field_1,
+          form_field_5,
+          dropdown_field_valid_mapping,
+        ]),
+      },
     },
   },
   play: selectRespondentOption('An Email field from the form'),
@@ -722,10 +716,11 @@ export const EmptyStateEmailRouting = {
 
 export const EmptyStateConditionalRouting = {
   args: { stepNumber: 1 },
-  decorators: [withRedesignOn],
   parameters: {
     msw: {
-      handlers: mrfFormViewWith([form_field_1, form_field_3, form_field_5]),
+      handlers: {
+        default: mrfFormViewWith([form_field_1, form_field_3, form_field_5]),
+      },
     },
   },
   play: selectRespondentOption(
@@ -738,14 +733,144 @@ export const EmptyStateApprovalField = {
     stepNumber: 1,
     defaultValues: { approval_field: 'deleted_objectId' },
   },
-  decorators: [withRedesignOn],
   parameters: {
     msw: {
-      handlers: mrfFormViewWith([
-        form_field_3,
-        form_field_5,
-        dropdown_field_valid_mapping,
-      ]),
+      handlers: {
+        default: mrfFormViewWith([
+          form_field_3,
+          form_field_5,
+          dropdown_field_valid_mapping,
+        ]),
+      },
     },
   },
+}
+
+// Login block: Step 1 edits the form-level login, later steps their own.
+const stepLoginOn = new GrowthBook({
+  features: {
+    [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.isNricFieldEnabled]: { defaultValue: true },
+  },
+})
+
+const withStepLoginOn = (Story: StoryFn) => (
+  <GrowthBookProvider growthbook={stepLoginOn}>
+    <Story />
+  </GrowthBookProvider>
+)
+
+const mrfSingpassFormView = [
+  getAdminFormView({
+    mode: FormResponseMode.Multirespondent,
+    overrides: {
+      status: FormStatus.Private,
+      authType: FormAuthType.MyInfo,
+      form_fields: [form_field_1, form_field_3, form_field_5, myinfo_field],
+      workflow: [
+        {
+          _id: '61e6857c9c794b0012f1c6f8',
+          workflow_type: WorkflowType.Static,
+          emails: [],
+          edit: [form_field_1._id, myinfo_field._id],
+        },
+        {
+          _id: '61e6857c9c794b0012f1c6f9',
+          workflow_type: WorkflowType.Static,
+          emails: ['test_1@tech.gov.sg'],
+          edit: [form_field_3._id],
+          auth: { auth_type: FormAuthType.MyInfo },
+        },
+        {
+          _id: '61e6857c9c794b0012f1c6fa',
+          workflow_type: WorkflowType.Static,
+          emails: ['test_2@tech.gov.sg'],
+          edit: [form_field_5._id],
+          auth: { auth_type: FormAuthType.CP, esrvc_id: 'STORYBOOK-TEST' },
+        },
+      ],
+    },
+  }),
+]
+
+export const Step1Login = {
+  args: {
+    stepNumber: 0,
+    defaultValues: {
+      workflow_type: WorkflowType.Static,
+      edit: [form_field_1._id, myinfo_field._id],
+    },
+  },
+  decorators: [withStepLoginOn],
+  parameters: { msw: { handlers: mrfSingpassFormView } },
+}
+
+export const Step2LoginSingpass = {
+  args: {
+    stepNumber: 1,
+    defaultValues: {
+      workflow_type: WorkflowType.Static,
+      emails: ['test_1@tech.gov.sg'],
+      edit: [form_field_3._id],
+      auth: { auth_type: FormAuthType.MyInfo },
+    },
+  },
+  decorators: [withStepLoginOn],
+  parameters: { msw: { handlers: mrfSingpassFormView } },
+}
+
+export const Step3LoginCorppass = {
+  args: {
+    stepNumber: 2,
+    defaultValues: {
+      workflow_type: WorkflowType.Static,
+      emails: ['test_2@tech.gov.sg'],
+      edit: [form_field_5._id],
+      auth: { auth_type: FormAuthType.CP, esrvc_id: 'STORYBOOK-TEST' },
+    },
+  },
+  decorators: [withStepLoginOn],
+  parameters: { msw: { handlers: mrfSingpassFormView } },
+}
+
+export const GuidedFirstStepLogin = {
+  ...Step1Login,
+  args: {
+    ...Step1Login.args,
+    onSubmit: (() => Promise.resolve()) as EditLogicBlockProps['onSubmit'],
+  },
+  decorators: [withStepLoginOn, withGuidedCreation],
+  parameters: {
+    msw: {
+      handlers: {
+        default: [
+          ...mrfSingpassFormView,
+          getAdminFormSettings({
+            mode: FormResponseMode.Multirespondent,
+            overrides: {
+              status: FormStatus.Private,
+              authType: FormAuthType.MyInfo,
+              isSingleSubmission: false,
+            },
+          }),
+        ],
+      },
+    },
+  },
+  play: revealSections(2),
+}
+
+export const GuidedFirstStepFields = {
+  ...GuidedFirstStepLogin,
+  play: revealSections(3),
+}
+
+export const GuidedLaterStepLogin = {
+  ...Step2LoginSingpass,
+  args: {
+    ...Step2LoginSingpass.args,
+    onSubmit: (() => Promise.resolve()) as EditLogicBlockProps['onSubmit'],
+  },
+  decorators: [withStepLoginOn, withGuidedCreation],
+  play: revealSections(2),
 }

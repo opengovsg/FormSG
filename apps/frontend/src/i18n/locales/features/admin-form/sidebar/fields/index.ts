@@ -5,8 +5,19 @@ export interface Fields {
     sectionLabel: string
     corppassPanelInfo: string
     loginMissing: string
-    convertFirst: string
-    convertedToast: string
+    setup: {
+      title: string
+      chooseField: string
+      settings: string
+      workflow: string
+      settingsAction: string
+      workflowAction: string
+    }
+    // Keyed by login, since Singpass adds one field and Corppass two.
+    convertedToast: {
+      singpass: string
+      corppass: string
+    }
     fieldLimit: string
     details: {
       uinfin: string
@@ -225,6 +236,16 @@ export interface Fields {
   attachment: {
     info: string
     maximumSize: string
+    restrictFileTypes: {
+      title: string
+      inputLabel: string
+      placeholder: string
+      error: {
+        duplicate: string
+        empty: string
+        invalid: string
+      }
+    }
     error: {
       exceedSize: string
     }

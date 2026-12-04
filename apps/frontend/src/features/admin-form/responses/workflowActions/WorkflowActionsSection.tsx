@@ -1,42 +1,58 @@
+import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BiStopCircle, BiTransferAlt } from 'react-icons/bi'
-import { useParams } from 'react-router-dom'
-import { Flex, useDisclosure } from '@chakra-ui/react'
+import { BiStopCircle, BiUndo, BiUser } from 'react-icons/bi'
+import { useParams } from 'react-router'
+import { Flex, Text, useDisclosure } from '@chakra-ui/react'
 
-import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
+import {
+  FormAuthType,
+  SubmissionMrfMetadata,
+  WorkflowStatus,
+} from 'formsg-shared/types'
 
 import Button from '~components/Button'
 
-import { useAdminFormCollaborators } from '~features/admin-form/common/queries'
+import {
+  useAdminForm,
+  useAdminFormCollaborators,
+} from '~features/admin-form/common/queries'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 
+import { ResponseOverview } from '../IndividualResponsePage/ResponseOverview'
+
 import { AddAssigneeModal } from './AddAssigneeModal'
-import {
-  DecryptedResponseLike,
-  getStepRecipients,
-  WorkflowHistory,
-} from './getStopNotifiedEmails'
+import { getStepRecipients, WorkflowHistory } from './getStopNotifiedEmails'
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
-import { useAddAssigneesMutation, useStopWorkflowMutation } from './mutations'
+import {
+  useAddAssigneesMutation,
+  useFixStepMutation,
+  useSendBackWorkflowMutation,
+  useStopWorkflowMutation,
+} from './mutations'
 import { RemindButton } from './RemindButton'
+import { SendBackModal, SendBackMode } from './SendBackModal'
 import { StopWorkflowModal } from './StopWorkflowModal'
-import { useWorkflowActionsGate } from './useWorkflowActionsGate'
+import {
+  useWorkflowActionsGate,
+  useWorkflowActionsSendBackGate,
+  useWorkflowActionsSendBackMisc,
+} from './useWorkflowActionsGate'
 
 interface WorkflowActionsSectionProps {
+  overview?: ReactNode
   submissionId: string
   mrf: SubmissionMrfMetadata
   history?: WorkflowHistory
-  responses?: DecryptedResponseLike[]
   submissionSecretKey?: string
   stepToken?: string
   isLoading: boolean
 }
 
 export const WorkflowActionsSection = ({
+  overview,
   submissionId,
   mrf,
   history = { submittedSteps: [], workflow: [] },
-  responses,
   submissionSecretKey,
   stepToken,
   isLoading,
@@ -44,17 +60,37 @@ export const WorkflowActionsSection = ({
   const { t } = useTranslation()
   const { formId = '' } = useParams()
   const isWorkflowActionsOn = useWorkflowActionsGate()
+  const isSendBackOn = useWorkflowActionsSendBackGate()
+  const { canFixStep, canClearAnswers } = useWorkflowActionsSendBackMisc()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { hasEditAccess } = useAdminFormCollaborators(formId)
+  const { data: form } = useAdminForm()
   const stopModal = useDisclosure()
   const addAssigneeModal = useDisclosure()
+  const sendBackModal = useDisclosure()
   const stopMutation = useStopWorkflowMutation(formId)
   const addAssigneesMutation = useAddAssigneesMutation(formId)
+  const sendBackMutation = useSendBackWorkflowMutation(formId)
+  const fixStepMutation = useFixStepMutation(formId)
   const events = history.workflowEvents
   const pendingStepNumber = history.submittedSteps.length + 1
+  const pendingStepName =
+    history.workflow[pendingStepNumber - 1]?.step_name?.trim()
+  const pendingStepLabel = `${t(
+    `${WORKFLOW_ACTIONS_I18N}.activityLog.stepNumber`,
+    {
+      stepNumber: pendingStepNumber,
+    },
+  )}${
+    pendingStepName
+      ? t(`${WORKFLOW_ACTIONS_I18N}.activityLog.stepNameLabel`, {
+          name: pendingStepName,
+        })
+      : ''
+  }`
 
   if (mrf?.stoppedAt || mrf?.workflowStatus !== WorkflowStatus.PENDING) {
-    return null
+    return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
   }
 
   const pendingStepAssignees = getStepRecipients({
@@ -62,10 +98,20 @@ export const WorkflowActionsSection = ({
     events,
     stepNumber: pendingStepNumber,
   })
-  const canRemind = isDelightfulDashboard && pendingStepAssignees.length > 0
+  const isFixing = mrf.workflowCurrentStepNumber < history.submittedSteps.length
+  const canRemind =
+    isDelightfulDashboard && !isFixing && pendingStepAssignees.length > 0
   const canActOnWorkflow = isWorkflowActionsOn && hasEditAccess
+  const canReassign = canActOnWorkflow && !isFixing && pendingStepNumber > 1
+  const canSendBackToStepOne = form?.authType === FormAuthType.NIL
+  const canSendBack =
+    isSendBackOn &&
+    hasEditAccess &&
+    pendingStepNumber >= (canSendBackToStepOne ? 2 : 3) &&
+    mrf.workflowCurrentStepNumber === history.submittedSteps.length
 
-  if (!canRemind && !canActOnWorkflow) return null
+  if (!canRemind && !canActOnWorkflow && !canSendBack)
+    return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
 
   const handleAddAssignees = (emails: string[]) => {
     if (!submissionSecretKey) return
@@ -81,73 +127,124 @@ export const WorkflowActionsSection = ({
     )
   }
 
+  const handleSendBack = (
+    params: {
+      targetStepNumber: number
+      remarks?: string
+      stepOneRecipientEmail?: string
+      clearResponses: boolean
+    },
+    mode: SendBackMode,
+  ) => {
+    if (!submissionSecretKey) return
+    const variables = {
+      submissionId,
+      expectedStepNumber: pendingStepNumber,
+      submissionSecretKey,
+      ...params,
+    }
+    const options = { onSuccess: sendBackModal.onClose }
+    if (mode === 'fixStep') fixStepMutation.mutate(variables, options)
+    else sendBackMutation.mutate(variables, options)
+  }
+
   const handleStop = (emails: string[]) =>
     stopMutation.mutate(
       { submissionId, emails },
       { onSettled: stopModal.onClose },
     )
 
+  const actions = (
+    <Flex gap="0.5rem" wrap="wrap">
+      {canRemind ? (
+        <RemindButton
+          formId={formId}
+          submissionId={submissionId}
+          submissionSecretKey={submissionSecretKey}
+          stepToken={stepToken}
+          recipients={pendingStepAssignees}
+        />
+      ) : null}
+      {isFixing ? (
+        <Text textStyle="body-2" color="secondary.500" w="100%">
+          {t(`${WORKFLOW_ACTIONS_I18N}.fixingStep`, {
+            stepNumber: mrf.workflowCurrentStepNumber + 1,
+            returnStepNumber: pendingStepNumber,
+          })}
+        </Text>
+      ) : null}
+      {canReassign ? (
+        <Button
+          size="sm"
+          variant="outline"
+          colorScheme="secondary"
+          leftIcon={<BiUser fontSize="1.25rem" />}
+          isDisabled={isLoading || !submissionSecretKey}
+          onClick={addAssigneeModal.onOpen}
+        >
+          {t(`${WORKFLOW_ACTIONS_I18N}.reassignButton`)}
+        </Button>
+      ) : null}
+      {canSendBack ? (
+        <Button
+          size="sm"
+          variant="outline"
+          colorScheme="secondary"
+          leftIcon={<BiUndo fontSize="1.25rem" />}
+          isDisabled={isLoading || !submissionSecretKey}
+          onClick={sendBackModal.onOpen}
+        >
+          {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
+        </Button>
+      ) : null}
+      {canActOnWorkflow ? (
+        <Button
+          size="sm"
+          variant="outline"
+          colorScheme="danger"
+          leftIcon={<BiStopCircle fontSize="1.25rem" />}
+          isDisabled={isLoading}
+          onClick={stopModal.onOpen}
+        >
+          {t(`${WORKFLOW_ACTIONS_I18N}.stopButton`)}
+        </Button>
+      ) : null}
+    </Flex>
+  )
+
   return (
     <>
-      <Flex gap="0.5rem" wrap="wrap" pt="0.25rem">
-        {canRemind ? (
-          <RemindButton
-            formId={formId}
-            submissionId={submissionId}
-            submissionSecretKey={submissionSecretKey}
-            stepToken={stepToken}
-            recipients={pendingStepAssignees}
-          />
-        ) : null}
-        {canActOnWorkflow ? (
-          <>
-            <Button
-              variant="outline"
-              colorScheme="secondary"
-              leftIcon={<BiTransferAlt fontSize="1.25rem" />}
-              isDisabled={isLoading || !submissionSecretKey}
-              onClick={addAssigneeModal.onOpen}
-            >
-              {t(`${WORKFLOW_ACTIONS_I18N}.reassignButton`)}
-            </Button>
-            <Button
-              variant="outline"
-              colorScheme="secondary"
-              _hover={{
-                bg: 'danger.100',
-                color: 'danger.500',
-                borderColor: 'danger.500',
-              }}
-              _active={{
-                bg: 'danger.200',
-                color: 'danger.500',
-                borderColor: 'danger.500',
-              }}
-              leftIcon={<BiStopCircle fontSize="1.25rem" />}
-              isDisabled={isLoading}
-              onClick={stopModal.onOpen}
-            >
-              {t(`${WORKFLOW_ACTIONS_I18N}.stopButton`)}
-            </Button>
-          </>
-        ) : null}
-      </Flex>
+      {overview ? (
+        <ResponseOverview actions={actions}>{overview}</ResponseOverview>
+      ) : (
+        actions
+      )}
       <AddAssigneeModal
         isOpen={addAssigneeModal.isOpen}
         onClose={addAssigneeModal.onClose}
         onConfirm={handleAddAssignees}
         isLoading={addAssigneesMutation.isLoading}
         currentAssignees={pendingStepAssignees}
+        stepName={pendingStepLabel}
       />
-      <StopWorkflowModal
-        isOpen={stopModal.isOpen}
-        onClose={stopModal.onClose}
-        onConfirm={handleStop}
-        isLoading={stopMutation.isLoading}
+      <SendBackModal
+        isOpen={sendBackModal.isOpen}
+        onClose={sendBackModal.onClose}
+        onConfirm={handleSendBack}
+        isLoading={sendBackMutation.isLoading || fixStepMutation.isLoading}
         history={history}
-        events={events}
-        responses={responses}
+        canSendBackToStepOne={canSendBackToStepOne}
+        canFixStep={canFixStep}
+        canClearAnswers={canClearAnswers}
       />
+      {canActOnWorkflow && (
+        <StopWorkflowModal
+          isOpen={stopModal.isOpen}
+          onClose={stopModal.onClose}
+          onConfirm={handleStop}
+          isLoading={stopMutation.isLoading}
+        />
+      )}
     </>
   )
 }
