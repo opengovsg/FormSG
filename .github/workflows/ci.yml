@@ -1,9 +1,5 @@
 name: CI
 
-env:
-  NODE_VERSION: '22.23'
-  PNPM_VERSION: '10.30.3'
-
 on:
   push:
     branches-ignore:
@@ -24,19 +20,28 @@ on:
       - uat
 
 jobs:
-  # JOB to run change detection
-  changes:
+  lint:
     runs-on: ubuntu-latest
-    # Set job outputs to values from filter step
-    outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      shared: ${{ steps.filter.outputs.shared }}
-      sdk: ${{ steps.filter.outputs.sdk }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
+      - name: Setup
+        uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Setup
+        uses: ./.github/actions/setup
+      - run: pnpm typecheck
+        env:
+          NODE_OPTIONS: '--max-old-space-size=4096'
+
+  frontend_test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
         id: filter
         with:
@@ -45,165 +50,25 @@ jobs:
               - __tests__/**
               - apps/frontend/**
               - pnpm-lock.yaml
-            backend:
-              - apps/backend/src/**
-              - apps/backend/__tests__/**
-              - apps/backend/package.json
-              - pnpm-lock.yaml
-              - .github/workflows/ci.yml
-            shared:
-              - packages/shared/constants/**
-              - packages/shared/modules/**
-              - packages/shared/types/**
-              - packages/shared/utils/**
-              - packages/shared/package.json
-              - pnpm-lock.yaml
-            sdk:
-              - packages/sdk/src/**
-              - packages/sdk/spec/**
-              - packages/sdk/package.json
-              - packages/sdk/tsconfig*.json
-              - packages/sdk/jest.config.js
-              - pnpm-lock.yaml
-
-  install:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
-
-  build:
-    needs: install
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
-      - run: pnpm build
-        env:
-          NODE_OPTIONS: '--max-old-space-size=4096'
-          AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
-      - name: Upload build files
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: build-output
-          path: |
-            package*.json
-            dist/
-      - name: Cache build artifacts
-        uses: actions/cache/save@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
-        with:
-          path: |
-            node_modules
-            apps/frontend/node_modules
-            apps/backend/node_modules
-            packages/shared/node_modules
-            packages/sdk/node_modules
-            apps/frontend/dist
-            apps/backend/dist
-            packages/shared/dist
-            packages/sdk/dist
-            services/virus-scanner/build
-            services/virus-scanner-guardduty/build
-          key: ${{ runner.os }}-build-${{ github.sha }}
-
-  frontend_test:
-    needs: [changes, install, build]
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Restore build artifacts
-        uses: actions/cache/restore@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
-        with:
-          path: |
-            node_modules
-            apps/frontend/node_modules
-            apps/backend/node_modules
-            packages/shared/node_modules
-            packages/sdk/node_modules
-            apps/frontend/dist
-            apps/backend/dist
-            packages/shared/dist
-            packages/sdk/dist
-            services/virus-scanner/build
-            services/virus-scanner-guardduty/build
-          key: ${{ runner.os }}-build-${{ github.sha }}
-          fail-on-cache-miss: true
-      - name: Install dependencies
-        run: pnpm install
+      - name: Setup
+        if: steps.filter.outputs.frontend == 'true'
+        uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
+        if: steps.filter.outputs.frontend == 'true'
         uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
         with:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
       - name: Run frontend test
+        if: steps.filter.outputs.frontend == 'true'
         env:
           DD_TAGS: layer:frontend
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
         run: pnpm exec turbo run test --filter=formsg-frontend
 
-  frontend_lint:
-    needs: [changes, install]
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
-      - run: pnpm exec turbo run lint --filter=formsg-frontend
-
   backend_test_shards:
-    needs: [changes, install, build]
-    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -211,45 +76,28 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
         with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Restore build artifacts
-        uses: actions/cache/restore@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
-        with:
-          path: |
-            node_modules
-            apps/frontend/node_modules
-            apps/backend/node_modules
-            packages/shared/node_modules
-            packages/sdk/node_modules
-            apps/frontend/dist
-            apps/backend/dist
-            packages/shared/dist
-            packages/sdk/dist
-            services/virus-scanner/build
-            services/virus-scanner-guardduty/build
-          key: ${{ runner.os }}-build-${{ github.sha }}
-          fail-on-cache-miss: true
-      - name: Install dependencies
-        run: pnpm install
-      - run: pnpm install --prefix services/pdf-gen-sparticuz
-      - run: pnpm install --prefix services/virus-scanner-guardduty
+          filters: |
+            backend:
+              - apps/backend/src/**
+              - apps/backend/__tests__/**
+              - apps/backend/package.json
+              - pnpm-lock.yaml
+              - .github/workflows/ci.yml
+      - name: Setup
+        if: steps.filter.outputs.backend == 'true'
+        uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
+        if: steps.filter.outputs.backend == 'true'
         uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
         with:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
       - run: pnpm exec turbo run test --filter=formsg-backend -- --shard="$SHARD/3"
+        if: steps.filter.outputs.backend == 'true'
         env:
           SHARD: ${{ matrix.shard }}
           DD_TAGS: layer:backend
@@ -273,74 +121,33 @@ jobs:
             exit 1
           fi
 
-  backend_lint:
-    needs: [changes, install]
-    if: ${{ needs.changes.outputs.backend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
-      - run: pnpm exec turbo run lint --filter=formsg-backend
-
-  shared_lint:
-    needs: [changes, install]
-    if: ${{ needs.changes.outputs.shared == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
-      - run: pnpm exec turbo run lint --filter=formsg-shared
-  
   shared_test:
-    needs: [changes, install]
-    if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
         with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
+          filters: |
+            shared:
+              - packages/shared/constants/**
+              - packages/shared/modules/**
+              - packages/shared/types/**
+              - packages/shared/utils/**
+              - packages/shared/package.json
+              - pnpm-lock.yaml
+      - name: Setup
+        if: steps.filter.outputs.shared == 'true'
+        uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
+        if: steps.filter.outputs.shared == 'true'
         uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
         with:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
       - run: pnpm exec turbo run test:ci --filter=formsg-shared
+        if: steps.filter.outputs.shared == 'true'
         env:
           DD_TAGS: layer:shared
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
@@ -349,31 +156,32 @@ jobs:
     # Mirrors the old formsg-javascript-sdk ci.yml `test` job — jest against
     # packages/sdk/spec/**, no build step required (ts-jest compiles at test
     # time). Gated on changes in packages/sdk so unrelated PRs are unaffected.
-    needs: [changes, install]
-    if: ${{ needs.changes.outputs.sdk == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
         with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
+          filters: |
+            sdk:
+              - packages/sdk/src/**
+              - packages/sdk/spec/**
+              - packages/sdk/package.json
+              - packages/sdk/tsconfig*.json
+              - packages/sdk/jest.config.js
+              - pnpm-lock.yaml
+      - name: Setup
+        if: steps.filter.outputs.sdk == 'true'
+        uses: ./.github/actions/setup
       - name: Configure Datadog Test Visibility
+        if: steps.filter.outputs.sdk == 'true'
         uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
         with:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
       - run: pnpm exec turbo run test:coverage --filter=@opengovsg/formsg-sdk
+        if: steps.filter.outputs.sdk == 'true'
         env:
           DD_TAGS: layer:sdk
           DD_CIVISIBILITY_ITR_ENABLED: 'false'
