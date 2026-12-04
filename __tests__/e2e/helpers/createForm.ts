@@ -52,7 +52,7 @@ import {
 
 import { closeModals } from './closeModals'
 
-type CreateFormReturn = {
+export type CreateFormReturn = {
   form: IFormSchema
   formResponseMode: E2eFormResponseMode
 }

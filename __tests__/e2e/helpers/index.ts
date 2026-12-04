@@ -6,7 +6,7 @@ import { IFormModel } from 'src/types'
 import { E2eForm } from '../constants'
 import { deleteDocById } from '../utils'
 
-import { createForm } from './createForm'
+import { createForm, CreateFormReturn } from './createForm'
 import { submitForm } from './submitForm'
 import { verifySubmission } from './verifySubmission'
 
@@ -14,15 +14,16 @@ export * from './createForm'
 export * from './submitForm'
 export * from './verifySubmission'
 
-export const createSubmissionTestRunnerForResponseMode =
-  (responseMode: FormResponseMode) =>
+type CreateFormFn = (
+  page: Page,
+  Form: IFormModel,
+  formDef: E2eForm,
+) => Promise<CreateFormReturn>
+
+export const createSubmissionTestRunner =
+  (createFormFn: CreateFormFn) =>
   async (page: Page, Form: IFormModel, formDef: E2eForm): Promise<void> => {
-    const { form, formResponseMode } = await createForm(
-      page,
-      Form,
-      responseMode,
-      formDef,
-    )
+    const { form, formResponseMode } = await createFormFn(page, Form, formDef)
     const responseId = await submitForm(page, {
       form,
       ...formDef,
@@ -35,3 +36,10 @@ export const createSubmissionTestRunnerForResponseMode =
     })
     await deleteDocById(Form, form._id)
   }
+
+export const createSubmissionTestRunnerForResponseMode = (
+  responseMode: FormResponseMode,
+) =>
+  createSubmissionTestRunner((page, Form, formDef) =>
+    createForm(page, Form, responseMode, formDef),
+  )
