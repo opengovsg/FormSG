@@ -26,15 +26,15 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "cache": false
+      "outputs": []
     },
     "test:ci": {
       "dependsOn": ["^build"],
-      "cache": false
+      "outputs": ["coverage/**"]
     },
     "test:coverage": {
       "dependsOn": ["^build"],
-      "cache": false
+      "outputs": ["coverage/**"]
     }
   }
 }
