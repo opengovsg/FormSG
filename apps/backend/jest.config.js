@@ -1,21 +1,22 @@
 const fs = require('fs')
 const path = require('path')
 
-// Files that call `dbHandler.connect()` need a Mongo connection and run as
-// the "integration" project; everything else runs as "unit" with no
-// globalSetup / mongod download. Grepped at config-load time (like the
-// mock-split pattern) instead of a hand-maintained list, so a new spec file
-// is routed correctly without editing this config.
+// Files that import a Mongo test helper (jest-db / jest-replset-db) run as the
+// "integration" project; everything else runs as "unit" with no globalSetup.
+// Grepped at config-load time instead of a hand-maintained list, so a new spec
+// file is routed correctly without editing this config.
 function getIntegrationTestFiles() {
   const srcDir = path.join(__dirname, 'src')
   const testFileRegex = /\.(spec|test)\.tsx?$/
-  const dbConnectRegex = /dbHandler\.connect\s*\(/
+  const dbHelperImportRegex = /helpers\/jest-(replset-)?db['"]/
 
   return fs
     .readdirSync(srcDir, { recursive: true })
     .filter((file) => testFileRegex.test(file))
     .filter((file) =>
-      dbConnectRegex.test(fs.readFileSync(path.join(srcDir, file), 'utf8')),
+      dbHelperImportRegex.test(
+        fs.readFileSync(path.join(srcDir, file), 'utf8'),
+      ),
     )
     .map((file) => path.join(srcDir, file).replace(/\\/g, '/'))
 }

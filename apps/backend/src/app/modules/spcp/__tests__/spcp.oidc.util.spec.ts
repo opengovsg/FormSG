@@ -4,7 +4,6 @@ import { InvalidIdTokenError } from '../spcp.oidc.client.errors'
 import {
   extractNricOrForeignIdFromParsedSub,
   parseSub,
-  RETRY_FOREVER_OPTIONS,
   retryPromiseForever,
   retryPromiseThreeAttempts,
 } from '../spcp.oidc.util'
@@ -14,15 +13,6 @@ import {
 } from '../spcp.util'
 
 const MOCK_PROMISE_NAME = 'promise'
-
-// Control-flow tests below pass this override so they don't actually wait
-// out the real 10s NDI contract; that contract is locked in as data by the
-// 'RETRY_FOREVER_OPTIONS' test instead.
-const FAST_RETRY_FOREVER_OPTIONS = {
-  ...RETRY_FOREVER_OPTIONS,
-  minTimeout: 0,
-  maxTimeout: 0,
-}
 
 afterEach(() => {
   jest.clearAllMocks()
@@ -85,17 +75,35 @@ describe('SpOidcUtil', () => {
     })
   })
 
-  describe('RETRY_FOREVER_OPTIONS', () => {
-    it('retries indefinitely with exactly 10s between attempts per NDI spec', () => {
-      expect(RETRY_FOREVER_OPTIONS).toMatchObject({
-        forever: true,
-        minTimeout: 10000,
-        maxTimeout: 10000,
-      })
-    })
-  })
-
   describe('retryPromiseForever', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('should wait exactly 10s between attempts', async () => {
+      // Arrange
+
+      const rejectPromiseOnce = jest
+        .fn()
+        .mockRejectedValueOnce(new Error())
+        .mockResolvedValueOnce('ok')
+
+      // Act
+
+      const result = retryPromiseForever(rejectPromiseOnce, MOCK_PROMISE_NAME)
+
+      // Assert
+      await jest.advanceTimersByTimeAsync(9999)
+      expect(rejectPromiseOnce).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(1)
+      expect(rejectPromiseOnce).toHaveBeenCalledTimes(2)
+      await expect(result).resolves.toBe('ok')
+    })
+
     it('should retry if promise rejects immediately', async () => {
       // Arrange
 
@@ -106,11 +114,9 @@ describe('SpOidcUtil', () => {
 
       // Act
 
-      await retryPromiseForever(
-        rejectPromiseOnce,
-        MOCK_PROMISE_NAME,
-        FAST_RETRY_FOREVER_OPTIONS,
-      )
+      const result = retryPromiseForever(rejectPromiseOnce, MOCK_PROMISE_NAME)
+      await jest.runAllTimersAsync()
+      await result
 
       // Assert
       expect(rejectPromiseOnce).toHaveBeenCalledTimes(2)
@@ -128,11 +134,12 @@ describe('SpOidcUtil', () => {
 
       // Act
 
-      await retryPromiseForever(
+      const result = retryPromiseForever(
         rejectPromiseOnceDelay,
         MOCK_PROMISE_NAME,
-        FAST_RETRY_FOREVER_OPTIONS,
       )
+      await jest.runAllTimersAsync()
+      await result
 
       // Assert
       expect(rejectPromiseOnceDelay).toHaveBeenCalledTimes(2)
@@ -149,14 +156,14 @@ describe('SpOidcUtil', () => {
         .mockResolvedValueOnce('ok')
 
       // Act
-      const result = await retryPromiseForever(
+      const result = retryPromiseForever(
         rejectPromiseThreeTimes,
         MOCK_PROMISE_NAME,
-        FAST_RETRY_FOREVER_OPTIONS,
       )
+      await jest.runAllTimersAsync()
 
       // Assert
-      expect(result).toBe('ok')
+      await expect(result).resolves.toBe('ok')
     })
   })
 
