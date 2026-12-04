@@ -1,6 +1,7 @@
 import { argosVitestPlugin } from '@argos-ci/storybook/vitest-plugin'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
+import { readdirSync, readFileSync } from 'node:fs'
 import * as fsPromises from 'node:fs/promises'
 import * as streamPromises from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
@@ -20,9 +21,17 @@ const stubExports = (specifier: string) => {
     .join(';')}`
 }
 
-// .tsx tests render components and may rely on the global Storybook decorator
-// (Chakra/React Query/Router/MSW) even without calling composeStories directly
-// (e.g. DeleteWorkflowModal.test.tsx). Plain .test.ts files skip that setup.
+// Tests that render stories need the Storybook preview (providers, MSW,
+// per-story handlers); loading it costs every other file a lot of setup time.
+// Grepped at config-load time instead of a hand-maintained list, so a new test
+// file is routed correctly without editing this config.
+const storyTestFiles = readdirSync('src', { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.test.tsx'))
+  .map((file) => `src/${file}`)
+  .filter((file) =>
+    /composeStor|\.stories['"]/.test(readFileSync(file, 'utf8')),
+  )
+
 const baseUnitTest = {
   globals: true,
   environment: 'jsdom' as const, // For storybook tests to work properly
@@ -45,8 +54,9 @@ export default defineConfig((configEnv) => {
             test: {
               ...baseUnitTest,
               name: 'unit',
-              include: ['src/**/*.test.ts'],
-              setupFiles: ['@testing-library/jest-dom/vitest'],
+              include: ['src/**/*.test.{ts,tsx}'],
+              exclude: storyTestFiles,
+              setupFiles: ['./vitest-setup.ts'],
             },
           },
           {
@@ -54,9 +64,9 @@ export default defineConfig((configEnv) => {
             test: {
               ...baseUnitTest,
               // Kept separate from the browser `storybook` project below.
-              name: 'unit-tsx',
-              include: ['src/**/*.test.tsx'],
-              setupFiles: ['./vitest-setup.ts'],
+              name: 'unit-stories',
+              include: storyTestFiles,
+              setupFiles: ['./vitest-setup.ts', './vitest-setup.storybook.ts'],
             },
           },
           {

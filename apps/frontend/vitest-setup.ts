@@ -2,13 +2,6 @@
 
 import '@testing-library/jest-dom/vitest'
 
-import { setProjectAnnotations } from '@storybook/react-vite'
-
-// Storybook's preview file location
-import * as globalStorybookConfig from './.storybook/preview'
-
-setProjectAnnotations(globalStorybookConfig)
-
 // Stub the global ResizeObserver
 vi.stubGlobal(
   'ResizeObserver',
