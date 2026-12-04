@@ -9,24 +9,23 @@ import { Language } from 'formsg-shared/types/form/form'
 
 import { locales } from './locales'
 
-/** Close language codes that FormSG reads as one of its own languages. */
-const CLOSE_LANGUAGE_CODES = new Map<string, Language>([
-  ['zh', Language.CHINESE],
-  ['zh-CN', Language.CHINESE],
-  ['zh-Hans', Language.CHINESE],
-  ['zh-Hans-SG', Language.CHINESE],
-  ['ms', Language.MALAY],
-  ['ms-MY', Language.MALAY],
-  ['ta', Language.TAMIL],
-  ['ta-IN', Language.TAMIL],
-])
+const TRADITIONAL_CHINESE = /^zh-(hant|tw|hk|mo)\b/
+
+const toFormsgLanguage = (code: string): string => {
+  const lower = code.toLowerCase().replace(/_/g, '-')
+  const [primary] = lower.split('-')
+  if (primary === 'zh' && !TRADITIONAL_CHINESE.test(lower)) {
+    return Language.CHINESE
+  }
+  if (primary === 'ms') return Language.MALAY
+  if (primary === 'ta') return Language.TAMIL
+  return code
+}
 
 class FormsgLanguageDetector extends LanguageDetector {
   // Reads `zh` or `zh-CN`, from the link or the device, as `zh-SG`.
   detect(order?: DetectorOptions['order']): string[] {
-    return [super.detect(order) ?? []]
-      .flat()
-      .map((code) => CLOSE_LANGUAGE_CODES.get(code) ?? code)
+    return [super.detect(order) ?? []].flat().map(toFormsgLanguage)
   }
 }
 
