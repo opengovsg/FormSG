@@ -1,23 +1,8 @@
 name: Playwright Tests
 
+# Called from ci.yml so its result feeds the single `CI passed` check.
 on:
-  push:
-    branches-ignore:
-      - stg
-      - stg-alt
-      - stg-alt2
-      - stg-alt3
-      - uat
-      - gh-readonly-queue/**
-  merge_group:
-  pull_request:
-    types: [opened, reopened]
-    branches-ignore:
-      - stg
-      - stg-alt
-      - stg-alt2
-      - stg-alt3
-      - uat
+  workflow_call:
 
 jobs:
   setup:
