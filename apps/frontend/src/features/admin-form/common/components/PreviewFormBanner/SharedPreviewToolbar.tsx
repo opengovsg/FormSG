@@ -1,8 +1,14 @@
 import { Ref, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BiChevronLeft, BiChevronRight, BiShow } from 'react-icons/bi'
+import {
+  BiChevronLeft,
+  BiChevronRight,
+  BiEnvelope,
+  BiFile,
+  BiShow,
+} from 'react-icons/bi'
 import { Link as ReactLink } from 'react-router'
-import { Box, Flex, Icon, Text } from '@chakra-ui/react'
+import { Box, Flex, Icon, Text, useMultiStyleConfig } from '@chakra-ui/react'
 
 import { ADMINFORM_ROUTE } from '~constants/routes'
 import Button from '~components/Button'
@@ -34,6 +40,10 @@ export const SharedPreviewToolbar = ({
 }: SharedPreviewToolbarProps) => {
   const { formId, previewWorkflowStepNumber } = usePublicFormContext()
   const { t } = useTranslation()
+  const inputStyles = useMultiStyleConfig('Input', {
+    variant: 'outline',
+    size: 'md',
+  })
   const workflow = usePreviewWorkflow()
   const steps =
     previewWorkflowStepNumber === undefined
@@ -75,12 +85,28 @@ export const SharedPreviewToolbar = ({
           {t('features.common.previewMenu.title')}
         </Text>
       </Flex>
-      <Box minW={0} maxW="24rem" flex={{ base: 1, md: '0 1 auto' }}>
+      <Box minW={0} maxW="24rem" flex={{ base: 1, md: '0 1 20rem' }}>
         <Menu closeOnSelect={false} onOpen={() => setGroup(null)}>
           {({ isOpen, onClose }) => (
             <>
               <Menu.Button
                 isOpen={isOpen}
+                isStretch
+                variant="outline"
+                colorScheme="secondary"
+                sx={{
+                  ...inputStyles.field,
+                  textAlign: 'left',
+                  justifyContent: 'space-between',
+                  fontWeight: 'normal',
+                  ...(isOpen
+                    ? {
+                        borderColor: 'primary.500',
+                        boxShadow:
+                          'inset 0 0 0 1px var(--chakra-colors-primary-500)',
+                      }
+                    : {}),
+                }}
                 maxW="100%"
                 aria-label={t('features.common.previewMenu.choose', { label })}
               >
@@ -90,6 +116,7 @@ export const SharedPreviewToolbar = ({
               </Menu.Button>
               <Menu.List
                 maxW="calc(100vw - 1.5rem)"
+                minW="min(14rem, calc(100vw - 1.5rem))"
                 maxH="60vh"
                 overflowY="auto"
               >
@@ -109,6 +136,13 @@ export const SharedPreviewToolbar = ({
                           onClose()
                         }}
                       >
+                        <Icon
+                          as={kind === 'form' ? BiFile : BiEnvelope}
+                          boxSize="1.25rem"
+                          mr="0.5rem"
+                          color="secondary.500"
+                          aria-hidden
+                        />
                         {t(`features.common.previewMenu.${kind}`)}
                         {options.length > 1 && (
                           <Icon as={BiChevronRight} ml="auto" aria-hidden />
