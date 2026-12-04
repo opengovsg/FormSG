@@ -114,23 +114,6 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
 
-  backend_test:
-    # Aggregator preserving the stable `backend_test` check name for branch
-    # protection. Must also pass when shards are skipped (paths-filter gate),
-    # since a skipped required check counts as passing.
-    if: always()
-    needs: backend_test_shards
-    runs-on: ubuntu-latest
-    steps:
-      - name: Verify backend test shards
-        env:
-          SHARDS_RESULT: ${{ needs.backend_test_shards.result }}
-        run: |
-          if [ "$SHARDS_RESULT" != "success" ] && [ "$SHARDS_RESULT" != "skipped" ]; then
-            echo "Backend test shards finished with: $SHARDS_RESULT"
-            exit 1
-          fi
-
   shared_test:
     runs-on: ubuntu-latest
     steps:
@@ -200,3 +183,28 @@ jobs:
   playwright:
     uses: ./.github/workflows/playwright.yml
     secrets: inherit
+
+  ci_passed:
+    # The one required check for branch protection. Fails if any job failed,
+    # was cancelled, or was skipped (none should skip: path filters only gate
+    # steps), so adding a job here never needs a ruleset change.
+    name: CI passed
+    if: always()
+    needs:
+      - lint
+      - format
+      - typecheck
+      - frontend_test
+      - backend_test_shards
+      - shared_test
+      - sdk_test
+      - playwright
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check needed jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          exit 1
