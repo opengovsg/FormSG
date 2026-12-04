@@ -79,6 +79,10 @@ export const ResponseViewTabs = ({
               onClick={() => onSelectView?.(id)}
             >
               {name}
+              {/* The count is an inline span, so without this the accessible
+                  name runs the two together ("All responses(12)"). The button
+                  is a flex container, so the space itself is not rendered. */}
+              {isActive && countState ? ' ' : null}
               {isActive && countState ? (
                 countState.status === 'loading' ? (
                   <Text as="span" role="status" ml="0.5rem">
