@@ -89,7 +89,7 @@ describe('WorkflowActivityLog', () => {
     expect(screen.queryByText('Singpass')).not.toBeInTheDocument()
   })
 
-  it('keeps action and sending entries adjacent, oldest first, including timestamp ties', () => {
+  it('groups recipients under their action, oldest first, including timestamp ties', () => {
     render(
       <WorkflowActivityLog
         history={{
@@ -112,13 +112,16 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
-      'new@agency.gov.sg and other@agency.gov.sg added to Step 2 · Team lead by admin@agency.gov.sg',
+      'Assignee added to Step 2 · Team lead by admin@agency.gov.sg',
       'Reminder triggered for Step 2 · Team lead by admin@agency.gov.sg',
-      'Reminder for Step 2 · Team lead sent to lead@agency.gov.sg and new@agency.gov.sg',
       'Workflow stopped by admin@agency.gov.sg',
     ])
     const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText('lead@agency.gov.sg')).toBeInTheDocument()
+    expect(
+      within(items[1]).getByText('other@agency.gov.sg'),
+    ).toBeInTheDocument()
+    expect(within(items[2]).getByText('lead@agency.gov.sg')).toBeInTheDocument()
     expect(
       within(items[0]).getByText('Thu, 8 Oct 2026, 09:00:00 AM'),
     ).toBeInTheDocument()
@@ -126,10 +129,10 @@ describe('WorkflowActivityLog', () => {
       within(items[1]).getByText('Thu, 8 Oct 2026, 09:00:00 AM'),
     ).toBeInTheDocument()
     expect(
-      within(items[5]).getByText('Notification recipients'),
+      within(items[3]).getByText('Notification recipients'),
     ).toBeInTheDocument()
     expect(
-      within(items[5]).getByText('notify@agency.gov.sg'),
+      within(items[3]).getByText('notify@agency.gov.sg'),
     ).toBeInTheDocument()
   })
   it('names approval decisions without inventing actors or sending after rejection', () => {
@@ -151,7 +154,6 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
       'Step 2 · Team lead rejected',
     ])
     expect(screen.queryByText(/unused@/)).not.toBeInTheDocument()
@@ -172,10 +174,7 @@ describe('WorkflowActivityLog', () => {
         }}
       />,
     )
-    expect(titles()).toEqual([
-      'Step 1 · Applicant approved',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
-    ])
+    expect(titles()).toEqual(['Step 1 · Applicant approved'])
   })
   it('does not invent recipients, notification details, actors or a workflow-completed event', () => {
     render(
@@ -247,9 +246,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead sent to lead@agency.gov.sg',
         'Step 2 · Team lead approved',
-        'Step 3 sent to hr@agency.gov.sg',
       ])
     })
 
@@ -278,11 +275,8 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead sent to lead@agency.gov.sg',
         'Reminder triggered for Step 2 · Team lead by admin@agency.gov.sg',
-        'Reminder for Step 2 · Team lead sent to lead@agency.gov.sg',
         'Step 2 · Team lead approved',
-        'Step 3 sent to hr@agency.gov.sg',
       ])
     })
 
@@ -305,9 +299,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead sent to lead@agency.gov.sg',
         'Step 2 · Team lead approved',
-        'Step 3 sent to hr@agency.gov.sg',
       ])
     })
 
@@ -327,8 +319,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead sent to lead@agency.gov.sg',
-        'new@agency.gov.sg added to Step 2 · Team lead by admin@agency.gov.sg',
+        'Assignee added to Step 2 · Team lead by admin@agency.gov.sg',
       ])
     })
 
@@ -352,7 +343,6 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead sent to lead@agency.gov.sg',
         'Step 2 · Team lead rejected',
       ])
     })
@@ -372,10 +362,7 @@ describe('WorkflowActivityLog', () => {
         }}
       />,
     )
-    expect(titles()).toEqual([
-      'Step 1 submitted',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
-    ])
+    expect(titles()).toEqual(['Step 1 submitted'])
   })
 
   it('lists a send back between the undone steps and their resubmission', () => {
@@ -419,16 +406,15 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
       'Step 2 · Team lead approved',
-      'Step 3 sent to hr@agency.gov.sg',
       'Step 3 submitted',
       'Sent back from Step 4 to Step 2 · Team lead by admin@agency.gov.sg',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
       'Step 2 · Team lead approved',
-      'Step 3 sent to hr@agency.gov.sg',
     ])
-    const sendBackItem = screen.getAllByRole('listitem')[5]
+    const sendBackItem = screen.getAllByRole('listitem')[3]
+    expect(
+      within(sendBackItem).getByText('lead@agency.gov.sg'),
+    ).toBeInTheDocument()
     expect(within(sendBackItem).getByText('Remarks')).toBeInTheDocument()
     expect(
       within(sendBackItem).getByText('Fix the <b>dates</b>'),
@@ -457,9 +443,7 @@ describe('WorkflowActivityLog', () => {
 
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead sent to lead@agency.gov.sg',
       'Sent back from Step 2 to fix Step 1 · Applicant by admin@agency.gov.sg',
-      'Step 1 · Applicant sent to applicant@agency.gov.sg',
     ])
   })
 })
