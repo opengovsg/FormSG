@@ -222,6 +222,16 @@ export const SettingsEmailsPage = (): JSX.Element => {
                               >
                                 {row.title}
                               </Text>
+                              <Text
+                                ml="auto"
+                                textStyle="body-2"
+                                color="secondary.500"
+                              >
+                                {(drafts[row.id] ?? row.field.autoReplyOptions)
+                                  ?.hasAutoReply
+                                  ? t('features.common.previewMenu.on')
+                                  : t('features.common.previewMenu.off')}
+                              </Text>
                             </AccordionButton>
                           </Box>
 

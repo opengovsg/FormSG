@@ -32,10 +32,12 @@ import {
 import { updateSingleFormField } from '~features/admin-form/create/builder-and-design/UpdateFormFieldService'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
 
+import { canIncludeResponseSummary } from '../../preview/emailPreviewCatalog'
 import { useMutateFormSettings } from '../mutations'
 
 import {
   completionSources,
+  toCompletionRecipientSettings,
   useCompletionEmailValidator,
 } from './completionRecipients'
 
@@ -145,22 +147,15 @@ export const CompletionRecipientEditor = ({
     )
       return
     sending.current = true
-    save.mutate(
-      {
-        emails: next.emails,
-        stepsToNotify: next.workflowSteps ?? [],
-        stepOneEmailNotificationFieldId: next.emailFields[0] ?? '',
+    save.mutate(toCompletionRecipientSettings(next), {
+      onSuccess: () => {
+        pending.current = undefined
+        setDraft(undefined)
       },
-      {
-        onSuccess: () => {
-          pending.current = undefined
-          setDraft(undefined)
-        },
-        onSettled: () => {
-          sending.current = false
-        },
+      onSettled: () => {
+        sending.current = false
       },
-    )
+    })
   }
   return (
     <>
@@ -214,6 +209,7 @@ export const ConfirmationEditor = ({
     options.hasAutoReply && options.autoReplySender?.includes(':')
   const showCopy =
     customising ?? Object.values(customCopy(options)).some(Boolean)
+  const summaryAvailable = !!form && canIncludeResponseSummary(form)
   const pdfRestricted =
     (form?.responseMode === FormResponseMode.Encrypt &&
       form.payments_channel.channel !== PaymentChannel.Unconnected) ||
@@ -283,11 +279,11 @@ export const ConfirmationEditor = ({
               <Toggle
                 label={t(`${key}.includeResponse`)}
                 description={t(
-                  pdfRestricted
+                  !summaryAvailable
                     ? `${key}.includePdfResponseWarning`
                     : `${key}.includeResponseDescription`,
                 )}
-                isChecked={!pdfRestricted && options.includeFormSummary}
+                isChecked={summaryAvailable && options.includeFormSummary}
                 isDisabled={pdfRestricted || save.isLoading}
                 onChange={(event) =>
                   onDraftChange({

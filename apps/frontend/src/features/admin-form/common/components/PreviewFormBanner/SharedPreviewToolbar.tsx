@@ -53,13 +53,13 @@ export const SharedPreviewToolbar = ({
     mode === 'form'
       ? steps[previewWorkflowStepNumber ?? 0]
       : emails.find((item) => item.value === selectedEmail)
-  const modeLabel = mode === 'form' ? 'Form' : 'Email'
+  const modeLabel = t(`features.common.previewMenu.${mode}`)
   const label = selected ? modeLabel + ' · ' + selected.label : modeLabel
   return (
     <Flex
       ref={toolbarRef}
       as="nav"
-      aria-label="Preview controls"
+      aria-label={t('features.common.previewMenu.controls')}
       position="sticky"
       top="0"
       zIndex="sticky"
@@ -71,7 +71,9 @@ export const SharedPreviewToolbar = ({
     >
       <Flex display={{ base: 'none', md: 'flex' }} align="center" gap="0.75rem">
         <Icon as={BiShow} boxSize="1.5rem" aria-hidden />
-        <Text textStyle="subhead-3">Preview</Text>
+        <Text textStyle="subhead-3">
+          {t('features.common.previewMenu.title')}
+        </Text>
       </Flex>
       <Box minW={0} maxW="24rem" flex={{ base: 1, md: '0 1 auto' }}>
         <Menu closeOnSelect={false} onOpen={() => setGroup(null)}>
@@ -80,7 +82,7 @@ export const SharedPreviewToolbar = ({
               <Menu.Button
                 isOpen={isOpen}
                 maxW="100%"
-                aria-label={'Choose preview: ' + label}
+                aria-label={t('features.common.previewMenu.choose', { label })}
               >
                 <Text as="span" display="block" isTruncated>
                   {label}
@@ -107,7 +109,7 @@ export const SharedPreviewToolbar = ({
                           onClose()
                         }}
                       >
-                        {kind === 'form' ? 'Form' : 'Email'}
+                        {t(`features.common.previewMenu.${kind}`)}
                         {options.length > 1 && (
                           <Icon as={BiChevronRight} ml="auto" aria-hidden />
                         )}
@@ -129,7 +131,7 @@ export const SharedPreviewToolbar = ({
                       }}
                     >
                       <Icon as={BiChevronLeft} aria-hidden />
-                      Back
+                      {t('features.common.previewMenu.back')}
                     </Menu.Item>
                     <Menu.Divider />
                     {(group === 'form' ? steps : emails).map((item) => (
@@ -154,7 +156,9 @@ export const SharedPreviewToolbar = ({
       </Box>
       <Box ml="auto" flexShrink={0}>
         {mode === 'email' ? (
-          <Button onClick={onEditEmail}>Edit email settings</Button>
+          <Button onClick={onEditEmail}>
+            {t('features.common.previewMenu.editEmail')}
+          </Button>
         ) : (
           <Button
             aria-label={t('features.common.editForm.ariaLabel')}

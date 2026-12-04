@@ -78,3 +78,42 @@ it.each(['hover', 'focus'])(
     )
   },
 )
+
+it('uses the configured receipt amount and labels only a variable amount as a sample', () => {
+  const view = render(
+    <EmailMessagePreview
+      kind="payment"
+      formTitle="Workshop"
+      fixedAmountCents={8095}
+    />,
+  )
+  expect(email().body.textContent).toContain('S$80.95')
+  expect(screen.queryByText(/sample amount/i)).not.toBeInTheDocument()
+  view.rerender(<EmailMessagePreview kind="payment" formTitle="Workshop" />)
+  expect(email().body.textContent).toContain('S$25.00')
+  expect(screen.getByText(/sample amount/i)).toBeInTheDocument()
+})
+
+it('shows example answers only in legacy messages that include responses', () => {
+  const view = render(
+    <EmailMessagePreview kind="completion" isEmailMode formTitle="Workshop" />,
+  )
+  expect(email().body.textContent).toContain('Example answer')
+  view.rerender(
+    <EmailMessagePreview
+      kind="confirmation"
+      isEmailMode
+      formTitle="Workshop"
+      includeSummary
+    />,
+  )
+  expect(email().body.textContent).toContain('Example answer')
+  view.rerender(
+    <EmailMessagePreview
+      kind="confirmation"
+      isEmailMode
+      formTitle="Workshop"
+    />,
+  )
+  expect(email().body.textContent).not.toContain('Example answer')
+})
