@@ -74,8 +74,6 @@ export default defineConfig({
   // outputDir: 'test-results/',
 
   /* Run your local dev server before starting the tests */
-  globalSetup: require.resolve('./__tests__/e2e/setup/globalSetup'),
-  globalTeardown: require.resolve('./__tests__/e2e/setup/globalTeardown'),
   webServer: [
     {
       command: 'pnpm test:e2e-v2:server',

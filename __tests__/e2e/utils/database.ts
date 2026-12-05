@@ -10,7 +10,8 @@ const spec = (path: string): any => {
  * Connects to mongo-memory-server instance.
  */
 export const makeMongooseFixtures = async (): Promise<typeof mongoose> => {
-  const dbUri = 'mongodb://127.0.0.1:3000/test' // TODO: hardcoding uri as the port and path are fixed and doesn't respect values in __tests__/e2e/setup/setupConfig.ts
+  // The backend's in-memory MongoDB (apps/backend/src/app/loaders/mongoose.ts).
+  const dbUri = 'mongodb://127.0.0.1:3000/test'
 
   await mongoose.connect(dbUri)
   return mongoose
