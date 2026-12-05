@@ -6,6 +6,13 @@ export * from './en-sg'
 
 export interface PublicForm {
   backendErrors: {
+    unknown: string
+    auth: {
+      notFound: string
+      noEsrvcId: string
+      authTypeMismatch: string
+      unknown: string
+    }
     verification: {
       sessionExpired: string
       otpExpired: string

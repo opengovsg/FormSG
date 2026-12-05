@@ -5,6 +5,16 @@ import { PublicForm } from '.'
 
 export const enSG: PublicForm = {
   backendErrors: {
+    unknown: 'Something went wrong. Please try again.',
+    auth: {
+      notFound:
+        'Could not find the form requested. Please refresh and try again.',
+      noEsrvcId:
+        'This form does not have a valid eServiceId. Please refresh and try again.',
+      authTypeMismatch:
+        'Please ensure that the form has authentication enabled. Please refresh and try again.',
+      unknown: 'Sorry, something went wrong. Please try again.',
+    },
     verification: {
       sessionExpired: 'Your session has expired, please refresh and try again.',
       otpExpired: 'Your OTP has expired, please request for a new one.',
