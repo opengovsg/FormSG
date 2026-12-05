@@ -6,14 +6,13 @@ const spec = (path: string): any => {
   return require(fullPath)
 }
 
+const BACKEND_IN_MEMORY_DB_URI = 'mongodb://127.0.0.1:3000/test'
+
 /**
  * Connects to mongo-memory-server instance.
  */
 export const makeMongooseFixtures = async (): Promise<typeof mongoose> => {
-  // The backend's in-memory MongoDB (apps/backend/src/app/loaders/mongoose.ts).
-  const dbUri = 'mongodb://127.0.0.1:3000/test'
-
-  await mongoose.connect(dbUri)
+  await mongoose.connect(BACKEND_IN_MEMORY_DB_URI)
   return mongoose
 }
 

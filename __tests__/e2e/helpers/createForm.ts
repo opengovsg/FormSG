@@ -55,6 +55,7 @@ import {
   expectToast,
   fillDropdown,
   fillMultiDropdown,
+  getEncryptSettings,
   getMyInfoAttribute,
   getTitleWithQuestionNumber,
 } from '../utils'
@@ -92,22 +93,22 @@ export const createForm = async (
 
 /**
  * Creates an empty storage mode form via the API, then adds its fields and
- * logic through the builder UI. The create-form modal and settings UI are
- * covered by `createForm`.
+ * logic through the builder UI.
  * @param {Page} page Playwright page, logged in as the form admin
  * @param {IFormMode} Form the Form database model
- * @param {E2eForm} e2eForm the form details to be created
+ * @param {E2eFieldMetadata[]} formFields the fields to add in the builder
+ * @param {E2eLogic[]} formLogics the logic to add in the builder
  * @returns {IFormSchema} the created form as found in the db
  */
-export const buildForm = async (
+export const buildStorageForm = async (
   page: Page,
   Form: IFormModel,
-  { formFields, formLogics, formSettings }: E2eForm,
+  { formFields, formLogics }: Pick<E2eForm, 'formFields' | 'formLogics'>,
 ): Promise<IFormSchema> => {
-  const { form: emptyForm } = await createFormViaApi(page, Form, {
+  const { form: emptyForm } = await createStorageFormViaApi(page, Form, {
     formFields: [],
     formLogics: [],
-    formSettings,
+    formSettings: getEncryptSettings(),
   })
 
   await closeModals(page)
@@ -140,16 +141,10 @@ export const expectSavedForm = (
 
   formFields.forEach((field, i) => {
     const saved = savedFields[i]
-    if (
-      field.fieldType !== BasicField.Image &&
-      field.fieldType !== BasicField.Statement
-    ) {
+    if (hasTitleInput(field)) {
       expect(saved.title).toBe(field.title)
     }
-    if (
-      !NON_INPUT_FIELD_TYPES.includes(field.fieldType) &&
-      field.fieldType !== BasicField.Table
-    ) {
+    if (hasRequiredToggle(field)) {
       expect(saved.required).toBe(field.required ?? true)
     }
     if ('fieldOptions' in field) {
@@ -178,13 +173,21 @@ export const expectSavedForm = (
       ]),
     )
     if (logic.logicType === LogicType.ShowFields) {
-      const { show } = saved as unknown as { show: unknown[] }
+      const show = 'show' in saved ? saved.show : []
       expect(distinctValues(show)).toEqual(logic.show.map((n) => fieldIds[n]))
     } else {
       expect(saved).toMatchObject({ preventSubmitMessage: logic.message })
     }
   })
 }
+
+const hasTitleInput = (field: E2eFieldMetadata) =>
+  field.fieldType !== BasicField.Image &&
+  field.fieldType !== BasicField.Statement
+
+const hasRequiredToggle = (field: E2eFieldMetadata) =>
+  !NON_INPUT_FIELD_TYPES.includes(field.fieldType) &&
+  field.fieldType !== BasicField.Table
 
 // In Chromium the logic editor's multi-selects can save the last pick twice
 // (["Rice", "Chocolate", "Chocolate"]); logic treats repeats as one value.
@@ -201,7 +204,7 @@ const distinctValues = (value: unknown): string[] => [
  * @param {E2eForm} e2eForm the form details to be created
  * @returns {CreateFormReturn} the created form as found in the db along with the secret key
  */
-export const createFormViaApi = async (
+export const createStorageFormViaApi = async (
   page: Page,
   Form: IFormModel,
   { formFields, formLogics, formSettings }: E2eForm,

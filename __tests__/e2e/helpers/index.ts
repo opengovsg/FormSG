@@ -6,7 +6,12 @@ import { IFormModel } from 'src/types'
 import { E2eForm } from '../constants'
 import { deleteDocById } from '../utils'
 
-import { createForm, CreateFormReturn } from './createForm'
+import {
+  buildStorageForm,
+  createForm,
+  CreateFormReturn,
+  expectSavedForm,
+} from './createForm'
 import { submitForm } from './submitForm'
 import { verifySubmission } from './verifySubmission'
 
@@ -43,3 +48,13 @@ export const createSubmissionTestRunnerForResponseMode = (
   createSubmissionTestRunner((page, Form, formDef) =>
     createForm(page, Form, responseMode, formDef),
   )
+
+export const runBuilderTest = async (
+  page: Page,
+  Form: IFormModel,
+  formDef: Pick<E2eForm, 'formFields' | 'formLogics'>,
+): Promise<void> => {
+  const form = await buildStorageForm(page, Form, formDef)
+  expectSavedForm(form, formDef)
+  await deleteDocById(Form, form._id)
+}
