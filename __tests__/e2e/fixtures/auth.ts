@@ -1,53 +1,93 @@
-import { expect, test as baseTest } from '@playwright/test'
+import { test as baseTest } from '@playwright/test'
+import { createHmac, randomUUID } from 'crypto'
 import fs from 'fs'
+import mongoose from 'mongoose'
 import path from 'path'
 
+import getAgencyModel from 'src/app/models/agency.server.model'
+import { ADMIN_LOGIN_SESSION_COOKIE_NAME } from 'src/app/loaders/express/session'
+import { retrieveUser } from 'src/app/modules/user/user.service'
+
 import { ADMIN_EMAIL } from '../constants'
-import { DASHBOARD_PAGE, LOGIN_PAGE } from '../constants/links'
-import { extractOtp } from '../utils/mail'
+import { makeMongooseFixtures } from '../utils'
 
 export { expect } from '@playwright/test'
+
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Creates a logged-in session for `email` directly in the backend's session
+ * store, the way the OTP login does, and returns the signed session cookie.
+ * The login UI itself is covered by login.spec.ts.
+ * @param {string} email the admin email to log in as
+ * @returns {string} the session cookie value
+ */
+const mintSessionCookie = async (email: string): Promise<string> => {
+  await makeMongooseFixtures()
+
+  const agency = await getAgencyModel(mongoose)
+    .findOne({ emailDomain: email.split('@').pop() })
+    .orFail()
+  const user = (await retrieveUser(email, agency._id))._unsafeUnwrap()
+
+  const sessionId = randomUUID()
+  const expires = new Date(Date.now() + SESSION_TTL_MS)
+  await mongoose.connection
+    .collection<{ _id: string; expires: Date; session: string }>('sessions')
+    .insertOne({
+      _id: sessionId,
+      expires,
+      session: JSON.stringify({
+        cookie: {
+          originalMaxAge: SESSION_TTL_MS,
+          expires,
+          secure: false,
+          httpOnly: true,
+          path: '/',
+          sameSite: 'strict',
+        },
+        user: { _id: user._id },
+      }),
+    })
+
+  // express-session cookies are `s:<id>.<base64 HMAC-SHA256 of id>`.
+  const signature = createHmac('sha256', String(process.env.SESSION_SECRET))
+    .update(sessionId)
+    .digest('base64')
+    .replace(/=+$/, '')
+  return encodeURIComponent(`s:${sessionId}.${signature}`)
+}
 
 /**
  * Creates the logged-in state for the playwright test worker before running the
  * tests on this worker.
  */
 export const test = baseTest.extend({
-  storageState: async ({ browser }, use, testInfo) => {
+  storageState: async ({ baseURL }, use, testInfo) => {
     // Override storage state, use worker index to look up logged-in info and generate it lazily.
     const fileName = path.join(
       testInfo.project.outputDir,
       'storage-' + testInfo.workerIndex,
     )
     if (!fs.existsSync(fileName)) {
-      // Make sure we are not using any other storage state.
-      const page = await browser.newPage({ storageState: undefined })
-      await page.goto(LOGIN_PAGE)
-
-      await page.getByRole('textbox', { name: /log in/i }).fill(ADMIN_EMAIL)
-      await page
-        .getByRole('button', { name: /log in/i })
-        .first()
-        .click()
-
-      // Ensure OTP success message is seen
-      await expect(
-        page.getByText(`Enter OTP sent to ${ADMIN_EMAIL}`),
-      ).toBeVisible()
-
-      // Log in with OTP
-      const otp = await extractOtp(ADMIN_EMAIL)
-      if (!otp) throw new Error('OTP not found in email')
-
-      await page.locator('input[name="otp"]').fill(otp)
-
-      await page.getByRole('button', { name: 'Sign in' }).click()
-
-      // Ensure logged in before saving storage state
-      await expect(page).toHaveURL(DASHBOARD_PAGE)
-
-      await page.context().storageState({ path: fileName })
-      await page.close()
+      const { hostname } = new URL(String(baseURL))
+      const storageState = {
+        cookies: [
+          {
+            name: ADMIN_LOGIN_SESSION_COOKIE_NAME,
+            value: await mintSessionCookie(ADMIN_EMAIL),
+            domain: hostname,
+            path: '/',
+            expires: Math.floor((Date.now() + SESSION_TTL_MS) / 1000),
+            httpOnly: true,
+            secure: false,
+            sameSite: 'Strict' as const,
+          },
+        ],
+        origins: [],
+      }
+      fs.mkdirSync(path.dirname(fileName), { recursive: true })
+      fs.writeFileSync(fileName, JSON.stringify(storageState))
     }
     await use(fileName)
   },
