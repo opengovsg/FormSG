@@ -121,7 +121,9 @@ jobs:
         env:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }}
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
-        run: pnpm exec playwright test --project="$PLAYWRIGHT_PROJECT"
+          DEBUG: pw:webserver
+          MONGOMS_DEBUG: '1'
+        run: pnpm exec playwright test --project="$PLAYWRIGHT_PROJECT" --trace on
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
