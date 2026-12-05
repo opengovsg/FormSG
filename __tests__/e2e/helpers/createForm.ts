@@ -188,8 +188,9 @@ export const expectSavedForm = (
 
 // In Chromium the logic editor's multi-selects can save the last pick twice
 // (["Rice", "Chocolate", "Chocolate"]); logic treats repeats as one value.
-const distinctValues = (value: unknown): string[] =>
-  [...new Set(Array.isArray(value) ? value : [value])].map(String)
+const distinctValues = (value: unknown): string[] => [
+  ...new Set((Array.isArray(value) ? value : [value]).map(String)),
+]
 
 /**
  * Creates a storage mode form with its settings, fields and logic in a single
