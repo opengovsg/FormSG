@@ -1,4 +1,5 @@
 import { test as baseTest } from '@playwright/test'
+import { LOGGED_IN_KEY } from 'apps/frontend/src/constants/localStorage'
 import { createHmac, randomUUID } from 'crypto'
 import fs from 'fs'
 import mongoose from 'mongoose'
@@ -70,7 +71,7 @@ export const test = baseTest.extend({
       'storage-' + testInfo.workerIndex,
     )
     if (!fs.existsSync(fileName)) {
-      const { hostname } = new URL(String(baseURL))
+      const { hostname, origin } = new URL(String(baseURL))
       const storageState = {
         cookies: [
           {
@@ -84,7 +85,16 @@ export const test = baseTest.extend({
             sameSite: 'Strict' as const,
           },
         ],
-        origins: [],
+        // The frontend only treats the session as logged in once the login
+        // page has set this flag.
+        origins: [
+          {
+            origin,
+            localStorage: [
+              { name: LOGGED_IN_KEY, value: JSON.stringify(true) },
+            ],
+          },
+        ],
       }
       fs.mkdirSync(path.dirname(fileName), { recursive: true })
       fs.writeFileSync(fileName, JSON.stringify(storageState))
