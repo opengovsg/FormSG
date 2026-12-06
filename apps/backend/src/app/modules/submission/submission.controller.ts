@@ -18,6 +18,7 @@ import JSONStream from 'JSONStream'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { buildErrorDto } from '../../utils/i18n-error'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
@@ -29,6 +30,7 @@ import { getPopulatedUserById } from '../user/user.service'
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
 import { createMultirespondentSubmissionDto } from './multirespondent-submission/multirespondent-submission.utils'
 import { InvalidSubmissionTypeError } from './submission.errors'
+import { submissionErrorKey } from './submission.i18n'
 import {
   addMrfMetadata,
   addPaymentDataStream,
@@ -136,10 +138,8 @@ export const getMetadata: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -274,10 +274,8 @@ export const handleGetEncryptedResponse: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -374,10 +372,8 @@ export const streamEncryptedResponses: ControllerHandler<
       error: cursorResult.error,
     })
 
-    const { statusCode, errorMessage } = mapRouteError(cursorResult.error)
-    return res.status(statusCode).json({
-      message: errorMessage,
-    })
+    const { statusCode, ...errorResponse } = mapRouteError(cursorResult.error)
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   const cursor = cursorResult.value
@@ -391,6 +387,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving from database.',
+        messageKey: submissionErrorKey('exports.databaseRetrieval'),
       })
     })
     .pipe(
@@ -411,6 +408,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving URL for attachments',
+        messageKey: submissionErrorKey('exports.attachmentUrls'),
       })
     })
     // If you call JSONStream.stringify(false) the elements will only be
@@ -424,6 +422,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error converting submissions to JSON',
+        messageKey: submissionErrorKey('exports.jsonConversion'),
       })
     })
     .pipe(res.type('application/x-ndjson'))
@@ -435,6 +434,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error writing submissions to HTTP stream',
+        messageKey: submissionErrorKey('exports.stream'),
       })
     })
     .on('close', () => {
@@ -487,9 +487,9 @@ export const getS3PresignedPostData: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const { statusCode, errorMessage } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       return res.status(statusCode).send({
-        message: errorMessage,
+        ...buildErrorDto(errorResponse),
       })
     })
 }

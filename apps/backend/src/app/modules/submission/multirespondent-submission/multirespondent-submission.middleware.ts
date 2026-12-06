@@ -324,6 +324,8 @@ export const createFormsgAndRetrieveForm = (
                 logger.warn({ message, meta: logMeta })
                 return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                   message,
+                  messageKey:
+                    'features.publicForm.backendErrors.submission.missingPublicKey',
                 })
               }
 
@@ -1031,6 +1033,8 @@ export const validatePaymentSubmission = async (
       return res.status(StatusCodes.BAD_REQUEST).json({
         message:
           'The payment settings in this form have been updated. Please refresh and try again.',
+        messageKey:
+          'features.publicForm.backendErrors.submission.payment.settingsUpdated',
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -1044,10 +1048,7 @@ export const validatePaymentSubmission = async (
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        return sendRouteError(res, mapRouteError(error))
       })
   }
   return next()
@@ -1429,6 +1430,8 @@ export const encryptSubmission = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'An error occurred while processing your submission',
+      messageKey:
+        'features.publicForm.backendErrors.submission.processingFailed',
     })
   }
 
