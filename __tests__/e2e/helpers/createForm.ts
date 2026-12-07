@@ -6,7 +6,6 @@ import {
   BASICFIELD_TO_DRAWER_META,
   MYINFO_FIELD_TO_DRAWER_META,
 } from 'apps/frontend/src/features/admin-form/create/constants'
-import { readFileSync } from 'fs'
 import mongoose from 'mongoose'
 import { TEST_EMAIL_MODE_DEPRECATION_FEEDBACK_FORM_ID } from 'formsg-shared/constants/form'
 import {
@@ -21,6 +20,7 @@ import {
   NumberSelectedValidation,
 } from 'formsg-shared/types'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import {
   getEmailFormModel,
   getEncryptedFormModel,
@@ -33,7 +33,6 @@ import {
   ADMIN_FORM_PAGE_CREATE,
   ADMIN_FORM_PAGE_PREFIX,
   ADMIN_FORM_PAGE_SETTINGS,
-  DASHBOARD_PAGE,
   E2eFieldMetadata,
   E2eForm,
   E2eFormResponseMode,
@@ -87,7 +86,9 @@ type AddFormReturn = {
 }
 
 /**
- * Navigates to the dashboard and creates a new form. Ends on the admin builder page.
+ * Seeds a new form in the db and opens it in the admin builder page.
+ * Storage mode forms can no longer be created from the dashboard, so both
+ * modes are created directly.
  * @param {Page} page Playwright page
  * @param {FormResponseMode} responseMode the type of form to be created - Email or Encrypt
  * @returns {AddFormReturn} the created form id and the secret key, if it is a storage form
@@ -96,85 +97,40 @@ const addForm = async (
   page: Page,
   responseMode: FormResponseMode,
 ): Promise<AddFormReturn> => {
+  const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
+  const formId = new ObjectId().toHexString()
+  const title = `e2e-test-${cuid()}`
+
+  let formResponseMode: E2eFormResponseMode
   if (responseMode === FormResponseMode.Email) {
-    const EmailFormModel = getEmailFormModel(mongoose)
-    const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
-
-    const formId = new ObjectId().toHexString()
-
-    await EmailFormModel.create({
+    await getEmailFormModel(mongoose).create({
       _id: formId,
       admin: user,
       responseMode: FormResponseMode.Email,
-      title: `e2e-test-${cuid()}`,
+      title,
       emails: [user.email],
       publicKey: '',
       status: FormStatus.Private,
     })
-
-    const formResponseMode: E2eFormResponseMode = {
-      responseMode: FormResponseMode.Email,
-    }
-
-    await page.goto(`${ADMIN_FORM_PAGE_PREFIX}/${formId}`)
-
-    // Close any modals that may obstruct test flow
-    await closeModals(page)
-
-    await page.getByRole('button', { name: 'Next' }).press('Escape')
-
-    return { formId, formResponseMode }
+    formResponseMode = { responseMode: FormResponseMode.Email }
+  } else {
+    const { publicKey, secretKey } = formsgSdk.crypto.generate()
+    await getEncryptedFormModel(mongoose).create({
+      _id: formId,
+      admin: user,
+      responseMode: FormResponseMode.Encrypt,
+      title,
+      publicKey,
+      status: FormStatus.Private,
+    })
+    formResponseMode = { responseMode: FormResponseMode.Encrypt, secretKey }
   }
-  await page.goto(DASHBOARD_PAGE)
+
+  await page.goto(`${ADMIN_FORM_PAGE_PREFIX}/${formId}`)
 
   // Close any modals that may obstruct test flow
   await closeModals(page)
 
-  await page.getByRole('button', { name: 'Create form' }).click()
-
-  await page.getByLabel('Form name').fill(`e2e-test-${cuid()}`)
-
-  await page.getByText('Storage mode form').click()
-  await page.getByRole('button', { name: 'Create form' }).click()
-
-  const downloadButton = page.getByRole('button', { name: 'Download key' })
-  await expect(downloadButton).toBeEnabled({ timeout: 15000 })
-  const downloadPromise = page.waitForEvent('download')
-  await downloadButton.click()
-
-  // Download the secret key and save it for the test.
-  const download = await downloadPromise
-  const path = await download.path()
-  if (!path) throw new Error('Secret key download failed')
-  const formResponseMode: E2eFormResponseMode = {
-    responseMode: FormResponseMode.Encrypt,
-    secretKey: readFileSync(path).toString(),
-  }
-
-  // Double check that the secret key exists on the screen.
-  await expect(
-    page.getByText(formResponseMode.secretKey, { exact: true }),
-  ).toBeVisible()
-
-  // Click acknowledgement buttons
-  await page.getByText(/If I lose my Secret Key/).click()
-  await page
-    .getByRole('button', {
-      name: 'I have saved my Secret Key safely',
-    })
-    .click()
-
-  await expect(page).toHaveURL(new RegExp(`${ADMIN_FORM_PAGE_PREFIX}/.*`, 'i'))
-
-  const l = ADMIN_FORM_PAGE_PREFIX.length + 1
-  const formId = page
-    .url()
-    .match(new RegExp(`${ADMIN_FORM_PAGE_PREFIX}/[a-fA-F0-9]{24}`))?.[0]
-    .slice(l, l + 24)
-
-  if (!formId) throw new Error('FormId not found in page url')
-
-  // Clear any banners
   await page.getByRole('button', { name: 'Next' }).press('Escape')
 
   return { formId, formResponseMode }
