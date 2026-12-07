@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.91.2](https://github.com/opengovsg/formsg/compare/v9.91.1...v9.91.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** only move the -latest base image tags on develop (#10728) ([#10728](https://github.com/opengovsg/formsg/commit/5c7068734b4636862230ffd83b3e5a073f06dcb6))
+* **ci:** pin the release image's runtime base to develop's (#10727) ([#10727](https://github.com/opengovsg/formsg/commit/832e576223f986c53e8c7c99ff343ca0412ff218))
+
+
+### Chores
+
+* retire the mrf-cutover feature flags and the mode selector (#10716) ([#10716](https://github.com/opengovsg/formsg/commit/65fa59b5ecde8e3ec9346dde0bcc599aab851fdd))
+
 ## [9.91.1](https://github.com/opengovsg/formsg/compare/v9.91.0...v9.91.1) (2026-12-07)
 
 
