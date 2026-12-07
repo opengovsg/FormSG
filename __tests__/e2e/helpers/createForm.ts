@@ -120,6 +120,7 @@ const addForm = async (
       admin: user,
       responseMode: FormResponseMode.Encrypt,
       title,
+      emails: [user.email],
       publicKey,
       status: FormStatus.Private,
     })
