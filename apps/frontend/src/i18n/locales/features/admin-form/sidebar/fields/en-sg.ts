@@ -336,9 +336,7 @@ export const enSG: Fields = {
     },
     saveField: 'Save field',
     disabled: {
-      storageModeOnly: 'Payments are only available in storage mode.',
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly:
+      legacyOnly:
         'Payments are only available in the legacy version of FormSG.',
       mrfWorkflowSteps:
         'Remove all workflow steps to enable payments. A form cannot have both a payment field and a workflow.',

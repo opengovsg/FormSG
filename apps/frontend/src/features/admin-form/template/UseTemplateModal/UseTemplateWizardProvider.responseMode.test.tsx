@@ -24,18 +24,11 @@ vi.mock('~features/user/queries')
 vi.mock('~features/workspace/mutations')
 vi.mock('../mutation')
 
-const setFlags = ({
-  cutover,
-  paperTracking,
-}: {
-  cutover: boolean
-  paperTracking: boolean
-}) => {
-  vi.mocked(useFeatureIsOn).mockImplementation((flag: string) => {
-    if (flag === featureFlags.mrfCutover) return cutover
-    if (flag === featureFlags.enablePaperTrackingSetUpPage) return paperTracking
-    return false
-  })
+const setFlags = ({ paperTracking }: { paperTracking: boolean }) => {
+  vi.mocked(useFeatureIsOn).mockImplementation(
+    (flag: string) =>
+      flag === featureFlags.enablePaperTrackingSetUpPage && paperTracking,
+  )
 }
 
 const MOCK_FORM_ID = 'form123'
@@ -46,7 +39,7 @@ const makeMockTemplateFormData = () => ({
   form: { title: 'Source', form_fields: [] },
 })
 
-describe('UseTemplateWizardProvider — cutover behaviour', () => {
+describe('UseTemplateWizardProvider — response mode', () => {
   const useStorageModeFormTemplateMutation = {
     isLoading: false,
     mutate: vi.fn(),
@@ -60,7 +53,7 @@ describe('UseTemplateWizardProvider — cutover behaviour', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    vi.mocked(useFeatureIsOn).mockReturnValue(true)
+    vi.mocked(useFeatureIsOn).mockReturnValue(false)
 
     vi.mocked(useFormTemplate).mockReturnValue({
       data: makeMockTemplateFormData() as any,
@@ -82,7 +75,7 @@ describe('UseTemplateWizardProvider — cutover behaviour', () => {
     } as any)
   })
 
-  it('defaults responseMode to Multirespondent when cutover is on', () => {
+  it('defaults responseMode to Multirespondent', () => {
     const { result } = renderHook(() =>
       useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),
     )
@@ -118,34 +111,8 @@ describe('UseTemplateWizardProvider — cutover behaviour', () => {
     expect(useStorageModeFormTemplateMutation.mutate).not.toHaveBeenCalled()
   })
 
-  it('fires the storage template mutation with [user.email] fallback after escape hatch + submit', async () => {
-    const { result } = renderHook(() =>
-      useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),
-    )
-
-    act(() => {
-      result.current.goToStorageModeDetails()
-      result.current.formMethods.setValue('title', 'New title')
-    })
-    await act(async () => {
-      await result.current.handleCreateStorageModeOrMultirespondentForm()
-    })
-
-    expect(useStorageModeFormTemplateMutation.mutate).toHaveBeenCalledTimes(1)
-    expect(useStorageModeFormTemplateMutation.mutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        formIdToDuplicate: MOCK_FORM_ID,
-        title: 'New title',
-        responseMode: FormResponseMode.Encrypt,
-        emails: [MOCK_USER_EMAIL],
-      }),
-      expect.anything(),
-    )
-    expect(useMultirespondentFormTemplateMutation.mutate).not.toHaveBeenCalled()
-  })
-
   it('diverts to the origin step from details when paper tracking is enabled', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() =>
       useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),
     )
@@ -161,7 +128,7 @@ describe('UseTemplateWizardProvider — cutover behaviour', () => {
   })
 
   it('re-asks origins and creates from template with them as metadata', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() =>
       useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),
     )

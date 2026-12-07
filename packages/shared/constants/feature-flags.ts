@@ -7,7 +7,6 @@ export const featureFlags = {
   ddSampleRateAdmin: 'dd-sample-rate-admin' as const,
   ddSampleRatePublic: 'dd-sample-rate-public' as const,
   standardisedEmailTemplate: 'standardised-email-template' as const,
-  mrfCutover: 'mrf-cutover' as const,
   enablePaperTrackingSetUpPage: 'enable-paper-tracking-set-up-page' as const,
   formIdJson: 'formid-json' as const,
   mrfPayments: 'mrf-payments' as const,
@@ -23,7 +22,6 @@ export const featureFlags = {
   workflowBuilderRedesignAccordion:
     'workflow-builder-redesign-accordion' as const,
   delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
-  escapeHatch: 'mrf-cutover-escape-hatch' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
   paymentInfoFormat: 'payment-info-format' as const,

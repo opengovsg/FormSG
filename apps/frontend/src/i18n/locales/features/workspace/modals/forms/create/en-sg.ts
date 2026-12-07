@@ -7,69 +7,25 @@ export const enSG: CreateFormModal = {
   },
   errors: {
     responseMode: {
-      required: 'Please select a form response mode',
       invalid: 'Invalid response mode',
     },
     useWizardWithinContext:
       'useCreateFormWizard must be used within a CreateFormWizardProvider component',
     noSingpassInMrf:
       'The form you are trying to duplicate has Singpass authentication which is not supported for Multi-respondent forms.',
-    noMyInfoChildrenInMrf:
-      'The form you are trying to duplicate has MyInfo Children field(s) which is not supported for Multi-respondent forms.',
   },
   details: {
     name: {
       label: 'Form name',
       message: 'It is advised to use a shorter, more succinct form name.',
     },
-    type: {
-      label: 'Number of respondents',
-      description: 'How many respondents will fill up each form submission?',
-      storage: {
-        title: 'One respondent',
-        subtitle:
-          'Forms with just one respondent per submission support the following:',
-        optionDescriptionItems: {
-          supportWebhooks: 'Webhooks for integrations',
-          sensitivity:
-            'Up to Confidential (Cloud-Eligible) and Sensitive (High) data',
-        },
-      },
-      mrf: {
-        title: 'Two or more respondents',
-        subtitle:
-          'Forms with two or more respondents per submission support the following:',
-        optionDescriptionItems: {
-          supportApprovalWorkflow: 'Approval workflows',
-          sensitivity:
-            'Up to Confidential (Cloud-Eligible) and Sensitive (High) data',
-        },
-      },
-      email: {
-        description:
-          "We're phasing out Email mode in the coming months. Don't worry! Storage Mode already supports email functionalities. You can still",
-        link: 'use it for now',
-        continuedDescription: "but we'd love to hear why.",
-      },
-    },
-    notifications: {
-      label: 'Notifications for new responses',
-      description:
-        'All email addresses below will be notified. Ensure that inboxes can support the classification and sensitivity.',
-    },
     create: 'Create form',
     next: 'Next step',
   },
-  // TODO [MRF-CUTOVER]: Remove after cutover.
   legacy: {
     title: 'Set up a legacy form',
     description:
       "This is the legacy version. Use it only if the latest version of FormSG is missing a feature you need, or you're running into issues with it.",
-  },
-  escapeHatch: {
-    prefix: "If something's missing or not working, use the ",
-    linkText: 'legacy version of FormSG',
-    suffix: '.',
   },
   origin: {
     question: 'Before FormSG, how did you collect this?',
