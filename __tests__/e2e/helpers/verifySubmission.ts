@@ -103,8 +103,7 @@ export const verifyEmailSubmission = async (
   // Verify email metadata
   expect(submission.from).toContain(MAIL_FROM)
 
-  const emails = formSettings.emails ?? []
-  emails.unshift(ADMIN_EMAIL)
+  const emails = [ADMIN_EMAIL, ...(formSettings.emails ?? [])]
 
   for (const email of emails) {
     expect(submission.to).toContain(email)
@@ -190,9 +189,7 @@ export const verifyEncryptSubmission = async (
     // Verify email metadata
     expect(submission.from).toContain(MAIL_FROM)
 
-    const emails = formSettings.emails
-
-    emails.unshift(ADMIN_EMAIL)
+    const emails = [ADMIN_EMAIL, ...(formSettings.emails ?? [])]
 
     for (const email of emails) {
       expect(submission.to).toContain(email)
