@@ -26,7 +26,7 @@ type LanguageListType = {
 
 const LANGUAGES: LanguageListType[] = [
   { language: Language.ENGLISH, title: 'English' },
-  { language: Language.CHINESE, title: '中文' },
+  { language: Language.CHINESE, title: '华文' },
   { language: Language.MALAY, title: 'Melayu' },
   { language: Language.TAMIL, title: 'தமிழ்' },
 ]
