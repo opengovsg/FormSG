@@ -65,7 +65,6 @@ export interface Fields {
     dropFieldHere: string
   }
   emptyFormPlaceholder: {
-    or: string
     dropFieldHere: string
     tapToAddField: string
     dragFromBuilderToStart: string
