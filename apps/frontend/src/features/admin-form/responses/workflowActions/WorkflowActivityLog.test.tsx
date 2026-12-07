@@ -112,9 +112,9 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Assignee added to Step 2 · Team lead by admin@agency.gov.sg',
-      'Reminder triggered for Step 2 · Team lead by admin@agency.gov.sg',
-      'Workflow stopped by admin@agency.gov.sg',
+      'Assignee added to Step 2 (Team lead)',
+      'Reminder requested for Step 2 (Team lead)',
+      'Response stopped',
     ])
     const items = screen.getAllByRole('listitem')
     expect(within(items[0]).getByText('lead@agency.gov.sg')).toBeInTheDocument()
@@ -154,7 +154,7 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead rejected',
+      'Step 2 (Team lead) rejected',
     ])
     expect(screen.queryByText(/unused@/)).not.toBeInTheDocument()
   })
@@ -174,7 +174,7 @@ describe('WorkflowActivityLog', () => {
         }}
       />,
     )
-    expect(titles()).toEqual(['Step 1 · Applicant approved'])
+    expect(titles()).toEqual(['Step 1 (Applicant) approved'])
   })
   it('does not invent recipients, notification details, actors or a workflow-completed event', () => {
     render(
@@ -198,10 +198,11 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead submitted',
+      'Step 2 (Team lead) submitted',
       'Step 3 submitted',
-      'Workflow stopped',
+      'Response stopped',
     ])
+    expect(screen.queryByText('(Form admin)')).not.toBeInTheDocument()
     expect(
       screen.queryByText('Notification recipients'),
     ).not.toBeInTheDocument()
@@ -216,9 +217,7 @@ describe('WorkflowActivityLog', () => {
         }}
       />,
     )
-    expect(titles()).toEqual([
-      'Reminder triggered for Step 2 · Team lead by admin@agency.gov.sg',
-    ])
+    expect(titles()).toEqual(['Reminder requested for Step 2 (Team lead)'])
   })
   it('has no invented submission for empty history', () => {
     render(<WorkflowActivityLog />)
@@ -246,7 +245,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead approved',
+        'Step 2 (Team lead) approved',
       ])
     })
 
@@ -275,8 +274,8 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Reminder triggered for Step 2 · Team lead by admin@agency.gov.sg',
-        'Step 2 · Team lead approved',
+        'Reminder requested for Step 2 (Team lead)',
+        'Step 2 (Team lead) approved',
       ])
     })
 
@@ -299,7 +298,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead approved',
+        'Step 2 (Team lead) approved',
       ])
     })
 
@@ -319,7 +318,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Assignee added to Step 2 · Team lead by admin@agency.gov.sg',
+        'Assignee added to Step 2 (Team lead)',
       ])
     })
 
@@ -343,7 +342,7 @@ describe('WorkflowActivityLog', () => {
       )
       expect(titles()).toEqual([
         'Step 1 submitted',
-        'Step 2 · Team lead rejected',
+        'Step 2 (Team lead) rejected',
       ])
     })
   })
@@ -406,15 +405,19 @@ describe('WorkflowActivityLog', () => {
     )
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Step 2 · Team lead approved',
+      'Step 2 (Team lead) approved',
       'Step 3 submitted',
-      'Sent back from Step 4 to Step 2 · Team lead by admin@agency.gov.sg',
-      'Step 2 · Team lead approved',
+      'Sent back (redo later steps)',
+      'Step 2 (Team lead) approved',
     ])
     const sendBackItem = screen.getAllByRole('listitem')[3]
     expect(
       within(sendBackItem).getByText('lead@agency.gov.sg'),
     ).toBeInTheDocument()
+    expect(
+      within(sendBackItem).getByText('admin@agency.gov.sg'),
+    ).toBeInTheDocument()
+    expect(within(sendBackItem).getByText('(Form admin)')).toBeInTheDocument()
     expect(within(sendBackItem).getByText('Remarks')).toBeInTheDocument()
     expect(
       within(sendBackItem).getByText('Fix the <b>dates</b>'),
@@ -443,7 +446,7 @@ describe('WorkflowActivityLog', () => {
 
     expect(titles()).toEqual([
       'Step 1 submitted',
-      'Sent back from Step 2 to fix Step 1 · Applicant by admin@agency.gov.sg',
+      'Sent back (return straight back)',
     ])
   })
 })

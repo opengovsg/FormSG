@@ -47,6 +47,7 @@ interface ActivityEntry {
   at: string
   title: string
   icon: IconType
+  actorEmail?: string
   details: ActivityDetail[]
   authType?: WorkflowStepAuthType
 }
@@ -197,9 +198,6 @@ export const WorkflowActivityLog = ({
     .filter(isAdminWorkflowEvent)
     .flatMap((event, index): ActivityGroup[] => {
       const id = `event-${index}`
-      const actor = event.actorEmail
-        ? t(`${I18N_PREFIX}.actorClause`, { actor: event.actorEmail })
-        : ''
       let activity: ActivityEntry
       switch (event.type) {
         case WorkflowEventType.AssigneesAdded:
@@ -207,7 +205,7 @@ export const WorkflowActivityLog = ({
             id,
             event.created,
             'assigneeAdded',
-            { ...stepValues(event.stepNumber), actor },
+            stepValues(event.stepNumber),
             BiUserPlus,
           )
           if (event.emails.length)
@@ -221,7 +219,7 @@ export const WorkflowActivityLog = ({
             id,
             event.created,
             'reminderTriggered',
-            { ...stepValues(event.stepNumber), actor },
+            stepValues(event.stepNumber),
             BiBell,
           )
           if (event.emails.length)
@@ -231,13 +229,7 @@ export const WorkflowActivityLog = ({
             })
           break
         case WorkflowEventType.Stopped:
-          activity = entry(
-            id,
-            event.created,
-            'stopped',
-            { actor },
-            BiStopCircle,
-          )
+          activity = entry(id, event.created, 'stopped', {}, BiStopCircle)
           if (event.emails.length)
             activity.details.push({
               heading: t(`${I18N_PREFIX}.notificationRecipients`),
@@ -250,11 +242,7 @@ export const WorkflowActivityLog = ({
             id,
             event.created,
             event.type === WorkflowEventType.FixStep ? 'fixStep' : 'sentBack',
-            {
-              ...stepValues(event.stepNumber),
-              fromStepNumber: String(event.fromStepNumber ?? ''),
-              actor,
-            },
+            {},
             BiUndo,
           )
           activity.details.push({
@@ -273,6 +261,7 @@ export const WorkflowActivityLog = ({
         default:
           return []
       }
+      activity.actorEmail = event.actorEmail
       return [
         {
           at: event.created,
@@ -303,7 +292,10 @@ export const WorkflowActivityLog = ({
       data-dd-privacy="mask"
     >
       {entries.map(
-        ({ id, at, title, icon: EventIcon, details, authType }, index) => (
+        (
+          { id, at, title, icon: EventIcon, actorEmail, details, authType },
+          index,
+        ) => (
           <Box
             as="li"
             key={id}
@@ -353,20 +345,31 @@ export const WorkflowActivityLog = ({
                     {t(STEP_LOGIN_LABEL_KEYS[authType])}
                   </Tag>
                 )}
-                <Text
-                  as="time"
-                  dateTime={at}
-                  display="block"
+                <Flex
+                  align="center"
+                  flexWrap="wrap"
+                  gap="0.5rem"
+                  mt="0.25rem"
                   textStyle="body-2"
                   color="secondary.400"
-                  mt="0.25rem"
                 >
-                  {formatInTimeZone(
-                    new Date(at),
-                    'Asia/Singapore',
-                    'EEE, d MMM yyyy, hh:mm:ss a',
+                  {actorEmail && (
+                    <>
+                      <EmailTags emails={[actorEmail]} />
+                      <Text as="span">{t(`${I18N_PREFIX}.formAdmin`)}</Text>
+                      <Text as="span" aria-hidden>
+                        ·
+                      </Text>
+                    </>
                   )}
-                </Text>
+                  <Text as="time" dateTime={at} textStyle="body-2">
+                    {formatInTimeZone(
+                      new Date(at),
+                      'Asia/Singapore',
+                      'EEE, d MMM yyyy, hh:mm:ss a',
+                    )}
+                  </Text>
+                </Flex>
               </Box>
               {details.map(({ heading, emails, body }, detailIndex) => (
                 <Box
