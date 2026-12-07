@@ -27,6 +27,8 @@ export const enSG: ResponsesResponsesPage = {
           downloadVersionLabel: 'Download version',
           zipDescription:
             'All files will be saved in a single .zip file, with a folder for each response.',
+          zipWithoutFoldersDescription:
+            'All files will be saved in a single .zip file.',
           howFilesAreSaved: 'How files are saved',
           downloadTitle: 'Download files',
           filesToDownload: 'Files to download',
