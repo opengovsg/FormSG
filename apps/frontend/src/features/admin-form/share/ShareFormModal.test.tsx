@@ -137,7 +137,7 @@ describe('sharing a form from the workspace', () => {
       '/admin/form/' + formId + '/settings/singpass',
     )
     await user.click(fix)
-    expect(onClose).toHaveBeenCalledOnce()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('returns to the same Share tab when the admin cancels the opening flow', async () => {
