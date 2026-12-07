@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.91.3](https://github.com/opengovsg/formsg/compare/v9.91.2...v9.91.3) (2026-12-07)
+
+
+### Dependencies
+
+* **deps:** bump node to 26.14.0 (#10720) ([#10720](https://github.com/opengovsg/formsg/commit/ae11ed703c45706b01fd394f0efac9a8e0e95f37))
+
 ## [9.91.2](https://github.com/opengovsg/formsg/compare/v9.91.1...v9.91.2) (2026-12-07)
 
 
