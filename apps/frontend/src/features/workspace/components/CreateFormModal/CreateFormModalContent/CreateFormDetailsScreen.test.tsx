@@ -20,7 +20,8 @@ vi.mock('@growthbook/growthbook-react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@growthbook/growthbook-react')>()),
   useFeatureIsOn: () => state.escapeHatch,
 }))
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({ t: (k: string) => k }),
   Trans: ({ children }: PropsWithChildren) => children,
 }))

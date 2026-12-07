@@ -4,7 +4,8 @@ import { renderHook, waitFor } from '@testing-library/react'
 
 import { useAddAssigneesMutation, useFixStepMutation } from './mutations'
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 

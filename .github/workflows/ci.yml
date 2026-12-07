@@ -167,16 +167,9 @@ jobs:
           fail-on-cache-miss: true
       - name: Install dependencies
         run: pnpm install
-      - name: Configure Datadog Test Visibility
-        uses: datadog/test-visibility-github-action@7f2b515b64333229315f4701adc590ee6586b270 # v1.0.5
-        with:
-          languages: js
-          service-name: ${{ secrets.DD_SERVICE }}
-          api-key: ${{ secrets.DD_API_KEY }}
       - name: Run frontend test
         env:
-          DD_TAGS: layer:frontend
-          NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
+          NODE_OPTIONS: --max-old-space-size=4096
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
         run: pnpm test:frontend
 

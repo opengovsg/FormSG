@@ -16,10 +16,7 @@ const mockLoggerError = datadogLogs.logger.error as unknown as ReturnType<
 >
 
 const setPathname = (pathname: string) => {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    value: { pathname },
-  })
+  window.history.replaceState(null, '', pathname)
 }
 
 /** Dispatches a preload error at the registered handler, returning the event. */
