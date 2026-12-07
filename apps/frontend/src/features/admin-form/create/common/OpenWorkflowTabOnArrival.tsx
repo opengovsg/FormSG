@@ -1,5 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+
+import { FormResponseMode, FormStatus } from 'formsg-shared/types'
+
+import { useAdminForm } from '~features/admin-form/common/queries'
+
+import { useAdminWorkflowStore } from '../workflow/adminWorkflowStore'
 
 import { useCreatePageSidebar } from './CreatePageSidebarContext'
 
@@ -9,19 +15,32 @@ export const OpenWorkflowTabOnArrival = (): null => {
   const { state, pathname } = useLocation()
   const navigate = useNavigate()
   const { handleWorkflowClick } = useCreatePageSidebar()
-  const hasOpened = useRef(false)
+  const { data: form } = useAdminForm()
 
   useEffect(() => {
-    if (hasOpened.current) return
-    if (!(state as typeof OPEN_WORKFLOW_TAB_STATE | null)?.openWorkflowTab) {
-      return
-    }
-
-    hasOpened.current = true
+    const arrival = state as
+      | (typeof OPEN_WORKFLOW_TAB_STATE & { stepId?: string })
+      | null
+    if (!arrival?.openWorkflowTab || (arrival.stepId && !form)) return
     handleWorkflowClick(false)
 
+    if (
+      arrival.stepId &&
+      form?.responseMode === FormResponseMode.Multirespondent &&
+      form.status !== FormStatus.Public
+    ) {
+      const index = form.workflow.findIndex(
+        (step) => step._id === arrival.stepId,
+      )
+      if (index >= 0) {
+        const editor = useAdminWorkflowStore.getState()
+        if (editor.createOrEditData) editor.requestSwitchTo(index)
+        else editor.setToEditing(index)
+      }
+    }
+
     navigate(pathname, { replace: true, state: null })
-  }, [handleWorkflowClick, navigate, pathname, state])
+  }, [form, handleWorkflowClick, navigate, pathname, state])
 
   return null
 }

@@ -327,16 +327,19 @@ export const CORPPASS_STEPS_NEED_ESRVC_ID =
  * cannot open until every Corppass step has one. Step 1 uses the form's own
  * `esrvcId`, which the form's `status` setter checks.
  */
+export const findLaterCorppassStepWithoutEsrvcId = <T extends StepLoginStep>(
+  workflow: readonly T[] | null | undefined,
+): T | undefined =>
+  workflow?.find(
+    (step, index) =>
+      index > 0 &&
+      step.auth?.auth_type === FormAuthType.CP &&
+      !getAuthEsrvcId(step.auth)?.trim(),
+  )
+
 export const hasLaterCorppassStepWithoutEsrvcId = (
   workflow: readonly StepLoginStep[] | null | undefined,
-): boolean =>
-  (workflow ?? [])
-    .slice(1)
-    .some(
-      (step) =>
-        step.auth?.auth_type === FormAuthType.CP &&
-        !getAuthEsrvcId(step.auth)?.trim(),
-    )
+): boolean => !!findLaterCorppassStepWithoutEsrvcId(workflow)
 
 /**
  * Publication uses the same availability and optional single-owner rules as

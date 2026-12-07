@@ -74,15 +74,17 @@ export const useAdminFormWithId = (
  * Params required as formId may come from various sources, either via url params
  * or a context.
  */
-export const useAdminFormCollaborators = (formId: string) => {
+export const useAdminFormCollaborators = (formId: string, enabled = true) => {
   const { user, isLoading: isUserLoading } = useUser()
-  const { data: form, isLoading: isAdminFormLoading } =
-    useAdminFormWithId(formId)
+  const { data: form, isLoading: isAdminFormLoading } = useAdminFormWithId(
+    formId,
+    { enabled },
+  )
 
   const { data: collaborators, isLoading: isCollabLoading } = useQuery(
     adminFormKeys.collaborators(formId),
     () => getFormCollaborators(formId),
-    { enabled: !!form },
+    { enabled: enabled && !!form },
   )
 
   const isFormAdmin = useMemo(

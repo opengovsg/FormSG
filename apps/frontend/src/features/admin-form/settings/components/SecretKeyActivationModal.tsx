@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Container, UseDisclosureReturn } from '@chakra-ui/react'
 
-import { FormStatus } from 'formsg-shared/types/form/form'
+import { FormOrigin } from 'formsg-shared/types/form/form'
 
 import { ProgressIndicator } from '~components/ProgressIndicator/ProgressIndicator'
-
-import { useMutateFormSettings } from '../mutations'
 
 import { FormOriginOnOpenModal } from './FormOriginOnOpenModal'
 import { SecretKeyFormModal } from './SecretKeyFormModal'
@@ -15,6 +13,12 @@ export interface SecretKeyActivationModalProps extends Pick<
   UseDisclosureReturn,
   'onClose' | 'isOpen'
 > {
+  formId: string
+  source: 'Settings' | 'Share'
+  isSaving: boolean
+  isSavingOrigin: boolean
+  onActivate: (onSettled: () => void) => void
+  onSaveOrigin: (origin: FormOrigin, onSuccess: () => void) => void
   publicKey: string
   /** Ask the origin question before the secret key (step 1 of 2). */
   askFormOrigin?: boolean
@@ -35,6 +39,12 @@ const OpenFormProgress = ({ currActiveIdx }: { currActiveIdx: number }) => (
 export const SecretKeyActivationModal = ({
   onClose,
   isOpen,
+  formId,
+  source,
+  isSaving,
+  isSavingOrigin,
+  onActivate,
+  onSaveOrigin,
   publicKey,
   askFormOrigin = false,
 }: SecretKeyActivationModalProps): JSX.Element => {
@@ -43,7 +53,6 @@ export const SecretKeyActivationModal = ({
     'features.adminForm.settings.secretKeyModal.activation',
     { returnObjects: true },
   )
-  const { mutateFormStatus, mutateFormOrigins } = useMutateFormSettings()
   // Once answered, askFormOrigin turns false (the form now has an origin),
   // but the key step should still read as step 2 of 2 in this flow.
   const [hasAnsweredOrigin, setHasAnsweredOrigin] = useState(false)
@@ -53,23 +62,15 @@ export const SecretKeyActivationModal = ({
     onClose()
   }
 
-  const onSubmit = () => {
-    return mutateFormStatus.mutate(FormStatus.Public, {
-      onSuccess: handleClose,
-    })
-  }
-
   if (askFormOrigin && !hasAnsweredOrigin) {
     return (
       <FormOriginOnOpenModal
         isOpen={isOpen}
         onClose={handleClose}
-        isLoading={mutateFormOrigins.isLoading}
+        isLoading={isSavingOrigin}
         header={<OpenFormProgress currActiveIdx={0} />}
         onSubmit={(formOrigin) =>
-          mutateFormOrigins.mutate(formOrigin, {
-            onSuccess: () => setHasAnsweredOrigin(true),
-          })
+          onSaveOrigin(formOrigin, () => setHasAnsweredOrigin(true))
         }
       />
     )
@@ -77,13 +78,15 @@ export const SecretKeyActivationModal = ({
 
   return (
     <SecretKeyFormModal
-      isLoading={mutateFormStatus.isLoading}
+      isLoading={isSaving}
+      activationSource={source}
+      activationFormId={formId}
       onClose={handleClose}
       isOpen={isOpen}
       publicKey={publicKey}
       modalActionText={modalTitle}
       submitButtonText={submitButton}
-      onSubmit={onSubmit}
+      onSubmit={() => onActivate(handleClose)}
       hasAck
       header={
         hasAnsweredOrigin ? <OpenFormProgress currActiveIdx={1} /> : undefined

@@ -1,20 +1,27 @@
-import { FormStatus } from 'formsg-shared/types'
-import { getResultingLoginErrors } from 'formsg-shared/utils/step-login'
+import { AdminFormDto, FormResponseMode, FormStatus } from 'formsg-shared/types'
+import {
+  getResultingLoginErrors,
+  usesStepLoginRules,
+} from 'formsg-shared/utils/step-login'
 
-import { useAdminForm } from '~features/admin-form/common/queries'
-
-import { useUsesStepLoginRules } from '../workflow/hooks/useUsesStepLoginRules'
+import { useIsMrfStepLoginEnabled } from '../workflow/hooks/useIsMrfStepLoginEnabled'
 
 /**
  * Draft warnings use the same field rules that the server checks on publish.
  * The missing step e-service ID is left out: the form status toggle passes it
  * to the notice itself. Without step login rules there are none, as before.
  */
-export const useAuthenticationPublishErrors = (): string[] => {
-  const { data: form } = useAdminForm()
-  // The server only runs these checks under step login rules.
-  const usesStepLoginRules = useUsesStepLoginRules()
-  return usesStepLoginRules && form && form.status !== FormStatus.Public
+export const useAuthenticationPublishErrors = (
+  form?: AdminFormDto,
+): string[] => {
+  const flag = useIsMrfStepLoginEnabled()
+  const workflow =
+    form?.responseMode === FormResponseMode.Multirespondent
+      ? form.workflow
+      : undefined
+  return usesStepLoginRules(workflow, flag) &&
+    form &&
+    form.status !== FormStatus.Public
     ? getResultingLoginErrors(form)
     : []
 }
