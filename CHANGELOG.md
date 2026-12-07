@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.91.0](https://github.com/opengovsg/formsg/compare/v9.90.2...v9.91.0) (2026-12-07)
+
+
+### Features
+
+* **workflow:** gate the step accordions on their own flag (#10707) ([#10707](https://github.com/opengovsg/formsg/commit/3962ab75408ce778c0b2fe99aa69925b0efcaa27))
+
 ## [9.90.2](https://github.com/opengovsg/formsg/compare/v9.90.1...v9.90.2) (2026-12-04)
 
 
