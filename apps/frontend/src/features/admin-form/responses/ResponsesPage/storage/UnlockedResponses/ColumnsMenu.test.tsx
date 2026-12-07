@@ -1,5 +1,5 @@
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Language } from 'formsg-shared/types'
@@ -48,7 +48,7 @@ describe('the Columns menu', () => {
     expect(all).toBeChecked()
     await userEvent.click(all)
     expect(mockSetAllColumnsVisible).toHaveBeenCalledWith(false)
-    expect(all).toBeVisible()
+    await waitFor(() => expect(all).toBeVisible())
     expect(
       screen.queryByRole('button', { name: 'Check all' }),
     ).not.toBeInTheDocument()
