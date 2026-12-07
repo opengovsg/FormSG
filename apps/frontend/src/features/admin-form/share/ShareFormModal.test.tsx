@@ -181,7 +181,7 @@ describe('sharing a form from the workspace', () => {
       await screen.findByRole('checkbox', { name: 'Toggle form status' }),
     )
     const activation = await screen.findByRole('dialog', {
-      name: 'Activate your form',
+      name: 'Enter your secret key to activate your form.',
     })
     await user.click(within(activation).getByRole('button', { name: /close/i }))
     expect(onClose).not.toHaveBeenCalled()
