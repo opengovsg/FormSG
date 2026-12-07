@@ -50,6 +50,7 @@ import Textarea from '~components/Textarea'
 import { CopyButton } from '~templates/CopyButton'
 
 import { useAdminFormCollaborators } from '~features/admin-form/common/queries'
+import { FormStatusLoadError } from '~features/admin-form/settings/components/FormStatusLoadError'
 import {
   FormStatusBanner,
   FormStatusToggle,
@@ -118,7 +119,7 @@ export const ShareFormModal = ({
     md: 'md',
   })
 
-  const { form, hasEditAccess } = useAdminFormCollaborators(
+  const { form, formQuery, hasEditAccess } = useAdminFormCollaborators(
     formId ?? '',
     isOpen && !!formId,
   )
@@ -356,7 +357,13 @@ export const ShareFormModal = ({
               ) : formId && isFormPrivate !== undefined ? (
                 <FormStatusBanner isFormPublic={!isFormPrivate} />
               ) : (
-                <Skeleton height="3.5rem" />
+                !formQuery.isError && <Skeleton height="3.5rem" />
+              )}
+              {!hasEditAccess && formQuery.isError && (
+                <FormStatusLoadError
+                  isFetching={formQuery.isFetching}
+                  onRetry={() => void formQuery.refetch()}
+                />
               )}
             </Box>
             <Tabs

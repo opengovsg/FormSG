@@ -32,11 +32,7 @@ export const OpenWorkflowTabOnArrival = (): null => {
       const index = form.workflow.findIndex(
         (step) => step._id === arrival.stepId,
       )
-      if (index >= 0) {
-        const editor = useAdminWorkflowStore.getState()
-        if (editor.createOrEditData) editor.requestSwitchTo(index)
-        else editor.setToEditing(index)
-      }
+      if (index >= 0) useAdminWorkflowStore.getState().openStep(index)
     }
 
     navigate(pathname, { replace: true, state: null })

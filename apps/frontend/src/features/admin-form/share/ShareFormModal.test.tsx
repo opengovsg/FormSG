@@ -18,6 +18,7 @@ import { createMockForm } from '~/mocks/msw/handlers/admin-form/form'
 import { MOCK_USER } from '~/mocks/msw/handlers/user'
 import { theme } from '~/theme'
 
+import * as formService from '~features/admin-form/common/AdminViewFormService'
 import { adminFormKeys } from '~features/admin-form/common/queries'
 import { adminFormSettingsKeys } from '~features/admin-form/settings/queries'
 import * as settingsService from '~features/admin-form/settings/SettingsService'
@@ -33,6 +34,7 @@ const renderWorkspaceShare = (
   canEdit: boolean,
   formOverrides: Partial<AdminFormDto> = {},
   seedSettings = true,
+  seedForm = true,
 ) => {
   const client = new QueryClient({
     defaultOptions: {
@@ -45,7 +47,7 @@ const renderWorkspaceShare = (
     ...MOCK_USER,
     email: canEdit ? form.admin.email : 'viewer@example.com',
   })
-  client.setQueryData(adminFormKeys.id(formId), form)
+  if (seedForm) client.setQueryData(adminFormKeys.id(formId), form)
   if (seedSettings) client.setQueryData(adminFormSettingsKeys.id(formId), form)
   client.setQueryData(adminFormKeys.collaborators(formId), [
     { email: 'viewer@example.com', write: false },
@@ -99,6 +101,35 @@ describe('sharing a form from the workspace', () => {
     expect(
       screen.getByRole('button', { name: /copy html code/i }),
     ).toBeEnabled()
+  })
+
+  it('retries a failed workspace form lookup before enabling the editor toggle', async () => {
+    const lookup = vi
+      .spyOn(formService, 'getAdminFormView')
+      .mockRejectedValueOnce(new Error('Form unavailable'))
+      .mockResolvedValueOnce(
+        createMockForm({ _id: formId, status: FormStatus.Private }).form,
+      )
+    const { user } = renderWorkspaceShare(
+      FormStatus.Private,
+      true,
+      {},
+      true,
+      false,
+    )
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.getByText('CLOSED')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Embed' }))
+    await user.click(retry)
+    expect(
+      await screen.findByRole('checkbox', { name: 'Toggle form status' }),
+    ).toBeEnabled()
+    expect(screen.getByRole('tab', { name: 'Embed' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(lookup.mock.calls).toEqual([[formId], [formId]])
   })
 
   it('uses confirmed status and retries a failed Settings request before allowing changes', async () => {

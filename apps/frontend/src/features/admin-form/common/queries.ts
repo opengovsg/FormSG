@@ -76,10 +76,8 @@ export const useAdminFormWithId = (
  */
 export const useAdminFormCollaborators = (formId: string, enabled = true) => {
   const { user, isLoading: isUserLoading } = useUser()
-  const { data: form, isLoading: isAdminFormLoading } = useAdminFormWithId(
-    formId,
-    { enabled },
-  )
+  const formQuery = useAdminFormWithId(formId, { enabled })
+  const { data: form, isLoading: isAdminFormLoading } = formQuery
 
   const { data: collaborators, isLoading: isCollabLoading } = useQuery(
     adminFormKeys.collaborators(formId),
@@ -113,6 +111,7 @@ export const useAdminFormCollaborators = (formId: string, enabled = true) => {
     user,
     form,
     collaborators,
+    formQuery,
     isLoading: isCollabLoading || isAdminFormLoading || isUserLoading,
     isFormAdmin,
     hasEditAccess,

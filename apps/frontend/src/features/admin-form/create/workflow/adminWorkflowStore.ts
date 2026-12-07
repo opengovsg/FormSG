@@ -5,6 +5,7 @@ import { AdminEditWorkflowState, CreateOrEditData, GuidedWrapUp } from './types'
 
 type AdminWorkflowStore = {
   setToCreating: () => void
+  openStep: (stepNumber: number) => void
   setToEditing: (stepNumber: number) => void
   setToEditingEmailCard: () => void
   continueToEmailCard: () => void
@@ -54,8 +55,7 @@ export const editDataSelector = (state: AdminWorkflowStore) => {
 export const setToCreatingSelector = (state: AdminWorkflowStore) =>
   state.setToCreating
 
-export const setToEditingSelector = (state: AdminWorkflowStore) =>
-  state.setToEditing
+export const openStepSelector = (state: AdminWorkflowStore) => state.openStep
 
 export const isEditingEmailCardSelector = (state: AdminWorkflowStore) =>
   state.createOrEditData?.state === AdminEditWorkflowState.EditingEmailCard
@@ -71,9 +71,6 @@ export const setToInactiveSelector = (state: AdminWorkflowStore) =>
 
 export const pendingSwitchToSelector = (state: AdminWorkflowStore) =>
   state.pendingSwitchTo
-
-export const requestSwitchToSelector = (state: AdminWorkflowStore) =>
-  state.requestSwitchTo
 
 export const requestSwitchToEmailCardSelector = (state: AdminWorkflowStore) =>
   state.requestSwitchToEmailCard
@@ -133,6 +130,17 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
         },
         completedStepNumber: null,
       }),
+    openStep: (stepNumber) => {
+      const { createOrEditData, requestSwitchTo, setToEditing } = get()
+      if (!createOrEditData) return setToEditing(stepNumber)
+      if (
+        createOrEditData.state === AdminEditWorkflowState.EditingStep &&
+        createOrEditData.stepNumber === stepNumber
+      ) {
+        return
+      }
+      requestSwitchTo(stepNumber)
+    },
     setToEditing: (stepNumber) =>
       set({
         createOrEditData: {

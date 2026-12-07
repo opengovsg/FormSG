@@ -187,6 +187,11 @@ const fieldLabel = (field: SourceField): string => {
   return `"${title ?? 'Untitled field'}"`
 }
 
+export type LoginConfigIssue = {
+  message: string
+  stepIndex?: number
+}
+
 /**
  * Problems with which steps fill in MyInfo and identity fields:
  * - a login-filled field belongs to at most one step;
@@ -194,7 +199,7 @@ const fieldLabel = (field: SourceField): string => {
  * - a step collects each login identity once.
  * Unassigned fields are allowed: they collect nothing.
  */
-export const getStepLoginConfigErrors = ({
+const getStepLoginConfigIssues = ({
   form,
   formFields,
   workflow,
@@ -202,8 +207,8 @@ export const getStepLoginConfigErrors = ({
   form: Pick<StepLoginForm, 'authType'>
   formFields: readonly SourceField[]
   workflow: readonly StepLoginStep[] | null | undefined
-}): string[] => {
-  const errors: string[] = []
+}): LoginConfigIssue[] => {
+  const errors: LoginConfigIssue[] = []
   const steps = workflow ?? []
   if (steps.length === 0) return errors
   const owners = getOwnerSteps(steps)
@@ -216,23 +221,25 @@ export const getStepLoginConfigErrors = ({
     const label = fieldLabel(field)
 
     if (fieldOwners.length > 1) {
-      errors.push(`${label} can only be filled in by one step.`)
+      errors.push({ message: `${label} can only be filled in by one step.` })
     }
 
     for (const stepIndex of fieldOwners) {
       const stepAuthType = getStepAuthType(form, steps, stepIndex)
       if (!canStepLoginFillField(field, stepAuthType)) {
-        errors.push(
-          `Step ${stepIndex + 1} needs ${STEP_LOGIN_PROVIDER_LABELS[provider]} login to fill in ${label}.`,
-        )
+        errors.push({
+          message: `Step ${stepIndex + 1} needs ${STEP_LOGIN_PROVIDER_LABELS[provider]} login to fill in ${label}.`,
+          stepIndex,
+        })
       }
       const attr = getLoginIdentityAttr(field)
       if (attr) {
         const stepIdentities = identitiesByStep.get(stepIndex) ?? new Set()
         if (stepIdentities.has(attr)) {
-          errors.push(
-            `Step ${stepIndex + 1} can only collect ${LOGIN_IDENTITY_LABELS[attr]} once.`,
-          )
+          errors.push({
+            message: `Step ${stepIndex + 1} can only collect ${LOGIN_IDENTITY_LABELS[attr]} once.`,
+            stepIndex,
+          })
         }
         identitiesByStep.set(stepIndex, stepIdentities.add(attr))
       }
@@ -240,6 +247,10 @@ export const getStepLoginConfigErrors = ({
   }
   return errors
 }
+
+export const getStepLoginConfigErrors = (
+  config: Parameters<typeof getStepLoginConfigIssues>[0],
+): string[] => getStepLoginConfigIssues(config).map(({ message }) => message)
 
 /**
  * Login-filled fields whose provider no step logs in with any more, so
@@ -261,7 +272,7 @@ export const getFieldsWithoutProvider = <F extends SourceField>(
  * problem: no step has its login, or the step it is assigned to cannot fill
  * it. Unassigned fields collect nothing and are allowed.
  */
-export const getResultingLoginErrors = ({
+export const getResultingLoginIssues = ({
   authType,
   responseMode,
   isSubmitterIdCollectionEnabled,
@@ -273,7 +284,7 @@ export const getResultingLoginErrors = ({
   isSubmitterIdCollectionEnabled?: boolean
   form_fields?: readonly SourceField[]
   workflow?: readonly StepLoginStep[] | null
-}): string[] => {
+}): LoginConfigIssue[] => {
   const steps = workflow ?? []
   const form = { authType, workflow: steps }
   const fieldsWithoutProvider = new Set(
@@ -288,9 +299,16 @@ export const getResultingLoginErrors = ({
     if (!provider) return []
     const login = STEP_LOGIN_PROVIDER_LABELS[provider]
     return steps.length > 0
-      ? [`${fieldLabel(field)} needs a step with ${login} login.`]
+      ? [
+          {
+            message: `${fieldLabel(field)} needs a step with ${login} login.`,
+            stepIndex: getOwningStepIndex(field, steps),
+          },
+        ]
       : [
-          `${fieldLabel(field)} needs ${login} login. Turn it on in Settings, or remove the field.`,
+          {
+            message: `${fieldLabel(field)} needs ${login} login. Turn it on in Settings, or remove the field.`,
+          },
         ]
   })
   return [
@@ -298,17 +316,16 @@ export const getResultingLoginErrors = ({
       ? getLoginIdentityFormErrors({
           responseMode,
           isSubmitterIdCollectionEnabled,
-        })
+        }).map((message) => ({ message }))
       : []),
     ...identityFields
       .filter(({ field }) => field.myInfo && field.corppass)
-      .map(
-        ({ attr }) =>
-          `${LOGIN_IDENTITY_LABELS[attr]} fields can't also be MyInfo fields.`,
-      ),
+      .map(({ attr }) => ({
+        message: `${LOGIN_IDENTITY_LABELS[attr]} fields can't also be MyInfo fields.`,
+      })),
     ...providerErrors,
     // Fields no step can fill are reported once, above.
-    ...getStepLoginConfigErrors({
+    ...getStepLoginConfigIssues({
       form,
       formFields: form_fields.filter(
         (field) => !fieldsWithoutProvider.has(field),
@@ -317,6 +334,10 @@ export const getResultingLoginErrors = ({
     }),
   ]
 }
+
+export const getResultingLoginErrors = (
+  config: Parameters<typeof getResultingLoginIssues>[0],
+): string[] => getResultingLoginIssues(config).map(({ message }) => message)
 
 export const CORPPASS_STEPS_NEED_ESRVC_ID =
   'Add a valid e-service ID to every Corppass step before opening your form.'

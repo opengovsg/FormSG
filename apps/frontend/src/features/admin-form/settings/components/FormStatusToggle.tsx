@@ -10,7 +10,6 @@ import { FormResponseMode, FormStatus } from 'formsg-shared/types/form/form'
 import { findLaterCorppassStepWithoutEsrvcId } from 'formsg-shared/utils/step-login'
 
 import { ADMINFORM_ROUTE } from '~constants/routes'
-import Button from '~components/Button'
 import InlineMessage from '~components/InlineMessage'
 import Link from '~components/Link'
 import { Switch } from '~components/Toggle/Switch'
@@ -25,6 +24,7 @@ import { useMutateFormSettings } from '../mutations'
 import { adminFormSettingsKeys, useAdminFormSettings } from '../queries'
 
 import { EmailModeConvertModal } from './EmailModeConvertModal'
+import { FormStatusLoadError } from './FormStatusLoadError'
 import { IncompleteWorkflowModal } from './IncompleteWorkflowModal'
 import { SecretKeyActivationModal } from './SecretKeyActivationModal'
 import { isEsrvcidRequired } from './utils'
@@ -138,7 +138,10 @@ export const FormStatusToggle = ({
   const { onOpen: onOpenIncompleteWorkflowModal } = incompleteWorkflowModalProps
   const { labels: incompleteStepLabels, firstStepId } =
     useIncompleteWorkflowStepLabels(adminForm)
-  const authenticationPublishErrors = useAuthenticationPublishErrors(adminForm)
+  const {
+    messages: authenticationPublishErrors,
+    firstStepId: authenticationStepId,
+  } = useAuthenticationPublishErrors(adminForm)
   const activationRequirements = []
   if (needsFormServiceId)
     activationRequirements.push(
@@ -184,24 +187,13 @@ export const FormStatusToggle = ({
             isFormPublic={confirmedStatus === FormStatus.Public}
           />
         )}
-        <InlineMessage role="alert" variant="error">
-          <Stack align="start">
-            <Text>
-              {t('features.adminForm.settings.general.status.loadFailed')}
-            </Text>
-            <Button
-              size="sm"
-              variant="link"
-              isLoading={settingsQuery.isFetching || formQuery.isFetching}
-              onClick={() => {
-                if (settingsQuery.isError) void settingsQuery.refetch()
-                if (formQuery.isError) void formQuery.refetch()
-              }}
-            >
-              {t('features.adminForm.settings.general.status.retry')}
-            </Button>
-          </Stack>
-        </InlineMessage>
+        <FormStatusLoadError
+          isFetching={settingsQuery.isFetching || formQuery.isFetching}
+          onRetry={() => {
+            if (settingsQuery.isError) void settingsQuery.refetch()
+            if (formQuery.isError) void formQuery.refetch()
+          }}
+        />
       </Stack>
     )
   }
@@ -295,7 +287,7 @@ export const FormStatusToggle = ({
                 to={`${ADMINFORM_ROUTE}/${formId}`}
                 state={{
                   ...OPEN_WORKFLOW_TAB_STATE,
-                  stepId: stepMissingServiceId?._id,
+                  stepId: stepMissingServiceId?._id ?? authenticationStepId,
                 }}
                 onClick={onNavigateToFix}
               >

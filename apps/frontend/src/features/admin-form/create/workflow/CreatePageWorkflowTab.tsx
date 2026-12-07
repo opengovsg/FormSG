@@ -27,7 +27,8 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
   const { form, isLoading, formWorkflow } = useAdminFormWorkflow({
     staleTime: 0,
   })
-  const authenticationErrors = useAuthenticationPublishErrors(form)
+  const { messages: authenticationErrors } =
+    useAuthenticationPublishErrors(form)
   const sidebarWidth = useSidebarWidth()
 
   const isEmptyWorkflow = useMemo(
