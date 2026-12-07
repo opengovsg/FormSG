@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.91.1](https://github.com/opengovsg/formsg/compare/v9.91.0...v9.91.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **frontend:** open forms in the link, remembered or device language (#10715) ([#10715](https://github.com/opengovsg/formsg/commit/db944656936f2bb41a94c214ec7898f95dfba246))
+
 ## [9.91.0](https://github.com/opengovsg/formsg/compare/v9.90.2...v9.91.0) (2026-12-07)
 
 
