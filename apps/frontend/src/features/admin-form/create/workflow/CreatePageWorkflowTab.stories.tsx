@@ -615,6 +615,7 @@ SingleStepV4Webhook.parameters = webhookWorkflowParameters(
 const stepLoginFlags = new GrowthBook({
   features: {
     [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.workflowBuilderRedesignAccordion]: { defaultValue: true },
     [featureFlags.isNricFieldEnabled]: { defaultValue: true },
   },
 })
