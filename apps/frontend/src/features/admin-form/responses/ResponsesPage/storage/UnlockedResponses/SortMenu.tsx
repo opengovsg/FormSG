@@ -7,7 +7,6 @@ import Menu from '~components/Menu'
 import Tooltip from '~components/Tooltip'
 
 import { useToolbarMenuDisclosure } from './hooks/useToolbarMenuDisclosure'
-import { SORT_RESPONSE_LIMIT } from './responseLimit'
 import { normaliseSort, RESPONSE_NUMBER_COLUMN_ID } from './savedViews'
 import { toolbarMenuButtonProps } from './toolbarButtonProps'
 import {
@@ -43,6 +42,7 @@ export const SortMenu = ({
     sortColumnId,
     sortDirection,
     isSortDisabled,
+    sortLimit,
     setSort,
   } = useUnlockedResponses()
   const { isOpen, onOpen, onClose, buttonRef, listRef } =
@@ -68,7 +68,7 @@ export const SortMenu = ({
       <Tooltip
         label={sortUnavailable.replace(
           '{MAX_RESPONSES}',
-          SORT_RESPONSE_LIMIT.toLocaleString('en-SG'),
+          sortLimit.toLocaleString('en-SG'),
         )}
         isDisabled={!isSortDisabled}
         shouldWrapChildren

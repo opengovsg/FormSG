@@ -18,6 +18,7 @@ vi.mock('./UnlockedResponsesProvider', () => ({
     sortColumnId: undefined,
     sortDirection: SavedViewSortDirection.Descending,
     isSortDisabled,
+    sortLimit: 1000,
     setSort: vi.fn(),
   }),
 }))

@@ -17,7 +17,10 @@ import {
 } from 'formsg-shared/types'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
+import {
+  useIsDelightfulDashboard,
+  useResultsSortLimit,
+} from '~features/admin-form/responses/hooks'
 import {
   useAllFormResponses,
   useDecryptedResponsesBySubmissionId,
@@ -137,6 +140,7 @@ interface UnlockedResponsesContextProps {
   sortColumnId?: string
   sortDirection: ResponseSortDirection
   isSortDisabled: boolean
+  sortLimit: number
   setSort: (
     columnId: string | undefined,
     direction: ResponseSortDirection,
@@ -190,6 +194,7 @@ export const useUnlockedResponses = (): UnlockedResponsesContextProps => {
 
 const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
+  const sortLimit = useResultsSortLimit()
   const { data: form } = useAdminForm()
   const formId = form?._id
 
@@ -435,7 +440,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const { dateRange, setDateRange, dateRangeResponsesCount } =
     useStorageResponsesContext()
   const isSortDisabled =
-    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount)
+    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount, sortLimit)
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])
   const [selectedViewId, setSelectedViewId] = useState(ALL_RESPONSES_VIEW_ID)
 
@@ -545,6 +550,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
       ? SavedViewSortDirection.Descending
       : sortDirection,
     isSortDisabled,
+    sortLimit,
     setSort,
     responseCountState,
     responseCountScope,

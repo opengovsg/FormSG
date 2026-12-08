@@ -22,6 +22,7 @@ export const featureFlags = {
   workflowBuilderRedesignAccordion:
     'workflow-builder-redesign-accordion' as const,
   delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
+  delightfulDashboardSort: 'delightful-dashboard-sort' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
   paymentInfoFormat: 'payment-info-format' as const,

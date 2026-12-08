@@ -17,5 +17,7 @@ export const exceedsTableLimit = (totalCount?: number): boolean =>
 
 export const SORT_RESPONSE_LIMIT = 1000
 
-export const exceedsSortLimit = (count?: number): boolean =>
-  (count ?? 0) > SORT_RESPONSE_LIMIT
+export const exceedsSortLimit = (
+  count?: number,
+  limit = SORT_RESPONSE_LIMIT,
+): boolean => limit > 0 && (count ?? 0) > limit
