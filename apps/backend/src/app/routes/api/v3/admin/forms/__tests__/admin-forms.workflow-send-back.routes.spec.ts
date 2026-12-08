@@ -14,6 +14,7 @@ import {
   WorkflowEventType,
   WorkflowType,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
@@ -58,7 +59,7 @@ const app = setupApp('/admin/forms', routerWithGrowthbook, {
 
 const MultirespondentFormModel = getMultirespondentFormModel(mongoose)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
-const { publicKey } = formsgSdk.crypto.generate()
+const { publicKey, secretKey } = formsgSdk.crypto.generate()
 
 const step = (email: string) => ({
   _id: new ObjectId(),
@@ -157,8 +158,13 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
       actorEmail: defaultUser.email,
       stepNumber: 2,
       fromStepNumber: 4,
-      remarks: 'Please fix the dates',
     })
+    expect(
+      decryptWithSecretKey(
+        secretKey,
+        stored?.workflowEvents?.at(-1)?.remarks as string,
+      ),
+    ).toBe('Please fix the dates')
     expect(sendSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         emails: ['two@example.com'],

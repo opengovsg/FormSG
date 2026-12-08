@@ -6,6 +6,7 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { encryptToPublicKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 import { ResultAsync } from 'neverthrow'
 
@@ -39,7 +40,7 @@ export const buildWorkflowEvent = ({
   stepNumber: number
   emails: string[]
   fromStepNumber?: number
-  remarks?: string
+  remarks?: { text?: string; formPublicKey: string }
 }): IAdminWorkflowEvent => ({
   type,
   actorId: actor._id,
@@ -47,7 +48,9 @@ export const buildWorkflowEvent = ({
   stepNumber,
   emails,
   ...(fromStepNumber === undefined ? {} : { fromStepNumber }),
-  ...(remarks ? { remarks } : {}),
+  ...(remarks?.text
+    ? { remarks: encryptToPublicKey(remarks.text, remarks.formPublicKey) }
+    : {}),
   created: new Date(),
 })
 
