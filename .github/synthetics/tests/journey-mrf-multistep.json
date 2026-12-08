@@ -575,7 +575,7 @@
     },
     {
       "type": "click",
-      "name": "Start workflow setup from the empty state, if shown (Create workflow, or Set up manually under workflow-builder-redesign)",
+      "name": "Start workflow setup: Set up manually on the old intro, or the Step 1 editor already open",
       "timeout": 30,
       "allowFailure": true,
       "isCritical": false,
@@ -586,7 +586,7 @@
             "values": [
               {
                 "type": "xpath",
-                "value": "//button[contains(., 'Create workflow') or contains(., 'Set up manually')]"
+                "value": "//button[contains(., 'Create workflow') or contains(., 'Set up manually')] | //input[@name='step_name']"
               }
             ]
           }
