@@ -396,6 +396,7 @@ describe('sendBackMultirespondentSubmission', () => {
       })
       const stopped = await stopMultirespondentSubmission({
         formId: String(formId),
+        formPublicKey,
         submissionId: String(submission._id),
         actor,
         emails: [],
@@ -419,6 +420,7 @@ describe('sendBackMultirespondentSubmission', () => {
       })
       const duplicate = await addAssigneesToPendingStep({
         formId: String(formId),
+        formPublicKey,
         submissionId: String(submission._id),
         emails: ['applicant@example.com'],
         expectedStepNumber: 1,

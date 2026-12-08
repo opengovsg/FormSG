@@ -180,6 +180,7 @@ describe('fix step', () => {
 
       const result = await addAssigneesToPendingStep({
         formId: String(formId),
+        formPublicKey,
         submissionId: String(submission._id),
         emails: ['new@example.com'],
         expectedStepNumber: 4,

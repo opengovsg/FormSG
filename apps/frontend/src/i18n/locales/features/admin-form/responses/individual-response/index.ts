@@ -17,6 +17,10 @@ export interface ResponsesIndividualResponse {
     whoIsNotifiedNone: string
     stopButton: string
     remindButton: string
+    remarks: {
+      label: string
+      tooLong: string
+    }
     reminderModal: {
       title: string
       description: string
@@ -73,9 +77,7 @@ export interface ResponsesIndividualResponse {
       stepLabel: string
       stepOneEmailLabel: string
       stepOneEmailDescription: string
-      remarksLabel: string
       remarksDescription: string
-      remarksTooLong: string
       descriptionWithChoices: string
       routeLabel: string
       redoConsequence: string

@@ -68,6 +68,7 @@ export const recordWorkflowEvent = ({
   actor: { _id?: unknown; email: string }
   stepNumber: number
   emails: string[]
+  remarks?: { text?: string; formPublicKey: string }
 }): ResultAsync<IAdminWorkflowEvent, DatabaseError> => {
   const event = buildWorkflowEvent(eventParams)
   return ResultAsync.fromPromise(
@@ -144,8 +145,9 @@ const toWorkflowEventDto = (event: IWorkflowEvent): WorkflowEventDto => {
       emails: event.emails,
       ...(event.type === WorkflowEventType.SentBack ||
       event.type === WorkflowEventType.FixStep
-        ? { fromStepNumber: event.fromStepNumber, remarks: event.remarks }
+        ? { fromStepNumber: event.fromStepNumber }
         : {}),
+      ...(event.remarks ? { remarks: event.remarks } : {}),
       created,
     }
   }

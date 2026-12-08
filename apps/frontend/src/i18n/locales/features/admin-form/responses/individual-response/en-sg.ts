@@ -18,6 +18,10 @@ export const enSG: ResponsesIndividualResponse = {
     whoIsNotifiedNone: 'No one will be notified.',
     stopButton: 'Stop',
     remindButton: 'Remind',
+    remarks: {
+      label: 'Remarks',
+      tooLong: 'Remarks must be {max} characters or fewer',
+    },
     reminderModal: {
       title: 'Send a reminder',
       description: 'Remind the people who need to respond.',
@@ -81,9 +85,7 @@ export const enSG: ResponsesIndividualResponse = {
       stepOneEmailLabel: 'Email address of who fills in Step 1',
       stepOneEmailDescription:
         'Step 1 has no set recipient, so we’ll email the new link to this email address.',
-      remarksLabel: 'Remarks',
       remarksDescription: 'Tell them what they need to fix.',
-      remarksTooLong: 'Remarks must be {max} characters or fewer',
       descriptionWithChoices:
         'We’ll email the people on that step a new link to amend their answers.',
       routeLabel: 'What happens after the correction?',

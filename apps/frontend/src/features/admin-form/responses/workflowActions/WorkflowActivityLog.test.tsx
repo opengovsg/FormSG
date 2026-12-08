@@ -449,4 +449,38 @@ describe('WorkflowActivityLog', () => {
       'Sent back (return straight back)',
     ])
   })
+
+  it.each([
+    [WorkflowEventType.AssigneesAdded, 'Assignee added to Step 2 (Team lead)'],
+    [
+      WorkflowEventType.ReminderSent,
+      'Reminder requested for Step 2 (Team lead)',
+    ],
+    [WorkflowEventType.Stopped, 'Response stopped'],
+  ] as const)(
+    'shows remarks on %s the same way as a send back',
+    (type, title) => {
+      render(
+        <WorkflowActivityLog
+          history={{
+            ...history,
+            workflowEvents: [
+              stepSubmitted(1, at, ['lead@agency.gov.sg']),
+              {
+                ...event(type, '2026-10-08T02:00:00.000Z', [
+                  'hr@agency.gov.sg',
+                ]),
+                remarks: 'Lead is on leave',
+              },
+            ],
+          }}
+        />,
+      )
+
+      expect(titles()).toEqual(['Step 1 submitted', title])
+      const item = screen.getAllByRole('listitem').at(-1)!
+      expect(within(item).getByText('Remarks')).toBeInTheDocument()
+      expect(within(item).getByText('Lead is on leave')).toBeInTheDocument()
+    },
+  )
 })

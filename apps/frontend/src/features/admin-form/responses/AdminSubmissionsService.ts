@@ -230,14 +230,16 @@ export const stopWorkflow = ({
   formId,
   submissionId,
   emails,
+  remarks,
 }: {
   formId: string
   submissionId: string
   emails: string[]
+  remarks?: string
 }): Promise<{ stoppedAt: string }> =>
   ApiService.post<{ stoppedAt: string }>(
     `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/stop`,
-    { emails },
+    { emails, remarks },
   ).then(({ data }) => data)
 
 type DecryptedContent = NonNullable<ReturnType<typeof formsgSdk.crypto.decrypt>>
@@ -332,18 +334,20 @@ export const addAssignees = ({
   submissionSecretKey,
   stepToken,
   expectedStepNumber,
+  remarks,
 }: {
   formId: string
   submissionId: string
   emails: string[]
   submissionSecretKey: string
+  remarks?: string
   stepToken?: string
   /** The pending step shown to the admin; the server rejects a stale page. */
   expectedStepNumber: number
 }): Promise<{ stepNumber: number; emails: string[] }> =>
   ApiService.post<{ stepNumber: number; emails: string[] }>(
     `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/assignees`,
-    { emails, submissionSecretKey, stepToken, expectedStepNumber },
+    { emails, submissionSecretKey, stepToken, expectedStepNumber, remarks },
   ).then(({ data }) => data)
 
 export const sendBackWorkflow = ({

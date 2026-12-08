@@ -2,7 +2,7 @@ import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
 import {
   featureFlags,
-  MAX_SEND_BACK_REMARKS_LENGTH,
+  MAX_WORKFLOW_REMARKS_LENGTH,
 } from 'formsg-shared/constants'
 import { FormAuthType } from 'formsg-shared/types'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
@@ -45,7 +45,7 @@ const validateSendBackBody = celebrate({
     remarks: Joi.string()
       .trim()
       .allow('')
-      .max(MAX_SEND_BACK_REMARKS_LENGTH)
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
       .optional(),
   }),
 })

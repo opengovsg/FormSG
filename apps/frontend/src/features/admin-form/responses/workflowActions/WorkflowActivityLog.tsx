@@ -252,15 +252,15 @@ export const WorkflowActivityLog = ({
             ),
             emails: event.emails.length ? event.emails : undefined,
           })
-          if (event.remarks?.trim())
-            activity.details.push({
-              heading: t(`${I18N_PREFIX}.remarks`),
-              body: event.remarks,
-            })
           break
         default:
           return []
       }
+      if (event.remarks?.trim())
+        activity.details.push({
+          heading: t(`${I18N_PREFIX}.remarks`),
+          body: event.remarks,
+        })
       activity.actorEmail = event.actorEmail
       return [
         {

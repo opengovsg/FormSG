@@ -1,5 +1,6 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
+import { MAX_WORKFLOW_REMARKS_LENGTH } from 'formsg-shared/constants'
 import moment from 'moment-timezone'
 
 import { createLoggerWithLabel } from '../../../config/logger'
@@ -22,16 +23,21 @@ const validateStopBody = celebrate({
       .unique()
       .max(MAX_STOP_NOTIFIED_EMAILS)
       .required(),
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
   }),
 })
 
 const stopPendingMrfSubmission: ControllerHandler<
   { formId: string; submissionId: string },
   unknown,
-  { emails: string[] }
+  { emails: string[]; remarks?: string }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
-  const { emails } = req.body
+  const { emails, remarks } = req.body
   const authedUserId = (req.session as AuthedSessionData).user._id
   const logMeta = {
     action: 'stopPendingMrfSubmission',
@@ -48,9 +54,11 @@ const stopPendingMrfSubmission: ControllerHandler<
     .andThen(({ form, user }) =>
       stopMultirespondentSubmission({
         formId,
+        formPublicKey: form.publicKey as string,
         submissionId,
         actor: user,
         emails,
+        remarks: remarks || undefined,
       }).map((submission) => ({ form, user, submission })),
     )
     .map(async ({ form, submission }) => {
