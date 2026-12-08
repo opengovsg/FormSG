@@ -5,6 +5,7 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import { omit } from 'lodash'
 import mongoose from 'mongoose'
 
@@ -31,7 +32,8 @@ const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 
 const formId = new ObjectId()
 const actor = { _id: new ObjectId(), email: 'admin@example.com' }
-const { publicKey: formPublicKey } = formsgSdk.crypto.generate()
+const { publicKey: formPublicKey, secretKey: formSecretKey } =
+  formsgSdk.crypto.generate()
 
 const SUBMITTED_STEPS = [
   {
@@ -146,9 +148,23 @@ describe('sendBackMultirespondentSubmission', () => {
         stepNumber: 2,
         fromStepNumber: 4,
         emails: ['lead@example.com'],
-        remarks: 'Please fix the dates',
       }),
     ])
+  })
+
+  it('stores the remarks encrypted to the form public key', async () => {
+    const submission = await createSubmission()
+
+    await sendBack(submission._id, 2, { remarks: 'Please fix the dates' })
+
+    const stored = await MultirespondentSubmission.findById(
+      submission._id,
+    ).lean()
+    const remarks = stored?.workflowEvents?.at(-1)?.remarks as string
+    expect(remarks).not.toContain('Please fix the dates')
+    expect(decryptWithSecretKey(formSecretKey, remarks)).toBe(
+      'Please fix the dates',
+    )
   })
 
   it('backfills step events without snapshot links before undoing steps', async () => {
