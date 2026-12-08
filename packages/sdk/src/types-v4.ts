@@ -180,6 +180,8 @@ export type SubFieldMeta = { question: string }
 export type FormFieldMeta = {
   subFields?: Record<string, SubFieldMeta>
   question: string
+  /** Absent on payloads sent before field types were included. */
+  fieldType?: FieldType
   myInfo?: { attr: string }
 }
 
@@ -194,7 +196,10 @@ export type AdaptV3ToV4Options = {
 
 export interface DecryptParamsV4 extends DecryptParamsV3 {
   /** Original question titles from the submission snapshot. */
-  formFields?: Record<string, Pick<FormFieldMeta, 'question' | 'subFields'>>
+  formFields?: Record<
+    string,
+    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
+  >
   attachmentDownloadUrls?: EncryptedAttachmentRecords
 }
 
