@@ -51,6 +51,15 @@ describe('the saved view tabs', () => {
     ).toBeInTheDocument()
   })
 
+  it('marks a count still being searched as unfinished', () => {
+    renderWithTheme(
+      <ResponseViewTabs countState={{ status: 'scanning', count: 1234 }} />,
+    )
+    expect(
+      screen.getByRole('button', { name: 'All responses (1,234…)' }),
+    ).toBeInTheDocument()
+  })
+
   it.each(['loading', 'error'] as const)(
     'does not show a numeric count when %s',
     (status) => {

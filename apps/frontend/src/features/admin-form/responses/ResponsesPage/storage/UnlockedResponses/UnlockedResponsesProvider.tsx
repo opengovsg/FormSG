@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
@@ -35,6 +36,12 @@ import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
 import { useDecryptNewResponses } from './hooks/useDecryptNewResponses'
+import {
+  FilterScanState,
+  RowValueGetter,
+  SCAN_KEEP_LIMIT,
+  useFilterScan,
+} from './hooks/useFilterScan'
 import { usePageSearchParams } from './hooks/usePageSearchParams'
 import { renderLimitToInclude } from './renderLimit'
 import { exceedsSortLimit, exceedsTableLimit } from './responseLimit'
@@ -62,6 +69,7 @@ export type ResponseCountState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; count: number }
+  | { status: 'scanning'; count: number }
 
 export type ResponseSortDirection = SavedViewSortDirection
 
@@ -159,6 +167,11 @@ interface UnlockedResponsesContextProps {
   isDecrypting: boolean
   hasMoreRows: boolean
   isLoadingMoreRows: boolean
+  registerRowValueGetter: (getter: RowValueGetter) => void
+  scan?: FilterScanState
+  isScanning: boolean
+  stopScan: () => void
+  restartScan: () => void
   savedViews: FormSavedView[]
   selectedViewId: string
   applyView: (viewId: string) => void
@@ -368,6 +381,18 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     isError: isSearchedError,
   } = useSearchedResponse({ submissionId, enabled: isChunked })
 
+  const rowValueGetterRef = useRef<RowValueGetter>()
+  const registerRowValueGetter = useCallback((getter: RowValueGetter) => {
+    rowValueGetterRef.current = getter
+  }, [])
+  const isScanning = isChunked && columnFilters.length > 0 && !submissionId
+  const { scan, scanKey, stopScan, restartScan } = useFilterScan({
+    enabled: isScanning,
+    columnFilters,
+    getRowValue: rowValueGetterRef,
+  })
+  const isScanOpen = isScanning && !scan?.isDone && !scan?.isStopped
+
   const chunks = useMemo(
     () => flattenResponsesChunks(chunksData?.pages),
     [chunksData],
@@ -385,20 +410,26 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [chunks, searchedResponse, submissionId],
   )
 
-  const decryptedResponses = isChunked
-    ? chunkedResponses
-    : allDecryptedResponses
-  const isDecryptingAll = isChunked
-    ? isFetchingChunks || isDecryptingSearched
-    : isDecryptingAllResponses
-  const isDecryptError = isChunked
-    ? isChunksError || isSearchedError
-    : isAllDecryptError
+  const decryptedResponses = isScanning
+    ? scan?.responses
+    : isChunked
+      ? chunkedResponses
+      : allDecryptedResponses
+  const isDecryptingAll = isScanning
+    ? isScanOpen
+    : isChunked
+      ? isFetchingChunks || isDecryptingSearched
+      : isDecryptingAllResponses
+  const isDecryptError = isScanning
+    ? !!scan?.isError
+    : isChunked
+      ? isChunksError || isSearchedError
+      : isAllDecryptError
 
-  const allMetadata = useMemo(
-    () => (isChunked ? chunks.metadata : (allData?.metadata ?? [])),
-    [allData, chunks, isChunked],
-  )
+  const allMetadata = useMemo(() => {
+    if (isScanning) return scan?.metadata ?? EMPTY_METADATA
+    return isChunked ? chunks.metadata : (allData?.metadata ?? [])
+  }, [allData, chunks, isChunked, isScanning, scan])
 
   const newDecryption = useDecryptNewResponses({
     metadata: submissionId ? filteredMetadata : allMetadata,
@@ -406,13 +437,19 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     enabled: isInfiniteScroll && !isChunked,
   })
 
-  const isTableLoading = isChunked
-    ? isLoadingChunks
-    : isLoadingAll || isDecryptingAll
+  const isTableLoading = isScanning
+    ? !scan || (scan.scanned === 0 && !scan.isError)
+    : isChunked
+      ? isLoadingChunks
+      : isLoadingAll || isDecryptingAll
 
   const [renderLimit, setRenderLimit] = useState(pageSize)
 
-  const renderLimitResetKey = isChunked ? firstChunk : allMetadata
+  const renderLimitResetKey = isScanning
+    ? scanKey
+    : isChunked
+      ? firstChunk
+      : allMetadata
   useEffect(() => {
     setRenderLimit(pageSize)
   }, [pageSize, renderLimitResetKey])
@@ -423,7 +460,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   )
 
   useEffect(() => {
-    if (!isChunked || !hasNextPage || isFetchingNextPage) return
+    if (!isChunked || isScanning || !hasNextPage || isFetchingNextPage) return
     if (renderLimit + pageSize <= allMetadata.length) return
     void fetchNextPage()
   }, [
@@ -432,6 +469,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     hasNextPage,
     isChunked,
     isFetchingNextPage,
+    isScanning,
     pageSize,
     renderLimit,
   ])
@@ -439,12 +477,17 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const metadata = isInfiniteScroll ? allMetadata : pagedMetadata
   const count = isInfiniteScroll
     ? isChunked
-      ? firstChunk?.count
+      ? (firstChunk?.count ?? scan?.total)
       : allData?.count
     : pagedCount
-  const isFullyLoaded = isChunked
-    ? !!firstChunk && !hasNextPage
-    : !!allData && allMetadata.length >= (allData.count ?? 0)
+  let isFullyLoaded: boolean
+  if (isScanning) {
+    isFullyLoaded = !!scan?.isDone && scan.matchCount <= SCAN_KEEP_LIMIT
+  } else if (isChunked) {
+    isFullyLoaded = !!firstChunk && !hasNextPage
+  } else {
+    isFullyLoaded = !!allData && allMetadata.length >= (allData.count ?? 0)
+  }
 
   const isShowingRecentOnly =
     isInfiniteScroll && !isChunked && exceedsTableLimit(allData?.count)
@@ -552,6 +595,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
       allUpdatedAt,
       chunksData,
       chunksUpdatedAt,
+      scan,
       filteredMetadata,
       searchUpdatedAt,
       decryptedResponses,
@@ -570,7 +614,17 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isFetchingRows = isChunked
     ? isLoadingChunks
     : isLoadingAll || isFetchingAll
-  if (
+  if (isScanning) {
+    if (scan?.isError) {
+      responseCountState = { status: 'error' }
+    } else if (!scan) {
+      responseCountState = { status: 'loading' }
+    } else if (scan.isDone) {
+      responseCountState = { status: 'ready', count: scan.matchCount }
+    } else {
+      responseCountState = { status: 'scanning', count: scan.matchCount }
+    }
+  } else if (
     (submissionId ? isFilterFetching : isFetchingRows) ||
     (!isChunked && isDecryptingAll)
   ) {
@@ -649,9 +703,17 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     isChunked,
     responsesBySubmissionId: decryptedResponses,
     isDecrypting: isDecryptingAll,
-    hasMoreRows: renderedRowCount > renderLimit || (isChunked && !!hasNextPage),
+    hasMoreRows:
+      renderedRowCount > renderLimit ||
+      (isScanning ? isScanOpen : isChunked && !!hasNextPage),
     isLoadingMoreRows:
-      isChunked && isFetchingNextPage && renderLimit >= allMetadata.length,
+      renderLimit >= allMetadata.length &&
+      (isScanning ? isScanOpen : isChunked && isFetchingNextPage),
+    registerRowValueGetter,
+    scan,
+    isScanning,
+    stopScan,
+    restartScan,
     savedViews,
     selectedViewId,
     applyView,

@@ -63,6 +63,7 @@ vi.mock('../UnlockedResponsesProvider', () => ({
     sortDirection: 'desc',
     responsesBySubmissionId: decrypted,
     isDecrypting: false,
+    registerRowValueGetter: vi.fn(),
   }),
 }))
 

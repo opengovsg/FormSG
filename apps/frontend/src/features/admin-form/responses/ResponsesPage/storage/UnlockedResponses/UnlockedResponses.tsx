@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Flex, Text } from '@chakra-ui/react'
 
+import Button from '~components/Button'
 import {
   DateRangePicker,
   dateRangePickerHelper,
@@ -13,6 +14,7 @@ import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 import { useResultsNavLayout } from '../../../components/FormResultsNavbar'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
+import { SCAN_KEEP_LIMIT } from './hooks/useFilterScan'
 import { DashboardVersionToggle } from './DashboardVersionToggle'
 import { DeleteViewModal } from './DeleteViewModal'
 import { DownloadButton } from './DownloadButton'
@@ -80,6 +82,8 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
         </Box>
         <DashboardVersionToggle />
       </Flex>
+
+      <ScanStatus />
 
       {isShowingRecentOnly ? (
         <Text textStyle="body-2" color="secondary.400" mb="1rem">
@@ -245,6 +249,50 @@ const LegacyUnlockedResponses = (): JSX.Element => {
           onPageChange={setCurrentPage}
         />
       </Box>
+    </Flex>
+  )
+}
+
+const ScanStatus = (): JSX.Element | null => {
+  const { t } = useTranslation()
+  const { scan, isScanning, stopScan, restartScan } = useUnlockedResponses()
+
+  if (!isScanning || !scan) return null
+
+  const counts = {
+    scanned: scan.scanned.toLocaleString(),
+    total: (scan.total ?? 0).toLocaleString(),
+  }
+  const key =
+    'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses'
+
+  if (scan.isDone) {
+    if (scan.matchCount <= SCAN_KEEP_LIMIT) return null
+    return (
+      <Text textStyle="body-2" color="secondary.400" mb="1rem">
+        {t(`${key}.scanCapped`, {
+          limit: SCAN_KEEP_LIMIT.toLocaleString(),
+          matches: scan.matchCount.toLocaleString(),
+        })}
+      </Text>
+    )
+  }
+
+  return (
+    <Flex align="center" gap="0.5rem" mb="1rem" role="status">
+      <Text textStyle="body-2" color="secondary.400">
+        {t(
+          scan.isStopped ? `${key}.scanStopped` : `${key}.scanProgress`,
+          counts,
+        )}
+      </Text>
+      <Button
+        variant="link"
+        size="sm"
+        onClick={scan.isStopped ? restartScan : stopScan}
+      >
+        {t(scan.isStopped ? `${key}.restartScan` : `${key}.stopScan`)}
+      </Button>
     </Flex>
   )
 }

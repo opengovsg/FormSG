@@ -362,6 +362,7 @@ export const ResponsesTable = () => {
     setVisibleSubmissionIds,
     responsesBySubmissionId,
     isDecrypting,
+    registerRowValueGetter,
   } = useUnlockedResponses()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
@@ -532,6 +533,27 @@ export const ResponsesTable = () => {
   useEffect(() => {
     setColumnOptions(columnOptions)
   }, [columnOptions, setColumnOptions])
+
+  useEffect(() => {
+    const prefixColumnsById = new Map(
+      prefixColumns.map((column) => [getColumnId(column), column]),
+    )
+    registerRowValueGetter((row, responses, columnId) => {
+      const column = prefixColumnsById.get(columnId)
+      if (!column) {
+        return responses
+          ? (getResponseCells(responses).get(columnId) ?? '')
+          : undefined
+      }
+      const value =
+        typeof column.accessor === 'function'
+          ? column.accessor(row, 0, { subRows: [], depth: 0, data: [row] })
+          : typeof column.accessor === 'string'
+            ? row[column.accessor as keyof ResponseColumnData]
+            : undefined
+      return typeof value === 'string' ? value : undefined
+    })
+  }, [prefixColumns, registerRowValueGetter])
 
   const {
     prepareRow,

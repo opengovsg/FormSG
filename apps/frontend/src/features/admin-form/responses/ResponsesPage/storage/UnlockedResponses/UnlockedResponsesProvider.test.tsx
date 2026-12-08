@@ -53,6 +53,18 @@ const fixtures = vi.hoisted(() => ({
   dateRangeResponsesCount: undefined as number | undefined,
   newDecrypt: { isError: false },
   pageSize: 50,
+  scan: undefined as
+    | {
+        metadata: { refNo: string }[]
+        responses: Map<string, unknown>
+        matchCount: number
+        scanned: number
+        total?: number
+        isDone: boolean
+        isStopped: boolean
+        isError: boolean
+      }
+    | undefined,
   chunks: {
     data: undefined as
       | {
@@ -100,6 +112,15 @@ vi.mock('../StorageResponsesContext', () => ({
     dateRange: fixtures.dateRange,
     dateRangeResponsesCount: fixtures.dateRangeResponsesCount,
     setDateRange: mockSetDateRange,
+  }),
+}))
+vi.mock('./hooks/useFilterScan', () => ({
+  SCAN_KEEP_LIMIT: 10000,
+  useFilterScan: ({ enabled }: { enabled: boolean }) => ({
+    scan: enabled ? fixtures.scan : undefined,
+    scanKey: 'scan',
+    stopScan: vi.fn(),
+    restartScan: vi.fn(),
   }),
 }))
 vi.mock('./hooks/useDecryptNewResponses', () => ({
@@ -386,6 +407,68 @@ describe('chunked loading above the sort limit', () => {
     act(() => result.current.showMoreRows())
     expect(result.current.renderLimit).toBe(40)
     fixtures.pageSize = 50
+  })
+
+  describe('with a column filter', () => {
+    const scanState = (overrides = {}) => ({
+      metadata: rows(0, 3),
+      responses: new Map(rows(0, 3).map(({ refNo }) => [refNo, []])),
+      matchCount: 3,
+      scanned: 2000,
+      total: 5000,
+      isDone: false,
+      isStopped: false,
+      isError: false,
+      ...overrides,
+    })
+    afterEach(() => {
+      fixtures.scan = undefined
+    })
+
+    it('shows the matches found so far while the scan runs', () => {
+      fixtures.scan = scanState()
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.isScanning).toBe(true)
+      expect(result.current.metadata).toHaveLength(3)
+      expect(result.current.responseCountState).toEqual({
+        status: 'scanning',
+        count: 3,
+      })
+      expect(result.current.hasMoreRows).toBe(true)
+      expect(result.current.isFullyLoaded).toBe(false)
+      expect(fixtures.chunks.fetchNextPage).toHaveBeenCalledTimes(1)
+    })
+
+    it('reports the exact count and hands every match to the export once done', () => {
+      fixtures.scan = scanState({ isDone: true })
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.responseCountState).toEqual({
+        status: 'ready',
+        count: 3,
+      })
+      expect(result.current.hasMoreRows).toBe(false)
+      expect(result.current.isFullyLoaded).toBe(true)
+    })
+
+    it('does not treat a capped scan as fully loaded', () => {
+      fixtures.scan = scanState({ isDone: true, matchCount: 20000 })
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.isFullyLoaded).toBe(false)
+    })
+
+    it('stops offering more rows once the scan is stopped', () => {
+      fixtures.scan = scanState({ isStopped: true })
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.hasMoreRows).toBe(false)
+    })
   })
 
   it('has no more rows once the last chunk is loaded and rendered', () => {
