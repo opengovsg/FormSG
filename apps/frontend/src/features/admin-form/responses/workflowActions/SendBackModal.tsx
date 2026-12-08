@@ -10,18 +10,16 @@ import {
 } from '@chakra-ui/react'
 import isEmail from 'validator/lib/isEmail'
 
-import { MAX_WORKFLOW_REMARKS_LENGTH } from 'formsg-shared/constants'
-
 import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
 import Radio from '~components/Radio'
-import Textarea from '~components/Textarea'
 
 import { LogicBadge } from '~features/admin-form/create/logic/components/LogicContent/InactiveLogicBlock/LogicBadge'
 
 import { getStepRecipients, WorkflowHistory } from './getStopNotifiedEmails'
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
+import { isRemarksTooLong, RemarksField } from './RemarksField'
 import { WorkflowActionModal } from './WorkflowActionModal'
 
 const I18N_PREFIX = `${WORKFLOW_ACTIONS_I18N}.sendBackModal` as const
@@ -100,12 +98,6 @@ export const SendBackModal = ({
   const targetStepNumber = Number(step)
   const targetStep = stepItems.find(({ value }) => value === step)
   const isValidStep = !!targetStep
-  const remarksError =
-    remarks.length > MAX_WORKFLOW_REMARKS_LENGTH
-      ? t(`${I18N_PREFIX}.remarksTooLong`, {
-          max: MAX_WORKFLOW_REMARKS_LENGTH,
-        })
-      : undefined
   const isToStepOne = isValidStep && targetStepNumber === 1
   const trimmedStepOneEmail = stepOneEmail.trim().toLowerCase()
   const isStepOneEmailValid = isEmail(trimmedStepOneEmail)
@@ -136,7 +128,9 @@ export const SendBackModal = ({
       isBeta
       confirmLabel={t(`${I18N_PREFIX}.confirm`)}
       isConfirmDisabled={
-        !isValidStep || !!remarksError || (isToStepOne && !isStepOneEmailValid)
+        !isValidStep ||
+        isRemarksTooLong(remarks) ||
+        (isToStepOne && !isStepOneEmailValid)
       }
       isConfirmLoading={isLoading}
       onConfirm={() =>
@@ -203,16 +197,11 @@ export const SendBackModal = ({
             <FormErrorMessage>{stepOneEmailError}</FormErrorMessage>
           </FormControl>
         ) : null}
-        <FormControl isInvalid={!!remarksError}>
-          <FormLabel description={t(`${I18N_PREFIX}.remarksDescription`)}>
-            {t(`${I18N_PREFIX}.remarksLabel`)}
-          </FormLabel>
-          <Textarea
-            value={remarks}
-            onChange={(event) => setRemarks(event.target.value)}
-          />
-          <FormErrorMessage>{remarksError}</FormErrorMessage>
-        </FormControl>
+        <RemarksField
+          value={remarks}
+          onChange={setRemarks}
+          description={t(`${I18N_PREFIX}.remarksDescription`)}
+        />
         {isValidStep && canFixStep ? (
           <FormControl isRequired>
             <FormLabel id="send-back-route-label">
