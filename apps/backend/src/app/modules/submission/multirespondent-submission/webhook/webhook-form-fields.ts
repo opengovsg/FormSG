@@ -1,8 +1,8 @@
-import type { FormFieldMeta } from '@opengovsg/formsg-sdk'
 import { BasicField, FormFieldDto } from 'formsg-shared/types'
 import { getVerifiedQuestionPrefix } from 'formsg-shared/utils/myinfo-prefix'
 
 import { FormFieldSchema } from 'src/types/field'
+import type { WebhookData } from 'src/types/submission'
 
 /**
  * Question titles from the saved form definition, '[Myinfo] '-prefixed for
@@ -18,11 +18,7 @@ import { FormFieldSchema } from 'src/types/field'
 export const buildWebhookFormFields = (
   fields: (FormFieldDto | FormFieldSchema)[],
   myInfoReadOnlyFieldIds: readonly string[] = [],
-): Record<
-  string,
-  Pick<FormFieldMeta, 'question' | 'subFields'> &
-    Required<Pick<FormFieldMeta, 'fieldType'>>
-> => {
+): NonNullable<WebhookData['formFields']> => {
   const readOnly: ReadonlySet<string> = new Set(
     myInfoReadOnlyFieldIds.map(String),
   )
