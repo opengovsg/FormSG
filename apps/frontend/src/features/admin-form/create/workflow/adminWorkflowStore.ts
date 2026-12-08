@@ -29,7 +29,7 @@ type AdminWorkflowStore = {
   setGuidedWrapUp: (stage: GuidedWrapUp) => void
 }
 
-export const DEFAULT_IS_GUIDED_SETUP = true
+export const DEFAULT_IS_GUIDED_SETUP = false
 
 const INITIAL_STATE = {
   createOrEditData: null,
