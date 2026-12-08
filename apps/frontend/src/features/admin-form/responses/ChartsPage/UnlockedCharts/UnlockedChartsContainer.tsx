@@ -26,10 +26,13 @@ import { useAllSubmissionData } from '../queries'
 
 import { EmptyChartsContainer } from './components/EmptyChartsContainer'
 import { FormChart } from './components/FormChart'
+import { LazyMount } from './components/LazyMount'
 import WordCloud from './components/WordCloud'
 import { aggregateResponses } from './aggregateResponses'
 
 const EMPTY_SUBMISSIONS: DecryptedSubmission[] = []
+
+const CHART_PLACEHOLDER_HEIGHT = '28rem'
 
 export const UnlockedChartsContainer = () => {
   const { contentPr } = useResultsNavLayout()
@@ -55,23 +58,25 @@ export const UnlockedChartsContainer = () => {
         if (aggregate.kind === 'words') {
           if (!aggregate.words.length) return null
           return (
-            <WordCloud
-              words={aggregate.words}
-              questionTitle={questionTitle}
-              key={idx}
-            />
+            <LazyMount placeholderHeight={CHART_PLACEHOLDER_HEIGHT} key={idx}>
+              <WordCloud
+                words={aggregate.words}
+                questionTitle={questionTitle}
+              />
+            </LazyMount>
           )
         }
 
         if (aggregate.counts.length === 0) return null
         return (
-          <FormChart
-            title={questionTitle}
-            rawTitle={formField.title}
-            formField={formField}
-            data={aggregate.counts}
-            key={idx}
-          />
+          <LazyMount placeholderHeight={CHART_PLACEHOLDER_HEIGHT} key={idx}>
+            <FormChart
+              title={questionTitle}
+              rawTitle={formField.title}
+              formField={formField}
+              data={aggregate.counts}
+            />
+          </LazyMount>
         )
       })
       .filter(isNonEmpty)
