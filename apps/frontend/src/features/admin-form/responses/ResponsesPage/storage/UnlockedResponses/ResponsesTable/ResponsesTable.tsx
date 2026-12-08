@@ -38,10 +38,7 @@ import { SavedViewColumnFilter, SubmissionMetadata } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import {
-  formatResponseForCell,
-  isDescribedFieldType,
-} from '~features/admin-form/responses/common/utils/formatResponseForCell'
+import { isDescribedFieldType } from '~features/admin-form/responses/common/utils/formatResponseForCell'
 import {
   getPendingResponseAtString,
   getWorkflowStatusText,
@@ -80,6 +77,8 @@ import {
   getIsPaymentsForm,
   getNetAmount,
   getReminderButtonState,
+  getResponseCells,
+  isSameFieldColumnSources,
 } from './utils'
 
 type ResponseColumnData = SubmissionMetadata
@@ -407,13 +406,21 @@ export const ResponsesTable = () => {
     return BASE_RESPONSE_TABLE_COLUMNS
   }, [hasWorkflow, isPaymentsForm])
 
+  const previousFieldColumnSources = useRef<FieldColumnSource[]>([])
   const fieldColumnSources = useMemo(() => {
-    if (!isDelightfulDashboard || !form) return []
-    return getFieldColumnSources({
-      formFields: form.form_fields,
-      responsesBySubmissionId,
-      submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
-    })
+    const next =
+      !isDelightfulDashboard || !form
+        ? []
+        : getFieldColumnSources({
+            formFields: form.form_fields,
+            responsesBySubmissionId,
+            submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
+          })
+    if (isSameFieldColumnSources(next, previousFieldColumnSources.current)) {
+      return previousFieldColumnSources.current
+    }
+    previousFieldColumnSources.current = next
+    return next
   }, [form, isDelightfulDashboard, metadata, responsesBySubmissionId])
 
   // A field still on the form is labelled as the drawer labels it; a deleted
@@ -446,9 +453,7 @@ export const ResponsesTable = () => {
       accessor: ({ refNo }: ResponseColumnData) => {
         const responses = responsesBySubmissionId?.get(refNo)
         if (!responses) return undefined
-        return formatResponseForCell(
-          responses.find((response) => response._id === formField.id),
-        )
+        return getResponseCells(responses).get(formField.id) ?? ''
       },
       Cell: ({ value }: { value?: string }) => (
         <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
