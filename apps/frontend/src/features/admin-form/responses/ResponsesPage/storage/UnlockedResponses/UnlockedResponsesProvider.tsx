@@ -626,7 +626,10 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     } else if (scan.isDone) {
       responseCountState = { status: 'ready', count: scan.matchCount }
     } else {
-      responseCountState = { status: 'scanning', count: scan.matchCount }
+      responseCountState = {
+        status: 'scanning',
+        count: Math.min(scan.matchCount, renderLimit),
+      }
     }
   } else if (
     (submissionId ? isFilterFetching : isFetchingRows) ||

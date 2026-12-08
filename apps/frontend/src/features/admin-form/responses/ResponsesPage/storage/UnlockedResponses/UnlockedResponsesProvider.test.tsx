@@ -443,6 +443,17 @@ describe('chunked loading above the sort limit', () => {
       expect(fixtures.chunks.fetchNextPage).toHaveBeenCalledTimes(1)
     })
 
+    it('caps the unfinished count at the rows the table shows', () => {
+      fixtures.scan = scanState({ isRunning: false, matchCount: 57 })
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.responseCountState).toEqual({
+        status: 'scanning',
+        count: 50,
+      })
+    })
+
     it('offers more rows after pausing at the target, without loading', () => {
       fixtures.scan = scanState({ isRunning: false })
       const result = setupProvider()
