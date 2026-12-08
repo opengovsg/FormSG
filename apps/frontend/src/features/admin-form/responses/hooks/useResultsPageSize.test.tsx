@@ -12,7 +12,7 @@ describe('useResultsPageSize', () => {
   it.each([
     [undefined, 50],
     [20, 20],
-    [0, 50],
+    [0, 0],
     [-5, 50],
     [12.5, 50],
     ['30', 50],

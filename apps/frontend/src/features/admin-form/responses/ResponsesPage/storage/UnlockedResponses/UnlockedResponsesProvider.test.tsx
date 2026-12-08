@@ -188,6 +188,21 @@ describe('UnlockedResponsesProvider', () => {
       fixtures.sortLimit = 1000
     })
 
+    it('keeps sort and the full load when delightful-dashboard-pagination is 0', () => {
+      fixtures.pageSize = 0
+      fixtures.dateRangeResponsesCount = 50000
+      const result = setupProvider()
+
+      act(() => result.current.setSort('a', SavedViewSortDirection.Ascending))
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.isChunked).toBe(false)
+      expect(result.current.isShowingRecentOnly).toBe(true)
+      expect(result.current.sortColumnId).toBe('a')
+      expect(result.current.renderLimit).toBe(50)
+      fixtures.pageSize = 50
+    })
+
     it('never disables sort when delightful-dashboard-sort is 0', () => {
       fixtures.sortLimit = 0
       fixtures.dateRangeResponsesCount = 50000
@@ -196,6 +211,7 @@ describe('UnlockedResponsesProvider', () => {
       act(() => result.current.setSort('a', SavedViewSortDirection.Ascending))
 
       expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.isChunked).toBe(false)
       expect(result.current.sortColumnId).toBe('a')
       fixtures.sortLimit = 1000
     })

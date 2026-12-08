@@ -34,6 +34,7 @@ import {
 import { flattenResponsesChunks } from '~features/admin-form/responses/responsesChunks'
 import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 
+import { TABLE_ROW_RENDER_CHUNK } from '../../../constants'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
 import { useDecryptNewResponses } from './hooks/useDecryptNewResponses'
@@ -214,14 +215,17 @@ export const useUnlockedResponses = (): UnlockedResponsesContextProps => {
 
 const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
-  const pageSize = useResultsPageSize()
+  const flagPageSize = useResultsPageSize()
+  const pageSize = flagPageSize || TABLE_ROW_RENDER_CHUNK
   const sortLimit = useResultsSortLimit()
   const { data: form } = useAdminForm()
   const formId = form?._id
   const { dateRange, setDateRange, dateRangeResponsesCount } =
     useStorageResponsesContext()
   const isSortDisabled =
-    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount, sortLimit)
+    isInfiniteScroll &&
+    flagPageSize > 0 &&
+    exceedsSortLimit(dateRangeResponsesCount, sortLimit)
   const isChunked = isSortDisabled
 
   const [columnOptions, setColumnOptions] = useState<ResponseColumnOption[]>([])

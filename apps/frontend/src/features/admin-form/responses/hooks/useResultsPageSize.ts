@@ -9,7 +9,7 @@ export const useResultsPageSize = (): number => {
     featureFlags.delightfulDashboardPagination,
     TABLE_ROW_RENDER_CHUNK,
   )
-  return Number.isInteger(pageSize) && pageSize > 0
+  return Number.isInteger(pageSize) && pageSize >= 0
     ? pageSize
     : TABLE_ROW_RENDER_CHUNK
 }
