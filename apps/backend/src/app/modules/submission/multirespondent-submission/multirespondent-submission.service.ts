@@ -2496,15 +2496,19 @@ export const getMultirespondentSubmission = (
 
 export const stopMultirespondentSubmission = ({
   formId,
+  formPublicKey,
   submissionId,
   actor,
   emails,
+  remarks,
 }: {
   formId: string
+  formPublicKey: string
   submissionId: string
   actor: { _id?: unknown; email: string }
   /** People emailed about the stop, recorded on the stopped event. */
   emails: string[]
+  remarks?: string
 }): ResultAsync<
   IMultirespondentSubmissionSchema,
   DatabaseError | SubmissionNotFoundError | MrfWorkflowNotPendingError
@@ -2540,6 +2544,7 @@ export const stopMultirespondentSubmission = ({
                 actor,
                 stepNumber: (submission.submittedSteps?.length ?? 0) + 1,
                 emails,
+                remarks: { text: remarks, formPublicKey },
               }),
             },
             $inc: { __v: 1 },
@@ -3024,14 +3029,18 @@ export const startFixingStep = ({
 
 export const addAssigneesToPendingStep = ({
   formId,
+  formPublicKey,
   submissionId,
   emails,
   expectedStepNumber,
   actor,
+  remarks,
 }: {
   formId: string
+  formPublicKey: string
   submissionId: string
   emails: string[]
+  remarks?: string
   /** The pending step the admin saw, so a stale page cannot add to a later step. */
   expectedStepNumber: number
   actor: { _id?: unknown; email: string }
@@ -3107,6 +3116,7 @@ export const addAssigneesToPendingStep = ({
                 actor,
                 stepNumber,
                 emails,
+                remarks: { text: remarks, formPublicKey },
               }),
             },
           },

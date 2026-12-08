@@ -7,7 +7,10 @@ import {
 import { celebrate, Joi, Segments } from 'celebrate'
 import crypto from 'crypto'
 import { NextFunction } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  MAX_WORKFLOW_REMARKS_LENGTH,
+} from 'formsg-shared/constants'
 import {
   BasicField,
   FieldResponsesV3,
@@ -186,7 +189,13 @@ export const validateUpdateMultirespondentSubmissionParams = celebrate({
 })
 
 export const validateMultirespondentRemindBody = celebrate({
-  [Segments.BODY]: multirespondentSubmissionKeySchema,
+  [Segments.BODY]: multirespondentSubmissionKeySchema.keys({
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
+  }),
 })
 
 const retrieveMultirespondentSubmissionIfExists = (

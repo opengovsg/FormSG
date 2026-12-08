@@ -1,5 +1,6 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
+import { MAX_WORKFLOW_REMARKS_LENGTH } from 'formsg-shared/constants'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
 
 import { Environment } from '../../../../types'
@@ -33,6 +34,11 @@ const validateAddAssigneesBody = celebrate({
     submissionSecretKey: Joi.string().required(),
     stepToken: Joi.string().optional(),
     expectedStepNumber: Joi.number().integer().min(2).required(),
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
   }),
 })
 
@@ -44,11 +50,17 @@ const addAssigneesToPendingMrfSubmission: ControllerHandler<
     submissionSecretKey: string
     stepToken?: string
     expectedStepNumber: number
+    remarks?: string
   }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
-  const { emails, submissionSecretKey, stepToken, expectedStepNumber } =
-    req.body
+  const {
+    emails,
+    submissionSecretKey,
+    stepToken,
+    expectedStepNumber,
+    remarks,
+  } = req.body
   const authedUserId = (req.session as AuthedSessionData).user._id
   const logMeta = {
     action: 'addAssigneesToPendingMrfSubmission',
@@ -65,10 +77,12 @@ const addAssigneesToPendingMrfSubmission: ControllerHandler<
     .andThen(({ form, user }) =>
       addAssigneesToPendingStep({
         formId,
+        formPublicKey: form.publicKey as string,
         submissionId,
         emails,
         expectedStepNumber,
         actor: user,
+        remarks: remarks || undefined,
       }).map(({ stepNumber }) => ({ form, stepNumber })),
     )
     .map(async ({ form, stepNumber }) => {

@@ -741,10 +741,10 @@ export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
 const sendPendingMrfSubmissionReminder: ControllerHandler<
   { formId: string; submissionId: string },
   unknown,
-  { submissionSecretKey: string; stepToken?: string }
+  { submissionSecretKey: string; stepToken?: string; remarks?: string }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
-  const { submissionSecretKey, stepToken } = req.body
+  const { submissionSecretKey, stepToken, remarks } = req.body
   const authedUserId = (req.session as AuthedSessionData).user._id
 
   const logMeta = {
@@ -823,6 +823,10 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
           actor: user,
           stepNumber: reminderStepNumber,
           emails: recipientEmails,
+          remarks: {
+            text: remarks || undefined,
+            formPublicKey: form.publicKey as string,
+          },
         }).mapErr((error) =>
           logger.error({
             message: 'Failed to record workflow reminder event',
