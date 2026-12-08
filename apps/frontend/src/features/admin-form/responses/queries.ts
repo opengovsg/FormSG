@@ -28,6 +28,7 @@ import {
   getAllDecryptedSubmission,
   getDecryptedSubmissionById,
   getFormSubmissionsMetadata,
+  getResponsesChunk,
 } from './AdminSubmissionsService'
 import {
   TABLE_DECRYPTION_PUBLISH_INTERVAL_MS,
@@ -243,48 +244,21 @@ export const useChunkedFormResponses = ({
   enabled?: boolean
   pageSize?: number
 } = {}): UseInfiniteQueryResult<ResponsesChunk> => {
-  const chunkPageSize = pageSize + 1
   const { formId } = useParams()
   if (!formId) throw new Error('No formId provided')
 
   const { secretKey, dateRange } = useStorageResponsesContext()
-  const [startDate, endDate] = dateRange
 
   return useInfiniteQuery(
     [...adminFormResponsesKeys.chunks(formId, dateRange), pageSize],
-    async ({ pageParam: before }: { pageParam?: string }) => {
-      const dates = startDate && endDate ? { startDate, endDate } : {}
-      const [list, decrypted] = await Promise.all([
-        getFormSubmissionsMetadata(formId, {
-          page: 1,
-          pageSize: chunkPageSize,
-          before,
-          ...dates,
-        }),
-        getAllDecryptedSubmission({
-          formId,
-          secretKey: secretKey as string,
-          startDate: startDate ?? '',
-          endDate: endDate ?? '',
-          downloadAttachments: false,
-          isSortByLatest: true,
-          limit: chunkPageSize,
-          before,
-        }),
-      ])
-      return {
-        count: list.count,
-        metadata: list.metadata,
-        responses: new Map(
-          decrypted.map(({ submissionId, responses }) => [
-            submissionId,
-            responses,
-          ]),
-        ),
-        nextCursor:
-          list.metadata.length === chunkPageSize ? list.nextCursor : undefined,
-      }
-    },
+    ({ pageParam: before }: { pageParam?: string }) =>
+      getResponsesChunk({
+        formId,
+        secretKey: secretKey as string,
+        dateRange,
+        before,
+        size: pageSize,
+      }),
     {
       staleTime: Infinity,
       refetchOnWindowFocus: false,
