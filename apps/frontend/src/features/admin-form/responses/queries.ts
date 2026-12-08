@@ -233,16 +233,17 @@ export const useInfiniteFormResponses = ({
   )
 }
 
-const CHUNK_PAGE_SIZE = TABLE_ROW_RENDER_CHUNK + 1
-
 /**
  * @precondition Must be wrapped in a Router as `useParam` is used.
  */
 export const useChunkedFormResponses = ({
   enabled = true,
+  pageSize = TABLE_ROW_RENDER_CHUNK,
 }: {
   enabled?: boolean
+  pageSize?: number
 } = {}): UseInfiniteQueryResult<ResponsesChunk> => {
+  const chunkPageSize = pageSize + 1
   const { formId } = useParams()
   if (!formId) throw new Error('No formId provided')
 
@@ -250,13 +251,13 @@ export const useChunkedFormResponses = ({
   const [startDate, endDate] = dateRange
 
   return useInfiniteQuery(
-    adminFormResponsesKeys.chunks(formId, dateRange),
+    [...adminFormResponsesKeys.chunks(formId, dateRange), pageSize],
     async ({ pageParam: before }: { pageParam?: string }) => {
       const dates = startDate && endDate ? { startDate, endDate } : {}
       const [list, decrypted] = await Promise.all([
         getFormSubmissionsMetadata(formId, {
           page: 1,
-          pageSize: CHUNK_PAGE_SIZE,
+          pageSize: chunkPageSize,
           before,
           ...dates,
         }),
@@ -267,7 +268,7 @@ export const useChunkedFormResponses = ({
           endDate: endDate ?? '',
           downloadAttachments: false,
           isSortByLatest: true,
-          limit: CHUNK_PAGE_SIZE,
+          limit: chunkPageSize,
           before,
         }),
       ])
@@ -281,9 +282,7 @@ export const useChunkedFormResponses = ({
           ]),
         ),
         nextCursor:
-          list.metadata.length === CHUNK_PAGE_SIZE
-            ? list.nextCursor
-            : undefined,
+          list.metadata.length === chunkPageSize ? list.nextCursor : undefined,
       }
     },
     {

@@ -3,3 +3,4 @@ export {
   useIsOneZipDownload,
   useResponsesDownloadVersion,
 } from './useResponsesDownloadVersion'
+export { useResultsPageSize } from './useResultsPageSize'

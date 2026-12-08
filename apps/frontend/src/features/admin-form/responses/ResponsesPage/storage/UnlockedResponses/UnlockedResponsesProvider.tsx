@@ -18,7 +18,10 @@ import {
 } from 'formsg-shared/types'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
+import {
+  useIsDelightfulDashboard,
+  useResultsPageSize,
+} from '~features/admin-form/responses/hooks'
 import {
   useAllFormResponses,
   useChunkedFormResponses,
@@ -29,7 +32,6 @@ import {
 import { flattenResponsesChunks } from '~features/admin-form/responses/responsesChunks'
 import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 
-import { TABLE_ROW_RENDER_CHUNK } from '../../../constants'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
 import { useDecryptNewResponses } from './hooks/useDecryptNewResponses'
@@ -199,6 +201,7 @@ export const useUnlockedResponses = (): UnlockedResponsesContextProps => {
 
 const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
+  const pageSize = useResultsPageSize()
   const { data: form } = useAdminForm()
   const formId = form?._id
   const { dateRange, setDateRange, dateRangeResponsesCount } =
@@ -354,7 +357,10 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     hasNextPage,
     fetchNextPage,
     dataUpdatedAt: chunksUpdatedAt,
-  } = useChunkedFormResponses({ enabled: isChunked && !submissionId })
+  } = useChunkedFormResponses({
+    enabled: isChunked && !submissionId,
+    pageSize,
+  })
 
   const {
     data: searchedResponse,
@@ -404,21 +410,21 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     ? isLoadingChunks
     : isLoadingAll || isDecryptingAll
 
-  const [renderLimit, setRenderLimit] = useState(TABLE_ROW_RENDER_CHUNK)
+  const [renderLimit, setRenderLimit] = useState(pageSize)
 
   const renderLimitResetKey = isChunked ? firstChunk : allMetadata
   useEffect(() => {
-    setRenderLimit(TABLE_ROW_RENDER_CHUNK)
-  }, [renderLimitResetKey])
+    setRenderLimit(pageSize)
+  }, [pageSize, renderLimitResetKey])
 
   const showMoreRows = useCallback(
-    () => setRenderLimit((limit) => limit + TABLE_ROW_RENDER_CHUNK),
-    [],
+    () => setRenderLimit((limit) => limit + pageSize),
+    [pageSize],
   )
 
   useEffect(() => {
     if (!isChunked || !hasNextPage || isFetchingNextPage) return
-    if (renderLimit + TABLE_ROW_RENDER_CHUNK <= allMetadata.length) return
+    if (renderLimit + pageSize <= allMetadata.length) return
     void fetchNextPage()
   }, [
     allMetadata.length,
@@ -426,6 +432,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     hasNextPage,
     isChunked,
     isFetchingNextPage,
+    pageSize,
     renderLimit,
   ])
 
@@ -502,7 +509,9 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
           (row) => row.refNo === submissionId,
         )
         if (index !== -1) {
-          setRenderLimit((limit) => renderLimitToInclude(index, limit))
+          setRenderLimit((limit) =>
+            renderLimitToInclude(index, limit, pageSize),
+          )
         }
         return
       }
@@ -512,7 +521,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
         setLastNavPage((page) => (page ?? 1) + 1)
       }
     },
-    [isInfiniteScroll, navigableMetadata, nextMetadata, prevMetadata],
+    [isInfiniteScroll, navigableMetadata, nextMetadata, pageSize, prevMetadata],
   )
 
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])

@@ -52,6 +52,7 @@ const fixtures = vi.hoisted(() => ({
   dateRange: [] as string[],
   dateRangeResponsesCount: undefined as number | undefined,
   newDecrypt: { isError: false },
+  pageSize: 50,
   chunks: {
     data: undefined as
       | {
@@ -78,6 +79,7 @@ vi.mock('~features/admin-form/common/queries', () => ({
 }))
 vi.mock('~features/admin-form/responses/hooks', () => ({
   useIsDelightfulDashboard: () => true,
+  useResultsPageSize: () => fixtures.pageSize,
 }))
 vi.mock('~features/admin-form/responses/queries', () => ({
   useFormResponses: () => fixtures.search,
@@ -373,6 +375,17 @@ describe('chunked loading above the sort limit', () => {
     expect(fixtures.chunks.fetchNextPage).not.toHaveBeenCalled()
     expect(result.current.hasMoreRows).toBe(true)
     expect(result.current.isLoadingMoreRows).toBe(true)
+  })
+
+  it('pages by the configured size', () => {
+    fixtures.pageSize = 20
+    fixtures.chunks.data = { pages: [chunk(0, 21, 'cursor-1')] }
+    const result = setupProvider()
+
+    expect(result.current.renderLimit).toBe(20)
+    act(() => result.current.showMoreRows())
+    expect(result.current.renderLimit).toBe(40)
+    fixtures.pageSize = 50
   })
 
   it('has no more rows once the last chunk is loaded and rendered', () => {
