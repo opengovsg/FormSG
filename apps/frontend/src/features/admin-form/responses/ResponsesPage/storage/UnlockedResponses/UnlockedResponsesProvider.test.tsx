@@ -50,6 +50,7 @@ const fixtures = vi.hoisted(() => ({
   },
   submissionId: undefined as string | undefined,
   dateRange: [] as string[],
+  dateRangeResponsesCount: undefined as number | undefined,
   newDecrypt: { isError: false },
 }))
 
@@ -70,6 +71,7 @@ vi.mock('~features/analytics/AnalyticsEventService', () => ({
 vi.mock('../StorageResponsesContext', () => ({
   useStorageResponsesContext: () => ({
     dateRange: fixtures.dateRange,
+    dateRangeResponsesCount: fixtures.dateRangeResponsesCount,
     setDateRange: mockSetDateRange,
   }),
 }))
@@ -121,6 +123,59 @@ describe('UnlockedResponsesProvider', () => {
 
     expect(result.current.columnFilters).toEqual([])
     expect(mockSetDateRange).toHaveBeenLastCalledWith([])
+  })
+
+  describe('past the sort limit', () => {
+    afterEach(() => {
+      fixtures.dateRangeResponsesCount = undefined
+    })
+
+    it('allows sort at exactly 1,000 responses in the date range', () => {
+      fixtures.dateRangeResponsesCount = 1000
+      const result = setupProvider()
+
+      act(() => result.current.setSort('a', SavedViewSortDirection.Ascending))
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortColumnId).toBe('a')
+    })
+
+    it('holds a saved view sort without applying it above 1,000 responses', () => {
+      fixtures.dateRangeResponsesCount = 1001
+      const result = setupProvider()
+
+      act(() => result.current.applyView(VIEW._id))
+
+      expect(result.current.isSortDisabled).toBe(true)
+      expect(result.current.sortColumnId).toBeUndefined()
+      expect(result.current.sortDirection).toBe(
+        SavedViewSortDirection.Descending,
+      )
+      expect(result.current.currentViewState.sortColumnId).toBe('a')
+    })
+
+    it('applies the held sort again once the date range is back under the limit', () => {
+      fixtures.dateRangeResponsesCount = 1001
+      const { result, rerender } = renderHook(() => useUnlockedResponses(), {
+        wrapper: UnlockedResponsesProvider,
+      })
+      act(() =>
+        result.current.setColumnOptions([
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ]),
+      )
+      act(() => result.current.applyView(VIEW._id))
+
+      fixtures.dateRangeResponsesCount = 400
+      rerender()
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortColumnId).toBe('a')
+      expect(result.current.sortDirection).toBe(
+        SavedViewSortDirection.Ascending,
+      )
+    })
   })
 
   it('selects a view without changing the table', () => {

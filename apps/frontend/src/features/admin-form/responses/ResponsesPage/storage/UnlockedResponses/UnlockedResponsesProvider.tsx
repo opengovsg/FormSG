@@ -31,7 +31,7 @@ import { useStorageResponsesContext } from '../StorageResponsesContext'
 import { useDecryptNewResponses } from './hooks/useDecryptNewResponses'
 import { usePageSearchParams } from './hooks/usePageSearchParams'
 import { renderLimitToInclude } from './renderLimit'
-import { exceedsTableLimit } from './responseLimit'
+import { exceedsSortLimit, exceedsTableLimit } from './responseLimit'
 import {
   fromSavedView,
   hasActiveViewState,
@@ -136,6 +136,7 @@ interface UnlockedResponsesContextProps {
   clearColumnFilters: () => void
   sortColumnId?: string
   sortDirection: ResponseSortDirection
+  isSortDisabled: boolean
   setSort: (
     columnId: string | undefined,
     direction: ResponseSortDirection,
@@ -431,7 +432,10 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [isInfiniteScroll, navigableMetadata, nextMetadata, prevMetadata],
   )
 
-  const { dateRange, setDateRange } = useStorageResponsesContext()
+  const { dateRange, setDateRange, dateRangeResponsesCount } =
+    useStorageResponsesContext()
+  const isSortDisabled =
+    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount)
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])
   const [selectedViewId, setSelectedViewId] = useState(ALL_RESPONSES_VIEW_ID)
 
@@ -536,8 +540,11 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     columnFilters,
     setColumnFilter,
     clearColumnFilters,
-    sortColumnId,
-    sortDirection,
+    sortColumnId: isSortDisabled ? undefined : sortColumnId,
+    sortDirection: isSortDisabled
+      ? SavedViewSortDirection.Descending
+      : sortDirection,
+    isSortDisabled,
     setSort,
     responseCountState,
     responseCountScope,
