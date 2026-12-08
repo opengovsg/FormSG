@@ -57,6 +57,8 @@ export const adminFormResponsesKeys = {
       'decrypted-responses',
       ...dates,
     ] as const,
+  charts: (id: string, dates: string[]) =>
+    [...adminFormResponsesKeys.base, 'charts', id, ...dates] as const,
   infiniteMetadata: (id: string) =>
     [...adminFormResponsesKeys.id(id), 'metadata', 'infinite'] as const,
   individual: (id: string, submissionId: string) =>
