@@ -51,12 +51,12 @@ describe('the saved view tabs', () => {
     ).toBeInTheDocument()
   })
 
-  it('marks a count still being searched as unfinished', () => {
+  it('marks a count the search has not finished as a lower bound', () => {
     renderWithTheme(
       <ResponseViewTabs countState={{ status: 'scanning', count: 1234 }} />,
     )
     expect(
-      screen.getByRole('button', { name: 'All responses (1,234…)' }),
+      screen.getByRole('button', { name: 'All responses (1,234+)' }),
     ).toBeInTheDocument()
   })
 

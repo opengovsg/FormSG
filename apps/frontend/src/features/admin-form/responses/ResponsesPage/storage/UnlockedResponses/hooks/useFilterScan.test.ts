@@ -4,84 +4,111 @@ import { SubmissionMetadata } from 'formsg-shared/types'
 
 import { ResponsesChunk } from '~features/admin-form/responses/responsesChunks'
 
-import { FilterScanState, scanResponses } from './useFilterScan'
+import {
+  createFilterScanner,
+  FilterScanState,
+  SCAN_CHUNK_SIZES,
+} from './useFilterScan'
 
-const chunk = (
-  refNos: string[],
-  nextCursor?: string,
-  count = 5,
-): ResponsesChunk => ({
-  count,
+const chunk = (refNos: string[], nextCursor?: string): ResponsesChunk => ({
+  count: 9,
   metadata: refNos.map((refNo) => ({ refNo }) as SubmissionMetadata),
   responses: new Map(refNos.map((refNo) => [refNo, [] as FormField[]])),
   nextCursor,
 })
 
-const runScan = async (
-  chunks: Record<string, ResponsesChunk>,
-  {
-    keepLimit = 10,
-    matches = (row: SubmissionMetadata) => row.refNo !== 'c',
-    signal = new AbortController().signal,
-  } = {},
-) => {
-  const progress: FilterScanState[] = []
-  const fetchChunk = vi.fn(async (before?: string) => chunks[before ?? ''])
-  await scanResponses({
-    fetchChunk,
-    matches,
-    keepLimit,
-    signal,
-    onProgress: (state) => progress.push(state),
-  })
-  return { progress, fetchChunk }
+const CHUNKS: Record<string, ResponsesChunk> = {
+  '': chunk(['i', 'h', 'g'], 'g'),
+  g: chunk(['g', 'f', 'e', 'd'], 'd'),
+  d: chunk(['d', 'c', 'b', 'a']),
 }
 
-describe('scanResponses', () => {
-  it('scans every chunk by cursor, counting the repeated edge row once', async () => {
-    const { progress, fetchChunk } = await runScan({
-      '': chunk(['e', 'd', 'c'], 'cursor-c'),
-      'cursor-c': chunk(['c', 'b', 'a']),
-    })
+const setup = ({
+  keepLimit = 10,
+  matches = (row: SubmissionMetadata) => row.refNo !== 'h',
+} = {}) => {
+  const fetchChunk = vi.fn<
+    (before: string | undefined, size: number) => Promise<ResponsesChunk>
+  >(async (before) => CHUNKS[before ?? ''])
+  const scanner = createFilterScanner({ fetchChunk, matches, keepLimit })
+  const progress: FilterScanState[] = []
+  const scanUntil = (target: number, signal = new AbortController().signal) =>
+    scanner.scanUntil(target, signal, (state) => progress.push(state))
+  return { fetchChunk, scanner, progress, scanUntil }
+}
 
+describe('createFilterScanner', () => {
+  it('stops once it has enough matches, and resumes from the cursor', async () => {
+    const { fetchChunk, scanner, scanUntil } = setup()
+
+    await scanUntil(2)
+    expect(fetchChunk).toHaveBeenCalledTimes(1)
+    expect(scanner.snapshot().metadata.map(({ refNo }) => refNo)).toEqual([
+      'i',
+      'g',
+    ])
+    expect(scanner.snapshot().isDone).toBe(false)
+
+    await scanUntil(4)
     expect(fetchChunk.mock.calls.map(([before]) => before)).toEqual([
       undefined,
-      'cursor-c',
+      'g',
     ])
-    const last = progress[progress.length - 1]
-    expect(last.scanned).toBe(5)
-    expect(last.matchCount).toBe(4)
-    expect(last.metadata.map(({ refNo }) => refNo)).toEqual([
+    expect(scanner.snapshot().metadata.map(({ refNo }) => refNo)).toEqual([
+      'i',
+      'g',
+      'f',
       'e',
       'd',
-      'b',
-      'a',
     ])
-    expect(last.isDone).toBe(true)
-    expect(progress[0].isDone).toBe(false)
   })
 
-  it('counts every match but keeps rows only up to the limit', async () => {
-    const { progress } = await runScan(
-      { '': chunk(['e', 'd', 'b', 'a']) },
-      { keepLimit: 2 },
+  it('counts the repeated edge row once and finishes at the last chunk', async () => {
+    const { scanner, scanUntil } = setup()
+
+    await scanUntil(100)
+
+    const state = scanner.snapshot()
+    expect(state.scanned).toBe(9)
+    expect(state.matchCount).toBe(8)
+    expect(state.isDone).toBe(true)
+    expect(state.total).toBe(9)
+  })
+
+  it('starts with small chunks and grows them', async () => {
+    const { fetchChunk, scanUntil } = setup()
+
+    await scanUntil(100)
+
+    expect(fetchChunk.mock.calls.map(([, size]) => size)).toEqual(
+      SCAN_CHUNK_SIZES.slice(0, 3),
     )
-
-    const last = progress[progress.length - 1]
-    expect(last.matchCount).toBe(4)
-    expect(last.metadata.map(({ refNo }) => refNo)).toEqual(['e', 'd'])
-    expect([...last.responses.keys()]).toEqual(['e', 'd'])
   })
 
-  it('stops without publishing once aborted', async () => {
+  it('counts matches past the keep limit without keeping them', async () => {
+    const { scanner, scanUntil } = setup({ keepLimit: 2 })
+
+    await scanUntil(100)
+
+    const state = scanner.snapshot()
+    expect(state.matchCount).toBe(8)
+    expect(state.metadata).toHaveLength(2)
+    expect(state.isDone).toBe(true)
+  })
+
+  it('drops a chunk that arrives after an abort, so a resume fetches it again', async () => {
+    const { fetchChunk, scanner, progress, scanUntil } = setup()
     const controller = new AbortController()
     controller.abort()
 
-    const { progress } = await runScan(
-      { '': chunk(['e'], 'next'), next: chunk(['d']) },
-      { signal: controller.signal },
-    )
-
+    await scanUntil(2, controller.signal)
     expect(progress).toEqual([])
+    expect(scanner.snapshot().scanned).toBe(0)
+
+    await scanUntil(2)
+    expect(fetchChunk.mock.calls.map(([before]) => before)).toEqual([
+      undefined,
+      undefined,
+    ])
   })
 })

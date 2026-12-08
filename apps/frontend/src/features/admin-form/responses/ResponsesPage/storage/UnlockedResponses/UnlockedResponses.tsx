@@ -255,7 +255,7 @@ const LegacyUnlockedResponses = (): JSX.Element => {
 
 const ScanStatus = (): JSX.Element | null => {
   const { t } = useTranslation()
-  const { scan, isScanning, stopScan, restartScan } = useUnlockedResponses()
+  const { scan, isScanning, stopScan, resumeScan } = useUnlockedResponses()
 
   if (!isScanning || !scan) return null
 
@@ -265,6 +265,8 @@ const ScanStatus = (): JSX.Element | null => {
   }
   const key =
     'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses'
+
+  if (!scan.isDone && !scan.isRunning && !scan.isStopped) return null
 
   if (scan.isDone) {
     if (scan.matchCount <= SCAN_KEEP_LIMIT) return null
@@ -289,9 +291,9 @@ const ScanStatus = (): JSX.Element | null => {
       <Button
         variant="link"
         size="sm"
-        onClick={scan.isStopped ? restartScan : stopScan}
+        onClick={scan.isStopped ? resumeScan : stopScan}
       >
-        {t(scan.isStopped ? `${key}.restartScan` : `${key}.stopScan`)}
+        {t(scan.isStopped ? `${key}.resumeScan` : `${key}.stopScan`)}
       </Button>
     </Flex>
   )

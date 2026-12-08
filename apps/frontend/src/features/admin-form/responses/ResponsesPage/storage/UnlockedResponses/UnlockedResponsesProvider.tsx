@@ -171,7 +171,7 @@ interface UnlockedResponsesContextProps {
   scan?: FilterScanState
   isScanning: boolean
   stopScan: () => void
-  restartScan: () => void
+  resumeScan: () => void
   savedViews: FormSavedView[]
   selectedViewId: string
   applyView: (viewId: string) => void
@@ -385,13 +385,15 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const registerRowValueGetter = useCallback((getter: RowValueGetter) => {
     rowValueGetterRef.current = getter
   }, [])
+  const [renderLimit, setRenderLimit] = useState(pageSize)
   const isScanning = isChunked && columnFilters.length > 0 && !submissionId
-  const { scan, scanKey, stopScan, restartScan } = useFilterScan({
+  const { scan, scanKey, stopScan, resumeScan } = useFilterScan({
     enabled: isScanning,
     columnFilters,
     getRowValue: rowValueGetterRef,
+    target: renderLimit,
   })
-  const isScanOpen = isScanning && !scan?.isDone && !scan?.isStopped
+  const hasMoreToScan = isScanning && !scan?.isDone && !scan?.isStopped
 
   const chunks = useMemo(
     () => flattenResponsesChunks(chunksData?.pages),
@@ -416,7 +418,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
       ? chunkedResponses
       : allDecryptedResponses
   const isDecryptingAll = isScanning
-    ? isScanOpen
+    ? !!scan?.isRunning
     : isChunked
       ? isFetchingChunks || isDecryptingSearched
       : isDecryptingAllResponses
@@ -438,12 +440,14 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   })
 
   const isTableLoading = isScanning
-    ? !scan || (scan.scanned === 0 && !scan.isError)
+    ? !scan ||
+      (scan.metadata.length === 0 &&
+        !scan.isDone &&
+        !scan.isStopped &&
+        !scan.isError)
     : isChunked
       ? isLoadingChunks
       : isLoadingAll || isDecryptingAll
-
-  const [renderLimit, setRenderLimit] = useState(pageSize)
 
   const renderLimitResetKey = isScanning
     ? scanKey
@@ -705,15 +709,15 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     isDecrypting: isDecryptingAll,
     hasMoreRows:
       renderedRowCount > renderLimit ||
-      (isScanning ? isScanOpen : isChunked && !!hasNextPage),
+      (isScanning ? hasMoreToScan : isChunked && !!hasNextPage),
     isLoadingMoreRows:
       renderLimit >= allMetadata.length &&
-      (isScanning ? isScanOpen : isChunked && isFetchingNextPage),
+      (isScanning ? !!scan?.isRunning : isChunked && isFetchingNextPage),
     registerRowValueGetter,
     scan,
     isScanning,
     stopScan,
-    restartScan,
+    resumeScan,
     savedViews,
     selectedViewId,
     applyView,
