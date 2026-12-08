@@ -14,3 +14,8 @@ export const TABLE_RESPONSE_LIMIT = Math.min(
 
 export const exceedsTableLimit = (totalCount?: number): boolean =>
   (totalCount ?? 0) > TABLE_RESPONSE_LIMIT
+
+export const SORT_RESPONSE_LIMIT = 1000
+
+export const exceedsSortLimit = (count?: number): boolean =>
+  (count ?? 0) > SORT_RESPONSE_LIMIT
