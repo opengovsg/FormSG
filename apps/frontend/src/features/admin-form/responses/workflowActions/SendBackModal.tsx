@@ -10,7 +10,7 @@ import {
 } from '@chakra-ui/react'
 import isEmail from 'validator/lib/isEmail'
 
-import { MAX_SEND_BACK_REMARKS_LENGTH } from 'formsg-shared/constants'
+import { MAX_WORKFLOW_REMARKS_LENGTH } from 'formsg-shared/constants'
 
 import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -101,9 +101,9 @@ export const SendBackModal = ({
   const targetStep = stepItems.find(({ value }) => value === step)
   const isValidStep = !!targetStep
   const remarksError =
-    remarks.length > MAX_SEND_BACK_REMARKS_LENGTH
+    remarks.length > MAX_WORKFLOW_REMARKS_LENGTH
       ? t(`${I18N_PREFIX}.remarksTooLong`, {
-          max: MAX_SEND_BACK_REMARKS_LENGTH,
+          max: MAX_WORKFLOW_REMARKS_LENGTH,
         })
       : undefined
   const isToStepOne = isValidStep && targetStepNumber === 1
