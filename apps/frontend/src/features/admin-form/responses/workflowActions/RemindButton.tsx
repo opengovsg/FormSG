@@ -97,11 +97,7 @@ export const RemindButton = ({
         isConfirmLoading={sendReminderForResponseMutation.isLoading}
         onConfirm={handleConfirm}
       >
-        <RemarksField
-          value={remarks}
-          onChange={setRemarks}
-          description={t(`${WORKFLOW_ACTIONS_I18N}.remarks.logOnlyDescription`)}
-        />
+        <RemarksField value={remarks} onChange={setRemarks} />
       </WorkflowActionModal>
     </>
   )

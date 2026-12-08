@@ -21,7 +21,6 @@ export const enSG: ResponsesIndividualResponse = {
     remarks: {
       label: 'Remarks',
       tooLong: 'Remarks must be {max} characters or fewer',
-      logOnlyDescription: 'Only form admins see this, in the activity log.',
     },
     reminderModal: {
       title: 'Send a reminder',

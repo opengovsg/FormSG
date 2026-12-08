@@ -131,11 +131,7 @@ export const AddAssigneeModal = ({
             </FormLabel.Description>
           )}
         </FormControl>
-        <RemarksField
-          value={remarks}
-          onChange={setRemarks}
-          description={t(`${WORKFLOW_ACTIONS_I18N}.remarks.logOnlyDescription`)}
-        />
+        <RemarksField value={remarks} onChange={setRemarks} />
       </Stack>
     </WorkflowActionModal>
   )

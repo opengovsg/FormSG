@@ -16,7 +16,7 @@ export const isRemarksTooLong = (remarks: string): boolean =>
 interface RemarksFieldProps {
   value: string
   onChange: (value: string) => void
-  description: string
+  description?: string
 }
 
 export const RemarksField = ({
