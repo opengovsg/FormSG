@@ -8,6 +8,7 @@ import {
   SubmissionMetadataList,
   SubmissionType,
 } from 'formsg-shared/types/submission'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 
 import { env } from '~/env'
 
@@ -209,7 +210,17 @@ export const getDecryptedSubmissionById = async ({
             submittedSteps: encryptedSubmission.submittedSteps ?? [],
             authType: encryptedSubmission.authType,
             workflow: encryptedSubmission.workflow,
-            workflowEvents: encryptedSubmission.workflowEvents ?? [],
+            workflowEvents: (encryptedSubmission.workflowEvents ?? []).map(
+              (event) =>
+                'remarks' in event && event.remarks
+                  ? {
+                      ...event,
+                      remarks:
+                        decryptWithSecretKey(secretKey, event.remarks) ??
+                        event.remarks,
+                    }
+                  : event,
+            ),
           }
         : undefined,
   }
