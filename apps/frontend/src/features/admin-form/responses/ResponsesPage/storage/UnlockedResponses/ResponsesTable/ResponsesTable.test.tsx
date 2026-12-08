@@ -36,12 +36,7 @@ vi.mock('~features/admin-form/common/queries', () => ({
 vi.mock('~features/admin-form/responses/hooks', () => ({
   useIsDelightfulDashboard: () => true,
 }))
-vi.mock('~features/admin-form/responses/queries', () => ({
-  useDecryptedResponsesBySubmissionId: () => ({
-    data: decrypted,
-    isFetching: false,
-  }),
-}))
+vi.mock('~features/admin-form/responses/queries', () => ({}))
 vi.mock('../hooks/useColumnVirtualizer', () => ({
   useColumnVirtualizer: () => ({
     tableRef: { current: null },
@@ -66,6 +61,8 @@ vi.mock('../UnlockedResponsesProvider', () => ({
     renderLimit: 100,
     isTableLoading: false,
     sortDirection: 'desc',
+    responsesBySubmissionId: decrypted,
+    isDecrypting: false,
   }),
 }))
 

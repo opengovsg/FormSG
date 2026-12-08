@@ -244,6 +244,7 @@ export const getAllDecryptedSubmission = async ({
   downloadAttachments,
   isSortByLatest,
   limit,
+  before,
   onSubmissionDecrypted,
 }: {
   formId: string
@@ -253,6 +254,7 @@ export const getAllDecryptedSubmission = async ({
   downloadAttachments: boolean
   isSortByLatest: boolean
   limit: number
+  before?: string
   onSubmissionDecrypted?: (submission: IdentifiedDecryptedSubmission) => void
 }): Promise<IdentifiedDecryptedSubmission[]> => {
   const numWorkers = window.navigator.hardwareConcurrency ?? 1
@@ -269,6 +271,7 @@ export const getAllDecryptedSubmission = async ({
     downloadAttachments,
     isSortByLatest,
     limit,
+    before,
   })
 
   const decryptSubmissionPromises: Promise<IdentifiedDecryptedSubmission>[] = []

@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react'
+import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import {
   AnalyticsEventType,
@@ -20,9 +21,12 @@ import { useAdminForm } from '~features/admin-form/common/queries'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 import {
   useAllFormResponses,
+  useChunkedFormResponses,
   useDecryptedResponsesBySubmissionId,
   useFormResponses,
+  useSearchedResponse,
 } from '~features/admin-form/responses/queries'
+import { flattenResponsesChunks } from '~features/admin-form/responses/responsesChunks'
 import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 
 import { TABLE_ROW_RENDER_CHUNK } from '../../../constants'
@@ -148,6 +152,11 @@ interface UnlockedResponsesContextProps {
   setVisibleSubmissionIds: (submissionIds?: string[]) => void
   isFullyLoaded: boolean
   isShowingRecentOnly: boolean
+  isChunked: boolean
+  responsesBySubmissionId?: Map<string, FormField[]>
+  isDecrypting: boolean
+  hasMoreRows: boolean
+  isLoadingMoreRows: boolean
   savedViews: FormSavedView[]
   selectedViewId: string
   applyView: (viewId: string) => void
@@ -192,6 +201,11 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
   const { data: form } = useAdminForm()
   const formId = form?._id
+  const { dateRange, setDateRange, dateRangeResponsesCount } =
+    useStorageResponsesContext()
+  const isSortDisabled =
+    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount)
+  const isChunked = isSortDisabled
 
   const [columnOptions, setColumnOptions] = useState<ResponseColumnOption[]>([])
   const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([])
@@ -319,45 +333,114 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     isError: isAllError,
     dataUpdatedAt: allUpdatedAt,
   } = useAllFormResponses({
-    enabled: isInfiniteScroll && !submissionId,
+    enabled: isInfiniteScroll && !isChunked && !submissionId,
   })
 
   const {
-    data: decryptedResponses,
-    isFetching: isDecryptingAll,
-    isError: isDecryptError,
+    data: allDecryptedResponses,
+    isFetching: isDecryptingAllResponses,
+    isError: isAllDecryptError,
     dataUpdatedAt: decryptUpdatedAt,
   } = useDecryptedResponsesBySubmissionId({
-    enabled: isInfiniteScroll,
+    enabled: isInfiniteScroll && !isChunked,
   })
 
-  const allMetadata = useMemo(() => allData?.metadata ?? [], [allData])
+  const {
+    data: chunksData,
+    isLoading: isLoadingChunks,
+    isFetching: isFetchingChunks,
+    isFetchingNextPage,
+    isError: isChunksError,
+    hasNextPage,
+    fetchNextPage,
+    dataUpdatedAt: chunksUpdatedAt,
+  } = useChunkedFormResponses({ enabled: isChunked && !submissionId })
+
+  const {
+    data: searchedResponse,
+    isFetching: isDecryptingSearched,
+    isError: isSearchedError,
+  } = useSearchedResponse({ submissionId, enabled: isChunked })
+
+  const chunks = useMemo(
+    () => flattenResponsesChunks(chunksData?.pages),
+    [chunksData],
+  )
+  const firstChunk = chunksData?.pages[0]
+
+  const chunkedResponses = useMemo(
+    () =>
+      submissionId && searchedResponse
+        ? new Map(chunks.responses).set(
+            submissionId,
+            searchedResponse.responses,
+          )
+        : chunks.responses,
+    [chunks, searchedResponse, submissionId],
+  )
+
+  const decryptedResponses = isChunked
+    ? chunkedResponses
+    : allDecryptedResponses
+  const isDecryptingAll = isChunked
+    ? isFetchingChunks || isDecryptingSearched
+    : isDecryptingAllResponses
+  const isDecryptError = isChunked
+    ? isChunksError || isSearchedError
+    : isAllDecryptError
+
+  const allMetadata = useMemo(
+    () => (isChunked ? chunks.metadata : (allData?.metadata ?? [])),
+    [allData, chunks, isChunked],
+  )
 
   const newDecryption = useDecryptNewResponses({
     metadata: submissionId ? filteredMetadata : allMetadata,
     isDecryptingAll,
-    enabled: isInfiniteScroll,
+    enabled: isInfiniteScroll && !isChunked,
   })
 
-  const isTableLoading = isLoadingAll || isDecryptingAll
+  const isTableLoading = isChunked
+    ? isLoadingChunks
+    : isLoadingAll || isDecryptingAll
 
   const [renderLimit, setRenderLimit] = useState(TABLE_ROW_RENDER_CHUNK)
 
+  const renderLimitResetKey = isChunked ? firstChunk : allMetadata
   useEffect(() => {
     setRenderLimit(TABLE_ROW_RENDER_CHUNK)
-  }, [allMetadata])
+  }, [renderLimitResetKey])
 
   const showMoreRows = useCallback(
     () => setRenderLimit((limit) => limit + TABLE_ROW_RENDER_CHUNK),
     [],
   )
 
+  useEffect(() => {
+    if (!isChunked || !hasNextPage || isFetchingNextPage) return
+    if (renderLimit + TABLE_ROW_RENDER_CHUNK <= allMetadata.length) return
+    void fetchNextPage()
+  }, [
+    allMetadata.length,
+    fetchNextPage,
+    hasNextPage,
+    isChunked,
+    isFetchingNextPage,
+    renderLimit,
+  ])
+
   const metadata = isInfiniteScroll ? allMetadata : pagedMetadata
-  const count = isInfiniteScroll ? allData?.count : pagedCount
-  const isFullyLoaded = !!allData && allMetadata.length >= (allData.count ?? 0)
+  const count = isInfiniteScroll
+    ? isChunked
+      ? firstChunk?.count
+      : allData?.count
+    : pagedCount
+  const isFullyLoaded = isChunked
+    ? !!firstChunk && !hasNextPage
+    : !!allData && allMetadata.length >= (allData.count ?? 0)
 
   const isShowingRecentOnly =
-    isInfiniteScroll && exceedsTableLimit(allData?.count)
+    isInfiniteScroll && !isChunked && exceedsTableLimit(allData?.count)
   const isLoading = isInfiniteScroll ? isTableLoading : isPagedLoading
 
   const isAnyFetching = useMemo(
@@ -432,10 +515,6 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [isInfiniteScroll, navigableMetadata, nextMetadata, prevMetadata],
   )
 
-  const { dateRange, setDateRange, dateRangeResponsesCount } =
-    useStorageResponsesContext()
-  const isSortDisabled =
-    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount)
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])
   const [selectedViewId, setSelectedViewId] = useState(ALL_RESPONSES_VIEW_ID)
 
@@ -462,6 +541,8 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
       columnFilters,
       allData,
       allUpdatedAt,
+      chunksData,
+      chunksUpdatedAt,
       filteredMetadata,
       searchUpdatedAt,
       decryptedResponses,
@@ -477,13 +558,16 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     ({ refNo }) => !decryptedResponses?.has(refNo),
   )
   let responseCountState: ResponseCountState
+  const isFetchingRows = isChunked
+    ? isLoadingChunks
+    : isLoadingAll || isFetchingAll
   if (
-    (submissionId ? isFilterFetching : isLoadingAll || isFetchingAll) ||
-    isDecryptingAll
+    (submissionId ? isFilterFetching : isFetchingRows) ||
+    (!isChunked && isDecryptingAll)
   ) {
     responseCountState = { status: 'loading' }
   } else if (
-    (submissionId ? isFilterError : isAllError) ||
+    (submissionId ? isFilterError : isChunked ? isChunksError : isAllError) ||
     isDecryptError ||
     newDecryption?.isError
   ) {
@@ -553,6 +637,12 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     setVisibleSubmissionIds,
     isFullyLoaded,
     isShowingRecentOnly,
+    isChunked,
+    responsesBySubmissionId: decryptedResponses,
+    isDecrypting: isDecryptingAll,
+    hasMoreRows: renderedRowCount > renderLimit || (isChunked && !!hasNextPage),
+    isLoadingMoreRows:
+      isChunked && isFetchingNextPage && renderLimit >= allMetadata.length,
     savedViews,
     selectedViewId,
     applyView,
