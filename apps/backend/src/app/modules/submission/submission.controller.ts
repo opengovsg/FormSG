@@ -74,7 +74,7 @@ export const getMetadata: ControllerHandler<
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const { formId } = req.params
-  const { page, pageSize, submissionId, startDate, endDate } = req.query
+  const { page, pageSize, submissionId, startDate, endDate, before } = req.query
 
   const logMeta = {
     action: 'handleGetMetadata',
@@ -119,7 +119,7 @@ export const getMetadata: ControllerHandler<
           formId,
           page,
           pageSize,
-          { startDate, endDate },
+          { startDate, endDate, before },
         )
       })
       .map((metadataList) => {
@@ -161,6 +161,7 @@ export const handleGetMetadata = [
         .optional(),
       startDate: Joi.date().raw().optional(),
       endDate: Joi.date().raw().min(Joi.ref('startDate')).optional(),
+      before: Joi.date().iso().raw().optional(),
     },
   }),
   getMetadata,
@@ -290,6 +291,7 @@ const validateStreamEncryptedResponsesParams = celebrate({
       downloadAttachments: Joi.boolean().default(false),
       isSortByLatest: Joi.boolean().default(false),
       limit: Joi.number().integer().min(1).optional(),
+      before: Joi.date().iso().raw().optional(),
     })
     .and('startDate', 'endDate'),
 })
@@ -319,11 +321,12 @@ export const streamEncryptedResponses: ControllerHandler<
     downloadAttachments: boolean
     isSortByLatest?: boolean
     limit?: number
+    before?: string
   }
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const { formId } = req.params
-  const { startDate, endDate, isSortByLatest, limit } = req.query
+  const { startDate, endDate, isSortByLatest, limit, before } = req.query
 
   const logMeta = {
     action: 'handleStreamEncryptedResponses',
@@ -357,6 +360,7 @@ export const streamEncryptedResponses: ControllerHandler<
         {
           startDate,
           endDate,
+          before,
         },
         isSortByLatest,
         limit,
