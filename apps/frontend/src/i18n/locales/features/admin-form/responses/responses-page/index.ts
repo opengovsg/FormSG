@@ -106,6 +106,7 @@ export interface ResponsesResponsesPage {
         responseNumber: string
         ascending: string
         descending: string
+        sortUnavailable: string
       }
       toolbar: {
         filter: string
