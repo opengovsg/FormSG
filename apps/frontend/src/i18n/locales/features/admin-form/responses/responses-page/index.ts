@@ -141,7 +141,7 @@ export interface ResponsesResponsesPage {
         scanStopped: string
         scanCapped: string
         stopScan: string
-        restartScan: string
+        resumeScan: string
       }
     }
     storageResponsesTab: {

@@ -165,7 +165,7 @@ export const enSG: ResponsesResponsesPage = {
         scanCapped:
           'Showing the first {limit} of {matches} matching responses. Download a CSV to get all of them.',
         stopScan: 'Stop',
-        restartScan: 'Search all responses',
+        resumeScan: 'Continue searching',
       },
     },
     storageResponsesTab: {

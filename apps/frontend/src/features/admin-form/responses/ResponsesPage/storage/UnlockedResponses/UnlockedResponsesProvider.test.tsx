@@ -62,6 +62,7 @@ const fixtures = vi.hoisted(() => ({
         scanned: number
         total?: number
         isDone: boolean
+        isRunning: boolean
         isStopped: boolean
         isError: boolean
       }
@@ -122,7 +123,7 @@ vi.mock('./hooks/useFilterScan', () => ({
     scan: enabled ? fixtures.scan : undefined,
     scanKey: 'scan',
     stopScan: vi.fn(),
-    restartScan: vi.fn(),
+    resumeScan: vi.fn(),
   }),
 }))
 vi.mock('./hooks/useDecryptNewResponses', () => ({
@@ -441,6 +442,7 @@ describe('chunked loading above the sort limit', () => {
       scanned: 2000,
       total: 5000,
       isDone: false,
+      isRunning: true,
       isStopped: false,
       isError: false,
       ...overrides,
@@ -465,8 +467,21 @@ describe('chunked loading above the sort limit', () => {
       expect(fixtures.chunks.fetchNextPage).toHaveBeenCalledTimes(1)
     })
 
+    it('offers more rows after pausing at the target, without loading', () => {
+      fixtures.scan = scanState({ isRunning: false })
+      const result = setupProvider()
+      act(() => result.current.setColumnFilter('a', 'x'))
+
+      expect(result.current.hasMoreRows).toBe(true)
+      expect(result.current.isLoadingMoreRows).toBe(false)
+      expect(result.current.responseCountState).toEqual({
+        status: 'scanning',
+        count: 3,
+      })
+    })
+
     it('reports the exact count and hands every match to the export once done', () => {
-      fixtures.scan = scanState({ isDone: true })
+      fixtures.scan = scanState({ isDone: true, isRunning: false })
       const result = setupProvider()
       act(() => result.current.setColumnFilter('a', 'x'))
 
@@ -479,7 +494,11 @@ describe('chunked loading above the sort limit', () => {
     })
 
     it('does not treat a capped scan as fully loaded', () => {
-      fixtures.scan = scanState({ isDone: true, matchCount: 20000 })
+      fixtures.scan = scanState({
+        isDone: true,
+        isRunning: false,
+        matchCount: 20000,
+      })
       const result = setupProvider()
       act(() => result.current.setColumnFilter('a', 'x'))
 
@@ -487,7 +506,7 @@ describe('chunked loading above the sort limit', () => {
     })
 
     it('stops offering more rows once the scan is stopped', () => {
-      fixtures.scan = scanState({ isStopped: true })
+      fixtures.scan = scanState({ isStopped: true, isRunning: false })
       const result = setupProvider()
       act(() => result.current.setColumnFilter('a', 'x'))
 
