@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Container,
@@ -8,9 +9,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
-import { removeStopwords } from 'stopword'
 
-import { BasicField, FormFieldDto } from 'formsg-shared/types'
 import { isNonEmpty } from 'formsg-shared/utils/isNonEmpty'
 
 import {
@@ -26,124 +25,59 @@ import { useStorageResponsesContext } from '../../ResponsesPage/storage'
 import { useAllSubmissionData } from '../queries'
 
 import { EmptyChartsContainer } from './components/EmptyChartsContainer'
-import { FIELD_TO_CHART, FormChart } from './components/FormChart'
-import WordCloud, { WordCloudProps } from './components/WordCloud'
+import { FormChart } from './components/FormChart'
+import WordCloud from './components/WordCloud'
+import { aggregateResponses } from './aggregateResponses'
 
-// transform filtered data into an array of answer to count
-const aggregateSubmissionData = (
-  id: string,
-  formField: FormFieldDto,
-  data: DecryptedSubmission[],
-): [string, number][] => {
-  const hashMap = new Map<string, number>()
-  if (formField.fieldType === BasicField.Rating) {
-    for (let i = 1; i <= formField.ratingOptions.steps; i += 1) {
-      hashMap.set(String(i), 0)
-    }
-  }
-
-  data.forEach((content) => {
-    content.responses.forEach((field) => {
-      if (field._id === id && field.answer) {
-        // singular answer fields
-        hashMap.set(field.answer, (hashMap.get(field.answer) || 0) + 1)
-      } else if (field._id === id && field.answerArray) {
-        // multi answer fields, like checkboxes
-        field.answerArray.forEach((answer) => {
-          if (typeof answer === 'string')
-            return hashMap.set(answer, (hashMap.get(answer) || 0) + 1)
-        })
-      }
-    })
-  })
-
-  return Array.from(hashMap)
-}
-
-// transform filtered text data into an array of {word: count}
-const aggregateWordCloud = (
-  id: string,
-  data: DecryptedSubmission[],
-): WordCloudProps['words'] => {
-  const hashMap = new Map<string, number>()
-
-  const resultArr: WordCloudProps['words'] = []
-
-  data.forEach((content) => {
-    content.responses.forEach((field) => {
-      if (field._id === id && field.answer) {
-        // split to words
-        const answerArray = field.answer.split(' ')
-        // remove stop words from array
-        const ansNoStopW = removeStopwords(answerArray)
-        ansNoStopW.forEach((word) => {
-          // remove punctuations
-          const wordNoPunc = word.replace(/\W|_/g, '')
-          // normalise to lower case
-          const wordLower = wordNoPunc.toLowerCase()
-          hashMap.set(wordLower, (hashMap.get(wordLower) || 0) + 1)
-        })
-      }
-    })
-  })
-  hashMap.forEach((val, key) => resultArr.push({ text: key, value: val }))
-  return resultArr
-}
+const EMPTY_SUBMISSIONS: DecryptedSubmission[] = []
 
 export const UnlockedChartsContainer = () => {
   const { contentPr } = useResultsNavLayout()
   const { t } = useTranslation()
   const { data: form, isLoading: isFormLoading } = useAdminForm()
   const { dateRange, setDateRange } = useStorageResponsesContext()
-  const { data: decryptedContent = [], isLoading: isDecryptionLoading } =
-    useAllSubmissionData(dateRange)
+  const {
+    data: decryptedContent = EMPTY_SUBMISSIONS,
+    isLoading: isDecryptionLoading,
+  } = useAllSubmissionData(dateRange)
 
   const isLoading = isFormLoading || isDecryptionLoading
-  if (!isFormLoading && !form) return null
 
-  const renderedCharts = !isLoading
-    ? form.form_fields
-        .map((formField, idx) => {
-          const questionTitle = `${idx + 1}. ${formField.title}`
+  const renderedCharts = useMemo(() => {
+    if (isLoading || !form) return []
+    const aggregates = aggregateResponses(form.form_fields, decryptedContent)
+    return form.form_fields
+      .map((formField, idx) => {
+        const aggregate = aggregates.get(formField._id)
+        if (!aggregate) return null
+        const questionTitle = `${idx + 1}. ${formField.title}`
 
-          // if field type is text, create word cloud
-          if (
-            formField.fieldType === BasicField.ShortText ||
-            formField.fieldType === BasicField.LongText
-          ) {
-            const words = aggregateWordCloud(formField._id, decryptedContent)
-            if (!words.length) return null
-            return (
-              <WordCloud
-                words={words}
-                questionTitle={questionTitle}
-                key={idx}
-              />
-            )
-          }
-
-          // if field type is not within the chart types, do not render chart
-          if (!FIELD_TO_CHART.get(formField.fieldType)) return null
-
-          const dataValues = aggregateSubmissionData(
-            formField._id,
-            formField,
-            decryptedContent,
-          )
-
-          if (dataValues.length === 0) return null
+        if (aggregate.kind === 'words') {
+          if (!aggregate.words.length) return null
           return (
-            <FormChart
-              title={questionTitle}
-              rawTitle={formField.title}
-              formField={formField}
-              data={dataValues}
+            <WordCloud
+              words={aggregate.words}
+              questionTitle={questionTitle}
               key={idx}
             />
           )
-        })
-        .filter(isNonEmpty)
-    : []
+        }
+
+        if (aggregate.counts.length === 0) return null
+        return (
+          <FormChart
+            title={questionTitle}
+            rawTitle={formField.title}
+            formField={formField}
+            data={aggregate.counts}
+            key={idx}
+          />
+        )
+      })
+      .filter(isNonEmpty)
+  }, [decryptedContent, form, isLoading])
+
+  if (!isFormLoading && !form) return null
 
   return (
     <Flex flexDir="column" pr={contentPr}>
