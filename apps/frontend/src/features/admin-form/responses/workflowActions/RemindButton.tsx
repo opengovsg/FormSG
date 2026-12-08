@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiBell, BiCheck } from 'react-icons/bi'
 import { useQueryClient } from 'react-query'
@@ -11,6 +11,7 @@ import { useFormRemindersMutations } from '~features/admin-form/common/mutations
 import { adminFormResponsesKeys } from '../queries'
 
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
+import { isRemarksTooLong, RemarksField } from './RemarksField'
 import { WorkflowActionModal } from './WorkflowActionModal'
 
 const I18N_PREFIX = `${WORKFLOW_ACTIONS_I18N}.reminderModal` as const
@@ -34,12 +35,23 @@ export const RemindButton = ({
   const { isOpen, onOpen, onClose } = useDisclosure()
   const { sendReminderForResponseMutation } = useFormRemindersMutations()
   const [isSent, setIsSent] = useState(false)
+  const [remarks, setRemarks] = useState('')
   const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (isOpen) setRemarks('')
+  }, [isOpen])
 
   const handleConfirm = () => {
     if (!submissionSecretKey) return
     sendReminderForResponseMutation.mutate(
-      { formId, submissionId, submissionSecretKey, stepToken },
+      {
+        formId,
+        submissionId,
+        submissionSecretKey,
+        stepToken,
+        remarks: remarks.trim() || undefined,
+      },
       {
         onSuccess: () => {
           setIsSent(true)
@@ -81,9 +93,16 @@ export const RemindButton = ({
         description={t(`${I18N_PREFIX}.description`)}
         notifiedEmails={recipients}
         confirmLabel={t(`${I18N_PREFIX}.confirm`)}
+        isConfirmDisabled={isRemarksTooLong(remarks)}
         isConfirmLoading={sendReminderForResponseMutation.isLoading}
         onConfirm={handleConfirm}
-      />
+      >
+        <RemarksField
+          value={remarks}
+          onChange={setRemarks}
+          description={t(`${WORKFLOW_ACTIONS_I18N}.remarks.logOnlyDescription`)}
+        />
+      </WorkflowActionModal>
     </>
   )
 }

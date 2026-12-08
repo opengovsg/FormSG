@@ -592,17 +592,20 @@ export const useFormRemindersMutations = () => {
       submissionId,
       submissionSecretKey,
       stepToken,
+      remarks,
     }: {
       formId: string
       submissionId: string
       submissionSecretKey: string
       stepToken?: string
+      remarks?: string
     }) => {
       return sendReminderForPendingMrfResponse({
         formId,
         submissionId,
         submissionSecretKey,
         stepToken,
+        remarks,
       })
     },
     {

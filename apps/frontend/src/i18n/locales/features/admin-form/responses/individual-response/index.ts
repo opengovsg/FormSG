@@ -20,6 +20,7 @@ export interface ResponsesIndividualResponse {
     remarks: {
       label: string
       tooLong: string
+      logOnlyDescription: string
     }
     reminderModal: {
       title: string
