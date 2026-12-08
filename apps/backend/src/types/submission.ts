@@ -178,6 +178,7 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
     dateRange: {
       startDate?: string
       endDate?: string
+      before?: string
     },
     isSortByLatest?: boolean,
     limit?: number,
@@ -210,10 +211,12 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
       pageSize?: number
       startDate?: string
       endDate?: string
+      before?: string
     },
   ): Promise<{
     metadata: SubmissionMetadata[]
     count: number
+    nextCursor?: string
   }>
 }
 

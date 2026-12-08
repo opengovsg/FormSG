@@ -397,6 +397,8 @@ export type SubmissionMetadata = {
 export type SubmissionMetadataList = {
   metadata: SubmissionMetadata[]
   count: number
+  /** The newest-first page's last `created`, to pass as the next `before` */
+  nextCursor?: string
 }
 
 export type SubmissionResponseDto = {
@@ -432,7 +434,12 @@ export type FormSubmissionMetadataQueryDto = RequireAtLeastOne<
     submissionId: string
   },
   'page' | 'submissionId'
-> & { pageSize?: number; startDate?: string; endDate?: string }
+> & {
+  pageSize?: number
+  startDate?: string
+  endDate?: string
+  before?: string
+}
 
 /**
  * Shape of email form submissions
