@@ -53,6 +53,25 @@ const fixtures = vi.hoisted(() => ({
   dateRangeResponsesCount: undefined as number | undefined,
   sortLimit: 1000,
   newDecrypt: { isError: false },
+  chunks: {
+    data: undefined as
+      | {
+          pages: {
+            count: number
+            metadata: { refNo: string }[]
+            responses: Map<string, unknown>
+            nextCursor?: string
+          }[]
+        }
+      | undefined,
+    isLoading: false,
+    isFetching: false,
+    isFetchingNextPage: false,
+    isError: false,
+    hasNextPage: false,
+    fetchNextPage: vi.fn(),
+    dataUpdatedAt: 1,
+  },
 }))
 
 vi.mock('~features/admin-form/common/queries', () => ({
@@ -66,6 +85,12 @@ vi.mock('~features/admin-form/responses/queries', () => ({
   useFormResponses: () => fixtures.search,
   useAllFormResponses: () => fixtures.all,
   useDecryptedResponsesBySubmissionId: () => fixtures.decrypt,
+  useChunkedFormResponses: () => fixtures.chunks,
+  useSearchedResponse: () => ({
+    data: undefined,
+    isFetching: false,
+    isError: false,
+  }),
 }))
 vi.mock('~features/analytics/AnalyticsEventService', () => ({
   logAnalyticsEvent: vi.fn(),
@@ -307,6 +332,80 @@ describe('UnlockedResponsesProvider', () => {
 
       expect(logAnalyticsEvent).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('chunked loading above the sort limit', () => {
+  const rows = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, i) => ({ refNo: `r${from + i}` }))
+  const chunk = (from: number, to: number, nextCursor?: string) => ({
+    count: 5000,
+    metadata: rows(from, to),
+    responses: new Map(rows(from, to).map(({ refNo }) => [refNo, []])),
+    nextCursor,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    fixtures.dateRangeResponsesCount = 5000
+    fixtures.chunks.data = { pages: [chunk(0, 51, 'cursor-1')] }
+    fixtures.chunks.hasNextPage = true
+    fixtures.chunks.isFetchingNextPage = false
+  })
+  afterEach(() => {
+    fixtures.dateRangeResponsesCount = undefined
+    fixtures.chunks.data = undefined
+    fixtures.chunks.hasNextPage = false
+  })
+
+  it('stays on the full load at or below 1,000 responses', () => {
+    fixtures.dateRangeResponsesCount = 1000
+    const result = setupProvider()
+
+    expect(result.current.isChunked).toBe(false)
+    expect(result.current.isShowingRecentOnly).toBe(true)
+  })
+
+  it('lists loaded chunks once each, with the full count and no recent-only cap', () => {
+    fixtures.chunks.data = {
+      pages: [chunk(0, 51, 'cursor-1'), chunk(50, 101, 'cursor-2')],
+    }
+    const result = setupProvider()
+
+    expect(result.current.isChunked).toBe(true)
+    expect(result.current.metadata).toHaveLength(101)
+    expect(result.current.count).toBe(5000)
+    expect(result.current.isShowingRecentOnly).toBe(false)
+    expect(result.current.isFullyLoaded).toBe(false)
+    expect(result.current.responseCountState).toEqual({
+      status: 'ready',
+      count: 5000,
+    })
+  })
+
+  it('fetches the next chunk while the rendered rows reach the last loaded chunk', () => {
+    setupProvider()
+
+    expect(fixtures.chunks.fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not fetch again while a chunk is loading, and shows Show more as loading', () => {
+    fixtures.chunks.isFetchingNextPage = true
+    fixtures.chunks.data = { pages: [chunk(0, 50)] }
+    const result = setupProvider()
+
+    expect(fixtures.chunks.fetchNextPage).not.toHaveBeenCalled()
+    expect(result.current.hasMoreRows).toBe(true)
+    expect(result.current.isLoadingMoreRows).toBe(true)
+  })
+
+  it('has no more rows once the last chunk is loaded and rendered', () => {
+    fixtures.chunks.hasNextPage = false
+    fixtures.chunks.data = { pages: [chunk(0, 30)] }
+    const result = setupProvider()
+
+    expect(result.current.hasMoreRows).toBe(false)
+    expect(result.current.isFullyLoaded).toBe(true)
   })
 })
 

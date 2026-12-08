@@ -55,7 +55,6 @@ import {
   MRF_WORKFLOW_STATUS_LABEL,
 } from '~features/admin-form/responses/constants'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
-import { useDecryptedResponsesBySubmissionId } from '~features/admin-form/responses/queries'
 
 import { getAttachmentQuestionLabel } from '../../utils/attachmentQuestionLabel'
 import {
@@ -361,13 +360,12 @@ export const ResponsesTable = () => {
     sortColumnId,
     sortDirection,
     setVisibleSubmissionIds,
+    responsesBySubmissionId,
+    isDecrypting,
   } = useUnlockedResponses()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
-
-  const { data: responsesBySubmissionId, isFetching: isDecrypting } =
-    useDecryptedResponsesBySubmissionId({ enabled: isDelightfulDashboard })
 
   const navigate = useNavigate()
 

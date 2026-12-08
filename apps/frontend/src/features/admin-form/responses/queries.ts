@@ -26,10 +26,15 @@ import { TABLE_RESPONSE_LIMIT } from './ResponsesPage/storage/UnlockedResponses/
 import {
   countFormSubmissions,
   getAllDecryptedSubmission,
+  getDecryptedSubmissionById,
   getFormSubmissionsMetadata,
 } from './AdminSubmissionsService'
-import { TABLE_DECRYPTION_PUBLISH_INTERVAL_MS } from './constants'
+import {
+  TABLE_DECRYPTION_PUBLISH_INTERVAL_MS,
+  TABLE_ROW_RENDER_CHUNK,
+} from './constants'
 import { logProgress, perSecond, secondsSince } from './progressLog'
+import { ResponsesChunk } from './responsesChunks'
 
 /** The publish tick is 250ms, so this logs about once a second. */
 const PROGRESS_LOG_EVERY_N_PUBLISHES = 4
@@ -59,6 +64,8 @@ export const adminFormResponsesKeys = {
     ] as const,
   charts: (id: string, dates: string[]) =>
     [...adminFormResponsesKeys.base, 'charts', id, ...dates] as const,
+  chunks: (id: string, dates: string[]) =>
+    [...adminFormResponsesKeys.id(id), 'chunks', ...dates] as const,
   infiniteMetadata: (id: string) =>
     [...adminFormResponsesKeys.id(id), 'metadata', 'infinite'] as const,
   individual: (id: string, submissionId: string) =>
@@ -223,6 +230,95 @@ export const useInfiniteFormResponses = ({
         return allPages.length + 1
       },
     },
+  )
+}
+
+const CHUNK_PAGE_SIZE = TABLE_ROW_RENDER_CHUNK + 1
+
+/**
+ * @precondition Must be wrapped in a Router as `useParam` is used.
+ */
+export const useChunkedFormResponses = ({
+  enabled = true,
+}: {
+  enabled?: boolean
+} = {}): UseInfiniteQueryResult<ResponsesChunk> => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  const { secretKey, dateRange } = useStorageResponsesContext()
+  const [startDate, endDate] = dateRange
+
+  return useInfiniteQuery(
+    adminFormResponsesKeys.chunks(formId, dateRange),
+    async ({ pageParam: before }: { pageParam?: string }) => {
+      const dates = startDate && endDate ? { startDate, endDate } : {}
+      const [list, decrypted] = await Promise.all([
+        getFormSubmissionsMetadata(formId, {
+          page: 1,
+          pageSize: CHUNK_PAGE_SIZE,
+          before,
+          ...dates,
+        }),
+        getAllDecryptedSubmission({
+          formId,
+          secretKey: secretKey as string,
+          startDate: startDate ?? '',
+          endDate: endDate ?? '',
+          downloadAttachments: false,
+          isSortByLatest: true,
+          limit: CHUNK_PAGE_SIZE,
+          before,
+        }),
+      ])
+      return {
+        count: list.count,
+        metadata: list.metadata,
+        responses: new Map(
+          decrypted.map(({ submissionId, responses }) => [
+            submissionId,
+            responses,
+          ]),
+        ),
+        nextCursor:
+          list.metadata.length === CHUNK_PAGE_SIZE
+            ? list.nextCursor
+            : undefined,
+      }
+    },
+    {
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      enabled: enabled && !!secretKey,
+      getNextPageParam: (lastPage) => lastPage.nextCursor,
+    },
+  )
+}
+
+/**
+ * @precondition Must be wrapped in a Router as `useParam` is used.
+ */
+export const useSearchedResponse = ({
+  submissionId,
+  enabled = true,
+}: {
+  submissionId?: string
+  enabled?: boolean
+}) => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  const { secretKey } = useStorageResponsesContext()
+
+  return useQuery(
+    adminFormResponsesKeys.individual(formId, submissionId ?? ''),
+    () =>
+      getDecryptedSubmissionById({
+        formId,
+        submissionId: submissionId as string,
+        secretKey,
+      }),
+    { enabled: enabled && !!submissionId && !!secretKey },
   )
 }
 
