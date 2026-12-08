@@ -17,6 +17,7 @@ import { useRecordHasUsedGuidedMode } from './useRecordHasUsedGuidedMode'
 export interface GuidedSetupPreference {
   isGuidedSetup: boolean
   setGuidedSetup: (isGuidedSetup: boolean) => void
+  savedIsGuidedSetup?: boolean
 }
 
 export const useGuidedSetupPreference = (): GuidedSetupPreference => {
@@ -50,5 +51,5 @@ export const useGuidedSetupPreference = (): GuidedSetupPreference => {
     [setGuidedSetupInStore, storageKey, recordHasUsedGuidedMode],
   )
 
-  return { isGuidedSetup, setGuidedSetup }
+  return { isGuidedSetup, setGuidedSetup, savedIsGuidedSetup: storedPreference }
 }

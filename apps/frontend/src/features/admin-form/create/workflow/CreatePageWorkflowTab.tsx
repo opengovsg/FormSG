@@ -4,11 +4,11 @@ import { Box, Container } from '@chakra-ui/react'
 import { AuthenticationDraftNotice } from '../common/AuthenticationDraftNotice'
 import { useSidebarWidth } from '../common/CreatePageSidebarContext'
 
-import { EmptyWorkflow } from './components/EmptyWorkflow'
 import { WelcomeCard } from './components/GuidedCreation'
 import { WorkflowContent } from './components/WorkflowContent'
 import { WorkflowSkeleton } from './components/WorkflowSkeleton'
 import { useAdminFormWorkflow } from './hooks/useAdminFormWorkflow'
+import { useStartEmptyWorkflow } from './hooks/useStartEmptyWorkflow'
 import { useAdminWorkflowStore } from './adminWorkflowStore'
 
 export const CreatePageWorkflowTab = (): JSX.Element => {
@@ -30,10 +30,13 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
     () => formWorkflow?.length === 0 && !createOrEditData,
     [createOrEditData, formWorkflow?.length],
   )
+  const { isStarting } = useStartEmptyWorkflow({
+    isEmptyWorkflow: isEmptyWorkflow && !isOnWelcomeCard,
+  })
 
   useEffect(() => reset, [reset])
 
-  if (isLoading) return <WorkflowSkeleton />
+  if (isLoading || isStarting) return <WorkflowSkeleton />
 
   return (
     <Box
@@ -55,13 +58,7 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
     >
       <Container p={0} maxW="42.5rem">
         <AuthenticationDraftNotice />
-        {isOnWelcomeCard ? (
-          <WelcomeCard />
-        ) : isEmptyWorkflow ? (
-          <EmptyWorkflow />
-        ) : (
-          <WorkflowContent />
-        )}
+        {isOnWelcomeCard ? <WelcomeCard /> : <WorkflowContent />}
       </Container>
     </Box>
   )

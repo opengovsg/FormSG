@@ -354,13 +354,6 @@ export const enSG: Workflow = {
       "You'll name the step and pick which fields they see. Then you can add more steps.",
     cta: "Let's go",
   },
-  intro: {
-    header: 'Start creating a workflow for your form',
-    subheader:
-      'Split your form into steps and send each one to a different person in sequence. Everyone only fills in their own part.',
-    guided: 'Start with guided setup',
-    manual: 'Set up manually',
-  },
   guided: {
     continue: 'Continue',
     back: 'Back',

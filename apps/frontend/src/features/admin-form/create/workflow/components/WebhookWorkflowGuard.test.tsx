@@ -103,11 +103,7 @@ describe('webhook workflow restrictions', () => {
   })
 
   it.each([
-    [
-      'the first step with a generic webhook',
-      NoWorkflowGenericWebhook,
-      /set up manually/i,
-    ],
+    ['the first step with a generic webhook', NoWorkflowGenericWebhook, null],
     [
       'a second step with a generic V4 webhook',
       SingleStepV4Webhook,
@@ -124,7 +120,9 @@ describe('webhook workflow restrictions', () => {
       render(<Story />)
     })
 
-    await user.click(await screen.findByRole('button', { name: buttonName }))
+    if (buttonName) {
+      await user.click(await screen.findByRole('button', { name: buttonName }))
+    }
 
     expect(
       await screen.findByRole('textbox', { name: /step name/i }),

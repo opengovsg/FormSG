@@ -292,12 +292,6 @@ export interface Workflow {
     whatNext: string
     cta: string
   }
-  intro: {
-    header: string
-    subheader: string
-    guided: string
-    manual: string
-  }
   guided: {
     continue: string
     back: string
