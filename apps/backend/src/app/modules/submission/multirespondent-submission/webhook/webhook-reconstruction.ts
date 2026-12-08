@@ -1,3 +1,4 @@
+import { mapValues } from 'lodash'
 import { err, ok, Result } from 'neverthrow'
 
 import { WebhookData } from 'src/types/submission'
@@ -36,12 +37,10 @@ const withRowFieldTypes = (
   frozen: NonNullable<SubmissionSnapshotV4['formFields']>,
   row: WebhookData['formFields'],
 ): NonNullable<WebhookData['formFields']> =>
-  Object.fromEntries(
-    Object.entries(frozen).map(([fieldId, entry]) => [
-      fieldId,
-      { ...entry, fieldType: row?.[fieldId]?.fieldType },
-    ]),
-  )
+  mapValues(frozen, (entry, fieldId) => ({
+    ...entry,
+    fieldType: row?.[fieldId]?.fieldType,
+  }))
 
 export const reconstructMrfWebhookData = (
   input: ReconstructMrfWebhookDataInput,
