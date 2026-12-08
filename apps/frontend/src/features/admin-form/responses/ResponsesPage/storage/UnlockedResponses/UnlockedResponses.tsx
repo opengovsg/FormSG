@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Flex, Text } from '@chakra-ui/react'
 
-import Button from '~components/Button'
 import {
   DateRangePicker,
   dateRangePickerHelper,
@@ -83,7 +82,7 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
         <DashboardVersionToggle />
       </Flex>
 
-      <ScanStatus />
+      <ScanCappedNote />
 
       {isShowingRecentOnly ? (
         <Text textStyle="body-2" color="secondary.400" mb="1rem">
@@ -253,48 +252,23 @@ const LegacyUnlockedResponses = (): JSX.Element => {
   )
 }
 
-const ScanStatus = (): JSX.Element | null => {
+const ScanCappedNote = (): JSX.Element | null => {
   const { t } = useTranslation()
-  const { scan, isScanning, stopScan, resumeScan } = useUnlockedResponses()
+  const { scan, isScanning } = useUnlockedResponses()
 
-  if (!isScanning || !scan) return null
-
-  const counts = {
-    scanned: scan.scanned.toLocaleString(),
-    total: (scan.total ?? 0).toLocaleString(),
-  }
-  const key =
-    'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses'
-
-  if (!scan.isDone && !scan.isRunning && !scan.isStopped) return null
-
-  if (scan.isDone) {
-    if (scan.matchCount <= SCAN_KEEP_LIMIT) return null
-    return (
-      <Text textStyle="body-2" color="secondary.400" mb="1rem">
-        {t(`${key}.scanCapped`, {
-          limit: SCAN_KEEP_LIMIT.toLocaleString(),
-          matches: scan.matchCount.toLocaleString(),
-        })}
-      </Text>
-    )
+  if (!isScanning || !scan?.isDone || scan.matchCount <= SCAN_KEEP_LIMIT) {
+    return null
   }
 
   return (
-    <Flex align="center" gap="0.5rem" mb="1rem" role="status">
-      <Text textStyle="body-2" color="secondary.400">
-        {t(
-          scan.isStopped ? `${key}.scanStopped` : `${key}.scanProgress`,
-          counts,
-        )}
-      </Text>
-      <Button
-        variant="link"
-        size="sm"
-        onClick={scan.isStopped ? resumeScan : stopScan}
-      >
-        {t(scan.isStopped ? `${key}.resumeScan` : `${key}.stopScan`)}
-      </Button>
-    </Flex>
+    <Text textStyle="body-2" color="secondary.400" mb="1rem">
+      {t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.scanCapped',
+        {
+          limit: SCAN_KEEP_LIMIT.toLocaleString(),
+          matches: scan.matchCount.toLocaleString(),
+        },
+      )}
+    </Text>
   )
 }

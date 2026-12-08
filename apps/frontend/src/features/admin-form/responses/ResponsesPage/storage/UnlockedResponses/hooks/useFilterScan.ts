@@ -1,10 +1,4 @@
-import {
-  MutableRefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { MutableRefObject, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
@@ -31,7 +25,6 @@ export interface FilterScanState {
   total?: number
   isDone: boolean
   isRunning: boolean
-  isStopped: boolean
   isError: boolean
 }
 
@@ -78,7 +71,6 @@ export const createFilterScanner = ({
     total,
     isDone,
     isRunning: false,
-    isStopped: false,
     isError: false,
   })
 
@@ -129,8 +121,6 @@ export const useFilterScan = ({
 }): {
   scan?: FilterScanState
   scanKey: string
-  stopScan: () => void
-  resumeScan: () => void
 } => {
   const { formId } = useParams()
   const { secretKey, dateRange } = useStorageResponsesContext()
@@ -183,7 +173,6 @@ export const useFilterScan = ({
     !!scan &&
     !scan.isDone &&
     !scan.isRunning &&
-    !scan.isStopped &&
     !scan.isError &&
     scan.metadata.length < target
 
@@ -214,32 +203,5 @@ export const useFilterScan = ({
       })
   }, [scanKey, shouldRun, target])
 
-  const stopScan = useCallback(() => {
-    scannerRef.current?.controller?.abort()
-    setResult(
-      (current) =>
-        current && {
-          ...current,
-          scan: {
-            ...current.scan,
-            isRunning: false,
-            isStopped: !current.scan.isDone,
-          },
-        },
-    )
-  }, [])
-
-  const resumeScan = useCallback(
-    () =>
-      setResult(
-        (current) =>
-          current && {
-            ...current,
-            scan: { ...current.scan, isStopped: false },
-          },
-      ),
-    [],
-  )
-
-  return { scan, scanKey, stopScan, resumeScan }
+  return { scan, scanKey }
 }

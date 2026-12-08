@@ -137,11 +137,7 @@ export interface ResponsesResponsesPage {
         recentOnly: string
         recentOnlyWithView: string
         showMore: string
-        scanProgress: string
-        scanStopped: string
         scanCapped: string
-        stopScan: string
-        resumeScan: string
       }
     }
     storageResponsesTab: {

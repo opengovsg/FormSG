@@ -63,7 +63,6 @@ const fixtures = vi.hoisted(() => ({
         total?: number
         isDone: boolean
         isRunning: boolean
-        isStopped: boolean
         isError: boolean
       }
     | undefined,
@@ -122,8 +121,6 @@ vi.mock('./hooks/useFilterScan', () => ({
   useFilterScan: ({ enabled }: { enabled: boolean }) => ({
     scan: enabled ? fixtures.scan : undefined,
     scanKey: 'scan',
-    stopScan: vi.fn(),
-    resumeScan: vi.fn(),
   }),
 }))
 vi.mock('./hooks/useDecryptNewResponses', () => ({
@@ -443,7 +440,6 @@ describe('chunked loading above the sort limit', () => {
       total: 5000,
       isDone: false,
       isRunning: true,
-      isStopped: false,
       isError: false,
       ...overrides,
     })
@@ -514,14 +510,6 @@ describe('chunked loading above the sort limit', () => {
       act(() => result.current.setColumnFilter('a', 'x'))
 
       expect(result.current.isFullyLoaded).toBe(false)
-    })
-
-    it('stops offering more rows once the scan is stopped', () => {
-      fixtures.scan = scanState({ isStopped: true, isRunning: false })
-      const result = setupProvider()
-      act(() => result.current.setColumnFilter('a', 'x'))
-
-      expect(result.current.hasMoreRows).toBe(false)
     })
   })
 

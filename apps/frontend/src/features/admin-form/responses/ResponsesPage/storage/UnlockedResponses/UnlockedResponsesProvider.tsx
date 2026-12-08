@@ -172,8 +172,6 @@ interface UnlockedResponsesContextProps {
   registerRowValueGetter: (getter: RowValueGetter) => void
   scan?: FilterScanState
   isScanning: boolean
-  stopScan: () => void
-  resumeScan: () => void
   savedViews: FormSavedView[]
   selectedViewId: string
   applyView: (viewId: string) => void
@@ -390,13 +388,13 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   }, [])
   const [renderLimit, setRenderLimit] = useState(pageSize)
   const isScanning = isChunked && columnFilters.length > 0 && !submissionId
-  const { scan, scanKey, stopScan, resumeScan } = useFilterScan({
+  const { scan, scanKey } = useFilterScan({
     enabled: isScanning,
     columnFilters,
     getRowValue: rowValueGetterRef,
     target: renderLimit,
   })
-  const hasMoreToScan = isScanning && !scan?.isDone && !scan?.isStopped
+  const hasMoreToScan = isScanning && !scan?.isDone
 
   const chunks = useMemo(
     () => flattenResponsesChunks(chunksData?.pages),
@@ -443,11 +441,7 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   })
 
   const isTableLoading = isScanning
-    ? !scan ||
-      (scan.metadata.length === 0 &&
-        !scan.isDone &&
-        !scan.isStopped &&
-        !scan.isError)
+    ? !scan || (scan.metadata.length === 0 && !scan.isDone && !scan.isError)
     : isChunked
       ? isLoadingChunks
       : isLoadingAll || isDecryptingAll
@@ -723,8 +717,6 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     registerRowValueGetter,
     scan,
     isScanning,
-    stopScan,
-    resumeScan,
     savedViews,
     selectedViewId,
     applyView,

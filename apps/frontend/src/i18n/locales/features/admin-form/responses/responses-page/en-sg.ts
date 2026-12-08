@@ -160,12 +160,8 @@ export const enSG: ResponsesResponsesPage = {
         recentOnlyWithView:
           'Only applying filters and sorting to the most recent {limit} responses',
         showMore: 'Show more',
-        scanProgress: 'Searching responses: {scanned} of {total} checked',
-        scanStopped: 'Search stopped after {scanned} of {total} responses',
         scanCapped:
           'Showing the first {limit} of {matches} matching responses. Download a CSV to get all of them.',
-        stopScan: 'Stop',
-        resumeScan: 'Continue searching',
       },
     },
     storageResponsesTab: {
