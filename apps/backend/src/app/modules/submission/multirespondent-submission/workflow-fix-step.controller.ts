@@ -18,6 +18,7 @@ import { mapRouteError, sendRouteError } from '../submission.utils'
 import { startFixingStep } from './multirespondent-submission.service'
 import {
   checkSendBackMiscAllowed,
+  checkSendBackWebhookAllowed,
   checkWorkflowActionAllowed,
 } from './workflow-actions.gate'
 
@@ -87,6 +88,7 @@ const fixStepOfPendingMrfSubmission: ControllerHandler<
     growthbook: req.growthbook,
     flag: featureFlags.workflowActionsSendBack,
   })
+    .andThen(checkSendBackWebhookAllowed)
     .andThen((allowed) =>
       checkSendBackMiscAllowed(allowed, {
         growthbook: req.growthbook,
