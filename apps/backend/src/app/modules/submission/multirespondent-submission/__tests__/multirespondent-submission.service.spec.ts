@@ -4693,7 +4693,7 @@ describe('multirespondent-submission.service', () => {
           'wrapped-read-key-v4',
         )
         expect(snapshot.formFields).toEqual({
-          [fieldId]: { question: expectedQuestion },
+          [fieldId]: { question: expectedQuestion, fieldType: 'textfield' },
         })
 
         const saved = await getMultirespondentSubmissionModel(
@@ -4757,7 +4757,7 @@ describe('multirespondent-submission.service', () => {
         expect(snapshot.workflowStep).toBe(1)
         expect(snapshot.encryptedContent).toBe('v4-encrypted-content')
         expect(snapshot.formFields).toEqual({
-          [fieldId]: { question: expectedQuestion },
+          [fieldId]: { question: expectedQuestion, fieldType: 'textfield' },
         })
 
         const saved = await Model.findById(row._id)

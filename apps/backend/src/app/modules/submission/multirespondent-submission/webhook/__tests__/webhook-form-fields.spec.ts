@@ -74,7 +74,7 @@ describe('V4 webhook field metadata', () => {
     includeEncryptedSubmissionSecretKey: true,
   }
 
-  it('includes only question titles and table column names and keeps them unchanged after form edits', () => {
+  it('includes only question titles, field types, and table column names and keeps them unchanged after form edits', () => {
     // Prepare: form fields also contain configuration that must not enter the metadata map.
     const source = structuredClone(fields)
 
@@ -86,20 +86,41 @@ describe('V4 webhook field metadata', () => {
     table.columns[0].title = 'Edited column'
     table.columns.reverse()
 
-    // Assert: titles and column names are unchanged; other field settings are omitted.
+    // Assert: titles, types, and column names are unchanged; other field settings are omitted.
     expect(metadata).toEqual({
-      name: { question: 'Original name question' },
-      country: { question: 'Birth country' },
+      name: { question: 'Original name question', fieldType: 'textfield' },
+      country: { question: 'Birth country', fieldType: 'dropdown' },
       household: {
         question: 'Household members',
+        fieldType: 'table',
         subFields: {
           member: { question: 'Name' },
           relation: { question: 'Relationship' },
         },
       },
-      address: { question: 'Address' },
-      children: { question: 'Children' },
+      address: { question: 'Address', fieldType: 'address' },
+      children: { question: 'Children', fieldType: 'children' },
     })
+  })
+
+  it('includes the field type of every field, including fields with no answer', () => {
+    // Prepare: a submission that answers only the name field.
+    const answeredFieldIds = new Set(['name'])
+
+    // Act
+    const metadata = buildWebhookFormFields(fields)
+
+    // Assert: unanswered fields still carry their saved field type.
+    expect(
+      fields
+        .filter((field) => !answeredFieldIds.has(field._id))
+        .map((field) => [field._id, metadata[field._id].fieldType]),
+    ).toEqual([
+      ['household', 'table'],
+      ['address', 'address'],
+      ['children', 'children'],
+      ['country', 'dropdown'],
+    ])
   })
 
   it('parses a saved snapshot entry that predates field types', () => {
@@ -135,16 +156,16 @@ describe('V4 webhook field metadata', () => {
   it('prefixes [Myinfo] on questions of fields in myInfoReadOnlyFields', () => {
     const metadata = buildWebhookFormFields(fields, ['country', 'children'])
 
-    expect(metadata.country).toEqual({ question: '[Myinfo] Birth country' })
-    expect(metadata.children).toEqual({ question: '[Myinfo] Children' })
-    expect(metadata.name).toEqual({ question: 'Original name question' })
+    expect(metadata.country.question).toBe('[Myinfo] Birth country')
+    expect(metadata.children.question).toBe('[Myinfo] Children')
+    expect(metadata.name.question).toBe('Original name question')
   })
 
   it('does not prefix a read-only field without a Myinfo or Corppass attribute', () => {
     const metadata = buildWebhookFormFields(fields, ['name'])
 
-    expect(metadata.name).toEqual({ question: 'Original name question' })
-    expect(metadata.country).toEqual({ question: 'Birth country' })
+    expect(metadata.name.question).toBe('Original name question')
+    expect(metadata.country.question).toBe('Birth country')
   })
 
   it('uses question titles and table column names from the saved snapshot after form edits', () => {
@@ -174,17 +195,18 @@ describe('V4 webhook field metadata', () => {
 
     // Assert: the webhook uses the saved titles, column names, and encrypted content.
     expect(output.formFields).toEqual({
-      name: { question: 'Original name question' },
-      country: { question: 'Birth country' },
+      name: { question: 'Original name question', fieldType: 'textfield' },
+      country: { question: 'Birth country', fieldType: 'dropdown' },
       household: {
         question: 'Household members',
+        fieldType: 'table',
         subFields: {
           member: { question: 'Name' },
           relation: { question: 'Relationship' },
         },
       },
-      address: { question: 'Address' },
-      children: { question: 'Children' },
+      address: { question: 'Address', fieldType: 'address' },
+      children: { question: 'Children', fieldType: 'children' },
     })
     expect(output.encryptedContent).toBe('original-content')
     expect(editedLiveData.formFields.name.question).toBe('Edited question')

@@ -77,7 +77,12 @@ export const reconstructMrfWebhookData = (
     verifiedContent: snapshot.verifiedContent,
     version: contentFormatToWebhookVersion(snapshot.contentFormat),
     ...(snapshot.formFields !== undefined
-      ? { formFields: snapshot.formFields }
+      ? {
+          // Cast: the snapshot parses fieldType as a plain string so a type
+          // added by a newer deploy survives a rolling one. Reconstruction
+          // only relays it to the consumer, so it is not narrowed here.
+          formFields: snapshot.formFields as WebhookData['formFields'],
+        }
       : {}),
   }
 

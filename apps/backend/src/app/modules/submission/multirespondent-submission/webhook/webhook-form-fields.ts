@@ -12,11 +12,17 @@ import { FormFieldSchema } from 'src/types/field'
  * time, so prefixing here hands consumers prefixed question text without any
  * SDK or consumer change. Table fields also carry their column labels as
  * subFields; columns are never Myinfo-verified, so they stay unprefixed.
+ * Every field carries its fieldType so consumers can type fields the
+ * respondent left blank, which have no entry in the encrypted responses.
  */
 export const buildWebhookFormFields = (
   fields: (FormFieldDto | FormFieldSchema)[],
   myInfoReadOnlyFieldIds: readonly string[] = [],
-): Record<string, Pick<FormFieldMeta, 'question' | 'subFields'>> => {
+): Record<
+  string,
+  Pick<FormFieldMeta, 'question' | 'subFields'> &
+    Required<Pick<FormFieldMeta, 'fieldType'>>
+> => {
   const readOnly: ReadonlySet<string> = new Set(
     myInfoReadOnlyFieldIds.map(String),
   )
@@ -32,6 +38,7 @@ export const buildWebhookFormFields = (
           field as Parameters<typeof getVerifiedQuestionPrefix>[0],
           readOnly,
         )}${field.title}`,
+        fieldType: field.fieldType,
         ...(field.fieldType === BasicField.Table && {
           subFields: Object.fromEntries(
             field.columns.map((column) => [
