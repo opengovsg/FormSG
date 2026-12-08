@@ -1,4 +1,4 @@
-import { mapValues, omit } from 'lodash'
+import { mapValues, pick } from 'lodash'
 
 import type { WebhookData } from 'src/types/submission'
 
@@ -31,7 +31,7 @@ export const buildV4Snapshot = (input: {
     createdAt: input.createdAt,
     // fieldType is read from the submission row on replay, not stored here.
     formFields: mapValues(input.formFields, (entry) =>
-      omit(entry, 'fieldType'),
+      pick(entry, ['question', 'subFields']),
     ),
   }
 
