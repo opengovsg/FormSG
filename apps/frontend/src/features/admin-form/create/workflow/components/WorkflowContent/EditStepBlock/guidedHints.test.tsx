@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../../utils/preferGuidedSetup.test-utils'
 
 const { WithWorkflow, NewStepOnPrivateForm } = composeStories(pageStories)
 
@@ -23,7 +27,11 @@ describe('guided section hints', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   const openGuidedStep = async () => {
     render(<NewStepOnPrivateForm />)
