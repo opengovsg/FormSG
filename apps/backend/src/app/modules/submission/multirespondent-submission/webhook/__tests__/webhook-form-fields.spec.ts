@@ -102,6 +102,32 @@ describe('V4 webhook field metadata', () => {
     })
   })
 
+  it('parses a saved snapshot entry that predates field types', () => {
+    const rawSnapshot = JSON.stringify({
+      ...buildV4Snapshot({ ...snapshotInput, formFields: {} }),
+      formFields: { name: { question: 'Name' } },
+    })
+
+    const snapshot = parseSnapshot(rawSnapshot)._unsafeUnwrap()
+
+    expect(snapshot).toMatchObject({
+      formFields: { name: { question: 'Name' } },
+    })
+    if (snapshot.contentFormat !== 'v4') throw new Error('Expected V4 snapshot')
+    expect(snapshot.formFields?.name).not.toHaveProperty('fieldType')
+  })
+
+  it('parses a saved snapshot whose field type this deploy does not know', () => {
+    const rawSnapshot = JSON.stringify({
+      ...buildV4Snapshot({ ...snapshotInput, formFields: {} }),
+      formFields: { name: { question: 'Name', fieldType: 'future_type' } },
+    })
+
+    expect(parseSnapshot(rawSnapshot)._unsafeUnwrap()).toMatchObject({
+      formFields: { name: { question: 'Name', fieldType: 'future_type' } },
+    })
+  })
+
   it('returns an empty metadata map when the saved form has no fields', () => {
     expect(buildWebhookFormFields([])).toEqual({})
   })
@@ -240,6 +266,10 @@ describe('V4 webhook field metadata', () => {
     {
       scenario: 'a question title that is not a string',
       entry: { question: 42 },
+    },
+    {
+      scenario: 'a field type that is not a string',
+      entry: { question: 'Name', fieldType: 42 },
     },
   ])('rejects snapshot metadata with $scenario', ({ entry }) => {
     const rawSnapshot = JSON.stringify({
