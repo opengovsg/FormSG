@@ -32,6 +32,17 @@ type ReconstructMrfWebhookDataInput =
   | ReconstructMrfWebhookDataInputWithSnapshot
   | ReconstructMrfWebhookDataInputWithoutSnapshot
 
+const withRowFieldTypes = (
+  frozen: NonNullable<SubmissionSnapshotV4['formFields']>,
+  row: WebhookData['formFields'],
+): NonNullable<WebhookData['formFields']> =>
+  Object.fromEntries(
+    Object.entries(frozen).map(([fieldId, entry]) => [
+      fieldId,
+      { ...entry, fieldType: row?.[fieldId]?.fieldType },
+    ]),
+  )
+
 export const reconstructMrfWebhookData = (
   input: ReconstructMrfWebhookDataInput,
 ): Result<WebhookData, SnapshotDataIntegrityError> => {
@@ -78,10 +89,10 @@ export const reconstructMrfWebhookData = (
     version: contentFormatToWebhookVersion(snapshot.contentFormat),
     ...(snapshot.formFields !== undefined
       ? {
-          // Cast: the snapshot parses fieldType as a plain string so a type
-          // added by a newer deploy survives a rolling one. Reconstruction
-          // only relays it to the consumer, so it is not narrowed here.
-          formFields: snapshot.formFields as WebhookData['formFields'],
+          formFields: withRowFieldTypes(
+            snapshot.formFields,
+            liveData.formFields,
+          ),
         }
       : {}),
   }

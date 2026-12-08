@@ -25,7 +25,15 @@ export const buildV4Snapshot = (input: {
     encryptedContent: input.encryptedContent,
     encryptedSubmissionSecretKey: input.encryptedSubmissionSecretKey,
     createdAt: input.createdAt,
-    formFields: input.formFields,
+    // fieldType is read from the submission row on replay, not stored here.
+    formFields: Object.fromEntries(
+      Object.entries(input.formFields).map(
+        ([fieldId, { question, subFields }]) => [
+          fieldId,
+          subFields === undefined ? { question } : { question, subFields },
+        ],
+      ),
+    ),
   }
 
   if (input.verifiedContent !== undefined) {

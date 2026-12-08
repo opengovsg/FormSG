@@ -24,10 +24,6 @@ const SnapshotV4 = SnapshotBase.extend({
       z.string(),
       z.object({
         question: z.string(),
-        // A string, not an enum, so a snapshot written by a newer deploy with
-        // a new field type still parses on an older one mid-rollout. Optional
-        // for snapshots written before field types were included.
-        fieldType: z.string().optional(),
         subFields: z
           .record(z.string(), z.object({ question: z.string() }))
           .optional(),

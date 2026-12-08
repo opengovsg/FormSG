@@ -123,29 +123,47 @@ describe('V4 webhook field metadata', () => {
     ])
   })
 
-  it('parses a saved snapshot entry that predates field types', () => {
-    const rawSnapshot = JSON.stringify({
-      ...buildV4Snapshot({ ...snapshotInput, formFields: {} }),
-      formFields: { name: { question: 'Name' } },
+  it('stores question titles but not field types in the saved snapshot', () => {
+    const snapshot = buildV4Snapshot({
+      ...snapshotInput,
+      formFields: buildWebhookFormFields(fields),
     })
 
-    const snapshot = parseSnapshot(rawSnapshot)._unsafeUnwrap()
-
-    expect(snapshot).toMatchObject({
-      formFields: { name: { question: 'Name' } },
+    expect(Object.values(snapshot.formFields ?? {})).not.toContainEqual(
+      expect.objectContaining({ fieldType: expect.anything() }),
+    )
+    expect(snapshot.formFields?.name).toStrictEqual({
+      question: 'Original name question',
     })
-    if (snapshot.contentFormat !== 'v4') throw new Error('Expected V4 snapshot')
-    expect(snapshot.formFields?.name).not.toHaveProperty('fieldType')
   })
 
-  it('parses a saved snapshot whose field type this deploy does not know', () => {
-    const rawSnapshot = JSON.stringify({
-      ...buildV4Snapshot({ ...snapshotInput, formFields: {} }),
-      formFields: { name: { question: 'Name', fieldType: 'future_type' } },
-    })
+  it('takes field types from the submission when replaying a saved snapshot', () => {
+    // Prepare: a snapshot saved before field types existed, and a field the row no longer has.
+    const snapshot = parseSnapshot(
+      JSON.stringify(
+        buildV4Snapshot({
+          ...snapshotInput,
+          formFields: {
+            name: { question: 'Original name question' },
+            removed: { question: 'Removed field' },
+          },
+        }),
+      ),
+    )._unsafeUnwrap()
+    if (snapshot.contentFormat !== 'v4') throw new Error('Expected V4 snapshot')
 
-    expect(parseSnapshot(rawSnapshot)._unsafeUnwrap()).toMatchObject({
-      formFields: { name: { question: 'Name', fieldType: 'future_type' } },
+    // Act
+    const output = reconstructMrfWebhookData({
+      liveData: { ...liveData, formFields: buildWebhookFormFields(fields) },
+      snapshot,
+      submissionIndex: 0,
+      policy,
+    })._unsafeUnwrap()
+
+    // Assert: saved titles keep the row's field type; a field the row lacks has none.
+    expect(JSON.parse(JSON.stringify(output.formFields))).toStrictEqual({
+      name: { question: 'Original name question', fieldType: 'textfield' },
+      removed: { question: 'Removed field' },
     })
   })
 
@@ -272,7 +290,12 @@ describe('V4 webhook field metadata', () => {
       policy,
     })._unsafeUnwrap()
 
-    expect(output.formFields).toStrictEqual(formFields)
+    expect(output.formFields).toStrictEqual({
+      household: {
+        question: 'Original household question',
+        fieldType: 'table',
+      },
+    })
   })
 
   it.each([
@@ -288,10 +311,6 @@ describe('V4 webhook field metadata', () => {
     {
       scenario: 'a question title that is not a string',
       entry: { question: 42 },
-    },
-    {
-      scenario: 'a field type that is not a string',
-      entry: { question: 'Name', fieldType: 42 },
     },
   ])('rejects snapshot metadata with $scenario', ({ entry }) => {
     const rawSnapshot = JSON.stringify({
