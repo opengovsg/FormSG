@@ -4,8 +4,6 @@ import { BiBell, BiCheck } from 'react-icons/bi'
 import { useQueryClient } from 'react-query'
 import { useDisclosure } from '@chakra-ui/react'
 
-import Button from '~components/Button'
-
 import { useFormRemindersMutations } from '~features/admin-form/common/mutations'
 
 import { adminFormResponsesKeys } from '../queries'
@@ -13,6 +11,7 @@ import { adminFormResponsesKeys } from '../queries'
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
 import { isRemarksTooLong, RemarksField } from './RemarksField'
 import { WorkflowActionModal } from './WorkflowActionModal'
+import { WorkflowActionTrigger } from './WorkflowActionTrigger'
 
 const I18N_PREFIX = `${WORKFLOW_ACTIONS_I18N}.reminderModal` as const
 
@@ -66,11 +65,8 @@ export const RemindButton = ({
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="outline"
-        colorScheme="secondary"
-        leftIcon={
+      <WorkflowActionTrigger
+        icon={
           isSent ? (
             <BiCheck fontSize="1.25rem" />
           ) : (
@@ -85,7 +81,7 @@ export const RemindButton = ({
               'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.sendReminderButton.reminderSent',
             )
           : t(`${WORKFLOW_ACTIONS_I18N}.remindButton`)}
-      </Button>
+      </WorkflowActionTrigger>
       <WorkflowActionModal
         isOpen={isOpen}
         onClose={onClose}
