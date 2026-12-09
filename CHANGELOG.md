@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.95.0](https://github.com/opengovsg/formsg/compare/v9.94.0...v9.95.0) (2026-12-09)
+
+
+### Features
+
+* **results:** disable sort above 1,000 responses (#10741) ([#10741](https://github.com/opengovsg/formsg/commit/6e8e19f646e59179c15fa32e5aa7ee7dade9cef1))
+* **results:** load the table in chunks and scan filters above 1,000 responses (#10747) ([#10747](https://github.com/opengovsg/formsg/commit/3862be6345fde24ca2dd26823668fc6b0df4dd57))
+* **workflow:** turn guided setup off and offer one Create workflow button (#10749) ([#10749](https://github.com/opengovsg/formsg/commit/ba4f71bf28ecebdf38b97340c893cc8f802e2c61))
+* open and close forms from Share (#10730) ([#10730](https://github.com/opengovsg/formsg/commit/b1395d84c1a37c5e498ddac3258417b569f02118))
+* show Myinfo sources on respondent forms and in preview (#10706) ([#10706](https://github.com/opengovsg/formsg/commit/4c174e383ddde7043ca51fcedb13f04fcdb0edb7))
+
+
+### Bug Fixes
+
+* **payments:** target payment flags by form and admin (#10731) ([#10731](https://github.com/opengovsg/formsg/commit/2eb745da27725071be38c3ee33c86be3061bbaa5))
+
+
+### Performance
+
+* **charts:** stop re-aggregating and re-decrypting on every visit (#10742) ([#10742](https://github.com/opengovsg/formsg/commit/c391ff1c88ba7c0e31b13ab65bf955abf3d83126))
+* **results:** compute table cells once per response (#10743) ([#10743](https://github.com/opengovsg/formsg/commit/a1a928fe1a68b7cdc25b7ba69e958a8cc5b39796))
+
+
+### Refactors
+
+* **admin-form:** map backend errors to i18n message keys (#10735) ([#10735](https://github.com/opengovsg/formsg/commit/8fd4cba91f5ec798ea82c352b531b2268c7f8771))
+
 ## [9.94.0](https://github.com/opengovsg/formsg/compare/v9.93.0...v9.94.0) (2026-12-08)
 
 
