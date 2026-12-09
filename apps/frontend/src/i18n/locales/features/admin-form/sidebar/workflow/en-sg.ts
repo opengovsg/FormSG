@@ -72,8 +72,6 @@ export const enSG: Workflow = {
         deletedFieldsIntro: 'These fields will be deleted from your form:',
         resetRestrictions:
           'The original Step 1 eligibility list and one-response limit will be reset because its authentication provider is changing.',
-        failed:
-          'The workflow could not be deleted. Your changes have not been applied.',
       },
       deleteWorkflow: {
         title: 'Delete entire workflow',

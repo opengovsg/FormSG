@@ -23,7 +23,6 @@ import {
 
 import { ADMINFORM_ROUTE, ADMINFORM_SETTINGS_SUBROUTE } from '~constants/routes'
 import Button from '~components/Button'
-import InlineMessage from '~components/InlineMessage'
 import { ModalCloseButton } from '~components/Modal'
 import { ProgressIndicator } from '~components/ProgressIndicator/ProgressIndicator'
 import Radio from '~components/Radio'
@@ -248,13 +247,6 @@ export const GuidedDeleteWorkflowModal = ({
                 </Text>
               </>
             )}
-            {deleteWorkflowMutation.isError ? (
-              <InlineMessage variant="error">
-                {deleteWorkflowMutation.error instanceof Error
-                  ? deleteWorkflowMutation.error.message
-                  : t(`${COPY_KEY}.failed`)}
-              </InlineMessage>
-            ) : null}
           </Stack>
         </ModalBody>
         <ModalFooter>

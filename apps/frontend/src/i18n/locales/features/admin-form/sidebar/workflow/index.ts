@@ -67,7 +67,6 @@ export interface Workflow {
         keepNone: string
         deletedFieldsIntro: string
         resetRestrictions: string
-        failed: string
       }
       deleteWorkflow: {
         title: string
