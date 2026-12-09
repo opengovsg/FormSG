@@ -37,13 +37,17 @@ import {
   useDirtyFieldStore,
 } from '../../../useDirtyFieldStore'
 
+import { LoginSetupDestination } from './useFormUsesLogin'
+
+const NEW_STEP_OPTION = 'new-step'
+
 export const LoginFieldSetupModal = ({
   provider,
   destination,
   onClose,
 }: {
   provider: 'singpass' | 'corppass'
-  destination: 'settings' | 'workflow' | 'manualSetup'
+  destination: LoginSetupDestination
   onClose: () => void
 }) => {
   const { t } = useTranslation('translation', {
@@ -61,6 +65,7 @@ export const LoginFieldSetupModal = ({
   const [error, setError] = useState('')
   const pickerRef = useRef<HTMLInputElement>(null)
   const showPicker = destination === 'workflow'
+  const isNewStep = showPicker && selection === NEW_STEP_OPTION
   const items =
     form?.responseMode === FormResponseMode.Multirespondent
       ? (form.workflow ?? []).map((step, index) => {
@@ -79,17 +84,14 @@ export const LoginFieldSetupModal = ({
           }
         })
       : []
-  items.push({ value: 'new-step', label: t('addStep') })
+  items.push({ value: NEW_STEP_OPTION, label: t('addStep') })
   const handleContinue = () => {
     if (showPicker && !selection) {
       setError(t('selectionRequired'))
       pickerRef.current?.focus()
       return
     }
-    if (
-      destination === 'manualSetup' ||
-      (showPicker && selection === 'new-step')
-    ) {
+    if (destination === 'manualSetup' || isNewStep) {
       const restriction = getStepCreationRestriction(form)
       if (restriction) {
         setError(tCommon(STEP_CREATION_ERROR_KEYS[restriction]))
@@ -102,7 +104,7 @@ export const LoginFieldSetupModal = ({
       navigate(ADMINFORM_SETTINGS_SINGPASS_SUBROUTE)
     } else if (destination === 'manualSetup') {
       handleWorkflowClick(isDirty, { kind: 'manualSetup' })
-    } else if (selection === 'new-step') {
+    } else if (isNewStep) {
       handleWorkflowClick(isDirty, { kind: 'newStep' })
     } else {
       handleWorkflowClick(isDirty, { kind: 'existingStep', stepId: selection })
@@ -153,11 +155,7 @@ export const LoginFieldSetupModal = ({
             {tCommon('features.common.cancel')}
           </Button>
           <Button onClick={handleContinue}>
-            {t(
-              showPicker && selection === 'new-step'
-                ? 'newStepAction'
-                : `${destination}Action`,
-            )}
+            {t(isNewStep ? 'newStepAction' : `${destination}Action`)}
           </Button>
         </ModalFooter>
       </ModalContent>

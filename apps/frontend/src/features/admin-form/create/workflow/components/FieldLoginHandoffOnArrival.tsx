@@ -28,7 +28,10 @@ export const FieldLoginHandoffOnArrival = ({
 }) => {
   const { data: form, isFetching, isError } = useAdminForm({ staleTime: 0 })
   const isFlagOn = useIsMrfStepLoginEnabled()
-  const { t } = useTranslation()
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.sidebar.fields.loginIdentity.setup',
+  })
+  const { t: tCommon } = useTranslation()
   const toast = useToast()
   const handled = useRef(false)
   const isPublic = form?.status === FormStatus.Public
@@ -40,22 +43,14 @@ export const FieldLoginHandoffOnArrival = ({
     const warn = (description: string) =>
       toast({ status: 'warning', description })
     if (isError || !form) {
-      warn(
-        t(
-          'features.adminForm.sidebar.fields.loginIdentity.setup.refreshFailed',
-        ),
-      )
+      warn(t('refreshFailed'))
       return
     }
     if (
       form.responseMode !== FormResponseMode.Multirespondent ||
       !isLaterStepLoginAvailable(form, isFlagOn)
     ) {
-      warn(
-        t(
-          'features.adminForm.sidebar.fields.loginIdentity.setup.setupUnavailable',
-        ),
-      )
+      warn(t('setupUnavailable'))
       return
     }
     const steps = form.workflow ?? []
@@ -64,12 +59,7 @@ export const FieldLoginHandoffOnArrival = ({
     if (handoff.kind === 'existingStep') {
       const index = steps.findIndex((step) => step._id === handoff.stepId)
       if (index < 0) {
-        toast({
-          status: 'warning',
-          description: t(
-            'features.adminForm.sidebar.fields.loginIdentity.setup.deletedStep',
-          ),
-        })
+        warn(t('deletedStep'))
         return
       }
       openForFieldLogin(index)
@@ -77,16 +67,12 @@ export const FieldLoginHandoffOnArrival = ({
     }
     const restriction = getStepCreationRestriction(form)
     if (restriction) {
-      warn(t(STEP_CREATION_ERROR_KEYS[restriction]))
+      warn(tCommon(STEP_CREATION_ERROR_KEYS[restriction]))
       return
     }
     if (handoff.kind === 'manualSetup') {
       if (steps.length) {
-        warn(
-          t(
-            'features.adminForm.sidebar.fields.loginIdentity.setup.workflowAlreadyExists',
-          ),
-        )
+        warn(t('workflowAlreadyExists'))
         return
       }
       startManualSetup()
@@ -102,6 +88,7 @@ export const FieldLoginHandoffOnArrival = ({
     isPublic,
     onHandled,
     t,
+    tCommon,
     toast,
   ])
 

@@ -16,10 +16,13 @@ import { useCreateTabForm } from '../../../useCreateTabForm'
 
 const STEP_LOGIN_TYPES = [FormAuthType.MyInfo, FormAuthType.CP] as const
 
+/** Where the field picker sends an admin whose form lacks the field's login. */
+export type LoginSetupDestination = 'settings' | 'workflow' | 'manualSetup'
+
 const getSetupDestination = (
   form: ReturnType<typeof useCreateTabForm>['data'],
   isFlagOn: boolean,
-): 'settings' | 'workflow' | 'manualSetup' | undefined => {
+): LoginSetupDestination | undefined => {
   if (!isLaterStepLoginAvailable(form, isFlagOn)) return undefined
   if (form?.responseMode !== FormResponseMode.Multirespondent) return undefined
   if (form.workflow?.length) return 'workflow'
