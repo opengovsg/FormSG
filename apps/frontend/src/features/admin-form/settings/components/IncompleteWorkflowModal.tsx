@@ -28,6 +28,8 @@ export interface IncompleteWorkflowModalProps extends Pick<
 > {
   formId: string
   incompleteStepLabels: string[]
+  firstStepId?: string
+  onNavigateToFix?: () => void
 }
 
 export const IncompleteWorkflowModal = ({
@@ -35,6 +37,8 @@ export const IncompleteWorkflowModal = ({
   onClose,
   formId,
   incompleteStepLabels,
+  firstStepId,
+  onNavigateToFix,
 }: IncompleteWorkflowModalProps): JSX.Element => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -50,10 +54,12 @@ export const IncompleteWorkflowModal = ({
   )
 
   const handleGoToWorkflow = useCallback(() => {
+    onClose()
+    onNavigateToFix?.()
     navigate(`${ADMINFORM_ROUTE}/${formId}`, {
-      state: OPEN_WORKFLOW_TAB_STATE,
+      state: { ...OPEN_WORKFLOW_TAB_STATE, stepId: firstStepId },
     })
-  }, [formId, navigate])
+  }, [firstStepId, formId, navigate, onClose, onNavigateToFix])
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size={modalSize}>

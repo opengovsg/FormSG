@@ -16,6 +16,7 @@ import {
 export const adminFormSettingsKeys = {
   base: [...adminFormKeys.base, 'settings'] as const,
   id: (id: string) => [...adminFormSettingsKeys.base, id] as const,
+  status: (id: string) => [...adminFormSettingsKeys.id(id), 'status'] as const,
   payment_channel: (id: string) =>
     [...adminFormSettingsKeys.id(id), 'payment_channel'] as const,
   payment_field: (id: string) =>
@@ -27,10 +28,11 @@ export const adminFormSettingsKeys = {
 /**
  * @precondition Must be wrapped in a Router as `useParam` is used.
  */
-export const useAdminFormSettings = <
-  T extends FormSettings,
->(): UseQueryResult<T> => {
-  const { formId } = useParams()
+export const useAdminFormSettings = <T extends FormSettings>(
+  explicitFormId?: string,
+): UseQueryResult<T> => {
+  const { formId: routeFormId } = useParams()
+  const formId = explicitFormId ?? routeFormId
   if (!formId) throw new Error('No formId provided')
 
   return useQuery(

@@ -74,6 +74,7 @@ export const useAdminFormWorkflow = (options?: { staleTime?: number }) => {
       : undefined
 
   return {
+    form,
     isLoading,
     formFields: form?.form_fields,
     formWorkflow,
