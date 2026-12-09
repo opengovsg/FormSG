@@ -48,7 +48,6 @@ interface FieldFactoryProps {
   disableRequiredValidation?: boolean
   prefill?: PrefillMap[string]
   colorTheme?: FormColorTheme
-  sourceBadge?: string
   isHighContrast?: boolean
 }
 
@@ -59,7 +58,6 @@ const FIELD_KEYS_AFFECTING_RENDER = [
 ] as const
 
 const PROP_KEYS_AFFECTING_RENDER = [
-  'sourceBadge',
   'isHighContrast',
   'disableRequiredValidation',
 ] as const
