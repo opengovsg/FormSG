@@ -29,7 +29,9 @@ import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
 import { Tag } from '~components/Tag'
+import { UnsavedChangesModal } from '~templates/NavigationPrompt'
 
+import { NavigationSaveGuard } from '~features/admin-form/common/NavigationSaveGuard'
 import { useAdminForm } from '~features/admin-form/common/queries'
 import { useWorkflowSurfaces } from '~features/admin-form/create/workflow/hooks/useWorkflowSurfaces'
 
@@ -72,19 +74,33 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const [target, setTarget] = useState(
     initialId ? { id: getRowId(initialId) } : undefined,
   )
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(
+    target ? { [target.id]: true } : {},
+  )
   const [drafts, setDrafts] = useState<EmailDrafts>({})
+  const [pending, setPending] = useState<{ move: () => void }>()
   const settings = settingsQuery.data
   const form = formQuery.data
-  const openPreview = useOpenEmailPreview(form?._id, (id) => {
-    setSelectedId(id)
-    setTarget({ id: getRowId(id) })
-  })
+  const dirtyId = Object.keys(drafts).find((id) => drafts[id])
+  // Every move to another email comes through here, so none skips the
+  // unsaved-changes warning. Returns whether the move went ahead.
+  const moveTo = (id: string, move: () => void) => {
+    const asks = !!dirtyId && dirtyId !== getRowId(id)
+    if (asks) setPending({ move })
+    else move()
+    return !asks
+  }
+  const openPreview = useOpenEmailPreview(form?._id, (id) =>
+    moveTo(id, () => {
+      setSelectedId(id)
+      setExpanded({ [getRowId(id)]: true })
+      setTarget({ id: getRowId(id) })
+    }),
+  )
   const blockedToast = useToast({ status: 'danger', isClosable: true })
   const isReady = !!form && !!settings
   useEffect(() => {
     if (!target || !isReady) return
-    setExpanded((current) => ({ ...current, [target.id]: true }))
     const anchor = document.getElementById('email-settings-' + target.id)
     anchor?.focus()
   }, [target, isReady])
@@ -194,9 +210,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
                 key={kind}
                 aria-label={name}
                 spacing="1.5rem"
-                onClick={
-                  kind === 'completion' ? () => show('completion') : undefined
-                }
+                onClickCapture={(event) => {
+                  if (kind !== 'completion') return
+                  if (moveTo('completion', () => show('completion'))) return
+                  // The click must not change a setting behind the warning.
+                  event.preventDefault()
+                  event.stopPropagation()
+                }}
               >
                 <Stack spacing="0.25rem">
                   <Text as="h3" textStyle="h4" color="secondary.700">
@@ -246,11 +266,12 @@ export const SettingsEmailsPage = (): JSX.Element => {
                             (expanded[row.id] ?? members.length === 1) ? 0 : -1
                           }
                           onChange={(index) => {
-                            setExpanded((current) => ({
-                              ...current,
-                              [row.id]: index === 0,
-                            }))
-                            if (index === 0) show(row.id)
+                            if (index !== 0)
+                              return setExpanded({ [row.id]: false })
+                            moveTo(row.id, () => {
+                              setExpanded({ [row.id]: true })
+                              show(row.id)
+                            })
                           }}
                         >
                           <AccordionItem border="0">
@@ -388,7 +409,9 @@ export const SettingsEmailsPage = (): JSX.Element => {
                       : options
                   }
                   value={unsent?.id ?? preview.value}
-                  onChange={setSelectedId}
+                  onChange={(value) =>
+                    moveTo(value, () => setSelectedId(value))
+                  }
                 />
               }
               {...preview.props}
@@ -408,6 +431,20 @@ export const SettingsEmailsPage = (): JSX.Element => {
           )}
         </Stack>
       </Grid>
+      <NavigationSaveGuard fallbackDirty={!!dirtyId} />
+      <UnsavedChangesModal
+        isOpen={!!pending}
+        onClose={() => setPending(undefined)}
+        onCancel={() => setPending(undefined)}
+        onConfirm={() => {
+          if (!pending || !dirtyId) return
+          setDrafts({})
+          pending.move()
+          setExpanded((current) => ({ ...current, [dirtyId]: false }))
+          setPending(undefined)
+        }}
+        cancelButtonText={t('features.adminForm.modals.dirty.cancelButtonText')}
+      />
     </Box>
   )
 }

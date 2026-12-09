@@ -52,3 +52,39 @@ it('highlights a switched-off Email field and leaves its preview blank', async (
   await userEvent.click(toggle)
   expect(screen.getByTitle('Email message preview')).toBeInTheDocument()
 })
+
+it('asks before leaving an Email field with unsaved changes', async () => {
+  const Page = composeStory(stories.WorkshopApproval, stories.default)
+  render(<Page />)
+  const card = await screen.findByRole('button', { name: /Applicant’s Email/ })
+  await userEvent.click(card)
+  await userEvent.type(
+    screen.getByDisplayValue('We received your registration'),
+    ' today',
+  )
+
+  const leavingPage = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(leavingPage)
+  expect(leavingPage.defaultPrevented).toBe(true)
+
+  await userEvent.click(
+    screen.getByRole('heading', { name: 'Completion emails' }),
+  )
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'No, return to editing' }),
+  )
+  expect(
+    screen.getByDisplayValue('We received your registration today'),
+  ).toBeInTheDocument()
+
+  const other = screen.getByRole('button', { name: /Coordinator’s Email/ })
+  await userEvent.click(other)
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Yes, discard changes' }),
+  )
+  expect(other).toHaveAttribute('aria-expanded', 'true')
+  expect(card).toHaveAttribute('aria-expanded', 'false')
+  expect(
+    screen.queryByDisplayValue('We received your registration today'),
+  ).not.toBeInTheDocument()
+})
