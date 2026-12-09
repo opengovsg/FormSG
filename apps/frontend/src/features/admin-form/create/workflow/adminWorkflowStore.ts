@@ -6,7 +6,10 @@ import { AdminEditWorkflowState, CreateOrEditData, GuidedWrapUp } from './types'
 type AdminWorkflowStore = {
   setToCreating: () => void
   openStep: (stepNumber: number) => void
+  startManualSetup: () => void
+  isManualSetupOverride: boolean
   setToEditing: (stepNumber: number) => void
+  openForFieldLogin: (stepNumber?: number) => void
   setToEditingEmailCard: () => void
   continueToEmailCard: () => void
   setToInactive: () => void
@@ -37,6 +40,7 @@ const INITIAL_STATE = {
   pendingSwitchTo: null,
   completedStepNumber: null,
   isOnWelcomeCard: false,
+  isManualSetupOverride: false,
 }
 
 export const isCreatingStateSelector = (state: AdminWorkflowStore) =>
@@ -94,7 +98,7 @@ export const dismissCompletedStepSelector = (state: AdminWorkflowStore) =>
   state.dismissCompletedStep
 
 export const isGuidedSetupSelector = (state: AdminWorkflowStore) =>
-  state.isGuidedSetup
+  state.isGuidedSetup && !state.isManualSetupOverride
 
 export const setGuidedSetupSelector = (state: AdminWorkflowStore) =>
   state.setGuidedSetup
@@ -123,6 +127,13 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
     isOnWelcomeCard: false,
     guidedWrapUp: GuidedWrapUp.None,
     setGuidedWrapUp: (stage) => set({ guidedWrapUp: stage }),
+    isManualSetupOverride: false,
+    startManualSetup: () =>
+      set({
+        isManualSetupOverride: true,
+        createOrEditData: { state: AdminEditWorkflowState.CreatingStep },
+        completedStepNumber: null,
+      }),
     setToCreating: () =>
       set({
         createOrEditData: {
@@ -149,6 +160,18 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
         },
         completedStepNumber: null,
       }),
+    openForFieldLogin: (stepNumber) =>
+      set({
+        createOrEditData:
+          stepNumber === undefined
+            ? { state: AdminEditWorkflowState.CreatingStep, openLogin: true }
+            : {
+                state: AdminEditWorkflowState.EditingStep,
+                stepNumber,
+                openLogin: true,
+              },
+        completedStepNumber: null,
+      }),
     setToEditingEmailCard: () =>
       set({
         createOrEditData: {
@@ -164,7 +187,8 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
       }),
     setCompletedStep: (stepNumber) => set({ completedStepNumber: stepNumber }),
     dismissCompletedStep: () => set({ completedStepNumber: null }),
-    setGuidedSetup: (isGuidedSetup) => set({ isGuidedSetup }),
+    setGuidedSetup: (isGuidedSetup) =>
+      set({ isGuidedSetup, isManualSetupOverride: false }),
     showWelcomeCard: () => set({ isOnWelcomeCard: true }),
     startBuildingFromWelcome: () =>
       set({
