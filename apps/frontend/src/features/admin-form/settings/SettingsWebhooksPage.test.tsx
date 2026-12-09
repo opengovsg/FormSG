@@ -598,9 +598,7 @@ it('leaves the JSON toggle to the Emails page', async () => {
   })
   await screen.findByRole('heading', { name: 'Integrations' })
   expect(
-    screen.queryByRole('checkbox', {
-      name: 'Enable JSON for email notifications',
-    }),
+    screen.queryByRole('checkbox', { name: 'Enable JSON' }),
   ).not.toBeInTheDocument()
 })
 

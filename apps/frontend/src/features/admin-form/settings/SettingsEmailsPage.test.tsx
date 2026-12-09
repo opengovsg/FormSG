@@ -130,7 +130,7 @@ const renderWithJsonToggle = (story: typeof stories.PrivateStorageForm) => {
   )
 }
 
-const jsonToggle = { name: 'Enable JSON for email notifications' }
+const jsonToggle = { name: 'Enable JSON' }
 
 it('lets an admin turn off JSON from the Completion emails section', async () => {
   renderWithJsonToggle(stories.PrivateStorageForm)
