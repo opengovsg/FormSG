@@ -4,6 +4,7 @@ import {
   logAdminAction,
   withUserAuthentication,
 } from '../../../../../modules/auth/auth.middlewares'
+import { mcpAuthMiddleware } from '../../../../../modules/auth/mcp-auth.middleware'
 
 import { AdminFormsAnalyticsEventsRouter } from './admin-forms.analytics-events.routes'
 import { AdminFormsAssistanceRouter } from './admin-forms.assistance.routes'
@@ -22,6 +23,9 @@ import { AdminFormsSubmissionsRouter } from './admin-forms.submissions.routes'
 export const AdminFormsRouter = Router()
 
 // All routes in this handler should be protected by authentication.
+// formsg-mcp calls carry a service JWT instead of a session cookie; the
+// middleware resolves it to a session user so withUserAuthentication applies.
+AdminFormsRouter.use(mcpAuthMiddleware)
 AdminFormsRouter.use(withUserAuthentication)
 
 // Log all non-get admin form actions

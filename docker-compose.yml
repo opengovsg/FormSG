@@ -148,6 +148,7 @@ services:
       - ONE_DISCOVERY_URL
       - ONE_CLIENT_ID
       - ONE_OIDC_RP_JWKS_SECRET
+      - MCP_JWT_PUBLIC_KEY
 
   mockpass:
     image: opengovsg/mockpass:4.7.1
