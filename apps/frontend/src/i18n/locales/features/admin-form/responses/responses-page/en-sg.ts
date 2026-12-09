@@ -97,6 +97,7 @@ export const enSG: ResponsesResponsesPage = {
         },
         rowActions: {
           heading: 'Actions',
+          menuButton: 'More options for response {responseNumber}',
           view: 'View',
         },
       },

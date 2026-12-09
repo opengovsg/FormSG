@@ -97,10 +97,14 @@ export default {
       },
     },
   },
-  args: { submissionId: SUBMISSION_ID, onView: () => undefined },
+  args: {
+    submissionId: SUBMISSION_ID,
+    responseNumber: 39,
+    onView: () => undefined,
+  },
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      within(canvasElement).getByRole('button', { name: 'More options' }),
+      within(canvasElement).getByRole('button', { name: /^More options/ }),
     )
   },
 } as Meta<typeof ResponseRowActions>

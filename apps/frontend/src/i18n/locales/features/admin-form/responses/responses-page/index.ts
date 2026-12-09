@@ -78,6 +78,7 @@ export interface ResponsesResponsesPage {
         }
         rowActions: {
           heading: string
+          menuButton: string
           view: string
         }
       }

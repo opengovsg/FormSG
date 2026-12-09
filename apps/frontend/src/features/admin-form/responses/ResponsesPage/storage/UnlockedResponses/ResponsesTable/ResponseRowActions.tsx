@@ -14,6 +14,7 @@ import { WorkflowActionsSection } from '~features/admin-form/responses/workflowA
 
 interface ResponseRowActionsProps {
   submissionId: string
+  responseNumber: number
   mrf: SubmissionMrfMetadata
   onView: () => void
 }
@@ -43,6 +44,7 @@ const PendingWorkflowActions = ({
 
 export const ResponseRowActions = ({
   submissionId,
+  responseNumber,
   mrf,
   onView,
 }: ResponseRowActionsProps): JSX.Element => {
@@ -62,7 +64,10 @@ export const ResponseRowActions = ({
           colorScheme="secondary"
           size="sm"
           minW="2rem"
-          aria-label={t('features.common.moreOptions')}
+          aria-label={t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.menuButton',
+            { responseNumber },
+          )}
           icon={<BiDotsVerticalRounded />}
           color="secondary.300"
           _hover={{ bg: 'secondary.200' }}
