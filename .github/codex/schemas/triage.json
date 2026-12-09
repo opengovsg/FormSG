@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["complexity", "agents", "rationale"],
+  "properties": {
+    "complexity": {
+      "type": "string",
+      "enum": ["trivial", "medium", "large"]
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "general",
+          "correctness",
+          "tests",
+          "data-model",
+          "security-and-pii"
+        ]
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "description": "One sentence: what drove the complexity call, and any agent deliberately left out."
+    }
+  }
+}
