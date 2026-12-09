@@ -55,7 +55,6 @@ import {
   MRF_WORKFLOW_STATUS_LABEL,
 } from '~features/admin-form/responses/constants'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
-import { useDecryptedResponsesBySubmissionId } from '~features/admin-form/responses/queries'
 
 import { getAttachmentQuestionLabel } from '../../utils/attachmentQuestionLabel'
 import {
@@ -361,13 +360,13 @@ export const ResponsesTable = () => {
     sortColumnId,
     sortDirection,
     setVisibleSubmissionIds,
+    responsesBySubmissionId,
+    isDecrypting,
+    registerRowValueGetter,
   } = useUnlockedResponses()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
-
-  const { data: responsesBySubmissionId, isFetching: isDecrypting } =
-    useDecryptedResponsesBySubmissionId({ enabled: isDelightfulDashboard })
 
   const navigate = useNavigate()
 
@@ -534,6 +533,27 @@ export const ResponsesTable = () => {
   useEffect(() => {
     setColumnOptions(columnOptions)
   }, [columnOptions, setColumnOptions])
+
+  useEffect(() => {
+    const prefixColumnsById = new Map(
+      prefixColumns.map((column) => [getColumnId(column), column]),
+    )
+    registerRowValueGetter((row, responses, columnId) => {
+      const column = prefixColumnsById.get(columnId)
+      if (!column) {
+        return responses
+          ? (getResponseCells(responses).get(columnId) ?? '')
+          : undefined
+      }
+      const value =
+        typeof column.accessor === 'function'
+          ? column.accessor(row, 0, { subRows: [], depth: 0, data: [row] })
+          : typeof column.accessor === 'string'
+            ? row[column.accessor as keyof ResponseColumnData]
+            : undefined
+      return typeof value === 'string' ? value : undefined
+    })
+  }, [prefixColumns, registerRowValueGetter])
 
   const {
     prepareRow,

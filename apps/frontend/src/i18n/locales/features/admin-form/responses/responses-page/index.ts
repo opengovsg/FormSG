@@ -137,6 +137,7 @@ export interface ResponsesResponsesPage {
         recentOnly: string
         recentOnlyWithView: string
         showMore: string
+        scanCapped: string
       }
     }
     storageResponsesTab: {

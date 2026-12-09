@@ -29,6 +29,7 @@ import {
   processDecryptedContent,
   processDecryptedContentV4,
 } from './ResponsesPage/storage/utils/processDecryptedContent'
+import { ResponsesChunk } from './responsesChunks'
 
 export const createFormSavedView = async (
   formId: string,
@@ -86,13 +87,64 @@ export const countFormSubmissions = async ({
 export const getFormSubmissionsMetadata = async (
   formId: string,
   queryParams: FormSubmissionMetadataQueryDto,
+  abortController?: AbortController,
 ): Promise<SubmissionMetadataList> => {
   return ApiService.get(
     `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/metadata`,
     {
       params: queryParams,
+      signal: abortController?.signal,
     },
   ).then(({ data }) => data)
+}
+
+export const getResponsesChunk = async ({
+  formId,
+  secretKey,
+  dateRange: [startDate, endDate],
+  before,
+  size,
+  abortController,
+}: {
+  formId: string
+  secretKey: string
+  dateRange: string[]
+  before?: string
+  size: number
+  abortController?: AbortController
+}): Promise<ResponsesChunk> => {
+  const pageSize = size + 1
+  const [list, decrypted] = await Promise.all([
+    getFormSubmissionsMetadata(
+      formId,
+      {
+        page: 1,
+        pageSize,
+        before,
+        ...(startDate && endDate ? { startDate, endDate } : {}),
+      },
+      abortController,
+    ),
+    getAllDecryptedSubmission({
+      formId,
+      secretKey,
+      startDate: startDate ?? '',
+      endDate: endDate ?? '',
+      downloadAttachments: false,
+      isSortByLatest: true,
+      limit: pageSize,
+      before,
+      abortController,
+    }),
+  ])
+  return {
+    count: list.count,
+    metadata: list.metadata,
+    responses: new Map(
+      decrypted.map(({ submissionId, responses }) => [submissionId, responses]),
+    ),
+    nextCursor: list.metadata.length === pageSize ? list.nextCursor : undefined,
+  }
 }
 
 /**
@@ -257,6 +309,8 @@ export const getAllDecryptedSubmission = async ({
   downloadAttachments,
   isSortByLatest,
   limit,
+  before,
+  abortController,
   onSubmissionDecrypted,
 }: {
   formId: string
@@ -266,6 +320,8 @@ export const getAllDecryptedSubmission = async ({
   downloadAttachments: boolean
   isSortByLatest: boolean
   limit: number
+  before?: string
+  abortController?: AbortController
   onSubmissionDecrypted?: (submission: IdentifiedDecryptedSubmission) => void
 }): Promise<IdentifiedDecryptedSubmission[]> => {
   const numWorkers = window.navigator.hardwareConcurrency ?? 1
@@ -276,55 +332,60 @@ export const getAllDecryptedSubmission = async ({
     workerPool.push(makeWorkerApiAndCleanup())
   }
 
-  const submissionsStream = await getEncryptedResponsesStream(formId, {
-    startDate,
-    endDate,
-    downloadAttachments,
-    isSortByLatest,
-    limit,
-  })
+  try {
+    const submissionsStream = await getEncryptedResponsesStream(
+      formId,
+      {
+        startDate,
+        endDate,
+        downloadAttachments,
+        isSortByLatest,
+        limit,
+        before,
+      },
+      abortController,
+    )
 
-  const decryptSubmissionPromises: Promise<IdentifiedDecryptedSubmission>[] = []
+    const decryptSubmissionPromises: Promise<IdentifiedDecryptedSubmission>[] =
+      []
 
-  const reader = submissionsStream.getReader()
-  let read: (result: ReadableStreamReadResult<string>) => void
+    const reader = submissionsStream.getReader()
+    let read: (result: ReadableStreamReadResult<string>) => void
 
-  await reader.read().then(
-    (read = async (result) => {
-      if (result.done) return
-      const { workerApi } = workerPool[currentSubmissionIndex % numWorkers]
-      decryptSubmissionPromises.push(
-        workerApi
-          .parseAndDecryptSubmissionData({
-            submissionStreamDtoString: result.value,
-            secretKey,
-            workerCtxOptions: {
-              formsgSdkMode: env.formsgSdkMode,
-            },
-          })
-          .then((result) => {
-            if (!result.isParseSuccessful || !result.isDecryptionSuccessful) {
-              throw new Error('One or more responses failed to decrypt.')
-            }
-            const submission = {
-              submissionId: result.parsedSubmission._id,
-              responses: result.decryptedResponses,
-            }
-            onSubmissionDecrypted?.(submission)
-            return submission
-          }),
-      )
-      currentSubmissionIndex++
-      return reader.read().then(read)
-    }),
-  )
+    await reader.read().then(
+      (read = async (result) => {
+        if (result.done) return
+        const { workerApi } = workerPool[currentSubmissionIndex % numWorkers]
+        decryptSubmissionPromises.push(
+          workerApi
+            .parseAndDecryptSubmissionData({
+              submissionStreamDtoString: result.value,
+              secretKey,
+              workerCtxOptions: {
+                formsgSdkMode: env.formsgSdkMode,
+              },
+            })
+            .then((result) => {
+              if (!result.isParseSuccessful || !result.isDecryptionSuccessful) {
+                throw new Error('One or more responses failed to decrypt.')
+              }
+              const submission = {
+                submissionId: result.parsedSubmission._id,
+                responses: result.decryptedResponses,
+              }
+              onSubmissionDecrypted?.(submission)
+              return submission
+            }),
+        )
+        currentSubmissionIndex++
+        return reader.read().then(read)
+      }),
+    )
 
-  const decryptionResults = await Promise.all(
-    decryptSubmissionPromises,
-  ).finally(() => {
+    return await Promise.all(decryptSubmissionPromises)
+  } finally {
     killWorkers(workerPool)
-  })
-  return decryptionResults
+  }
 }
 
 export const addAssignees = ({
