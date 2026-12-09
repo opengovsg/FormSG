@@ -109,8 +109,8 @@ describe('row actions menu', () => {
 
   it('opens from a row without opening the response', async () => {
     render(table())
-    const [moreOptions] = screen.getAllByRole('button', {
-      name: 'More options',
+    const moreOptions = screen.getByRole('button', {
+      name: 'More options for response 1',
     })
     await userEvent.click(moreOptions)
 
@@ -120,8 +120,8 @@ describe('row actions menu', () => {
 
   it('opens the response from View, as clicking the row does', async () => {
     render(table())
-    const [moreOptions] = screen.getAllByRole('button', {
-      name: 'More options',
+    const moreOptions = screen.getByRole('button', {
+      name: 'More options for response 1',
     })
     await userEvent.click(moreOptions)
     await userEvent.click(await screen.findByRole('menuitem', { name: 'View' }))
@@ -129,6 +129,16 @@ describe('row actions menu', () => {
     expect(navigate).toHaveBeenCalledWith('matching-0', {
       state: { responseNumber: 1 },
     })
+  })
+
+  it('names each row button after its response', () => {
+    render(table())
+    expect(
+      screen
+        .getAllByRole('button', { name: /^More options/ })
+        .slice(0, 2)
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['More options for response 1', 'More options for response 2'])
   })
 
   it('is named for screen readers, with no visible heading', () => {

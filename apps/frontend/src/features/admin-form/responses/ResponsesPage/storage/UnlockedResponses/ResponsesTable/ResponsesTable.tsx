@@ -507,6 +507,7 @@ export const ResponsesTable = () => {
       Cell: ({ row }: CellProps<ResponseColumnData>) => (
         <ResponseRowActions
           submissionId={row.original.refNo}
+          responseNumber={row.original.number}
           mrf={row.original.mrf}
           onView={() => handleRowClick(row.original.refNo, row.original.number)}
         />

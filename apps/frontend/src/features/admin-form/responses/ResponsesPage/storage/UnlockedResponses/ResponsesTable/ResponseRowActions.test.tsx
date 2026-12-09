@@ -113,9 +113,14 @@ const WORKFLOW_ACTIONS = [
 
 const openMenu = async (mrf?: SubmissionMrfMetadata) => {
   render(
-    <ResponseRowActions submissionId="mock-id" mrf={mrf} onView={onView} />,
+    <ResponseRowActions
+      submissionId="mock-id"
+      responseNumber={1}
+      mrf={mrf}
+      onView={onView}
+    />,
   )
-  await userEvent.click(screen.getByRole('button', { name: 'moreOptions' }))
+  await userEvent.click(screen.getByRole('button', { name: 'menuButton' }))
   const items = await screen.findAllByRole('menuitem')
   return items.map((item) => item.textContent)
 }
