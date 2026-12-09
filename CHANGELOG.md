@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.96.1](https://github.com/opengovsg/formsg/compare/v9.96.0...v9.96.1) (2026-12-09)
+
+
+### Reverts
+
+* "feat: show Myinfo sources on respondent forms and in preview (#10706)" (#10756) ([#10706](https://github.com/opengovsg/formsg/commit/a1e536793c20d3fd492cfb0e33c67227b11b5cfe))
+
 ## [9.96.0](https://github.com/opengovsg/formsg/compare/v9.95.0...v9.96.0) (2026-12-09)
 
 
