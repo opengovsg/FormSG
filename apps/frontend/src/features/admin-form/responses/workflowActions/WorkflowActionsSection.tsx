@@ -206,7 +206,8 @@ export const WorkflowActionsSection = ({
       {(asMenuItems ? isSendBackOn : canSendBack) ? (
         <Tooltip
           label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackPlumberUnsupported`)}
-          isDisabled={!isPlumberConnected}
+          // Only where Plumber is why Send back is off.
+          isDisabled={!isPlumberConnected || !canSendBack}
           shouldWrapChildren
         >
           <WorkflowActionTrigger
