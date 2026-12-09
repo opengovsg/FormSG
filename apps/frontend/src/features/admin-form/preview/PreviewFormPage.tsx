@@ -33,7 +33,7 @@ const PreviewShell = ({ formId }: { formId: string }) => {
   const mode = searchParams.get('mode') === 'email' ? 'email' : 'form'
   const snapshot = useEmailPreviewSnapshot(formId)
   const email = useSharedEmailPreview({
-    enabled: snapshot !== null,
+    enabled: mode === 'email' && snapshot !== null,
     snapshot: snapshot?.options,
     urlSelection: searchParams.get('email'),
     snapshotSelection: snapshot?.selectedId,
