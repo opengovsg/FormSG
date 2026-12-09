@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import {
   getFolderNameAnswer,
   getResponseFolderName,
-  toSafeZipEntryName,
 } from './responseFolderName'
 
 describe('getResponseFolderName', () => {
@@ -18,13 +17,31 @@ describe('getResponseFolderName', () => {
     )
   })
 
-  it('removes unsafe characters and extra whitespace', () => {
+  it.each(['con.smith@example.org', 'NuL.txt', 'LPT².report', 'COM1 .txt'])(
+    'prefixes a Windows device name in %s',
+    (answer) => {
+      expect(getResponseFolderName({ refNo: 'abc', answer })).toBe(
+        `_${answer} - RefNo abc`,
+      )
+    },
+  )
+
+  it.each(['CON', 'connie.smith@example.org'])(
+    'preserves %s when the resulting name is safe',
+    (answer) => {
+      expect(getResponseFolderName({ refNo: 'abc', answer })).toBe(
+        `${answer} - RefNo abc`,
+      )
+    },
+  )
+
+  it('replaces each unsafe character with an underscore and collapses spaces', () => {
     expect(
       getResponseFolderName({
         refNo: 'abc',
         answer: ' Tan/Ah:Kow*?  "Jr" <ok>|\n\\ ',
       }),
-    ).toBe('Tan Ah Kow Jr ok - RefNo abc')
+    ).toBe('Tan_Ah_Kow__ _Jr_ _ok____ - RefNo abc')
   })
 
   it('caps the answer at 50 characters without splitting an emoji', () => {
@@ -33,8 +50,15 @@ describe('getResponseFolderName', () => {
     ).toBe(`${'a'.repeat(49)}😀 - RefNo abc`)
   })
 
+  it('removes a space left at the cutoff before appending the response ID', () => {
+    const prefix = 'a'.repeat(49)
+    expect(getResponseFolderName({ refNo: 'abc', answer: `${prefix} b` })).toBe(
+      `${prefix} - RefNo abc`,
+    )
+  })
+
   it('falls back to the response ID when the answer is blank', () => {
-    expect(getResponseFolderName({ refNo: 'abc', answer: ' / ' })).toBe(
+    expect(getResponseFolderName({ refNo: 'abc', answer: '   ' })).toBe(
       'RefNo abc',
     )
   })
@@ -52,13 +76,5 @@ describe('getFolderNameAnswer', () => {
   it('returns nothing when no field is chosen or it is missing', () => {
     expect(getFolderNameAnswer(responses, undefined)).toBeUndefined()
     expect(getFolderNameAnswer(responses, 'deleted')).toBeUndefined()
-  })
-})
-
-describe('toSafeZipEntryName', () => {
-  it('removes characters that would break a zip entry name', () => {
-    expect(toSafeZipEntryName('Tan / Wei: "Ming"?.csv')).toBe(
-      'Tan  Wei Ming.csv',
-    )
   })
 })

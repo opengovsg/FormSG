@@ -10,6 +10,7 @@ import { featureFlags } from 'formsg-shared/constants'
 
 import { env } from '~/env'
 
+import { sanitizeFilename } from '~utils/sanitizeFilename'
 import { waitForMs } from '~utils/waitForMs'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
@@ -40,7 +41,6 @@ import {
 import {
   getFolderNameAnswer,
   getResponseFolderName,
-  toSafeZipEntryName,
 } from './utils/responseFolderName'
 import { clearStagedZips } from './utils/zipStaging'
 import { ZipEntry } from './utils/ZipStreamWriter'
@@ -319,7 +319,7 @@ const useDecryptionWorkers = ({
             const pdfTitle = `${responseName}.pdf`
             for (const { filename, content } of files) {
               entries.push({
-                name: `${folderPath}${toSafeZipEntryName(filename)}`,
+                name: `${folderPath}${sanitizeFilename(filename)}`,
                 content,
               })
             }
@@ -328,7 +328,7 @@ const useDecryptionWorkers = ({
                 addPlaceholder(
                   { refNo, name: filename, reason },
                   `${folderPath}${getTombstoneName(
-                    toSafeZipEntryName(filename),
+                    sanitizeFilename(filename),
                   )}`,
                 )
               }
@@ -413,7 +413,7 @@ const useDecryptionWorkers = ({
         if (csvBlob) {
           await workerApi.add([
             {
-              name: toSafeZipEntryName(csvFilename),
+              name: sanitizeFilename(csvFilename),
               content: csvBlob,
             },
           ])
