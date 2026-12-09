@@ -57,7 +57,7 @@ it('keeps the receipt visible when the browser blocks the shared preview', () =>
   const open = vi.fn(() => false)
   render(<ScanEmailPreview onOpen={open} kind="payment" formTitle="Workshop" />)
   fireEvent.click(
-    screen.getByRole('button', { name: 'Open preview in new tab' }),
+    screen.getByRole('button', { name: 'Preview email in new tab' }),
   )
   expect(open).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('alert')).toHaveTextContent('could not open')
@@ -75,12 +75,12 @@ it.each(['hover', 'focus'])(
       />,
     )
     const button = screen.getByRole('button', {
-      name: 'Open preview in new tab',
+      name: 'Preview email in new tab',
     })
     if (input === 'hover') await userEvent.hover(button)
     else await userEvent.tab()
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Open preview in new tab',
+      'Preview email in new tab',
     )
   },
 )
@@ -144,7 +144,7 @@ it.each([undefined, 'approved', 'not-approved'] as const)(
       JSON.parse(content.getByText(/^\[\{"question"/).textContent!),
     ).toEqual([
       { question: 'Form ID', answer: 'workshop' },
-      { question: 'Response ID', answer: '670000000000000000000001' },
+      { question: 'Response ID', answer: '6b0e348488d90db0b7ac658e' },
       { question: 'Timestamp', answer: 'Thu, 03 Dec 2026 10:00:00 AM' },
       { question: 'Example question', answer: 'Example answer' },
     ])
