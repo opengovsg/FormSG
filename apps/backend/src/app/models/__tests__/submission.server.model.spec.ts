@@ -1042,6 +1042,43 @@ describe('Submission Model', () => {
           'paymentId',
         )
       })
+
+      it('should stream only submissions created at or before the cursor, newest first', async () => {
+        // Arrange
+        const setCreated = (_id: unknown, created: string) =>
+          Submission.collection.updateOne(
+            { _id },
+            { $set: { created: new Date(created) } },
+          )
+        const oldest = await EncryptedSubmission.create(
+          MOCK_ENCRYPT_SUBMISSION_PARAMS,
+        )
+        const atCursor = await MultirespondentSubmission.create(
+          MOCK_MULTIRESPONDENT_SUBMISSION_PARAMS,
+        )
+        const newest = await EncryptedSubmission.create(
+          MOCK_ENCRYPT_SUBMISSION_PARAMS,
+        )
+        await setCreated(oldest._id, '2026-10-06T01:00:00.000Z')
+        await setCreated(atCursor._id, '2026-10-07T01:00:00.000Z')
+        await setCreated(newest._id, '2026-10-08T01:00:00.000Z')
+
+        // Act
+        const cursor =
+          Submission.getEncryptedOrMultirespondentSubmissionCursorByFormId(
+            MOCK_FORM_ID.toHexString(),
+            { before: '2026-10-07T01:00:00.000Z' },
+            true,
+          )
+        const docs = []
+        for await (const doc of cursor) docs.push(doc)
+
+        // Assert
+        expect(docs.map((doc) => String(doc._id))).toEqual([
+          String(atCursor._id),
+          String(oldest._id),
+        ])
+      })
     })
 
     describe('findAllEncryptedOrMultirespondentMetadataByFormId', () => {
@@ -1117,6 +1154,49 @@ describe('Submission Model', () => {
         expect(
           actualResult.metadata.map((entry) => String(entry.refNo)).sort(),
         ).toEqual([String(inRangeEncrypt._id), String(inRangeMrf._id)].sort())
+      })
+
+      it('should page from the cursor, numbering rows within the full range', async () => {
+        // Arrange
+        const setCreated = (_id: unknown, created: string) =>
+          Submission.collection.updateOne(
+            { _id },
+            { $set: { created: new Date(created) } },
+          )
+        const created = [
+          '2026-10-06T01:00:00.000Z',
+          '2026-10-07T01:00:00.000Z',
+          '2026-10-08T01:00:00.000Z',
+          '2026-10-09T01:00:00.000Z',
+        ]
+        const submissions = []
+        for (const timestamp of created) {
+          const submission = await EncryptedSubmission.create(
+            MOCK_ENCRYPT_SUBMISSION_PARAMS,
+          )
+          await setCreated(submission._id, timestamp)
+          submissions.push(submission)
+        }
+
+        // Act
+        const actualResult =
+          await Submission.findAllEncryptedOrMultirespondentMetadataByFormId(
+            MOCK_FORM_ID.toHexString(),
+            { page: 1, pageSize: 2, before: created[2] },
+          )
+
+        // Assert
+        expect(actualResult.count).toEqual(4)
+        expect(
+          actualResult.metadata.map((entry) => [
+            String(entry.refNo),
+            entry.number,
+          ]),
+        ).toEqual([
+          [String(submissions[2]._id), 3],
+          [String(submissions[1]._id), 2],
+        ])
+        expect(actualResult.nextCursor).toEqual(created[1])
       })
 
       it('should return empty page and zero count when the form only has email submissions', async () => {

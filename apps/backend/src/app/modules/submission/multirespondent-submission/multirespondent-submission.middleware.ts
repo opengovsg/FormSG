@@ -7,7 +7,10 @@ import {
 import { celebrate, Joi, Segments } from 'celebrate'
 import crypto from 'crypto'
 import { NextFunction } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  MAX_WORKFLOW_REMARKS_LENGTH,
+} from 'formsg-shared/constants'
 import {
   BasicField,
   FieldResponsesV3,
@@ -85,6 +88,7 @@ import {
 import * as SubmissionService from '../submission.service'
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
   isAttachmentResponseV4,
   mapRouteError,
@@ -185,7 +189,13 @@ export const validateUpdateMultirespondentSubmissionParams = celebrate({
 })
 
 export const validateMultirespondentRemindBody = celebrate({
-  [Segments.BODY]: multirespondentSubmissionKeySchema,
+  [Segments.BODY]: multirespondentSubmissionKeySchema.keys({
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
+  }),
 })
 
 const retrieveMultirespondentSubmissionIfExists = (
@@ -1562,6 +1572,8 @@ export const handleNdiResponses = async (
       }
       const hashedSubmitterId = generateHashedSubmitterId(submitterId, formId)
       req.formsg.encryptedPayload.hashedSubmitterId = hashedSubmitterId
+      req.formsg.encryptedPayload.legacyHashedSubmitterId =
+        generateLegacyHashedSubmitterId(submitterId)
       req.formsg.encryptedPayload.submitterId = submitterId
       verifiedContent = verifiedContentResult.value
     }

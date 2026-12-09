@@ -76,9 +76,29 @@ const convertAttachmentAnswer = (answer: {
   }
 }
 
+/**
+ * Upper bounds on how much work one table or children answer can cause.
+ *
+ * V3 answers are loosely typed JSON, so both converters below check the
+ * shape instead of trusting `length`. The limits sit far above anything the
+ * form UI can produce — table rows are added one click at a time and a
+ * children field holds one child with about a dozen attributes — so real
+ * data never reaches them.
+ */
+export const MAX_V3_TABLE_ROWS = 10_000
+export const MAX_V3_CHILDREN_CELLS = 10_000
+
 const convertTableAnswer = (
   answer: Record<string, string>[]
 ): TableAnswerV4 => {
+  if (!Array.isArray(answer)) {
+    throw new Error('Invalid table answer: expected an array of rows')
+  }
+  if (answer.length > MAX_V3_TABLE_ROWS) {
+    throw new Error(
+      `Invalid table answer: ${answer.length} rows exceeds ${MAX_V3_TABLE_ROWS}`
+    )
+  }
   const result: TableAnswerV4 = {}
   for (let i = 0; i < answer.length; i++) {
     const rowId = generateUUID()
@@ -91,6 +111,22 @@ const convertChildrenAnswer = (answer: {
   child: string[][]
   childFields: string[]
 }): ChildrenAnswerV4 => {
+  if (
+    !Array.isArray(answer?.child) ||
+    !Array.isArray(answer.childFields) ||
+    !answer.child.every(Array.isArray)
+  ) {
+    throw new Error(
+      'Invalid children answer: expected child and childFields arrays'
+    )
+  }
+  // Output size is child.length × childFields.length, so cap the product.
+  const cells = answer.child.length * answer.childFields.length
+  if (cells > MAX_V3_CHILDREN_CELLS) {
+    throw new Error(
+      `Invalid children answer: ${cells} cells exceeds ${MAX_V3_CHILDREN_CELLS}`
+    )
+  }
   const result: ChildrenAnswerV4 = {}
   for (let i = 0; i < answer.child.length; i++) {
     const childKey = `child${i}`

@@ -38,10 +38,7 @@ import { SavedViewColumnFilter, SubmissionMetadata } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import {
-  formatResponseForCell,
-  isDescribedFieldType,
-} from '~features/admin-form/responses/common/utils/formatResponseForCell'
+import { isDescribedFieldType } from '~features/admin-form/responses/common/utils/formatResponseForCell'
 import {
   getPendingResponseAtString,
   getWorkflowStatusText,
@@ -58,7 +55,6 @@ import {
   MRF_WORKFLOW_STATUS_LABEL,
 } from '~features/admin-form/responses/constants'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
-import { useDecryptedResponsesBySubmissionId } from '~features/admin-form/responses/queries'
 
 import { getAttachmentQuestionLabel } from '../../utils/attachmentQuestionLabel'
 import {
@@ -80,6 +76,8 @@ import {
   getIsPaymentsForm,
   getNetAmount,
   getReminderButtonState,
+  getResponseCells,
+  isSameFieldColumnSources,
 } from './utils'
 
 type ResponseColumnData = SubmissionMetadata
@@ -362,13 +360,13 @@ export const ResponsesTable = () => {
     sortColumnId,
     sortDirection,
     setVisibleSubmissionIds,
+    responsesBySubmissionId,
+    isDecrypting,
+    registerRowValueGetter,
   } = useUnlockedResponses()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
-
-  const { data: responsesBySubmissionId, isFetching: isDecrypting } =
-    useDecryptedResponsesBySubmissionId({ enabled: isDelightfulDashboard })
 
   const navigate = useNavigate()
 
@@ -407,13 +405,21 @@ export const ResponsesTable = () => {
     return BASE_RESPONSE_TABLE_COLUMNS
   }, [hasWorkflow, isPaymentsForm])
 
+  const previousFieldColumnSources = useRef<FieldColumnSource[]>([])
   const fieldColumnSources = useMemo(() => {
-    if (!isDelightfulDashboard || !form) return []
-    return getFieldColumnSources({
-      formFields: form.form_fields,
-      responsesBySubmissionId,
-      submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
-    })
+    const next =
+      !isDelightfulDashboard || !form
+        ? []
+        : getFieldColumnSources({
+            formFields: form.form_fields,
+            responsesBySubmissionId,
+            submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
+          })
+    if (isSameFieldColumnSources(next, previousFieldColumnSources.current)) {
+      return previousFieldColumnSources.current
+    }
+    previousFieldColumnSources.current = next
+    return next
   }, [form, isDelightfulDashboard, metadata, responsesBySubmissionId])
 
   // A field still on the form is labelled as the drawer labels it; a deleted
@@ -446,9 +452,7 @@ export const ResponsesTable = () => {
       accessor: ({ refNo }: ResponseColumnData) => {
         const responses = responsesBySubmissionId?.get(refNo)
         if (!responses) return undefined
-        return formatResponseForCell(
-          responses.find((response) => response._id === formField.id),
-        )
+        return getResponseCells(responses).get(formField.id) ?? ''
       },
       Cell: ({ value }: { value?: string }) => (
         <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
@@ -529,6 +533,27 @@ export const ResponsesTable = () => {
   useEffect(() => {
     setColumnOptions(columnOptions)
   }, [columnOptions, setColumnOptions])
+
+  useEffect(() => {
+    const prefixColumnsById = new Map(
+      prefixColumns.map((column) => [getColumnId(column), column]),
+    )
+    registerRowValueGetter((row, responses, columnId) => {
+      const column = prefixColumnsById.get(columnId)
+      if (!column) {
+        return responses
+          ? (getResponseCells(responses).get(columnId) ?? '')
+          : undefined
+      }
+      const value =
+        typeof column.accessor === 'function'
+          ? column.accessor(row, 0, { subRows: [], depth: 0, data: [row] })
+          : typeof column.accessor === 'string'
+            ? row[column.accessor as keyof ResponseColumnData]
+            : undefined
+      return typeof value === 'string' ? value : undefined
+    })
+  }, [prefixColumns, registerRowValueGetter])
 
   const {
     prepareRow,

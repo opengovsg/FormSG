@@ -50,6 +50,7 @@ const InlineTextListItem = ({
 
 type HowFilesAreSavedKey =
   | 'zipDescription'
+  | 'zipWithoutFoldersDescription'
   | 'csvDescription'
   | 'attachmentsDescription'
   | 'pdfsDescription'
@@ -89,7 +90,12 @@ export const ConfirmationScreen = ({
 
   const getHowFilesAreSavedKeys = (): HowFilesAreSavedKey[] => {
     if (isCsvOnly) return []
-    if (isOneZip) return ['zipDescription']
+    if (isOneZip)
+      return [
+        downloadOptions.isDownloadAttachments
+          ? 'zipDescription'
+          : 'zipWithoutFoldersDescription',
+      ]
     const keys: HowFilesAreSavedKey[] = []
     if (downloadOptions.isDownloadCsv) keys.push('csvDescription')
     if (downloadOptions.isDownloadAttachments)

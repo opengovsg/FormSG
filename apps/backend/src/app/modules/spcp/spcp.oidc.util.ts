@@ -1,6 +1,5 @@
 import { hasProp } from 'formsg-shared/utils/has-prop'
 import { JWTVerifyResult } from 'jose'
-import { EC, ECPrivate } from 'jwk-to-pem'
 import { pick } from 'lodash'
 import promiseRetry from 'promise-retry'
 
@@ -15,6 +14,9 @@ import {
 } from './spcp.oidc.client.types'
 
 const logger = createLoggerWithLabel(module)
+
+type EC = { kty: 'EC'; crv: string; x: string; y: string }
+type ECPrivate = EC & { d: string }
 /**
  * Helper function to retry a promise 2 times
  * Used to call NDI's endpoints

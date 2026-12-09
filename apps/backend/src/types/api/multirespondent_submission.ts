@@ -75,6 +75,7 @@ export type MultirespondentSubmissionDto = {
   responseMetadata?: ResponseMetadata
   workflowStep: number
   hashedSubmitterId?: string
+  legacyHashedSubmitterId?: string
   submitterId?: string
   myInfoReadOnlyFields?: string[]
   responses: FieldResponsesV4

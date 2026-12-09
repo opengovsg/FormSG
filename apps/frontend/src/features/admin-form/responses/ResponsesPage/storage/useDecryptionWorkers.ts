@@ -281,7 +281,7 @@ const useDecryptionWorkers = ({
             failedRefNo,
           } = decryptResult
           const getFolderPath = (refNo: string) =>
-            `${getResponseFolderName({ refNo })}/`
+            downloadAttachments ? `${getResponseFolderName({ refNo })}/` : ''
           const entries: ZipEntry[] = []
           const addPlaceholder = (failure: FailedDownload, path: string) => {
             failedDownloads.push(failure)
@@ -295,8 +295,10 @@ const useDecryptionWorkers = ({
                 name: FAILED_RESPONSE_NAME,
                 reason: 'response',
               },
-              getFolderPath(failedRefNo) +
-                getTombstoneName(FAILED_RESPONSE_NAME),
+              downloadAttachments
+                ? getFolderPath(failedRefNo) +
+                    getTombstoneName(FAILED_RESPONSE_NAME)
+                : getTombstoneName(getPdfTitle({ submissionId: failedRefNo })),
             )
           } else if (
             status.isDecryptionSuccessful &&
@@ -353,7 +355,7 @@ const useDecryptionWorkers = ({
                 )
               }
             }
-            entries.push({ name: folderPath })
+            if (folderPath) entries.push({ name: folderPath })
           }
           if (entries.length) {
             await workerApi.add(

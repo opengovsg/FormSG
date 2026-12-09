@@ -2,19 +2,17 @@ import { FormMetadata, FormOrigin, FormResponseMode } from 'formsg-shared/types'
 
 export const buildFormClientMetadata = ({
   isPaperTrackingSetUpPageEnabled,
-  isMrfCutoverEnabled,
   formOrigin,
   formResponseMode,
 }: {
   isPaperTrackingSetUpPageEnabled: boolean
-  isMrfCutoverEnabled: boolean
   formOrigin: FormOrigin | undefined
   formResponseMode: FormResponseMode
 }): Pick<FormMetadata, 'formOrigins'> | undefined => {
-  const isEscapeHatchFlow =
-    isMrfCutoverEnabled && formResponseMode === FormResponseMode.Encrypt
+  // Legacy (storage mode) set-up skips the origin question.
+  const isLegacySetup = formResponseMode === FormResponseMode.Encrypt
 
-  if (!isPaperTrackingSetUpPageEnabled || isEscapeHatchFlow || !formOrigin) {
+  if (!isPaperTrackingSetUpPageEnabled || isLegacySetup || !formOrigin) {
     return undefined
   }
 

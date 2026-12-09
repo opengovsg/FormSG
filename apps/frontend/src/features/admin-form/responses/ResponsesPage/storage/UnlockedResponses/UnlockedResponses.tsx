@@ -13,6 +13,7 @@ import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 import { useResultsNavLayout } from '../../../components/FormResultsNavbar'
 import { useStorageResponsesContext } from '../StorageResponsesContext'
 
+import { SCAN_KEEP_LIMIT } from './hooks/useFilterScan'
 import { DashboardVersionToggle } from './DashboardVersionToggle'
 import { DeleteViewModal } from './DeleteViewModal'
 import { DownloadButton } from './DownloadButton'
@@ -80,6 +81,8 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
         </Box>
         <DashboardVersionToggle />
       </Flex>
+
+      <ScanCappedNote />
 
       {isShowingRecentOnly ? (
         <Text textStyle="body-2" color="secondary.400" mb="1rem">
@@ -246,5 +249,26 @@ const LegacyUnlockedResponses = (): JSX.Element => {
         />
       </Box>
     </Flex>
+  )
+}
+
+const ScanCappedNote = (): JSX.Element | null => {
+  const { t } = useTranslation()
+  const { scan, isScanning } = useUnlockedResponses()
+
+  if (!isScanning || !scan?.isDone || scan.matchCount <= SCAN_KEEP_LIMIT) {
+    return null
+  }
+
+  return (
+    <Text textStyle="body-2" color="secondary.400" mb="1rem">
+      {t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.scanCapped',
+        {
+          limit: SCAN_KEEP_LIMIT.toLocaleString(),
+          matches: scan.matchCount.toLocaleString(),
+        },
+      )}
+    </Text>
   )
 }

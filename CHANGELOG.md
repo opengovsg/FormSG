@@ -2,6 +2,141 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.94.0](https://github.com/opengovsg/formsg/compare/v9.93.0...v9.94.0) (2026-12-08)
+
+
+### Features
+
+* **workflow:** disable send back for forms with a Plumber webhook (#10739) ([#10739](https://github.com/opengovsg/formsg/commit/e66a27fdf7e36efc47ae9d58ea6ca3695180948d))
+* **workflow:** remarks on stop, remind and reassign (#10737) ([#10737](https://github.com/opengovsg/formsg/commit/d973906cdce33f6044453b2fc34da3de590c6f48))
+
+
+### Bug Fixes
+
+* **frontend:** show Chinese as 华文 and fix focus ring in language picker (#10733) ([#10733](https://github.com/opengovsg/formsg/commit/f6449176b02d6676e25e3ac22b1af0905e04080b))
+* **workflow:** encrypt send back remarks (#10736) ([#10736](https://github.com/opengovsg/formsg/commit/2797c01505c65d9d040201d8a0ff30a2c4ebb7ea))
+
+## [9.93.0](https://github.com/opengovsg/formsg/compare/v9.92.0...v9.93.0) (2026-12-08)
+
+
+### Features
+
+* **responses:** save PDF-only downloads without response folders (#10708) ([#10708](https://github.com/opengovsg/formsg/commit/827f18348e482f4593603ba620114eb62a1382d1))
+
+## [9.92.0](https://github.com/opengovsg/formsg/compare/v9.91.3...v9.92.0) (2026-12-07)
+
+
+### Features
+
+* **frontend:** remove AI button from empty form placeholder (#10725) ([#10725](https://github.com/opengovsg/formsg/commit/f7f886cf113f840c01157ed651752b936e6fe20a))
+* **workflow:** clarify activity labels and identify form admins (#10700) ([#10700](https://github.com/opengovsg/formsg/commit/bf360e0b22ec2a5b2bf06ec9e149847d055aa34e))
+* **workflow:** group recipients and remarks under each action (#10699) ([#10699](https://github.com/opengovsg/formsg/commit/aad900431b34448e064f055c27113390a564434c))
+* **workflow:** group response status with its tracking link (#10701) ([#10701](https://github.com/opengovsg/formsg/commit/b35654285c41463d899d43f350c28c66823aef68))
+
+## [9.91.3](https://github.com/opengovsg/formsg/compare/v9.91.2...v9.91.3) (2026-12-07)
+
+
+### Dependencies
+
+* **deps:** bump node to 26.14.0 (#10720) ([#10720](https://github.com/opengovsg/formsg/commit/ae11ed703c45706b01fd394f0efac9a8e0e95f37))
+
+## [9.91.2](https://github.com/opengovsg/formsg/compare/v9.91.1...v9.91.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** only move the -latest base image tags on develop (#10728) ([#10728](https://github.com/opengovsg/formsg/commit/5c7068734b4636862230ffd83b3e5a073f06dcb6))
+* **ci:** pin the release image's runtime base to develop's (#10727) ([#10727](https://github.com/opengovsg/formsg/commit/832e576223f986c53e8c7c99ff343ca0412ff218))
+
+
+### Chores
+
+* retire the mrf-cutover feature flags and the mode selector (#10716) ([#10716](https://github.com/opengovsg/formsg/commit/65fa59b5ecde8e3ec9346dde0bcc599aab851fdd))
+
+## [9.91.1](https://github.com/opengovsg/formsg/compare/v9.91.0...v9.91.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **frontend:** open forms in the link, remembered or device language (#10715) ([#10715](https://github.com/opengovsg/formsg/commit/db944656936f2bb41a94c214ec7898f95dfba246))
+
+## [9.91.0](https://github.com/opengovsg/formsg/compare/v9.90.2...v9.91.0) (2026-12-07)
+
+
+### Features
+
+* **workflow:** gate the step accordions on their own flag (#10707) ([#10707](https://github.com/opengovsg/formsg/commit/3962ab75408ce778c0b2fe99aa69925b0efcaa27))
+
+## [9.90.2](https://github.com/opengovsg/formsg/compare/v9.90.1...v9.90.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
+
+### Chores
+
+* **DX:** speed up backend Jest (#10063) ([#10063](https://github.com/opengovsg/formsg/commit/b4f86e17a48ef0e34a2155563b87633eb23c6691))
+
+
+### Refactors
+
+* **express:** parse request paths with URL instead of url.parse (#10673) ([#10673](https://github.com/opengovsg/formsg/commit/d7ae0dce0f76905e676c21f612defd7af4f27877))
+
+## [9.90.1](https://github.com/opengovsg/formsg/compare/v9.90.0...v9.90.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **public-form:** post iframe submitted state for multirespondent forms (#10717) ([#10717](https://github.com/opengovsg/formsg/commit/182b88dbde4d4867d5ddf780ac078ab6d336b70e))
+
+## [9.90.0](https://github.com/opengovsg/formsg/compare/v9.89.0...v9.90.0) (2026-12-03)
+
+
+### Features
+
+* **backend:** let load tests past the rate limiters with a shared key (#10663) ([#10663](https://github.com/opengovsg/formsg/commit/2d1f21e6fa4798f4319cb94133dd08854ba6cad4))
+* **backend:** seed load test fixture forms (#10664) ([#10664](https://github.com/opengovsg/formsg/commit/ce0f8548b88136c59f955fd9f05234e937041f4a))
+* **load-tests:** add k6 scenarios for public form paths (#10665) ([#10665](https://github.com/opengovsg/formsg/commit/3dd13e5f21b45728c9ea5b27b48ae54f54e8e0c7))
+* **payments:** confirm card payments on the server behind a feature flag (#10615) ([#10615](https://github.com/opengovsg/formsg/commit/f2232c07606ea60cb879b346f7e31d3ffe4846f1))
+
+
+### CI
+
+* run k6 nightly against UAT (#10666) ([#10666](https://github.com/opengovsg/formsg/commit/bb835bb49942fe129c769b551191e4a4c1ed028c))
+
+## [9.89.0](https://github.com/opengovsg/formsg/compare/v9.88.2...v9.89.0) (2026-12-02)
+
+
+### Features
+
+* **submission:** log when single submission matches a previous-format id (#10713) ([#10713](https://github.com/opengovsg/formsg/commit/2202d38d1b288223dacbdcb4d6fa436cd33f51b1))
+
+
+### Bug Fixes
+
+* **submission:** match submitter ids stored in the previous hash format (#10712) ([#10712](https://github.com/opengovsg/formsg/commit/e559b28ea6e9b39db79ebf1217d5bee9606228e7))
+
+## [9.88.2](https://github.com/opengovsg/formsg/compare/v9.88.1...v9.88.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **public-form:** load forms when the browser blocks session storage (#10704) ([#10704](https://github.com/opengovsg/formsg/commit/655fcfd933185aa674b45dc7712b4a494f129c24))
+
+
+### CI
+
+* **release:** post the release thread to #form when a release is cut (#10702) ([#10702](https://github.com/opengovsg/formsg/commit/68c7cb6f19031e32a6dcb74395a0de1046b4c66e))
+
+## [9.88.1](https://github.com/opengovsg/formsg/compare/v9.88.0...v9.88.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **mrf:** keep guided steps, typed e-service IDs and one close-form notice (#10692) ([#10692](https://github.com/opengovsg/formsg/commit/402391cce181bdbc9e4970c3154da506b4b8fe8b))
+
 ## [9.88.0](https://github.com/opengovsg/formsg/compare/v9.87.0...v9.88.0) (2026-11-30)
 
 

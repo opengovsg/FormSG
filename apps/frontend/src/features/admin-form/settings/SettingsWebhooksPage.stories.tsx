@@ -55,30 +55,6 @@ StorageModeEmpty.parameters = {
   },
 }
 
-const mrfCutoverOnGrowthBook = new GrowthBook({
-  features: { [featureFlags.mrfCutover]: { defaultValue: true } },
-})
-
-export const StorageModeMrfCutoverOn = Template.bind({})
-StorageModeMrfCutoverOn.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={mrfCutoverOnGrowthBook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-StorageModeMrfCutoverOn.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Encrypt,
-        },
-      }),
-    },
-  },
-}
-
 export const StorageModePlumberConnected = Template.bind({})
 StorageModePlumberConnected.parameters = {
   msw: {
@@ -296,26 +272,6 @@ StorageModeV4RolloutOnWithWebhook.parameters = {
     },
   },
 }
-
-export const StorageModeV4RolloutOnMrfCutover = Template.bind({})
-StorageModeV4RolloutOnMrfCutover.decorators = [
-  (Story) => (
-    <GrowthBookProvider
-      growthbook={
-        new GrowthBook({
-          features: {
-            [featureFlags.mrfWebhooksV4]: { defaultValue: true },
-            [featureFlags.mrfCutover]: { defaultValue: true },
-          },
-        })
-      }
-    >
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-StorageModeV4RolloutOnMrfCutover.parameters =
-  StorageModeV4RolloutOnWithWebhook.parameters
 
 export const V4Webhook = Template.bind({})
 V4Webhook.decorators = [withV4Webhooks]

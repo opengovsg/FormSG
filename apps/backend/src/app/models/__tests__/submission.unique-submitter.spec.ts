@@ -12,6 +12,7 @@ const EncryptSubmission = getEncryptSubmissionModel(mongoose)
 const EmailSubmission = getEmailSubmissionModel(mongoose)
 
 const SUBMITTER_ID = 'hashed-submitter-id'
+const LEGACY_SUBMITTER_ID = 'legacy-hashed-submitter-id'
 
 const MODELS = [
   {
@@ -42,14 +43,24 @@ const MODELS = [
 describe.each(MODELS)(
   '$name.saveIfSubmitterIdIsUnique',
   ({ model, buildContent }) => {
-    const save = (formId: ObjectId) =>
+    const save = (
+      formId: ObjectId,
+      submitterId: string = SUBMITTER_ID,
+      legacySubmitterId?: string,
+    ) =>
       (
         model.saveIfSubmitterIdIsUnique as (
           formId: string,
           submitterId: string,
           content: unknown,
+          legacySubmitterId?: string,
         ) => Promise<unknown>
-      )(String(formId), SUBMITTER_ID, buildContent(formId))
+      )(
+        String(formId),
+        submitterId,
+        { ...buildContent(formId), submitterId },
+        legacySubmitterId,
+      )
 
     beforeAll(() =>
       replSetDbHandler.connect([EncryptSubmission, EmailSubmission]),
@@ -77,6 +88,26 @@ describe.each(MODELS)(
       await save(new ObjectId())
 
       await expect(save(formId)).resolves.not.toBeNull()
+      await expect(model.countDocuments({ form: formId })).resolves.toBe(1)
+    })
+
+    it('refuses a submission when the submitter responded under the legacy hash', async () => {
+      const formId = new ObjectId()
+      await save(formId, LEGACY_SUBMITTER_ID)
+
+      await expect(
+        save(formId, SUBMITTER_ID, LEGACY_SUBMITTER_ID),
+      ).resolves.toBeNull()
+      await expect(model.countDocuments({ form: formId })).resolves.toBe(1)
+    })
+
+    it('saves a submission when the submitter responded under the legacy hash on another form', async () => {
+      const formId = new ObjectId()
+      await save(new ObjectId(), LEGACY_SUBMITTER_ID)
+
+      await expect(
+        save(formId, SUBMITTER_ID, LEGACY_SUBMITTER_ID),
+      ).resolves.not.toBeNull()
       await expect(model.countDocuments({ form: formId })).resolves.toBe(1)
     })
   },

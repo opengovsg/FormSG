@@ -70,7 +70,6 @@ export const enSG: Fields = {
     dropFieldHere: 'Drop your field here',
   },
   emptyFormPlaceholder: {
-    or: 'OR',
     dropFieldHere: 'Drop your field here',
     tapToAddField: 'Tap here to add a field',
     dragFromBuilderToStart: 'Drag a field from the left to start',
@@ -336,9 +335,7 @@ export const enSG: Fields = {
     },
     saveField: 'Save field',
     disabled: {
-      storageModeOnly: 'Payments are only available in storage mode.',
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly:
+      legacyOnly:
         'Payments are only available in the legacy version of FormSG.',
       mrfWorkflowSteps:
         'Remove all workflow steps to enable payments. A form cannot have both a payment field and a workflow.',

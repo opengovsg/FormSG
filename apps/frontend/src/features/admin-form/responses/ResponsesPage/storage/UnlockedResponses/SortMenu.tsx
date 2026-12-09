@@ -4,6 +4,7 @@ import { Box, MenuButton, MenuList, Text } from '@chakra-ui/react'
 
 import { SingleSelect } from '~components/Dropdown'
 import Menu from '~components/Menu'
+import Tooltip from '~components/Tooltip'
 
 import { useToolbarMenuDisclosure } from './hooks/useToolbarMenuDisclosure'
 import { normaliseSort, RESPONSE_NUMBER_COLUMN_ID } from './savedViews'
@@ -25,12 +26,25 @@ export const SortMenu = ({
   isIconOnly?: boolean
 }): JSX.Element => {
   const { t } = useTranslation()
-  const { column, direction, responseNumber, ascending, descending } = t(
+  const {
+    column,
+    direction,
+    responseNumber,
+    ascending,
+    descending,
+    sortUnavailable,
+  } = t(
     'features.adminForm.responses.responsesPage.storage.unlockedResponses.sortMenu',
     { returnObjects: true },
   )
-  const { columnOptions, sortColumnId, sortDirection, setSort } =
-    useUnlockedResponses()
+  const {
+    columnOptions,
+    sortColumnId,
+    sortDirection,
+    isSortDisabled,
+    sortLimit,
+    setSort,
+  } = useUnlockedResponses()
   const { isOpen, onOpen, onClose, buttonRef, listRef } =
     useToolbarMenuDisclosure()
 
@@ -51,20 +65,30 @@ export const SortMenu = ({
       onOpen={onOpen}
       onClose={onClose}
     >
-      <MenuButton
-        ref={buttonRef}
-        variant="clear"
-        colorScheme="secondary"
-        isActive={isOpen}
-        {...toolbarMenuButtonProps({
-          icon: <BiSortAlt2 fontSize="1.25rem" />,
-          label: t(
-            'features.adminForm.responses.responsesPage.storage.unlockedResponses.toolbar.sort',
-          ),
-          isOpen,
-          isIconOnly,
-        })}
-      />
+      <Tooltip
+        label={sortUnavailable.replace(
+          '{MAX_RESPONSES}',
+          sortLimit.toLocaleString('en-SG'),
+        )}
+        isDisabled={!isSortDisabled}
+        shouldWrapChildren
+      >
+        <MenuButton
+          ref={buttonRef}
+          variant="clear"
+          colorScheme="secondary"
+          isActive={isOpen}
+          isDisabled={isSortDisabled}
+          {...toolbarMenuButtonProps({
+            icon: <BiSortAlt2 fontSize="1.25rem" />,
+            label: t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.toolbar.sort',
+            ),
+            isOpen,
+            isIconOnly,
+          })}
+        />
+      </Tooltip>
       <MenuList ref={listRef} minW="18rem" maxW="20rem">
         <SectionLabel>{column}</SectionLabel>
         <Box px="1rem" py="0.75rem">

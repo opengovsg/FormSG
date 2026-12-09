@@ -270,6 +270,11 @@ jobs:
           sed -i "s/<CPU>/${ECS_CPU}/g" "$TASK_DEF_PATH"
           sed -i "s/<MEMORY>/${ECS_MEMORY}/g" "$TASK_DEF_PATH"
           sed -i "s/<ENVIRONMENT_SITE_NAME>/${ENVIRONMENT_SITE_NAME}/g" "$TASK_DEF_PATH"
+          if [ "$ENVIRONMENT_SITE_NAME" = "uat" ]; then
+            jq '(.containerDefinitions[] | select(.name == "formsg-app")).secrets += [{"name": "LOAD_TEST_BYPASS_KEY", "valueFrom": "/uat/LOAD_TEST_BYPASS_KEY"}]' \
+              "$TASK_DEF_PATH" > "$RUNNER_TEMP/task-def.json"
+            mv "$RUNNER_TEMP/task-def.json" "$TASK_DEF_PATH"
+          fi
 
       - name: Fill in the new image ID in the Amazon ECS task definition
         # Create a new task definition file with the image to be deployed

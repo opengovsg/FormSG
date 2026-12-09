@@ -31,6 +31,7 @@ export interface ResponsesResponsesPage {
           pdfsDescription: string
           downloadVersionLabel: string
           zipDescription: string
+          zipWithoutFoldersDescription: string
           howFilesAreSaved: string
           numberOfResponses: string
           estimatedTime: string
@@ -105,6 +106,7 @@ export interface ResponsesResponsesPage {
         responseNumber: string
         ascending: string
         descending: string
+        sortUnavailable: string
       }
       toolbar: {
         filter: string
@@ -135,6 +137,7 @@ export interface ResponsesResponsesPage {
         recentOnly: string
         recentOnlyWithView: string
         showMore: string
+        scanCapped: string
       }
     }
     storageResponsesTab: {

@@ -12,7 +12,6 @@ describe('buildFormClientMetadata', () => {
     (formOrigin) => {
       const metadata = buildFormClientMetadata({
         isPaperTrackingSetUpPageEnabled: true,
-        isMrfCutoverEnabled: false,
         formOrigin,
         formResponseMode: FormResponseMode.Multirespondent,
       })
@@ -24,7 +23,6 @@ describe('buildFormClientMetadata', () => {
   it('produces no formOrigins payload when the question is unanswered', () => {
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled: true,
-      isMrfCutoverEnabled: false,
       formOrigin: undefined,
       formResponseMode: FormResponseMode.Multirespondent,
     })
@@ -35,7 +33,6 @@ describe('buildFormClientMetadata', () => {
   it('produces no formOrigins payload when paper tracking is off', () => {
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled: false,
-      isMrfCutoverEnabled: false,
       formOrigin: FormOrigin.Paper,
       formResponseMode: FormResponseMode.Multirespondent,
     })
@@ -43,10 +40,9 @@ describe('buildFormClientMetadata', () => {
     expect(metadata).toBeUndefined()
   })
 
-  it('produces no formOrigins payload during the MRF-cutover escape hatch', () => {
+  it('produces no formOrigins payload for the legacy storage-mode set-up', () => {
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled: true,
-      isMrfCutoverEnabled: true,
       formOrigin: FormOrigin.Paper,
       formResponseMode: FormResponseMode.Encrypt,
     })

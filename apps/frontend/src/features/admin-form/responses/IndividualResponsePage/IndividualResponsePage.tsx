@@ -281,6 +281,7 @@ const IndividualResponseContent = ({
       </SimpleGrid>
       {hasWorkflow ? (
         <>
+          <Box mx="-1.5rem" borderTop="1px solid" borderColor="neutral.300" />
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing="1rem">
             <StackRow
               label={MRF_WORKFLOW_STATUS_LABEL}
@@ -293,33 +294,33 @@ const IndividualResponseContent = ({
               ) : null}
             </StackRow>
             <StackRow
-              label={MRF_PENDING_RESPONSE_AT_LABEL}
-              value={
-                isStopped ||
-                workflowStatus === undefined ||
-                workflowCurrentStepNumber === undefined ||
-                workflowNumTotalSteps === undefined
-                  ? '-'
-                  : getPendingResponseAtString({
-                      workflowStatus,
-                      workflowCurrentStepNumber,
-                      workflowNumTotalSteps,
-                    })
+              label={MRF_STATUS_TRACKING_LABEL}
+              value={''}
+              statusTrackerUrl={`${window.location.origin}/${getStatusTrackerPath(formId, submissionId)}`}
+              linkLabel={
+                isWorkflowActionsOn
+                  ? t(
+                      'features.adminForm.responses.individualResponse.statusTrackingLinkLabel',
+                    )
+                  : undefined
               }
               isLoading={isLoading}
               isError={isError}
             />
           </SimpleGrid>
           <StackRow
-            label={MRF_STATUS_TRACKING_LABEL}
-            value={''}
-            statusTrackerUrl={`${window.location.origin}/${getStatusTrackerPath(formId, submissionId)}`}
-            linkLabel={
-              isWorkflowActionsOn
-                ? t(
-                    'features.adminForm.responses.individualResponse.statusTrackingLinkLabel',
-                  )
-                : undefined
+            label={MRF_PENDING_RESPONSE_AT_LABEL}
+            value={
+              isStopped ||
+              workflowStatus === undefined ||
+              workflowCurrentStepNumber === undefined ||
+              workflowNumTotalSteps === undefined
+                ? '-'
+                : getPendingResponseAtString({
+                    workflowStatus,
+                    workflowCurrentStepNumber,
+                    workflowNumTotalSteps,
+                  })
             }
             isLoading={isLoading}
             isError={isError}

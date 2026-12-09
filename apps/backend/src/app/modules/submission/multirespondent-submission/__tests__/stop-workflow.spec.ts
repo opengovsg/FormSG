@@ -5,8 +5,10 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import getSubmissionModel, {
   getMultirespondentSubmissionModel,
 } from 'src/app/models/submission.server.model'
@@ -24,6 +26,8 @@ const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 const SubmissionModel = getSubmissionModel(mongoose)
 
 const formId = new ObjectId()
+const { publicKey: formPublicKey, secretKey: formSecretKey } =
+  formsgSdk.crypto.generate()
 const adminId = new ObjectId().toHexString()
 
 const createSubmission = (
@@ -52,6 +56,7 @@ const createSubmission = (
 const stop = (submissionId: unknown, form = formId) =>
   stopMultirespondentSubmission({
     formId: String(form),
+    formPublicKey,
     submissionId: String(submissionId),
     actor: { _id: adminId, email: 'admin@example.com' },
     emails: ['records@example.com'],
@@ -80,6 +85,37 @@ describe('stopMultirespondentSubmission', () => {
         emails: ['records@example.com'],
       }),
     ])
+  })
+
+  it('stores the remarks encrypted to the form public key', async () => {
+    const submission = await createSubmission()
+
+    const result = await stopMultirespondentSubmission({
+      formId: String(formId),
+      formPublicKey,
+      submissionId: String(submission._id),
+      actor: { _id: adminId, email: 'admin@example.com' },
+      emails: [],
+      remarks: 'Duplicate application',
+    })
+
+    const remarks = result._unsafeUnwrap().workflowEvents.at(-1)
+      ?.remarks as string
+    expect(remarks).not.toContain('Duplicate application')
+    expect(decryptWithSecretKey(formSecretKey, remarks)).toBe(
+      'Duplicate application',
+    )
+  })
+
+  it('leaves remarks off the event when none are given', async () => {
+    const submission = await createSubmission()
+
+    await stop(submission._id)
+
+    const stored = await MultirespondentSubmission.findById(
+      submission._id,
+    ).lean()
+    expect(stored?.workflowEvents?.at(-1)).not.toHaveProperty('remarks')
   })
 
   it('rejects a workflow that is already stopped', async () => {

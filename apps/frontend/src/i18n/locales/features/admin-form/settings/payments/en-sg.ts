@@ -11,17 +11,12 @@ export const enSG: Payments = {
     description: 'GST will be mentioned in proof of payment',
   },
   paymentUnsupportedMsg: {
-    shortDescription: 'Payments are only available in storage mode',
-    longDescription:
-      'Respondents can now make payment for fees or services directly on your form. This feature is only available in storage mode.',
-    learnMore: 'Learn more about payments',
-    // TODO [MRF-CUTOVER]: Remove cutover copy after cutover.
-    cutoverShortDescription:
+    shortDescription:
       'Payments are only available in the legacy version of FormSG',
-    cutoverLongDescription:
+    longDescription:
       'Respondents can make payment for fees or services directly on your form.',
-    cutoverDuplicateLink: 'Duplicate your form',
-    cutoverDuplicateSuffix: 'to use it.',
+    duplicateLink: 'Duplicate your form',
+    duplicateSuffix: 'to use it.',
   },
   stripeConnectBtn: {
     connect: 'Connect my Stripe account',
