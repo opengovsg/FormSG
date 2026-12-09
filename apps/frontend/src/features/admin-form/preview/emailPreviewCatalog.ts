@@ -88,12 +88,15 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
     collectsPayment &&
     settings.responseMode === FormResponseMode.Multirespondent
   )
+  // Named as on its card, in quotes so the name reads apart from the sentence.
+  const title = (field: { _id: string; title: string }) =>
+    `${questionNumbers.get(field._id)}. ${field.title || 'Untitled Email field'}`
   for (const field of sendsFieldConfirmations ? emailFields : []) {
     rows.push({
       id: field._id,
       kind: 'confirmation',
-      title: `${questionNumbers.get(field._id)}. ${field.title || 'Untitled Email field'}`,
-      to: `Address entered in ${field.title || 'the Email field'}`,
+      title: title(field),
+      to: `Email entered in "${title(field)}"`,
       field,
     })
   }
@@ -125,7 +128,14 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
       })
     recipients = [
       ...otherParties,
-      ...(stepOneField ? [`Address entered in ${stepOneField.title}`] : []),
+      ...(stepOneField
+        ? [
+            `Email entered in "${title({
+              _id: settings.stepOneEmailNotificationFieldId ?? '',
+              title: stepOneField.title,
+            })}"`,
+          ]
+        : []),
       ...notifiedSteps.map(
         ({ stepNumber, stepName }) =>
           `People in Step ${stepNumber}${stepName ? ' (' + stepName + ')' : ''}`,
