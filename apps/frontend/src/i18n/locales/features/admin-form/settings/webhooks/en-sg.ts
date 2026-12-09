@@ -1,6 +1,7 @@
 export const enSG = {
   title: 'Webhooks',
   integrationsTitle: 'Integrations',
+  otherTools: 'Connect to other tools',
   emailJson: {
     label: 'Enable JSON for email notifications',
     description:

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Divider, Skeleton } from '@chakra-ui/react'
+import { Divider, Skeleton, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import {
@@ -50,8 +50,13 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   const otherIntegrations = !isEmailMode ? (
     <>
       {isPlumberInSettings ? (
+        <Text as="h3" textStyle="subhead-1" color="secondary.700" mt="2.5rem">
+          {t('features.adminForm.settings.webhooks.otherTools')}
+        </Text>
+      ) : null}
+      {isPlumberInSettings ? (
         <PlumberTile
-          mt="2.5rem"
+          mt="0.75rem"
           target="_blank"
           rel="noopener noreferrer"
           hasArrow={false}
