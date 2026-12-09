@@ -8,6 +8,10 @@ import { FormResponseMode } from 'formsg-shared/types/form'
 
 import { ACTIVE_ADMINFORM_RESULTS_ROUTE_REGEX } from '~constants/routes'
 import { useToast } from '~hooks/useToast'
+import {
+  DateRangePicker,
+  dateRangePickerHelper,
+} from '~components/DateRangePicker'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
 
@@ -26,7 +30,13 @@ export const ChartsPage = (): JSX.Element => {
   const { t } = useTranslation()
   const { bleed: resultsNavBleed } = useResultsNavLayout()
   const { data: form, isLoading } = useAdminForm()
-  const { totalResponsesCount, secretKey } = useStorageResponsesContext()
+  const {
+    totalResponsesCount,
+    dateRangeResponsesCount,
+    secretKey,
+    dateRange,
+    setDateRange,
+  } = useStorageResponsesContext()
   const { pathname } = useLocation()
   const chartsMaxResponseCount = useFeatureValue(
     featureFlags.chartsMaxResponseCount,
@@ -77,7 +87,7 @@ export const ChartsPage = (): JSX.Element => {
     )
   }
 
-  if (responseCount > chartsMaxResponseCount) {
+  if ((dateRangeResponsesCount ?? responseCount) > chartsMaxResponseCount) {
     return (
       <EmptyChartsContainer
         title={t(
@@ -85,8 +95,20 @@ export const ChartsPage = (): JSX.Element => {
         )}
         subtitle={t(
           'features.adminForm.responses.charts.emptyChartContainer.tooManyResponses.subtitle',
+        ).replace(
+          '{MAX_RESPONSES}',
+          chartsMaxResponseCount.toLocaleString('en-SG'),
         )}
-      />
+      >
+        <DateRangePicker
+          value={dateRangePickerHelper.dateStringToDatePickerValue(dateRange)}
+          onChange={(nextDateRange) =>
+            setDateRange(
+              dateRangePickerHelper.datePickerValueToDateString(nextDateRange),
+            )
+          }
+        />
+      </EmptyChartsContainer>
     )
   }
 
