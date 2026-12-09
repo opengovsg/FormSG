@@ -14,7 +14,6 @@ import {
   WorkflowStatus,
 } from 'formsg-shared/types'
 
-import Button from '~components/Button'
 import Tooltip from '~components/Tooltip'
 
 import {
@@ -42,6 +41,7 @@ import {
   useWorkflowActionsSendBackGate,
   useWorkflowActionsSendBackMisc,
 } from './useWorkflowActionsGate'
+import { WorkflowActionTrigger } from './WorkflowActionTrigger'
 
 interface WorkflowActionsSectionProps {
   overview?: ReactNode
@@ -184,16 +184,13 @@ export const WorkflowActionsSection = ({
         </Text>
       ) : null}
       {canReassign ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="secondary"
-          leftIcon={<BiUser fontSize="1.25rem" />}
+        <WorkflowActionTrigger
+          icon={<BiUser fontSize="1.25rem" />}
           isDisabled={isLoading || !submissionSecretKey}
           onClick={addAssigneeModal.onOpen}
         >
           {t(`${WORKFLOW_ACTIONS_I18N}.reassignButton`)}
-        </Button>
+        </WorkflowActionTrigger>
       ) : null}
       {canSendBack ? (
         <Tooltip
@@ -201,29 +198,24 @@ export const WorkflowActionsSection = ({
           isDisabled={!isBlockedByWebhook}
           shouldWrapChildren
         >
-          <Button
-            size="sm"
-            variant="outline"
-            colorScheme="secondary"
-            leftIcon={<BiUndo fontSize="1.25rem" />}
+          <WorkflowActionTrigger
+            icon={<BiUndo fontSize="1.25rem" />}
             isDisabled={isLoading || !submissionSecretKey || isBlockedByWebhook}
             onClick={sendBackModal.onOpen}
           >
             {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
-          </Button>
+          </WorkflowActionTrigger>
         </Tooltip>
       ) : null}
       {canActOnWorkflow ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="danger"
-          leftIcon={<BiStopCircle fontSize="1.25rem" />}
+        <WorkflowActionTrigger
+          icon={<BiStopCircle fontSize="1.25rem" />}
+          isDanger
           isDisabled={isLoading}
           onClick={stopModal.onOpen}
         >
           {t(`${WORKFLOW_ACTIONS_I18N}.stopButton`)}
-        </Button>
+        </WorkflowActionTrigger>
       ) : null}
     </Flex>
   )
