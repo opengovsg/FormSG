@@ -17,7 +17,10 @@ import {
 } from 'formsg-shared/types'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
+import {
+  useIsDelightfulDashboard,
+  useResultsSortLimit,
+} from '~features/admin-form/responses/hooks'
 import {
   useAllFormResponses,
   useDecryptedResponsesBySubmissionId,
@@ -31,7 +34,7 @@ import { useStorageResponsesContext } from '../StorageResponsesContext'
 import { useDecryptNewResponses } from './hooks/useDecryptNewResponses'
 import { usePageSearchParams } from './hooks/usePageSearchParams'
 import { renderLimitToInclude } from './renderLimit'
-import { exceedsTableLimit } from './responseLimit'
+import { exceedsSortLimit, exceedsTableLimit } from './responseLimit'
 import {
   fromSavedView,
   hasActiveViewState,
@@ -136,6 +139,8 @@ interface UnlockedResponsesContextProps {
   clearColumnFilters: () => void
   sortColumnId?: string
   sortDirection: ResponseSortDirection
+  isSortDisabled: boolean
+  sortLimit: number
   setSort: (
     columnId: string | undefined,
     direction: ResponseSortDirection,
@@ -189,6 +194,7 @@ export const useUnlockedResponses = (): UnlockedResponsesContextProps => {
 
 const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
   const isInfiniteScroll = useIsDelightfulDashboard()
+  const sortLimit = useResultsSortLimit()
   const { data: form } = useAdminForm()
   const formId = form?._id
 
@@ -431,7 +437,10 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     [isInfiniteScroll, navigableMetadata, nextMetadata, prevMetadata],
   )
 
-  const { dateRange, setDateRange } = useStorageResponsesContext()
+  const { dateRange, setDateRange, dateRangeResponsesCount } =
+    useStorageResponsesContext()
+  const isSortDisabled =
+    isInfiniteScroll && exceedsSortLimit(dateRangeResponsesCount, sortLimit)
   const savedViews = useMemo(() => form?.savedViews ?? [], [form?.savedViews])
   const [selectedViewId, setSelectedViewId] = useState(ALL_RESPONSES_VIEW_ID)
 
@@ -536,8 +545,12 @@ const useProvideUnlockedResponses = (): UnlockedResponsesContextProps => {
     columnFilters,
     setColumnFilter,
     clearColumnFilters,
-    sortColumnId,
-    sortDirection,
+    sortColumnId: isSortDisabled ? undefined : sortColumnId,
+    sortDirection: isSortDisabled
+      ? SavedViewSortDirection.Descending
+      : sortDirection,
+    isSortDisabled,
+    sortLimit,
     setSort,
     responseCountState,
     responseCountScope,

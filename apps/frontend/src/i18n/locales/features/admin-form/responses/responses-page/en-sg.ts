@@ -124,6 +124,8 @@ export const enSG: ResponsesResponsesPage = {
         responseNumber: 'Response #',
         ascending: 'Ascending',
         descending: 'Descending',
+        sortUnavailable:
+          'Sort is not available for more than {MAX_RESPONSES} responses. Narrow the date range to sort.',
       },
       toolbar: {
         filter: 'Filter',

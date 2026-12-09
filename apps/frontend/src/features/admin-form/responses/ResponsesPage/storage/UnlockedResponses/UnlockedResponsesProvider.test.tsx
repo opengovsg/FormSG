@@ -50,6 +50,8 @@ const fixtures = vi.hoisted(() => ({
   },
   submissionId: undefined as string | undefined,
   dateRange: [] as string[],
+  dateRangeResponsesCount: undefined as number | undefined,
+  sortLimit: 1000,
   newDecrypt: { isError: false },
 }))
 
@@ -58,6 +60,7 @@ vi.mock('~features/admin-form/common/queries', () => ({
 }))
 vi.mock('~features/admin-form/responses/hooks', () => ({
   useIsDelightfulDashboard: () => true,
+  useResultsSortLimit: () => fixtures.sortLimit,
 }))
 vi.mock('~features/admin-form/responses/queries', () => ({
   useFormResponses: () => fixtures.search,
@@ -70,6 +73,7 @@ vi.mock('~features/analytics/AnalyticsEventService', () => ({
 vi.mock('../StorageResponsesContext', () => ({
   useStorageResponsesContext: () => ({
     dateRange: fixtures.dateRange,
+    dateRangeResponsesCount: fixtures.dateRangeResponsesCount,
     setDateRange: mockSetDateRange,
   }),
 }))
@@ -121,6 +125,81 @@ describe('UnlockedResponsesProvider', () => {
 
     expect(result.current.columnFilters).toEqual([])
     expect(mockSetDateRange).toHaveBeenLastCalledWith([])
+  })
+
+  describe('past the sort limit', () => {
+    afterEach(() => {
+      fixtures.dateRangeResponsesCount = undefined
+    })
+
+    it('takes the limit from delightful-dashboard-sort', () => {
+      fixtures.sortLimit = 5000
+      fixtures.dateRangeResponsesCount = 4000
+      const result = setupProvider()
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortLimit).toBe(5000)
+      fixtures.sortLimit = 1000
+    })
+
+    it('never disables sort when delightful-dashboard-sort is 0', () => {
+      fixtures.sortLimit = 0
+      fixtures.dateRangeResponsesCount = 50000
+      const result = setupProvider()
+
+      act(() => result.current.setSort('a', SavedViewSortDirection.Ascending))
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortColumnId).toBe('a')
+      fixtures.sortLimit = 1000
+    })
+
+    it('allows sort at exactly 1,000 responses in the date range', () => {
+      fixtures.dateRangeResponsesCount = 1000
+      const result = setupProvider()
+
+      act(() => result.current.setSort('a', SavedViewSortDirection.Ascending))
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortColumnId).toBe('a')
+    })
+
+    it('holds a saved view sort without applying it above 1,000 responses', () => {
+      fixtures.dateRangeResponsesCount = 1001
+      const result = setupProvider()
+
+      act(() => result.current.applyView(VIEW._id))
+
+      expect(result.current.isSortDisabled).toBe(true)
+      expect(result.current.sortColumnId).toBeUndefined()
+      expect(result.current.sortDirection).toBe(
+        SavedViewSortDirection.Descending,
+      )
+      expect(result.current.currentViewState.sortColumnId).toBe('a')
+    })
+
+    it('applies the held sort again once the date range is back under the limit', () => {
+      fixtures.dateRangeResponsesCount = 1001
+      const { result, rerender } = renderHook(() => useUnlockedResponses(), {
+        wrapper: UnlockedResponsesProvider,
+      })
+      act(() =>
+        result.current.setColumnOptions([
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ]),
+      )
+      act(() => result.current.applyView(VIEW._id))
+
+      fixtures.dateRangeResponsesCount = 400
+      rerender()
+
+      expect(result.current.isSortDisabled).toBe(false)
+      expect(result.current.sortColumnId).toBe('a')
+      expect(result.current.sortDirection).toBe(
+        SavedViewSortDirection.Ascending,
+      )
+    })
   })
 
   it('selects a view without changing the table', () => {
