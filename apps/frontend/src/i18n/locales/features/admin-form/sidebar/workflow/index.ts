@@ -63,11 +63,9 @@ export interface Workflow {
         keepCorppass: string
         chooseEsrvcId: string
         noEsrvcId: string
-        deletesWorkflow: string
         keepProvider: string
         keepNone: string
         deletedFieldsIntro: string
-        keepAllFields: string
         resetRestrictions: string
         failed: string
       }

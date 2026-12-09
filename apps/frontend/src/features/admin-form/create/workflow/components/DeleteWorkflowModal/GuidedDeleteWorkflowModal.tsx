@@ -219,9 +219,6 @@ export const GuidedDeleteWorkflowModal = ({
               <Text>{copy.description}</Text>
             ) : (
               <>
-                {entryPoint === 'first-step' ? (
-                  <Text>{t(`${COPY_KEY}.deletesWorkflow`)}</Text>
-                ) : null}
                 <Text>
                   {retainedProvider
                     ? t(`${COPY_KEY}.keepProvider`, {
@@ -239,9 +236,7 @@ export const GuidedDeleteWorkflowModal = ({
                       formFields={form?.form_fields ?? []}
                     />
                   </>
-                ) : (
-                  <Text>{t(`${COPY_KEY}.keepAllFields`)}</Text>
-                )}
+                ) : null}
                 <AffectedAuthFieldRules rules={rules} />
                 {resetRestrictions ? (
                   <Text>{t(`${COPY_KEY}.resetRestrictions`)}</Text>

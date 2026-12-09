@@ -65,13 +65,11 @@ export const enSG: Workflow = {
         keepCorppass: 'Your steps use Corppass with different e-service IDs.',
         chooseEsrvcId: 'Corppass e-service ID',
         noEsrvcId: 'No e-service ID',
-        deletesWorkflow: 'Deleting Step 1 deletes the entire workflow.',
         keepProvider:
           'This removes all workflow steps and approvals. Respondents will log in with {provider}.',
         keepNone:
           'This removes all workflow steps and approvals. Anyone with the form link can fill in every field.',
         deletedFieldsIntro: 'These fields will be deleted from your form:',
-        keepAllFields: 'All form fields will be kept.',
         resetRestrictions:
           'The original Step 1 eligibility list and one-response limit will be reset because its authentication provider is changing.',
         failed:
