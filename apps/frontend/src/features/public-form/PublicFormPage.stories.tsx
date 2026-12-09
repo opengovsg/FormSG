@@ -1,9 +1,9 @@
 import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { DateString, ErrorCode, Language } from 'formsg-shared/types'
-import { BasicField } from 'formsg-shared/types/field'
+import { BasicField, MyInfoAttribute } from 'formsg-shared/types/field'
 import {
   FormAuthType,
   FormColorTheme,
@@ -788,6 +788,82 @@ WithMyInfo.parameters = {
     },
   },
 }
+
+// Each story represents a different respondent visiting the same form.
+// Myinfo permits one instance of the Occupation attribute per form.
+const occupationProfile = (
+  fieldValue: string | undefined,
+  disabled: boolean,
+) => ({
+  msw: {
+    handlers: {
+      default: [
+        getPublicFormWithoutSectionsResponse({
+          overrides: {
+            spcpSession: { userName: 'S1234567A' },
+            form: {
+              title: 'Employment details',
+              startPage: { estTimeTaken: 1 },
+              responseMode: FormResponseMode.Encrypt,
+              authType: FormAuthType.MyInfo,
+              form_fields: [
+                {
+                  _id: '61540ece3d4a6e50ac0cc611',
+                  fieldType: BasicField.Dropdown,
+                  title: 'Occupation',
+                  required: true,
+                  disabled,
+                  description: '',
+                  fieldOptions: [],
+                  myInfo: { attr: MyInfoAttribute.Occupation },
+                  fieldValue,
+                },
+              ],
+            },
+          },
+        }),
+        ...DEFAULT_MSW_HANDLERS,
+      ],
+    },
+  },
+})
+
+export const MyinfoOccupationVerified = Template.bind({})
+MyinfoOccupationVerified.parameters = occupationProfile(
+  'ACCOUNTING BOOKKEEPER',
+  true,
+)
+MyinfoOccupationVerified.play = async ({ canvasElement }) => {
+  const canvas = within(canvasElement)
+  const field = await canvas.findByRole(
+    'group',
+    { name: 'Occupation' },
+    { timeout: 5000 },
+  )
+  const explanation =
+    /not editable because it has been verified by a government agency/i
+  // The tooltip is portalled to body, so query the whole screen.
+  const tooltip = () => screen.queryByRole('tooltip', { name: explanation })
+
+  await userEvent.hover(field)
+  await waitFor(() => expect(tooltip()).toBeVisible())
+  await userEvent.unhover(field)
+  await waitFor(() => expect(tooltip()).toBeNull())
+
+  field.focus()
+  await waitFor(() => expect(tooltip()).toBeVisible())
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(tooltip()).toBeNull())
+}
+
+export const MyinfoOccupationEditable = Template.bind({})
+MyinfoOccupationEditable.parameters = occupationProfile(
+  'ACCOUNTING BOOKKEEPER',
+  false,
+)
+
+export const MyinfoOccupationBlank = Template.bind({})
+MyinfoOccupationBlank.parameters = occupationProfile(undefined, false)
 
 export const WithPayment = Template.bind({})
 WithPayment.parameters = {
