@@ -124,6 +124,21 @@ export const SettingsEmailsPage = (): JSX.Element => {
     if (launch()) return
     blockedToast({ description: t(`${key}.previewBlocked`) })
   }
+  // A confirmation email that will not be sent has a card but no preview.
+  const unsent = rows.find(
+    (row) =>
+      row.kind === 'confirmation' &&
+      row.id === selectedId &&
+      !options.some((option) => option.value === row.id),
+  )
+  const shownId = unsent?.id ?? (preview && getRowId(preview.value))
+  const show = (id: string) => {
+    if (shownId === id) return
+    const option =
+      options.find((entry) => entry.value === id) ??
+      options.find((entry) => getRowId(entry.value) === id)
+    if (option || id !== 'completion') setSelectedId(option?.value ?? id)
+  }
   const stripeConnected =
     settings.responseMode === FormResponseMode.Encrypt &&
     settings.payments_channel.channel !== PaymentChannel.Unconnected
@@ -174,7 +189,15 @@ export const SettingsEmailsPage = (): JSX.Element => {
             const members = rows.filter((row) => row.kind === kind)
             if (!members.length) return null
             return (
-              <Stack as="section" key={kind} aria-label={name} spacing="1.5rem">
+              <Stack
+                as="section"
+                key={kind}
+                aria-label={name}
+                spacing="1.5rem"
+                onClick={
+                  kind === 'completion' ? () => show('completion') : undefined
+                }
+              >
                 <Stack spacing="0.25rem">
                   <Text as="h3" textStyle="h4" color="secondary.700">
                     {name}
@@ -204,11 +227,17 @@ export const SettingsEmailsPage = (): JSX.Element => {
                       const enabled = (
                         drafts[row.id] ?? row.field.autoReplyOptions
                       )?.hasAutoReply
+                      const shown = shownId === row.id
                       return (
                         <Accordion
                           key={row.id}
                           border="1px solid"
-                          borderColor="secondary.200"
+                          borderColor={shown ? 'primary.500' : 'secondary.200'}
+                          boxShadow={
+                            shown
+                              ? '0 0 0 1px var(--chakra-colors-primary-500)'
+                              : undefined
+                          }
                           borderRadius={cardRadius}
                           bg="white"
                           overflow="hidden"
@@ -216,17 +245,19 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           index={
                             (expanded[row.id] ?? members.length === 1) ? 0 : -1
                           }
-                          onChange={(index) =>
+                          onChange={(index) => {
                             setExpanded((current) => ({
                               ...current,
                               [row.id]: index === 0,
                             }))
-                          }
+                            if (index === 0) show(row.id)
+                          }}
                         >
                           <AccordionItem border="0">
                             <Box as="h4" flex="1" minW={0}>
                               <AccordionButton
                                 id={'email-settings-' + row.id}
+                                aria-current={shown || undefined}
                                 textAlign="left"
                                 py="1rem"
                                 px={{ base: '1rem', md: '2rem' }}
@@ -258,11 +289,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
                               px={0}
                               pt="1rem"
                               pb={{ base: '1rem', md: '2rem' }}
+                              onClick={() => show(row.id)}
                             >
                               <ConfirmationEditor
                                 field={row.field}
                                 draft={drafts[row.id]}
                                 onDraftChange={(value) => {
+                                  if (value) setSelectedId(row.id)
                                   setDrafts((current) => ({
                                     ...current,
                                     [row.id]: value,
@@ -341,7 +374,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
         >
           {preview ? (
             <ScanEmailPreview
-              key={preview.value}
+              key={unsent?.id ?? preview.value}
               selector={
                 <SingleSelect
                   name="email-preview-selection"
@@ -349,12 +382,17 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   comboboxProps={{ labelId: 'email-preview-heading' }}
                   isClearable={false}
                   isSearchable={false}
-                  items={options}
-                  value={preview.value}
+                  items={
+                    unsent
+                      ? [...options, { value: unsent.id, label: unsent.title }]
+                      : options
+                  }
+                  value={unsent?.id ?? preview.value}
                   onChange={setSelectedId}
                 />
               }
               {...preview.props}
+              empty={!!unsent}
               onOpen={launch}
             />
           ) : (
