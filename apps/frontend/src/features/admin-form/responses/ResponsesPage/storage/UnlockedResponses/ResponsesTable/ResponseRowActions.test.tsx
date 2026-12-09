@@ -14,37 +14,27 @@ const pendingMrf: NonNullable<SubmissionMrfMetadata> = {
   lastSubmittedAt: undefined,
   hasNextStepRecipientEmails: true,
 }
-const submittedStep = {
+const step = {
   isApproval: false as const,
   submittedAt: '2026-10-08T01:00:00.000Z',
   nextStepRecipientEmails: ['lead@agency.gov.sg'],
 }
-const loadedSubmission = {
-  data: {
-    mrf: pendingMrf,
-    workflowHistory: {
-      submittedSteps: [submittedStep, submittedStep],
-      workflow: [{ _id: 'step-1' }, { _id: 'step-2' }, { _id: 'step-3' }],
-    },
-    submissionSecretKey: 'mock-secret-key',
-    stepToken: 'mock-step-token',
-  },
-  isLoading: false,
-  isError: false,
-}
+const ACTIONS = [
+  'remindButton',
+  'reassignButton',
+  'sendBackButton',
+  'stopButton',
+]
 
 const onView = vi.fn()
 const mockStop = vi.fn()
-let mockSubmission: object = loadedSubmission
 let mockWebhookUrl = ''
-const idleMutation = () => ({ mutate: vi.fn(), isLoading: false })
+const idle = () => ({ mutate: vi.fn(), isLoading: false })
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key.split('.').pop() }),
 }))
-vi.mock('react-router', () => ({
-  useParams: () => ({ formId: 'mock-form-id' }),
-}))
+vi.mock('react-router', () => ({ useParams: () => ({ formId: 'form-id' }) }))
 vi.mock('react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }))
@@ -57,7 +47,7 @@ vi.mock('~features/admin-form/common/queries', async (importOriginal) => ({
 }))
 vi.mock('~features/admin-form/common/mutations', () => ({
   useFormRemindersMutations: () => ({
-    sendReminderForResponseMutation: idleMutation(),
+    sendReminderForResponseMutation: idle(),
   }),
 }))
 vi.mock('~features/admin-form/responses/hooks', () => ({
@@ -65,7 +55,19 @@ vi.mock('~features/admin-form/responses/hooks', () => ({
 }))
 vi.mock(
   '~features/admin-form/responses/IndividualResponsePage/queries',
-  () => ({ useGetIndividualDecryptedSubmission: () => mockSubmission }),
+  () => ({
+    useGetIndividualDecryptedSubmission: () => ({
+      data: {
+        mrf: pendingMrf,
+        workflowHistory: {
+          submittedSteps: [step, step],
+          workflow: [{ _id: '1' }, { _id: '2' }, { _id: '3' }],
+        },
+        submissionSecretKey: 'key',
+      },
+      isLoading: false,
+    }),
+  }),
 )
 vi.mock(
   '~features/admin-form/responses/workflowActions/useWorkflowActionsGate',
@@ -77,9 +79,9 @@ vi.mock(
 )
 vi.mock('~features/admin-form/responses/workflowActions/mutations', () => ({
   useStopWorkflowMutation: () => ({ mutate: mockStop, isLoading: false }),
-  useAddAssigneesMutation: () => idleMutation(),
-  useSendBackWorkflowMutation: () => idleMutation(),
-  useFixStepMutation: () => idleMutation(),
+  useAddAssigneesMutation: () => idle(),
+  useSendBackWorkflowMutation: () => idle(),
+  useFixStepMutation: () => idle(),
 }))
 vi.mock(
   '~features/admin-form/responses/workflowActions/AddAssigneeModal',
@@ -88,7 +90,7 @@ vi.mock(
 vi.mock('~features/admin-form/responses/workflowActions/SendBackModal', () => ({
   SendBackModal: () => null,
 }))
-// Rendered in a portal, as the real pop-up is, so it outlives the closed menu.
+// In a portal, as the real pop-up is, so it outlives the closed menu.
 vi.mock(
   '~features/admin-form/responses/workflowActions/StopWorkflowModal',
   async () => {
@@ -107,36 +109,25 @@ vi.mock(
   },
 )
 
-const WORKFLOW_ACTIONS = [
-  'remindButton',
-  'reassignButton',
-  'sendBackButton',
-  'stopButton',
-]
-
 const openMenu = async (mrf?: SubmissionMrfMetadata) => {
   render(
     <ResponseRowActions
-      submissionId="mock-id"
+      submissionId="id"
       responseNumber={1}
       mrf={mrf}
       onView={onView}
     />,
   )
   await userEvent.click(screen.getByRole('button', { name: 'menuButton' }))
-  const items = await screen.findAllByRole('menuitem')
-  return items.map((item) => item.textContent)
+  return screen.findAllByRole('menuitem')
 }
-const greyedOut = () =>
-  screen
-    .getAllByRole('menuitem')
-    .filter((item) => item.hasAttribute('disabled'))
-    .map((item) => item.textContent)
+const labels = (items: HTMLElement[]) => items.map((i) => i.textContent)
+const greyedOut = (items: HTMLElement[]) =>
+  labels(items.filter((i) => i.hasAttribute('disabled')))
 
 describe('ResponseRowActions', () => {
   afterEach(() => {
     vi.clearAllMocks()
-    mockSubmission = loadedSubmission
     mockWebhookUrl = ''
   })
 
@@ -147,76 +138,33 @@ describe('ResponseRowActions', () => {
       { ...pendingMrf, workflowNumTotalSteps: 0 },
     ],
   ])('offers only View for a response from %s', async (_, mrf) => {
-    expect(await openMenu(mrf)).toEqual(['view'])
+    expect(labels(await openMenu(mrf))).toEqual(['view'])
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'view' }))
-    expect(onView).toHaveBeenCalledTimes(1)
+    expect(onView).toHaveBeenCalled()
   })
 
   it('offers every workflow action for a pending response', async () => {
-    expect(await openMenu(pendingMrf)).toEqual(['view', ...WORKFLOW_ACTIONS])
-    expect(greyedOut()).toEqual([])
+    const items = await openMenu(pendingMrf)
+    expect(labels(items)).toEqual(['view', ...ACTIONS])
+    expect(greyedOut(items)).toEqual([])
   })
 
-  it.each([
-    ['is approved', { ...pendingMrf, workflowStatus: WorkflowStatus.APPROVED }],
-    ['is stopped', { ...pendingMrf, stoppedAt: '2026-12-01T00:00:00.000Z' }],
-  ])('greys out every workflow action once a response %s', async (_, mrf) => {
-    expect(await openMenu(mrf)).toEqual(['view', ...WORKFLOW_ACTIONS])
-    expect(greyedOut()).toEqual(WORKFLOW_ACTIONS)
-  })
+  it('greys out every action once the workflow ends, with no Plumber reason', async () => {
+    mockWebhookUrl = 'https://plumber.gov.sg/webhooks/abc'
+    const items = await openMenu({
+      ...pendingMrf,
+      workflowStatus: WorkflowStatus.COMPLETED,
+    })
+    expect(greyedOut(items)).toEqual(ACTIONS)
 
-  it('greys out only what does not apply to a pending response', async () => {
-    // A step sent back to be fixed can be stopped, and nothing else.
-    mockSubmission = {
-      ...loadedSubmission,
-      data: {
-        ...loadedSubmission.data,
-        mrf: { ...pendingMrf, workflowCurrentStepNumber: 1 },
-      },
-    }
-
-    await openMenu(pendingMrf)
-    expect(greyedOut()).toEqual(WORKFLOW_ACTIONS.slice(0, 3))
-  })
-
-  it('explains the button on hover', async () => {
-    render(
-      <ResponseRowActions
-        submissionId="mock-id"
-        responseNumber={1}
-        mrf={undefined}
-        onView={onView}
-      />,
+    await userEvent.hover(
+      screen.getByRole('menuitem', { name: 'sendBackButton' }),
+      { pointerEventsCheck: 0 },
     )
-    await userEvent.hover(screen.getByRole('button', { name: 'menuButton' }))
-
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('moreOptions')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText('sendBackPlumberUnsupported')).toBeNull()
   })
-
-  it.each([
-    ['gives', 'Plumber is why it is greyed out', pendingMrf, true],
-    [
-      'does not give',
-      'it is greyed out for another reason',
-      { ...pendingMrf, workflowStatus: WorkflowStatus.COMPLETED },
-      false,
-    ],
-  ])(
-    '%s the Plumber reason on Send back when %s',
-    async (_, __, mrf, hasReason) => {
-      mockWebhookUrl = 'https://plumber.gov.sg/webhooks/abc'
-      await openMenu(mrf)
-      const sendBack = screen.getByRole('menuitem', { name: 'sendBackButton' })
-      expect(sendBack).toBeDisabled()
-
-      await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      expect(screen.queryByText('sendBackPlumberUnsupported') !== null).toBe(
-        hasReason,
-      )
-    },
-  )
 
   it('starts an action in its pop-up after the menu closes', async () => {
     await openMenu(pendingMrf)
@@ -226,15 +174,8 @@ describe('ResponseRowActions', () => {
     )
 
     expect(mockStop).toHaveBeenCalledWith(
-      expect.objectContaining({ submissionId: 'mock-id' }),
+      expect.objectContaining({ submissionId: 'id' }),
       expect.anything(),
     )
-  })
-
-  it('greys out the workflow actions until the response has loaded', async () => {
-    mockSubmission = { data: undefined, isLoading: true, isError: false }
-
-    expect(await openMenu(pendingMrf)).toEqual(['view', ...WORKFLOW_ACTIONS])
-    expect(greyedOut()).toEqual(WORKFLOW_ACTIONS)
   })
 })

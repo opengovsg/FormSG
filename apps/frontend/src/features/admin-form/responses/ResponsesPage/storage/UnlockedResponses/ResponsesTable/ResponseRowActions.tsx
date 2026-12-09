@@ -55,12 +55,10 @@ export const ResponseRowActions = ({
     !mrf?.stoppedAt && mrf?.workflowStatus === WorkflowStatus.PENDING
 
   return (
-    // RATIONALE: the row opens the response when clicked, and clicks in the
-    // menu reach the row through React even though the list is in a portal.
+    // Menu clicks would otherwise also open the row.
     <Box mx="-0.25rem" onClick={(event) => event.stopPropagation()}>
-      {/* Kept mounted once opened, so a pop-up outlives the closed menu. */}
+      {/* Kept mounted so a pop-up outlives the closed menu. */}
       <Menu isLazy lazyBehavior="keepMounted" placement="bottom-start">
-        {/* Above the button, so it does not cover the menu opening below. */}
         <Tooltip label={t('features.common.moreOptions')} placement="top">
           <MenuButton
             as={IconButton}
@@ -79,7 +77,6 @@ export const ResponseRowActions = ({
             _expanded={{ bg: 'secondary.200', color: 'secondary.500' }}
           />
         </Tooltip>
-        {/* The table clips what overflows its cells. */}
         <Portal>
           <Menu.List>
             <Menu.Item
@@ -90,7 +87,6 @@ export const ResponseRowActions = ({
                 'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.view',
               )}
             </Menu.Item>
-            {/* Only a pending response needs its details to be acted on. */}
             {!hasWorkflowSubmission([{ mrf }]) ? null : isWorkflowPending ? (
               <PendingWorkflowActions submissionId={submissionId} mrf={mrf} />
             ) : (

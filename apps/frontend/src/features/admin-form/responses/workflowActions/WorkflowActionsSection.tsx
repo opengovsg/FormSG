@@ -48,10 +48,7 @@ interface WorkflowActionsSectionProps {
   submissionSecretKey?: string
   stepToken?: string
   isLoading: boolean
-  /**
-   * Renders the actions as items of the surrounding menu, not buttons. A menu
-   * greys out an action that does not apply, where the buttons leave it out.
-   */
+  /** As menu items, greying out what the buttons would leave out. */
   asMenuItems?: boolean
 }
 

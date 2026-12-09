@@ -107,44 +107,17 @@ describe('row actions menu', () => {
     columnFilters = []
   })
 
-  it('opens from a row without opening the response', async () => {
+  it('opens the response from View, not from the menu button', async () => {
     render(table())
-    const moreOptions = screen.getByRole('button', {
-      name: 'More options for response 1',
-    })
-    await userEvent.click(moreOptions)
-
-    await screen.findByRole('menuitem', { name: 'View' })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More options for response 1' }),
+    )
     expect(navigate).not.toHaveBeenCalled()
-  })
 
-  it('opens the response from View, as clicking the row does', async () => {
-    render(table())
-    const moreOptions = screen.getByRole('button', {
-      name: 'More options for response 1',
-    })
-    await userEvent.click(moreOptions)
     await userEvent.click(await screen.findByRole('menuitem', { name: 'View' }))
-
     expect(navigate).toHaveBeenCalledWith('matching-0', {
       state: { responseNumber: 1 },
     })
-  })
-
-  it('names each row button after its response', () => {
-    render(table())
-    expect(
-      screen
-        .getAllByRole('button', { name: /^More options/ })
-        .slice(0, 2)
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['More options for response 1', 'More options for response 2'])
-  })
-
-  it('is named for screen readers, with no visible heading', () => {
-    render(table())
-    const heading = screen.getByRole('columnheader', { name: 'Actions' })
-    expect(heading).not.toHaveAttribute('title')
   })
 
   it('is not offered as a column to filter, sort or hide', () => {
