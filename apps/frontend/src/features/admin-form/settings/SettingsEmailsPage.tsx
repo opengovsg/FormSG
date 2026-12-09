@@ -41,6 +41,7 @@ import {
 } from '../preview/emailPreviewCatalog'
 
 import { CategoryHeader } from './components/CategoryHeader'
+import { EmailJsonToggle } from './components/EmailJsonToggle'
 import { EmailNotificationsHeader } from './components/EmailNotificationsHeader'
 import { FormEmailSection } from './components/FormEmailSection'
 import {
@@ -52,6 +53,7 @@ import {
   ScanEmailPreview,
 } from './components/ScanEmailPreview'
 import { useOpenEmailPreview } from './components/ScanEmailPreviewSnapshot'
+import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
 import { useAdminFormSettings } from './queries'
 
 export const SettingsEmailsPage = (): JSX.Element => {
@@ -60,6 +62,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const blockedToast = useToast({ status: 'danger', isClosable: true })
   const groupNames = t(`${key}.groups`, { returnObjects: true })
   const { cardRadius } = useWorkflowSurfaces()
+  const { isEmailJsonToggleOn } = useIntegrationsFlags()
   const settingsQuery = useAdminFormSettings()
   const formQuery = useAdminForm()
   const [params] = useSearchParams()
@@ -378,6 +381,11 @@ export const SettingsEmailsPage = (): JSX.Element => {
                     )
                   })}
                 </Stack>
+                {kind === 'completion' &&
+                  isEmailJsonToggleOn &&
+                  settings.responseMode !== FormResponseMode.Email && (
+                    <EmailJsonToggle />
+                  )}
               </Stack>
             )
           })}
