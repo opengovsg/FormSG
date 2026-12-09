@@ -210,7 +210,7 @@ export const WorkflowActionsSection = ({
       {(asMenuItems ? isSendBackOn : canSendBack) ? (
         <Tooltip
           label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackWebhookUnsupported`)}
-          isDisabled={!isBlockedByWebhook}
+          isDisabled={!isBlockedByWebhook || !canSendBack}
           shouldWrapChildren
         >
           <WorkflowActionTrigger

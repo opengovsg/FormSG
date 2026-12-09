@@ -36,6 +36,7 @@ const loadedSubmission = {
 const onView = vi.fn()
 const mockStop = vi.fn()
 let mockSubmission: object = loadedSubmission
+let mockWebhookUrl = ''
 const idleMutation = () => ({ mutate: vi.fn(), isLoading: false })
 
 vi.mock('react-i18next', () => ({
@@ -50,7 +51,9 @@ vi.mock('react-query', () => ({
 vi.mock('~features/admin-form/common/queries', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useAdminFormCollaborators: () => ({ hasEditAccess: true }),
-  useAdminForm: () => ({ data: { authType: 'NIL' } }),
+  useAdminForm: () => ({
+    data: { authType: 'NIL', webhook: { url: mockWebhookUrl } },
+  }),
 }))
 vi.mock('~features/admin-form/common/mutations', () => ({
   useFormRemindersMutations: () => ({
@@ -134,6 +137,7 @@ describe('ResponseRowActions', () => {
   afterEach(() => {
     vi.clearAllMocks()
     mockSubmission = loadedSubmission
+    mockWebhookUrl = ''
   })
 
   it.each([
@@ -189,6 +193,30 @@ describe('ResponseRowActions', () => {
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('moreOptions')
   })
+
+  it.each([
+    ['gives', 'Plumber is why it is greyed out', pendingMrf, true],
+    [
+      'does not give',
+      'it is greyed out for another reason',
+      { ...pendingMrf, workflowStatus: WorkflowStatus.COMPLETED },
+      false,
+    ],
+  ])(
+    '%s the Plumber reason on Send back when %s',
+    async (_, __, mrf, hasReason) => {
+      mockWebhookUrl = 'https://plumber.gov.sg/webhooks/abc'
+      await openMenu(mrf)
+      const sendBack = screen.getByRole('menuitem', { name: 'sendBackButton' })
+      expect(sendBack).toBeDisabled()
+
+      await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.queryByText('sendBackPlumberUnsupported') !== null).toBe(
+        hasReason,
+      )
+    },
+  )
 
   it('starts an action in its pop-up after the menu closes', async () => {
     await openMenu(pendingMrf)
