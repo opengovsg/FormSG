@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { BiShow } from 'react-icons/bi'
+import { BiLinkExternal } from 'react-icons/bi'
 import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
@@ -21,7 +21,7 @@ import type { EmailMessageProps } from '../../preview/emailPreviewCatalog'
 
 import { ScanEmailPreviewLegacy } from './ScanEmailPreviewLegacy'
 
-const responseId = '670000000000000000000001'
+const responseId = '6b0e348488d90db0b7ac658e'
 const previewLogo =
   'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(formLogo)
 const timestamp = 'Thu, 03 Dec 2026 10:00:00 AM'
@@ -286,13 +286,13 @@ export function EmailMessagePreview({
 
 export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
   return (
-    <Tooltip label="Open preview in new tab">
+    <Tooltip label="Preview email in new tab">
       <IconButton
         type="button"
         variant="clear"
         colorScheme="secondary"
-        aria-label="Open preview in new tab"
-        icon={<BiShow aria-hidden />}
+        aria-label="Preview email in new tab"
+        icon={<BiLinkExternal aria-hidden />}
         onClick={onClick}
       />
     </Tooltip>

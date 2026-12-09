@@ -13,9 +13,9 @@ export const enSG = {
   previewBlocked: 'The preview could not open. Allow pop-ups and try again.',
   previewEmpty: 'This form has no emails configured to send.',
   describeConfirmationStep:
-    'Choose which email fields send a confirmation when their workflow step is submitted.',
+    'Choose which Email fields send a confirmation when their workflow step is submitted.',
   describeConfirmationResponse:
-    'Choose which email fields send a confirmation when a response is submitted.',
+    'Choose which Email fields send a confirmation when a response is submitted.',
   describePaymentReceipt:
     'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
   recipients: 'Recipients',
