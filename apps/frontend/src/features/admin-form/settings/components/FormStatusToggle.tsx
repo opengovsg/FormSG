@@ -226,8 +226,8 @@ export const FormStatusToggle = ({
               source={source}
               isSaving={isSaving}
               isSavingOrigin={mutateFormOrigins.isLoading}
-              onActivate={(onSettled) =>
-                mutateFormStatus.mutate(FormStatus.Public, { onSettled })
+              onActivate={(onSuccess) =>
+                mutateFormStatus.mutate(FormStatus.Public, { onSuccess })
               }
               onSaveOrigin={(origin, onSuccess) =>
                 mutateFormOrigins.mutate(origin, { onSuccess })

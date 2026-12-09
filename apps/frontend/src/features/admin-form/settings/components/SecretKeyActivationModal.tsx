@@ -17,7 +17,7 @@ export interface SecretKeyActivationModalProps extends Pick<
   source: 'Settings' | 'Share'
   isSaving: boolean
   isSavingOrigin: boolean
-  onActivate: (onSettled: () => void) => void
+  onActivate: (onSuccess: () => void) => void
   onSaveOrigin: (origin: FormOrigin, onSuccess: () => void) => void
   publicKey: string
   /** Ask the origin question before the secret key (step 1 of 2). */
