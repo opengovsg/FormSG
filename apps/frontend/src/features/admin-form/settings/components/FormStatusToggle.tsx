@@ -46,7 +46,7 @@ export const FormStatusBanner = ({
       px="1.125rem"
       justify="space-between"
     >
-      <Text textStyle="subhead-1" id={id}>
+      <Text textStyle="subhead-1" id={id} data-testid="form-status">
         {t('features.adminForm.settings.general.status.description.prefix')}
         <b>
           {t(
