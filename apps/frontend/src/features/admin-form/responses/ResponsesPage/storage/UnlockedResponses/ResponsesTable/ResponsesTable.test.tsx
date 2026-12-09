@@ -1,5 +1,6 @@
 import { ChakraProvider } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import {
   SavedViewColumnFilter,
@@ -34,9 +35,11 @@ const callbacks = {
 }
 const hiddenColumnIds: string[] = []
 const decrypted = new Map()
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
+const navigate = vi.fn()
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@growthbook/growthbook-react', () => ({ useFeatureIsOn: () => true }))
-vi.mock('~features/admin-form/common/queries', () => ({
+vi.mock('~features/admin-form/common/queries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useAdminForm: () => ({ data: form }),
 }))
 vi.mock('~features/admin-form/responses/hooks', () => ({
@@ -129,5 +132,50 @@ describe('workflow columns', () => {
     ] as SubmissionMetadata[]
     render(table())
     expect(screen.getByText('Workflow status')).toBeInTheDocument()
+  })
+})
+
+describe('row actions menu', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    columnFilters = []
+  })
+
+  it('opens from a row without opening the response', async () => {
+    render(table())
+    const [moreOptions] = screen.getAllByRole('button', {
+      name: 'More options',
+    })
+    await userEvent.click(moreOptions)
+
+    await screen.findByRole('menuitem', { name: 'View' })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('opens the response from View, as clicking the row does', async () => {
+    render(table())
+    const [moreOptions] = screen.getAllByRole('button', {
+      name: 'More options',
+    })
+    await userEvent.click(moreOptions)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'View' }))
+
+    expect(navigate).toHaveBeenCalledWith('matching-0', {
+      state: { responseNumber: 1 },
+    })
+  })
+
+  it('is named for screen readers, with no visible heading', () => {
+    render(table())
+    const heading = screen.getByRole('columnheader', { name: 'Actions' })
+    expect(heading).not.toHaveAttribute('title')
+  })
+
+  it('is not offered as a column to filter, sort or hide', () => {
+    render(table())
+    expect(callbacks.setColumnOptions).toHaveBeenLastCalledWith([
+      { id: 'refNo', label: 'Response ID' },
+      { id: 'submissionTime', label: 'Timestamp' },
+    ])
   })
 })

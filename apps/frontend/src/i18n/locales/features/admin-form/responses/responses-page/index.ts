@@ -77,6 +77,7 @@ export interface ResponsesResponsesPage {
           reminderSent: string
         }
         rowActions: {
+          heading: string
           view: string
         }
       }
