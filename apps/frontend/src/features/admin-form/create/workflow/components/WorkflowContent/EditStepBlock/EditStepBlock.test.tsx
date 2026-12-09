@@ -11,6 +11,10 @@ import * as SettingsService from '~features/admin-form/settings/SettingsService'
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
 import { AdminEditWorkflowState } from '../../../types'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../../utils/preferGuidedSetup.test-utils'
 import { SPOTLIGHT_TEST_ID } from '../../Spotlight'
 
 import * as editorStories from './EditStepBlock.stories'
@@ -65,7 +69,11 @@ describe('one decision at a time', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   describe('building step 1', () => {
     it('asks only for the step name, with nothing to go back to', async () => {
@@ -199,7 +207,11 @@ describe('what an unfinished step is allowed to save as', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   const WHAT_THEY_DO = { name: WHAT_THEY_DO_LABEL }
   const NO_RESPONDENT_TYPE = /please choose who fills in this step/i
@@ -253,7 +265,11 @@ describe('a guided step card that has not reached its last section', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   it('stays put when another step is clicked, rather than saving a half step', async () => {
     await openNewStepCard(WithWorkflow)
@@ -336,6 +352,53 @@ describe('step login accordions', () => {
     expect(approvals).toHaveAttribute('aria-expanded', 'true')
     expect(id).toHaveValue('invalid id')
     await waitFor(() => expect(id).toHaveFocus())
+  })
+
+  it('opens only Login from the picker and preserves the saved provider', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().openForFieldLogin(1))
+    await findOpenCard()
+    expect(
+      screen.getByRole('button', { name: 'Choose who fills in this step' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('button', FIELDS)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('button', APPROVALS)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('radio', { name: /^Corppass/ })).toBeChecked()
+  })
+
+  it('keeps a new field-setup step unsaved until explicit confirmation', async () => {
+    render(<StepLoginMixedProviders />)
+    await act(async () => useAdminWorkflowStore.getState().openForFieldLogin())
+    await findOpenCard()
+    expect(screen.getByRole('button', LOGIN)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Save step' }),
+    ).toBeInTheDocument()
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /step name/i }),
+      'Vendor',
+    )
+    const draft = useNavigationDraft.getState().draft
+    expect(draft?.dirty).toBe(true)
+    await act(async () => expect(await draft?.save()).toBe(false))
+    expect(
+      screen.getByText('Save or cancel this new step before leaving.'),
+    ).toBeVisible()
+    await userEvent.click(screen.getByRole('button', CANCEL))
+    expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
   })
 })
 

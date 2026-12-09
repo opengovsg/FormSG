@@ -27,6 +27,8 @@ export const enSG: ResponsesResponsesPage = {
           downloadVersionLabel: 'Download version',
           zipDescription:
             'All files will be saved in a single .zip file, with a folder for each response.',
+          zipWithoutFoldersDescription:
+            'All files will be saved in a single .zip file.',
           howFilesAreSaved: 'How files are saved',
           downloadTitle: 'Download files',
           filesToDownload: 'Files to download',
@@ -52,6 +54,13 @@ export const enSG: ResponsesResponsesPage = {
           noResponsesInSelectedDateRange:
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
           startDownload: 'Start download',
+          folderNameLabel: 'Name folders by',
+          folderNameDescription:
+            'Folders and PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
+          folderNamePlaceholder: 'Response ID only',
+          pdfNameLabel: 'Name PDFs by',
+          pdfNameDescription:
+            'PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
         },
         modal: {
           progressMessage:
@@ -122,6 +131,8 @@ export const enSG: ResponsesResponsesPage = {
         responseNumber: 'Response #',
         ascending: 'Ascending',
         descending: 'Descending',
+        sortUnavailable:
+          'Sort is not available for more than {MAX_RESPONSES} responses. Narrow the date range to sort.',
       },
       toolbar: {
         filter: 'Filter',
@@ -156,6 +167,8 @@ export const enSG: ResponsesResponsesPage = {
         recentOnlyWithView:
           'Only applying filters and sorting to the most recent {limit} responses',
         showMore: 'Show more',
+        scanCapped:
+          'Showing the first {limit} of {matches} matching responses. Download a CSV to get all of them.',
       },
     },
     storageResponsesTab: {

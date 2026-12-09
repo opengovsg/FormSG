@@ -11,6 +11,7 @@ import { MOCK_USER } from '~/mocks/msw/handlers/user'
 import { useAdminWorkflowStore } from '../adminWorkflowStore'
 import * as pageStories from '../CreatePageWorkflowTab.stories'
 import { AdminEditWorkflowState } from '../types'
+import { preferGuidedSetup } from '../utils/preferGuidedSetup.test-utils'
 
 import { SPOTLIGHT_TEST_ID } from './Spotlight'
 
@@ -19,8 +20,7 @@ const { NoWorkflow, NoWorkflowFormOpen } = composeStories(pageStories)
 const NEW_HEADER = /start creating a workflow for your form/i
 const NEW_SUBHEADER = /split your form into steps and send each one/i
 
-const GUIDED = { name: /start with guided setup/i }
-const MANUAL = { name: /set up manually/i }
+const CREATE = { name: /^create workflow$/i }
 
 const server = setupServer()
 
@@ -99,12 +99,14 @@ describe('the workflow tab intro screen', () => {
     await settleUser()
   }
 
-  it('says what a workflow does, and offers both ways in', async () => {
+  it('says what a workflow does, and offers one way in', async () => {
     await renderIntro()
 
     expect(screen.getByText(NEW_SUBHEADER)).toBeInTheDocument()
-    expect(screen.getByRole('button', GUIDED)).toBeInTheDocument()
-    expect(screen.getByRole('button', MANUAL)).toBeInTheDocument()
+    expect(screen.getByRole('button', CREATE)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /guided setup/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('illustrates a form rather than borrowing the real title', async () => {
@@ -119,14 +121,16 @@ describe('the workflow tab intro screen', () => {
     expect(screen.getByAltText('FormSG')).toBeInTheDocument()
   })
 
-  describe('the fork', () => {
+  describe('with a saved guided setup choice', () => {
+    beforeEach(() => preferGuidedSetup())
+
     it('skips the card for an admin who has been taught', async () => {
       const user = userEvent.setup()
       withGuidedSetupFlag(1)
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', GUIDED))
+        await user.click(screen.getByRole('button', CREATE))
       })
 
       expect(
@@ -143,7 +147,7 @@ describe('the workflow tab intro screen', () => {
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', GUIDED))
+        await user.click(screen.getByRole('button', CREATE))
       })
 
       expect(screen.getByText(/let's start with step 1/i)).toBeInTheDocument()
@@ -154,7 +158,7 @@ describe('the workflow tab intro screen', () => {
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', GUIDED))
+        await user.click(screen.getByRole('button', CREATE))
       })
 
       expect(useAdminWorkflowStore.getState().isGuidedSetup).toBe(true)
@@ -167,7 +171,7 @@ describe('the workflow tab intro screen', () => {
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', GUIDED))
+        await user.click(screen.getByRole('button', CREATE))
       })
       await act(async () => {
         await user.click(screen.getByRole('button', { name: /let's go/i }))
@@ -180,13 +184,15 @@ describe('the workflow tab intro screen', () => {
         screen.getByRole('button', { name: /^continue$/i }),
       ).toBeInTheDocument()
     })
+  })
 
-    it('opens every section at once from manual setup', async () => {
+  describe('without a saved choice', () => {
+    it('opens every section at once in manual setup', async () => {
       const user = userEvent.setup()
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', MANUAL))
+        await user.click(screen.getByRole('button', CREATE))
       })
 
       expect(useAdminWorkflowStore.getState().isGuidedSetup).toBe(false)
@@ -201,7 +207,7 @@ describe('the workflow tab intro screen', () => {
       await renderIntro()
 
       await act(async () => {
-        await user.click(screen.getByRole('button', MANUAL))
+        await user.click(screen.getByRole('button', CREATE))
       })
       await act(async () => {
         useAdminWorkflowStore.getState().setCompletedStep(0)
@@ -215,45 +221,40 @@ describe('the workflow tab intro screen', () => {
   })
 
   describe('while the form is open', () => {
-    it.each([
-      ['guided', GUIDED],
-      ['manual', MANUAL],
-    ])(
-      'asks the admin to close the form instead of starting %s setup',
-      async (_label, button) => {
-        const user = userEvent.setup()
-        await act(async () => {
-          render(<NoWorkflowFormOpen />)
-        })
-        await screen.findByText(NEW_HEADER, {}, { timeout: 10000 })
-        await settleUser()
+    it('asks the admin to close the form instead of starting a workflow', async () => {
+      const user = userEvent.setup()
+      preferGuidedSetup()
+      await act(async () => {
+        render(<NoWorkflowFormOpen />)
+      })
+      await screen.findByText(NEW_HEADER, {}, { timeout: 10000 })
+      await settleUser()
 
-        await act(async () => {
-          await user.click(screen.getByRole('button', button))
-        })
+      await act(async () => {
+        await user.click(screen.getByRole('button', CREATE))
+      })
 
-        expect(
-          await screen.findByText(
-            /you can only edit your workflow when your form is closed/i,
-          ),
-        ).toBeInTheDocument()
-        expect(
-          screen.getByRole('button', { name: /go to settings/i }),
-        ).toBeInTheDocument()
-        expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
-        expect(
-          screen.queryByText(/let's start with step 1/i),
-        ).not.toBeInTheDocument()
-      },
-    )
+      expect(
+        await screen.findByText(
+          /you can only edit your workflow when your form is closed/i,
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: /go to settings/i }),
+      ).toBeInTheDocument()
+      expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
+      expect(
+        screen.queryByText(/let's start with step 1/i),
+      ).not.toBeInTheDocument()
+    })
   })
 
-  it('starts a step straight away from manual setup', async () => {
+  it('starts a step straight away in manual setup', async () => {
     const user = userEvent.setup()
     await renderIntro()
 
     await act(async () => {
-      await user.click(screen.getByRole('button', MANUAL))
+      await user.click(screen.getByRole('button', CREATE))
     })
 
     expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({

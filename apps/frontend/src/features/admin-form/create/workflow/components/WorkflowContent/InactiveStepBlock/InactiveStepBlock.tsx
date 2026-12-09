@@ -23,9 +23,7 @@ import { FieldLogicBadge } from '~features/admin-form/create/logic/components/Lo
 import { LogicBadge } from '~features/admin-form/create/logic/components/LogicContent/InactiveLogicBlock/LogicBadge'
 
 import {
-  createOrEditDataSelector,
-  requestSwitchToSelector,
-  setToEditingSelector,
+  openStepSelector,
   useAdminWorkflowStore,
 } from '../../../adminWorkflowStore'
 import { useAdminFormWorkflow } from '../../../hooks/useAdminFormWorkflow'
@@ -64,9 +62,7 @@ export const InactiveStepBlock = ({
   const { idToFieldMap, formWorkflow, formFields = [] } = useAdminFormWorkflow()
   const { data: form } = useAdminForm()
   const isLoginShown = useIsStepLoginShown(stepNumber)
-  const setToEditing = useAdminWorkflowStore(setToEditingSelector)
-  const stateData = useAdminWorkflowStore(createOrEditDataSelector)
-  const requestSwitchTo = useAdminWorkflowStore(requestSwitchToSelector)
+  const openStep = useAdminWorkflowStore(openStepSelector)
   const isEditBlocked = useIsWorkflowEditBlocked()
   const {
     isOpen: isBlockedModalOpen,
@@ -79,19 +75,8 @@ export const InactiveStepBlock = ({
       onBlockedModalOpen()
       return
     }
-    if (stateData) {
-      requestSwitchTo(stepNumber)
-      return
-    }
-    setToEditing(stepNumber)
-  }, [
-    isEditBlocked,
-    onBlockedModalOpen,
-    stateData,
-    stepNumber,
-    setToEditing,
-    requestSwitchTo,
-  ])
+    openStep(stepNumber)
+  }, [isEditBlocked, onBlockedModalOpen, openStep, stepNumber])
 
   const isFirstStep = isFirstStepByStepNumber(stepNumber)
 

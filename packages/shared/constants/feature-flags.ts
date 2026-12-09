@@ -7,7 +7,6 @@ export const featureFlags = {
   ddSampleRateAdmin: 'dd-sample-rate-admin' as const,
   ddSampleRatePublic: 'dd-sample-rate-public' as const,
   standardisedEmailTemplate: 'standardised-email-template' as const,
-  mrfCutover: 'mrf-cutover' as const,
   enablePaperTrackingSetUpPage: 'enable-paper-tracking-set-up-page' as const,
   formIdJson: 'formid-json' as const,
   mrfPayments: 'mrf-payments' as const,
@@ -20,8 +19,11 @@ export const featureFlags = {
   isNricFieldEnabled: 'is-nric-field-enabled' as const,
   mrfStepLogin: 'mrf-singpass-all-steps' as const,
   mrfStepLoginKillSwitch: 'mrf-step-login-kill-switch' as const,
+  workflowBuilderRedesignAccordion:
+    'workflow-builder-redesign-accordion' as const,
   delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
-  escapeHatch: 'mrf-cutover-escape-hatch' as const,
+  delightfulDashboardPagination: 'delightful-dashboard-pagination' as const,
+  delightfulDashboardSort: 'delightful-dashboard-sort' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
   paymentInfoFormat: 'payment-info-format' as const,
@@ -34,6 +36,7 @@ export const featureFlags = {
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
+  attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {

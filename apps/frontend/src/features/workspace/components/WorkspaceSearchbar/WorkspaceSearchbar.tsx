@@ -21,8 +21,8 @@ import Menu from '~components/Menu'
 
 import { FilterOption } from '~features/workspace/types'
 import {
+  FILTER_OPTIONS,
   getFilterOptionLabel,
-  useDashboardFilterOptions,
 } from '~features/workspace/utils/dashboardFilter'
 
 export interface WorkspaceSearchbarProps {
@@ -109,7 +109,7 @@ export const WorkspaceSearchbar = forwardRef<WorkspaceSearchbarProps, 'input'>(
       onFilter,
     })
 
-    const filterOptions = useDashboardFilterOptions()
+    const filterOptions = FILTER_OPTIONS
 
     const filterRef = useRef<HTMLDivElement>(null)
 

@@ -1,6 +1,12 @@
 export const enSG = {
   title: 'General',
   status: {
+    loadFailed:
+      'Could not load the settings for opening and closing this form.',
+    saveFailed: 'Could not change the form status. Please try again.',
+    retry: 'Try again',
+    fixWorkflow: 'Fix in Workflow',
+    fixSettings: 'Fix in Settings',
     supplySingpassEServiceId:
       'Add a valid Corppass e-service ID in the Singpass section before opening your form.',
     supplyStepEServiceIds:

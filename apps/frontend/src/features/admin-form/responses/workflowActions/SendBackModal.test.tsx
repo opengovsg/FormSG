@@ -19,7 +19,7 @@ vi.mock('react-i18next', () => ({
         return `Step ${values.stepNumber}`
       if (key.endsWith('activityLog.stepNameLabel')) return ` · ${values.name}`
       if (key.endsWith('recipientsLabel')) return `People in ${values.stepName}`
-      if (key.endsWith('remarksTooLong')) return `Too long, max ${values.max}`
+      if (key.endsWith('remarks.tooLong')) return `Too long, max ${values.max}`
       return key.split('.').pop()
     },
   }),

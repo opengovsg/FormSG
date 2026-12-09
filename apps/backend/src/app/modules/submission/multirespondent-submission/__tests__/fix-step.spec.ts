@@ -10,6 +10,7 @@ import {
   WorkflowStatus,
   WorkflowType,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 
 import formsgSdk from 'src/app/config/formsg-sdk'
@@ -36,7 +37,8 @@ const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 
 const formId = new ObjectId()
 const actor = { _id: new ObjectId(), email: 'admin@example.com' }
-const { publicKey: formPublicKey } = formsgSdk.crypto.generate()
+const { publicKey: formPublicKey, secretKey: formSecretKey } =
+  formsgSdk.crypto.generate()
 
 const WORKFLOW = [1, 2, 3, 4].map((n) => ({
   _id: `step-${n}`,
@@ -152,8 +154,13 @@ describe('fix step', () => {
         stepNumber: 2,
         fromStepNumber: 4,
         emails: ['step2@example.com'],
-        remarks: 'Wrong date',
       })
+      expect(
+        decryptWithSecretKey(
+          formSecretKey,
+          stored?.workflowEvents.at(-1)?.remarks as string,
+        ),
+      ).toBe('Wrong date')
     })
 
     it('refuses a second fix while one is open', async () => {
@@ -173,6 +180,7 @@ describe('fix step', () => {
 
       const result = await addAssigneesToPendingStep({
         formId: String(formId),
+        formPublicKey,
         submissionId: String(submission._id),
         emails: ['new@example.com'],
         expectedStepNumber: 4,

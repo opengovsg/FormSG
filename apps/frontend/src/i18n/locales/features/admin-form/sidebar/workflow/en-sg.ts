@@ -358,8 +358,7 @@ export const enSG: Workflow = {
     header: 'Start creating a workflow for your form',
     subheader:
       'Split your form into steps and send each one to a different person in sequence. Everyone only fills in their own part.',
-    guided: 'Start with guided setup',
-    manual: 'Set up manually',
+    cta: 'Create workflow',
   },
   guided: {
     continue: 'Continue',

@@ -30,18 +30,11 @@ vi.mock('~utils/formSdk', () => ({
 const mrfMutation = { isLoading: false, mutate: vi.fn() }
 const storageMutation = { isLoading: false, mutate: vi.fn() }
 
-const setFlags = ({
-  cutover,
-  paperTracking,
-}: {
-  cutover: boolean
-  paperTracking: boolean
-}) => {
-  vi.mocked(useFeatureIsOn).mockImplementation((flag: string) => {
-    if (flag === featureFlags.mrfCutover) return cutover
-    if (flag === featureFlags.enablePaperTrackingSetUpPage) return paperTracking
-    return false
-  })
+const setFlags = ({ paperTracking }: { paperTracking: boolean }) => {
+  vi.mocked(useFeatureIsOn).mockImplementation(
+    (flag: string) =>
+      flag === featureFlags.enablePaperTrackingSetUpPage && paperTracking,
+  )
 }
 
 beforeEach(() => {
@@ -65,7 +58,7 @@ beforeEach(() => {
 
 describe('useCreateFormWizardContext — paper-forms origin step', () => {
   it('diverts from the title step to the origin step when paper tracking is enabled', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     act(() => result.current.formMethods.reset({ title: 'My form' }))
@@ -77,22 +70,17 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
     expect(mrfMutation.mutate).not.toHaveBeenCalled()
   })
 
-  it('diverts to the origin step even when MRF cutover is off (decoupled pilot)', async () => {
-    setFlags({ cutover: false, paperTracking: true })
+  it('defaults to a multi-respondent form', () => {
+    setFlags({ paperTracking: false })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
-    act(() => result.current.formMethods.reset({ title: 'My form' }))
-    await act(async () => {
-      await result.current.handleProceedFromDetails()
-    })
-
-    expect(result.current.currentStep).toBe(CreateFormFlowStates.Origin)
-    expect(storageMutation.mutate).not.toHaveBeenCalled()
-    expect(mrfMutation.mutate).not.toHaveBeenCalled()
+    expect(result.current.formMethods.getValues('responseMode')).toBe(
+      FormResponseMode.Multirespondent,
+    )
   })
 
-  it('creates the storage-mode form with the chosen origin as metadata', async () => {
-    setFlags({ cutover: false, paperTracking: true })
+  it('creates the storage-mode form without origin metadata', async () => {
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     act(() =>
@@ -107,15 +95,13 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
     })
 
     expect(storageMutation.mutate).toHaveBeenCalledTimes(1)
-    expect(storageMutation.mutate.mock.calls[0][0]).toEqual(
-      expect.objectContaining({
-        metadata: { formOrigins: { value: [FormOrigin.Paper] } },
-      }),
+    expect(storageMutation.mutate.mock.calls[0][0]).not.toHaveProperty(
+      'metadata',
     )
   })
 
   it('creates the MRF form with the chosen origin as metadata', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     act(() =>
@@ -138,7 +124,7 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
   })
 
   it('preserves the origin answer across a Back→Forward round-trip and submits it unchanged', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     act(() =>
@@ -175,7 +161,7 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
   })
 
   it('exposes the "Next step" proceed label when paper tracking is enabled', () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     expect(result.current.proceedCtaLabel).toBe(
@@ -184,7 +170,7 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
   })
 
   it('exposes the "Create" proceed label when paper tracking is disabled', () => {
-    setFlags({ cutover: true, paperTracking: false })
+    setFlags({ paperTracking: false })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     expect(result.current.proceedCtaLabel).toBe(
@@ -193,7 +179,7 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
   })
 
   it('creates directly from the title step without metadata when paper tracking is off', async () => {
-    setFlags({ cutover: true, paperTracking: false })
+    setFlags({ paperTracking: false })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
 
     act(() =>

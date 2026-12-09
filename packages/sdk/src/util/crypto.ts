@@ -112,16 +112,28 @@ export const convertEncryptedAttachmentToFileContent = (
   binary: decodeBase64(encryptedAttachment.encryptedFile.binary),
 })
 
+const BYTE_TO_HEX = Array.from({ length: 256 }, (_, i) =>
+  i.toString(16).padStart(2, '0')
+)
+
 /**
  * Generates a v4 UUID using the Web Crypto API (crypto.getRandomValues),
  * which is available in both browsers and Node.js (unlike the 'crypto' module).
- * https://stackoverflow.com/questions/105034/how-do-i-create-a-guid-uuid
+ *
+ * Draws all 16 random bytes in one call rather than one call per hex digit.
+ * Table answers get one UUID per row, so this is on the hot path when
+ * adapting V3 responses.
  */
 export const generateUUID = (): string => {
-  return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
-    (
-      +c ^
-      (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))
-    ).toString(16)
-  )
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  // RFC 9562 §5.4: version 4 in the high nibble of byte 6, variant 10xx in byte 8
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  let uuid = ''
+  for (let i = 0; i < 16; i++) {
+    // 8-4-4-4-12 grouping
+    if (i === 4 || i === 6 || i === 8 || i === 10) uuid += '-'
+    uuid += BYTE_TO_HEX[b[i]]
+  }
+  return uuid
 }

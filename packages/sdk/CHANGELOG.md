@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.5.3](https://github.com/opengovsg/formsg/compare/sdk-v8.5.2...sdk-v8.5.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **sdk:** validate table and children answers in adaptV3ToV4 (#10729) ([#10729](https://github.com/opengovsg/formsg/commit/a996353267db4907694a4f89c8292dddfe5b4f11))
+
 ## [8.5.2](https://github.com/opengovsg/formsg/compare/sdk-v8.5.1...sdk-v8.5.2) (2026-12-04)
 
 

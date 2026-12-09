@@ -22,7 +22,6 @@ vi.mock('~features/user/queries', () => ({
 const { WithWorkflow } = composeStories(pageStories)
 
 const SWITCH = { name: /guided setup/i }
-const CONFIRM = { name: /^skip guided setup$/i }
 
 let store: Record<string, string> = {}
 
@@ -33,17 +32,18 @@ const guidedModeKeys = () =>
     key.startsWith(GUIDED_WORKFLOW_MODE_KEY_PREFIX),
   )
 
+let unmountTab = () => {}
+
 const openTab = async () => {
   await act(async () => {
-    render(<WithWorkflow />)
+    unmountTab = render(<WithWorkflow />).unmount
   })
   await screen.findByRole('heading', { name: /^workflow$/i }, { timeout: 8000 })
   return userEvent.setup()
 }
 
-const turnGuidedOff = async (ui: Awaited<ReturnType<typeof openTab>>) => {
+const turnGuidedOn = async (ui: Awaited<ReturnType<typeof openTab>>) => {
   await ui.click(screen.getByRole('checkbox', SWITCH))
-  await ui.click(await screen.findByRole('button', CONFIRM))
 }
 
 describe('remembering the guided mode choice', () => {
@@ -73,42 +73,41 @@ describe('remembering the guided mode choice', () => {
     store = {}
     currentUserId.value = MOCK_USER_ID
     useAdminWorkflowStore.getState().reset()
-    useAdminWorkflowStore.getState().setGuidedSetup(true)
   })
 
   it('writes the choice to local storage, keyed for this admin', async () => {
     const ui = await openTab()
-    await turnGuidedOff(ui)
+    await turnGuidedOn(ui)
 
     await waitFor(() =>
       expect(store[`${GUIDED_WORKFLOW_MODE_KEY_PREFIX}${MOCK_USER_ID}`]).toBe(
-        'false',
+        'true',
       ),
     )
   })
 
   it('reopens on the stored choice once the store is back to its default', async () => {
     const ui = await openTab()
-    await turnGuidedOff(ui)
+    await turnGuidedOn(ui)
     await waitFor(() => expect(guidedModeKeys()).toHaveLength(1))
 
     act(() => {
       useAdminWorkflowStore.getState().reset()
-      useAdminWorkflowStore.getState().setGuidedSetup(true)
     })
     await openTab()
 
-    await waitFor(() => expect(isGuided()).toBe(false))
+    await waitFor(() => expect(isGuided()).toBe(true))
   })
 
-  it('gives the guided default to a second admin in the same tab', async () => {
+  it('gives the default of off to a second admin in the same tab', async () => {
     const ui = await openTab()
-    await turnGuidedOff(ui)
-    await waitFor(() => expect(isGuided()).toBe(false))
+    await turnGuidedOn(ui)
+    await waitFor(() => expect(isGuided()).toBe(true))
 
+    unmountTab()
     currentUserId.value = 'another-admin-id'
     await openTab()
 
-    await waitFor(() => expect(isGuided()).toBe(true))
+    await waitFor(() => expect(isGuided()).toBe(false))
   })
 })

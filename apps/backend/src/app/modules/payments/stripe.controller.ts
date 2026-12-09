@@ -1,5 +1,6 @@
 // Use 'stripe-event-types' for better type discrimination.
 /// <reference types="stripe-event-types" />
+import { GrowthBook } from '@growthbook/growthbook'
 import { celebrate, Joi, Segments } from 'celebrate'
 import {
   DISALLOW_CONNECT_NON_WHITELIST_STRIPE_ACCOUNT,
@@ -19,6 +20,7 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 import querystring from 'querystring'
 import Stripe from 'stripe'
 
+import { IPopulatedForm } from '../../../types'
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 import { stripe } from '../../loaders/stripe'
@@ -158,6 +160,18 @@ export const handleConnectOauthCallback = [
   _handleConnectOauthCallback,
 ] as ControllerHandler[]
 
+const setPaymentGrowthbookAttributes = (
+  form: IPopulatedForm,
+  growthbook?: GrowthBook,
+): void => {
+  void growthbook?.setAttributes({
+    ...growthbook.getAttributes(),
+    formId: form._id.toString(),
+    adminEmail: form.admin.email,
+    adminAgency: form.admin.agency?.shortName,
+  })
+}
+
 export const getPaymentInfo: ControllerHandler<
   { paymentId: string },
   GetPaymentInfoDto | ErrorDto
@@ -215,6 +229,7 @@ export const getPaymentInfo: ControllerHandler<
             const paymentIsActionable = !['succeeded', 'canceled'].includes(
               paymentIntent.status,
             )
+            setPaymentGrowthbookAttributes(form, req.growthbook)
             const fullInfoFormat =
               req.growthbook?.getFeatureValue<boolean>(
                 featureFlags.paymentInfoFormat,
@@ -307,6 +322,7 @@ export const handleConfirmPayment: ControllerHandler<
             return errAsync(new PaymentAccountInformationError())
           }
 
+          setPaymentGrowthbookAttributes(form, req.growthbook)
           const useServerConfirmation =
             req.growthbook?.getFeatureValue<boolean>(
               featureFlags.paymentServerConfirmation,

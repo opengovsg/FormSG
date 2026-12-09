@@ -1,4 +1,8 @@
-import { adaptV3ToV4 } from '../../src/adapt-v3-to-v4'
+import {
+  adaptV3ToV4,
+  MAX_V3_CHILDREN_CELLS,
+  MAX_V3_TABLE_ROWS,
+} from '../../src/adapt-v3-to-v4'
 import { FieldType, FormFieldsV3 } from '../../src/types'
 import { AddressAnswerV4 } from '../../src/types-v4'
 
@@ -268,6 +272,49 @@ describe('adaptV3ToV4', () => {
       expect(rows[0][1]).toEqual({ rowNum: 0, value: { col1: 'a', col2: 'b' } })
       expect(rows[1][1]).toEqual({ rowNum: 1, value: { col1: 'c', col2: 'd' } })
     })
+
+    it('should reject a non-array answer with a large length', () => {
+      const v3 = {
+        x: { fieldType: 'table', answer: { length: 1e9 } },
+      } as unknown as FormFieldsV3
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/expected an array of rows/)
+    })
+
+    it.each([null, 'rows', 3, {}])(
+      'should reject a non-array answer (%p)',
+      (answer) => {
+        const v3 = {
+          x: { fieldType: 'table', answer },
+        } as unknown as FormFieldsV3
+
+        expect(() => adaptV3ToV4(v3)).toThrow(/expected an array of rows/)
+      }
+    )
+
+    it('should accept a table at the row limit', () => {
+      const v3: FormFieldsV3 = {
+        x: {
+          fieldType: 'table',
+          answer: Array.from({ length: MAX_V3_TABLE_ROWS }, () => ({})),
+        },
+      }
+
+      const result = adaptV3ToV4(v3)
+
+      expect(Object.keys(result.x.answer)).toHaveLength(MAX_V3_TABLE_ROWS)
+    })
+
+    it('should reject a table over the row limit', () => {
+      const v3: FormFieldsV3 = {
+        x: {
+          fieldType: 'table',
+          answer: Array.from({ length: MAX_V3_TABLE_ROWS + 1 }, () => ({})),
+        },
+      }
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/exceeds/)
+    })
   })
 
   describe('children field', () => {
@@ -301,6 +348,45 @@ describe('adaptV3ToV4', () => {
           },
         },
       })
+    })
+
+    it.each([
+      ['answer is null', null],
+      ['child is missing', { childFields: ['name'] }],
+      ['childFields is missing', { child: [['Alice']] }],
+      [
+        'child has a large length',
+        { child: { length: 1e9 }, childFields: ['name'] },
+      ],
+      [
+        'childFields has a large length',
+        { child: [['Alice']], childFields: { length: 1e9 } },
+      ],
+      ['a child is not an array', { child: ['Alice'], childFields: ['name'] }],
+    ])('should reject when %s', (_, answer) => {
+      const v3 = {
+        x: { fieldType: 'children', answer },
+      } as unknown as FormFieldsV3
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/expected child and childFields/)
+    })
+
+    // Real arrays still multiply: child.length × childFields.length entries.
+    it('should reject when child × childFields exceeds the cell limit', () => {
+      const v3: FormFieldsV3 = {
+        x: {
+          fieldType: 'children',
+          answer: {
+            child: Array.from({ length: 101 }, () => []),
+            childFields: Array.from(
+              { length: MAX_V3_CHILDREN_CELLS / 100 },
+              (_, i) => `attr${i}`
+            ),
+          },
+        } as unknown as FormFieldsV3[string],
+      }
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/exceeds/)
     })
   })
 

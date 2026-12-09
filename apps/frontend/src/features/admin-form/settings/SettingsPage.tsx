@@ -193,7 +193,16 @@ export const SettingsPage = (): JSX.Element => {
           px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
           py={{ base: '2.5rem', lg: '3.125rem' }}
         >
-          <TabPanels maxW="42.5rem" mx="auto" minW={0} mt={0}>
+          <TabPanels
+            maxW={
+              tabConfig[tabIndex]?.path === 'email-notifications'
+                ? '75rem'
+                : '42.5rem'
+            }
+            mx="auto"
+            minW={0}
+            mt={0}
+          >
             {tabConfig.map((tab) => (
               <TabPanel key={tab.label}>
                 <tab.component />

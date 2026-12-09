@@ -27,18 +27,11 @@ vi.mock('~features/admin-form/common/queries')
 vi.mock('~features/workspace/mutations')
 vi.mock('~features/user/queries')
 
-const setFlags = ({
-  cutover,
-  paperTracking,
-}: {
-  cutover: boolean
-  paperTracking: boolean
-}) => {
-  vi.mocked(useFeatureIsOn).mockImplementation((flag: string) => {
-    if (flag === featureFlags.mrfCutover) return cutover
-    if (flag === featureFlags.enablePaperTrackingSetUpPage) return paperTracking
-    return false
-  })
+const setFlags = ({ paperTracking }: { paperTracking: boolean }) => {
+  vi.mocked(useFeatureIsOn).mockImplementation(
+    (flag: string) =>
+      flag === featureFlags.enablePaperTrackingSetUpPage && paperTracking,
+  )
 }
 
 const MOCK_FORM_ID = 'form123'
@@ -49,7 +42,7 @@ const makeMockPreviewFormData = (responseMode = FormResponseMode.Encrypt) => ({
   form: { title: 'Source', form_fields: [], responseMode },
 })
 
-describe('DupeFormWizardProvider — cutover behaviour', () => {
+describe('DupeFormWizardProvider — response mode', () => {
   const dupeStorageModeFormMutation = { isLoading: false, mutate: vi.fn() }
   const dupeMultirespondentModeFormMutation = {
     isLoading: false,
@@ -60,7 +53,7 @@ describe('DupeFormWizardProvider — cutover behaviour', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    vi.mocked(useFeatureIsOn).mockReturnValue(true)
+    vi.mocked(useFeatureIsOn).mockReturnValue(false)
 
     vi.mocked(usePreviewForm).mockReturnValue({
       data: makeMockPreviewFormData(FormResponseMode.Encrypt) as any,
@@ -87,7 +80,7 @@ describe('DupeFormWizardProvider — cutover behaviour', () => {
     } as any)
   })
 
-  it('defaults responseMode to Multirespondent when cutover is on, regardless of source mode', () => {
+  it('defaults responseMode to Multirespondent regardless of source mode', () => {
     const { result } = renderHook(() =>
       useDupeFormWizardContext(vi.fn(), {
         formIdToDuplicate: MOCK_FORM_ID as any,
@@ -125,15 +118,15 @@ describe('DupeFormWizardProvider — cutover behaviour', () => {
     expect(dupeStorageModeFormMutation.mutate).not.toHaveBeenCalled()
   })
 
-  it('fires the storage dupe mutation with [user.email] fallback after escape hatch + submit', async () => {
+  it('fires the storage dupe mutation with [user.email] fallback when opened on the legacy step', async () => {
     const { result } = renderHook(() =>
       useDupeFormWizardContext(vi.fn(), {
         formIdToDuplicate: MOCK_FORM_ID as any,
+        initialStep: CreateFormFlowStates.StorageModeDetails,
       }),
     )
 
     act(() => {
-      result.current.goToStorageModeDetails()
       result.current.formMethods.setValue('title', 'New title')
     })
     await act(async () => {
@@ -154,7 +147,7 @@ describe('DupeFormWizardProvider — cutover behaviour', () => {
   })
 
   it('diverts to the origin step from details when paper tracking is enabled', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() =>
       useDupeFormWizardContext(vi.fn(), {
         formIdToDuplicate: MOCK_FORM_ID as any,
@@ -172,7 +165,7 @@ describe('DupeFormWizardProvider — cutover behaviour', () => {
   })
 
   it('re-asks origins and duplicates with them as metadata', async () => {
-    setFlags({ cutover: true, paperTracking: true })
+    setFlags({ paperTracking: true })
     const { result } = renderHook(() =>
       useDupeFormWizardContext(vi.fn(), {
         formIdToDuplicate: MOCK_FORM_ID as any,

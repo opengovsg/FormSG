@@ -93,7 +93,7 @@ export const enSG = {
     ackLabel:
       'If I lose my key, I will not be able to activate my form and all my responses will be lost permanently',
     activation: {
-      modalTitle: 'Activate your form',
+      modalTitle: 'Enter your secret key to activate your form.',
       submitButton: 'Activate form',
     },
     whitelistCsv: {

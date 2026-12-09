@@ -17,6 +17,7 @@ let mockIsSendBackOn = false
 let mockAuthType = 'SP'
 let mockHasEditAccess = true
 let mockIsV2 = true
+let mockWebhookUrl = ''
 const mockMutate = vi.fn()
 const mockAddAssignees = vi.fn()
 const mockSendBack = vi.fn()
@@ -48,7 +49,9 @@ vi.mock('./useWorkflowActionsGate', () => ({
 
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminFormCollaborators: () => ({ hasEditAccess: mockHasEditAccess }),
-  useAdminForm: () => ({ data: { authType: mockAuthType } }),
+  useAdminForm: () => ({
+    data: { authType: mockAuthType, webhook: { url: mockWebhookUrl } },
+  }),
 }))
 
 vi.mock('~features/admin-form/responses/hooks', () => ({
@@ -409,6 +412,34 @@ describe('WorkflowActionsSection', () => {
 
     beforeEach(() => {
       mockIsSendBackOn = true
+      mockWebhookUrl = ''
+    })
+
+    it.each([
+      'https://plumber.gov.sg/webhooks/abc',
+      'https://staging.plumber.gov.sg/webhooks/abc',
+    ])(
+      'disables Send back with a hint for a Plumber webhook: %s',
+      async (url) => {
+        mockWebhookUrl = url
+        renderSection(atStepThree(), undefined, false, 2)
+
+        const sendBack = screen.getByRole('button', { name: SEND_BACK })
+        expect(sendBack).toBeDisabled()
+        await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
+        expect(
+          await screen.findByText(
+            'features.adminForm.responses.individualResponse.workflowActions.sendBackPlumberUnsupported',
+          ),
+        ).toBeInTheDocument()
+      },
+    )
+
+    it('keeps Send back enabled for a non-Plumber webhook', () => {
+      mockWebhookUrl = 'https://example.com/webhooks/abc'
+      renderSection(atStepThree(), undefined, false, 2)
+
+      expect(screen.getByRole('button', { name: SEND_BACK })).toBeEnabled()
     })
 
     it('sends back with the pending step the page saw and the step link key', async () => {

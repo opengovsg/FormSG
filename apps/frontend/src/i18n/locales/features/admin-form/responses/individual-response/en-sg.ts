@@ -12,12 +12,16 @@ export const enSG: ResponsesIndividualResponse = {
   nextResponse: 'Next response',
   statusTrackingLinkLabel: 'View',
   responsesTab: 'Responses',
-  activityTab: 'Activity',
+  activityTab: 'Activity log',
   workflowActions: {
     whoIsNotifiedLabel: 'Who will be notified',
     whoIsNotifiedNone: 'No one will be notified.',
     stopButton: 'Stop',
     remindButton: 'Remind',
+    remarks: {
+      label: 'Remarks',
+      tooLong: 'Remarks must be {max} characters or fewer',
+    },
     reminderModal: {
       title: 'Send a reminder',
       description: 'Remind the people who need to respond.',
@@ -26,26 +30,28 @@ export const enSG: ResponsesIndividualResponse = {
     activityLog: {
       title: 'Activity log',
       stepNumber: 'Step {stepNumber}',
-      stepNameLabel: ' · {name}',
+      stepNameLabel: ' ({name})',
       submitted: '{step} submitted',
       stepSubmitted: '{step}{stepName} submitted',
       stepApproved: '{step}{stepName} approved',
       stepRejected: '{step}{stepName} rejected',
-      stepSent: '{step}{stepName} sent to {recipients}',
-      actorClause: ' by {actor}',
-      assigneeAdded: '{emails} added to {step}{stepName}{actor}',
-      reminderTriggered: 'Reminder triggered for {step}{stepName}{actor}',
-      reminderSent: 'Reminder for {step}{stepName} sent to {recipients}',
-      stopped: 'Workflow stopped{actor}',
+      assigneeAdded: 'Assignee added to {step}{stepName}',
+      reminderTriggered: 'Reminder requested for {step}{stepName}',
+      stopped: 'Response stopped',
       notificationRecipients: 'Notification recipients',
-      sentBack:
-        'Sent back from Step {fromStepNumber} to {step}{stepName}{actor}',
-      fixStep:
-        'Sent back from Step {fromStepNumber} to fix {step}{stepName}{actor}',
+      sentBack: 'Sent back (redo later steps)',
+      fixStep: 'Sent back (return straight back)',
+      nextStepRecipients: 'Next step: {step}{stepName} · Assigned to',
+      sentBackRecipients: 'Sent back to {step}{stepName} · Assigned to',
+      sentBackTarget: 'Sent back to {step}{stepName}',
+      addedAssignees: 'Added assignees',
+      reminderRecipients: 'Reminder recipients',
+      formAdmin: '(Form admin)',
       remarks: 'Remarks',
     },
     reassignButton: 'Reassign',
     sendBackButton: 'Send back',
+    sendBackPlumberUnsupported: 'Not supported for forms with Plumber webhooks',
     fixingStep:
       'Step {stepNumber} is being fixed. The response returns to Step {returnStepNumber} once it is submitted.',
     addAssigneeModal: {
@@ -80,9 +86,7 @@ export const enSG: ResponsesIndividualResponse = {
       stepOneEmailLabel: 'Email address of who fills in Step 1',
       stepOneEmailDescription:
         'Step 1 has no set recipient, so we’ll email the new link to this email address.',
-      remarksLabel: 'Remarks',
       remarksDescription: 'Tell them what they need to fix.',
-      remarksTooLong: 'Remarks must be {max} characters or fewer',
       descriptionWithChoices:
         'We’ll email the people on that step a new link to amend their answers.',
       routeLabel: 'What happens after the correction?',

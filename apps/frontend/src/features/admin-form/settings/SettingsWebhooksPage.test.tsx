@@ -176,7 +176,7 @@ describe('legacy storage webhook notice', () => {
   it('opens duplication for the current form and returns to unchanged settings on close', async () => {
     const user = userEvent.setup()
     const previewRequested = vi.fn()
-    const story = stories.StorageModeV4RolloutOnMrfCutover
+    const story = stories.StorageModeV4RolloutOnWithWebhook
     const Case = composeStory(
       {
         ...story,

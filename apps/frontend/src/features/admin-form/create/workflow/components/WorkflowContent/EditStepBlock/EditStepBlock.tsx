@@ -15,7 +15,9 @@ import {
   Text,
   usePrefersReducedMotion,
 } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
+import { featureFlags } from 'formsg-shared/constants'
 import { FormAuthType, FormWorkflowStepWriteDto } from 'formsg-shared/types'
 import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 
@@ -45,7 +47,6 @@ import {
   useAdminWorkflowStore,
 } from '../../../adminWorkflowStore'
 import { useGuidedStepNavigation } from '../../../hooks/useGuidedStepNavigation'
-import { useIsMrfStepLoginEnabled } from '../../../hooks/useIsMrfStepLoginEnabled'
 import { useIsStepLoginShown } from '../../../hooks/useIsStepLoginShown'
 import { useWorkflowSurfaces } from '../../../hooks/useWorkflowSurfaces'
 import { EditStepInputs } from '../../../types'
@@ -190,10 +191,16 @@ export const EditStepBlock = ({
 
   const { isDirty } = formMethods.formState
 
-  const isGuided = isCreatingState && isGuidedSetup
-  const isStepLoginEnabled = useIsMrfStepLoginEnabled()
-  const isStackedGuide = isGuided && !isStepLoginEnabled
-  const inAccordion = isLoginShown && !isStackedGuide
+  const openLogin = useAdminWorkflowStore((state) =>
+    state.createOrEditData && 'openLogin' in state.createOrEditData
+      ? state.createOrEditData.openLogin
+      : false,
+  )
+  const isFieldSetupDraft = isCreatingState && openLogin
+  const isGuided = isCreatingState && isGuidedSetup && !isFieldSetupDraft
+  const inAccordion = useFeatureIsOn(
+    featureFlags.workflowBuilderRedesignAccordion,
+  )
   const loginSections: AccordionSection[] = isLoginShown ? ['login'] : []
   const approvalSections: AccordionSection[] = isFirstStep ? [] : ['approvals']
   const accordionOrder: AccordionSection[] = [
@@ -214,9 +221,11 @@ export const EditStepBlock = ({
   })
   const { activeSection } = reveal
   const isGuideUnfinished = isGuided && !reveal.isOnLastSection
-  const [peopleExpanded, setPeopleExpanded] = useState(true)
+  const [peopleExpanded, setPeopleExpanded] = useState(
+    !openLogin || isCreatingState,
+  )
   const [expandedSections, setExpandedSections] = useState<AccordionSection[]>(
-    () => (isGuided ? [] : ['fields']),
+    () => (openLogin ? ['login'] : isGuided ? [] : ['fields']),
   )
   useEffect(() => {
     if (!isGuided) return
@@ -378,11 +387,21 @@ export const EditStepBlock = ({
     return pendingNavigationSave.current
   }
 
+  // A new step opened from the picker is only added by Save step.
+  const saveBeforeLeaving = () => {
+    if (!isFieldSetupDraft) return saveForNavigation()
+    if (!isDirty) return Promise.resolve(true)
+    setSaveError(
+      t('features.adminForm.sidebar.fields.loginIdentity.setup.finishDraft'),
+    )
+    return Promise.resolve(false)
+  }
+
   useRegisterNavigationSave({
     enabled: isLoginShown && !isGuideUnfinished,
     isDirty,
     isSaving: _isLoading,
-    save: saveForNavigation,
+    save: saveBeforeLeaving,
   })
 
   const hasSubmittedForPendingSwitch = useRef(false)
@@ -567,7 +586,12 @@ export const EditStepBlock = ({
       return
     }
 
-    if (!isCreatingState && !isDirty) {
+    if (isFieldSetupDraft && isDirty) {
+      void saveBeforeLeaving()
+      cancelPendingSwitch()
+      return
+    }
+    if ((!isCreatingState || isFieldSetupDraft) && !isDirty) {
       completeSave()
       return
     }
@@ -671,7 +695,13 @@ export const EditStepBlock = ({
             handleSubmit={() => void saveForNavigation()}
             handleDelete={handleOpenDeleteModal}
             handleCancel={setToInactive}
-            submitButtonLabel={submitButtonLabel}
+            submitButtonLabel={
+              isFieldSetupDraft
+                ? t(
+                    'features.adminForm.sidebar.fields.loginIdentity.setup.saveStep',
+                  )
+                : submitButtonLabel
+            }
             ariaLabelName="step"
           />
         )}

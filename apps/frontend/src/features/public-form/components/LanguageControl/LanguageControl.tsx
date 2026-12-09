@@ -13,6 +13,8 @@ import {
 
 import { Language } from 'formsg-shared/types'
 
+import { saveLanguage } from '~/i18n/i18n'
+
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 
 import { useBgColor } from '../PublicFormWrapper'
@@ -24,7 +26,7 @@ type LanguageListType = {
 
 const LANGUAGES: LanguageListType[] = [
   { language: Language.ENGLISH, title: 'English' },
-  { language: Language.CHINESE, title: '中文' },
+  { language: Language.CHINESE, title: '华文' },
   { language: Language.MALAY, title: 'Melayu' },
   { language: Language.TAMIL, title: 'தமிழ்' },
 ]
@@ -51,6 +53,7 @@ export const LanguageControl = (): JSX.Element | null => {
 
   const handleLanguageChange = (language: string) => {
     i18n.changeLanguage(language)
+    saveLanguage(language)
   }
 
   const selectedI18nLanguage = languagesList.find(
@@ -60,10 +63,12 @@ export const LanguageControl = (): JSX.Element | null => {
     selectedI18nLanguage ??
     languagesList.find(({ language }) => language === Language.ENGLISH)
 
-  // For good measure, ensure i18n.language and selectedLanguage line up
+  // For good measure, ensure i18n.language and selectedLanguage line up.
+  // Wait for the form, as there are no languages to pick from until then.
   useEffect(() => {
+    if (!form) return
     i18n.changeLanguage(selectedLanguage?.language)
-  }, [i18n, selectedLanguage])
+  }, [form, i18n, selectedLanguage])
 
   // Submission data is not undefined in the form end page. Use
   // this to not render the language control component in the form
@@ -105,6 +110,10 @@ export const LanguageControl = (): JSX.Element | null => {
                   px={4}
                   h={12}
                   w="140px"
+                  _focusVisible={{
+                    boxShadow:
+                      'inset 0 0 0 2px var(--chakra-colors-primary-500)',
+                  }}
                   id={language.language}
                 >
                   {language.title}
