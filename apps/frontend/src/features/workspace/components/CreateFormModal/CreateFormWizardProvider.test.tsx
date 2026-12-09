@@ -212,3 +212,21 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
     expect(mrfMutation.mutate.mock.calls[0][0]).not.toHaveProperty('metadata')
   })
 })
+
+describe('useCreateFormWizardContext — deep link title prefill', () => {
+  it('prefills the title when given a default title', () => {
+    setFlags({ cutover: true, paperTracking: false })
+    const { result } = renderHook(() =>
+      useCreateFormWizardContext(vi.fn(), 'From MCP'),
+    )
+
+    expect(result.current.formMethods.getValues('title')).toBe('From MCP')
+  })
+
+  it('leaves the title empty without a default title', () => {
+    setFlags({ cutover: true, paperTracking: false })
+    const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
+
+    expect(result.current.formMethods.getValues('title')).toBeUndefined()
+  })
+})

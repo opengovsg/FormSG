@@ -122,6 +122,7 @@ export const useCommonFormWizardProvider = ({
 
 export const useCreateFormWizardContext = (
   onClose: () => void,
+  defaultTitle?: string,
 ): CreateFormWizardContextReturn => {
   const { t } = useTranslation()
   const {
@@ -141,6 +142,7 @@ export const useCreateFormWizardContext = (
   } = useCommonFormWizardProvider({
     defaultValues: {
       responseMode: FormResponseMode.Encrypt,
+      title: defaultTitle,
     },
   })
 
@@ -323,11 +325,13 @@ export const useCreateFormWizardContext = (
 export const CreateFormWizardProvider = ({
   children,
   onClose,
+  defaultTitle,
 }: {
   children: React.ReactNode
   onClose: () => void
+  defaultTitle?: string
 }): JSX.Element => {
-  const values = useCreateFormWizardContext(onClose)
+  const values = useCreateFormWizardContext(onClose, defaultTitle)
   return (
     <CreateFormWizardContext.Provider value={values}>
       {children}

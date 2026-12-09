@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Box, Container, Grid, useDisclosure } from '@chakra-ui/react'
 
 import { ROLLOUT_ANNOUNCEMENT_KEY_PREFIX } from '~constants/localStorage'
@@ -28,8 +29,32 @@ const DASHBOARD_MESSAGE = ``
 export const WorkspaceContent = (): JSX.Element => {
   const { isLoading, totalFormsCount, isDefaultWorkspace } =
     useWorkspaceContext()
-  const createFormModalDisclosure = useDisclosure()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // `?create=1&title=` deep link, e.g. handed out by the FormSG MCP server's
+  // create_form tool: the secret key must be generated and saved here in the
+  // browser, never by the server or the model.
+  const [deepLinkTitle, setDeepLinkTitle] = useState(
+    () => searchParams.get('title') ?? undefined,
+  )
+  const createFormModalDisclosure = useDisclosure({
+    defaultIsOpen: searchParams.get('create') === '1',
+  })
   const { user, isLoading: isUserLoading } = useUser()
+
+  // Strip the deep link params so a refresh doesn't reopen the modal.
+  useEffect(() => {
+    if (!searchParams.has('create') && !searchParams.has('title')) return
+    setSearchParams(
+      (params) => {
+        params.delete('create')
+        params.delete('title')
+        return params
+      },
+      { replace: true },
+    )
+    // Only on mount: later param changes belong to other features (filters).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const ROLLOUT_ANNOUNCEMENT_KEY = useMemo(
     () => ROLLOUT_ANNOUNCEMENT_KEY_PREFIX + user?._id,
@@ -47,7 +72,12 @@ export const WorkspaceContent = (): JSX.Element => {
     <>
       <CreateFormModal
         isOpen={createFormModalDisclosure.isOpen}
-        onClose={createFormModalDisclosure.onClose}
+        onClose={() => {
+          // The prefill is for the deep-linked open only.
+          setDeepLinkTitle(undefined)
+          createFormModalDisclosure.onClose()
+        }}
+        defaultTitle={deepLinkTitle}
       />
       <RolloutAnnouncementModal
         onClose={() => setHasSeenAnnouncement(true)}

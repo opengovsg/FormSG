@@ -12,11 +12,15 @@ import { CreateFormWizardProvider } from './CreateFormWizardProvider'
 export type CreateFormModalProps = Pick<
   UseDisclosureReturn,
   'onClose' | 'isOpen'
->
+> & {
+  /** Prefills the form title, e.g. from a `?create=1&title=` deep link. */
+  defaultTitle?: string
+}
 
 export const CreateFormModal = ({
   isOpen,
   onClose,
+  defaultTitle,
 }: CreateFormModalProps): JSX.Element => {
   const modalSize = useBreakpointValue({
     base: 'mobile',
@@ -28,7 +32,10 @@ export const CreateFormModal = ({
     <Modal isOpen={isOpen} onClose={onClose} size={modalSize}>
       <ModalContent py={{ base: 'initial', md: '4.5rem' }}>
         {isOpen && (
-          <CreateFormWizardProvider onClose={onClose}>
+          <CreateFormWizardProvider
+            onClose={onClose}
+            defaultTitle={defaultTitle}
+          >
             <CreateFormModalContent />
           </CreateFormWizardProvider>
         )}
