@@ -198,7 +198,7 @@ export const enSG: Workflow = {
     placeholder: 'Select fields from your form',
     autoAddHelperText: 'The approval field is added here automatically.',
     stepOneOnlyHelperText:
-      'Your form only has MyInfo fields, which can only be used in the first step.',
+      'Your form only has Myinfo fields, which can only be used in the first step.',
     loginFieldsHelperText:
       'Your form only has Myinfo fields, which need a step whose login can fill them.',
   },
@@ -235,7 +235,7 @@ export const enSG: Workflow = {
         'Confirm or cancel the authentication change before leaving this card.',
     },
     unassignedNotice:
-      'Incompatible fields are unassigned in this draft. Confirmed field deletions apply only when you save or navigate away.',
+      'Fields that need another login are now unassigned from this step. Changes apply when you save or leave the step.',
     fieldTags: {
       assignedToStep: 'Assigned to Step {stepNumber}',
       providerOnly: '{provider} only',
