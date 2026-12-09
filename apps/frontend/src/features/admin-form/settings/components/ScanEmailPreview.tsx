@@ -257,7 +257,7 @@ export function EmailMessagePreview({
   }
 
   return (
-    <Stack spacing="1rem" minW={0}>
+    <Stack spacing="1rem" minW={0} flex={fullPage ? undefined : 1}>
       <Box
         as="iframe"
         title="Email message preview"
@@ -271,7 +271,8 @@ export function EmailMessagePreview({
         referrerPolicy="no-referrer"
         srcDoc={documentHtml}
         w="100%"
-        h={fullPage ? undefined : 'clamp(16rem, 60dvh, 40rem)'}
+        flex={fullPage ? undefined : 1}
+        minH={fullPage ? undefined : '16rem'}
         display="block"
         border="1px solid"
         borderColor="neutral.300"
@@ -306,7 +307,7 @@ export function ScanEmailPreview({
 }: ScanEmailPreviewProps) {
   const [openFailed, setOpenFailed] = useState(false)
   return (
-    <Stack spacing="1rem" minW={0}>
+    <Stack spacing="1rem" minW={0} flex={1}>
       <HStack spacing="0.75rem" justify="space-between" flexWrap="wrap">
         <Text
           as="h3"
