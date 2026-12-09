@@ -13,7 +13,6 @@ export interface WorkflowActionTriggerProps {
   children: ReactNode
 }
 
-/** The control an admin clicks to start a workflow action. */
 export const WorkflowActionTrigger = ({
   asMenuItem,
   icon,
