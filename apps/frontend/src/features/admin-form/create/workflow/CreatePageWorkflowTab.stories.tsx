@@ -302,7 +302,7 @@ NoWorkflowFormOpen.parameters = {
 }
 NoWorkflowFormOpen.play = async () => {
   await userEvent.click(
-    await screen.findByRole('button', { name: /start with guided setup/i }),
+    await screen.findByRole('button', { name: /create workflow/i }),
   )
   await screen.findByText(/you can only edit your workflow/i)
 }
