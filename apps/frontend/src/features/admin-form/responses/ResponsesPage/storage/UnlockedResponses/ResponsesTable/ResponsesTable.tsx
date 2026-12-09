@@ -382,6 +382,9 @@ export const ResponsesTable = () => {
 
   const isWorkflowActionsOn = useFeatureIsOn(featureFlags.workflowActions)
   const keepV4ResponseFormat = useFeatureIsOn(featureFlags.keepV4ResponseFormat)
+  const isRowActionsOn = useFeatureIsOn(
+    featureFlags.delightfulDashboardRowActions,
+  )
 
   const metadataToUse = useMemo(() => {
     const rows = submissionId ? filteredMetadata : metadata
@@ -490,11 +493,9 @@ export const ResponsesTable = () => {
     [navigate, onRowClick],
   )
 
-  // Kept out of prefixColumns, which is what Filter, Sort and Columns list.
   const rowActionsColumn = useMemo(
     (): Column<ResponseColumnData> => ({
       id: 'rowActions',
-      // Named for screen readers only; the dots say what the column is.
       Header: () => (
         <VisuallyHidden>
           {t(
@@ -520,10 +521,12 @@ export const ResponsesTable = () => {
 
   const columns = useMemo(() => {
     if (!isDelightfulDashboard) return legacyColumns
+    if (!isRowActionsOn) return prefixColumns.concat(fieldColumns)
     return [rowActionsColumn].concat(prefixColumns, fieldColumns)
   }, [
     fieldColumns,
     isDelightfulDashboard,
+    isRowActionsOn,
     legacyColumns,
     prefixColumns,
     rowActionsColumn,
