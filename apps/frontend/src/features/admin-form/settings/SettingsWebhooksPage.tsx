@@ -50,9 +50,12 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   const otherIntegrations = !isEmailMode ? (
     <>
       {isPlumberInSettings ? (
-        <Text as="h3" textStyle="subhead-1" color="secondary.700" mt="2.5rem">
-          {t('features.adminForm.settings.webhooks.otherTools')}
-        </Text>
+        <>
+          <Divider my="2.5rem" />
+          <Text as="h3" textStyle="subhead-1" color="secondary.700">
+            {t('features.adminForm.settings.webhooks.otherTools')}
+          </Text>
+        </>
       ) : null}
       {isPlumberInSettings ? (
         <PlumberTile
