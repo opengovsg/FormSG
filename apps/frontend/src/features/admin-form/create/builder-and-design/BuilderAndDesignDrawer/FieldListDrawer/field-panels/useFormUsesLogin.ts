@@ -19,13 +19,11 @@ const STEP_LOGIN_TYPES = [FormAuthType.MyInfo, FormAuthType.CP] as const
 const getSetupDestination = (
   form: ReturnType<typeof useCreateTabForm>['data'],
   isFlagOn: boolean,
-): 'settings' | 'workflow' | undefined => {
+): 'settings' | 'workflow' | 'manualSetup' | undefined => {
   if (!isLaterStepLoginAvailable(form, isFlagOn)) return undefined
-  const isUnifiedWithoutLogin =
-    form?.responseMode === FormResponseMode.Multirespondent &&
-    !form.workflow?.length &&
-    form.authType === FormAuthType.NIL
-  return isUnifiedWithoutLogin ? 'settings' : 'workflow'
+  if (form?.responseMode !== FormResponseMode.Multirespondent) return undefined
+  if (form.workflow?.length) return 'workflow'
+  return form.authType === FormAuthType.NIL ? 'settings' : 'manualSetup'
 }
 
 /**
