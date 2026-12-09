@@ -125,37 +125,44 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const isPublic = settings.status === FormStatus.Public
   return (
     <Box sx={{ containerType: 'inline-size' }}>
-      {title}
-      <Stack
-        spacing="0.75rem"
-        align="start"
-        mb="1.5rem"
-        sx={{ '@container (min-width: 48rem)': { display: 'none' } }}
-      >
-        <Button
-          variant="outline"
-          rightIcon={<BiShow />}
-          onClick={() => setOpenFailed(!launch())}
-        >
-          {t(`${key}.previewButton`)}
-        </Button>
-        {openFailed && (
-          <InlineMessage variant="error" role="alert">
-            {t(`${key}.previewBlocked`)}
-          </InlineMessage>
-        )}
-      </Stack>
       <Grid
         templateColumns="minmax(0, 1fr)"
-        gap="2.5rem"
+        columnGap="2.5rem"
         alignItems="start"
         sx={{
           '@container (min-width: 48rem)': {
-            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-            '& > aside': { display: 'flex', position: 'sticky', top: '1rem' },
+            // Same split as the Create page's drawer and canvas.
+            gridTemplateColumns: 'minmax(0, min(36%, 33.25rem)) minmax(0, 1fr)',
+            gridTemplateRows: 'auto 1fr',
+            '& > aside': {
+              display: 'flex',
+              gridColumn: 2,
+              gridRow: '1 / -1',
+              position: 'sticky',
+            },
           },
         }}
       >
+        {title}
+        <Stack
+          spacing="0.75rem"
+          align="start"
+          mb="1.5rem"
+          sx={{ '@container (min-width: 48rem)': { display: 'none' } }}
+        >
+          <Button
+            variant="outline"
+            rightIcon={<BiShow />}
+            onClick={() => setOpenFailed(!launch())}
+          >
+            {t(`${key}.previewButton`)}
+          </Button>
+          {openFailed && (
+            <InlineMessage variant="error" role="alert">
+              {t(`${key}.previewBlocked`)}
+            </InlineMessage>
+          )}
+        </Stack>
         <Stack
           as="section"
           aria-label={t(`${key}.settingsLabel`)}
@@ -319,8 +326,16 @@ export const SettingsEmailsPage = (): JSX.Element => {
           display="none"
           aria-labelledby="email-preview-heading"
           bg="neutral.200"
-          borderRadius="0.5rem"
-          p={{ base: '1rem', md: '1.5rem' }}
+          // A canvas that bleeds past the settings padding to the top, right
+          // and bottom edges, like the form canvas on the Create page.
+          my={{ base: '-2.5rem', lg: '-3.125rem' }}
+          // Sticky offsets count from the margin edge, so match the margin.
+          top={{ base: '-2.5rem', lg: '-3.125rem' }}
+          mr={{ base: '-1.5rem', md: '-1.75rem', lg: '-2rem' }}
+          h={{ base: 'calc(100cqh + 5rem)', lg: 'calc(100cqh + 6.25rem)' }}
+          overflowY="auto"
+          py={{ base: '2.5rem', lg: '3.125rem' }}
+          px="max(1.5rem, calc((100% - 57rem) / 2))"
           minW={0}
           spacing="1rem"
         >
