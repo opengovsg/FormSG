@@ -14,8 +14,10 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import simplur from 'simplur'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
   AnalyticsEventType,
   ResultsDownloadFormat,
@@ -168,6 +170,9 @@ export const DownloadButton = ({
   const { formId } = useParams()
   const { t } = useTranslation()
   const isDelightfulDashboard = useIsDelightfulDashboard()
+  const isFolderNamePickerOn = useFeatureIsOn(
+    featureFlags.attachmentsFolderNamePicker,
+  )
   const downloadVersion: ResultsDownloadVersion = useIsOneZipDownload()
     ? 'v2'
     : 'v1'
@@ -400,7 +405,9 @@ export const DownloadButton = ({
       : undefined
     const formats = toDownloadFormats(downloadOptions)
     const folderNameField =
-      downloadVersion === 'v2' && !isCsvOnlyDownload(downloadOptions)
+      isFolderNamePickerOn &&
+      downloadVersion === 'v2' &&
+      !isCsvOnlyDownload(downloadOptions)
         ? downloadOptions.folderNameField
         : undefined
     logAnalyticsEvent(formId, {
@@ -472,6 +479,7 @@ export const DownloadButton = ({
     downloadParams,
     isDelightfulDashboard,
     downloadVersion,
+    isFolderNamePickerOn,
     savedViews,
     formId,
     downloadOptions,
