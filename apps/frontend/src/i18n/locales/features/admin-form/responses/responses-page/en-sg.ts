@@ -96,6 +96,7 @@ export const enSG: ResponsesResponsesPage = {
           reminderSent: 'Reminder sent',
         },
         rowActions: {
+          heading: 'Actions',
           view: 'View',
         },
       },

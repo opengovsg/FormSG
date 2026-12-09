@@ -30,6 +30,7 @@ import {
   Th,
   Thead,
   Tr,
+  VisuallyHidden,
 } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
@@ -69,6 +70,7 @@ import { useColumnVirtualizer } from '../hooks/useColumnVirtualizer'
 import { RESPONSE_NUMBER_COLUMN_ID } from '../savedViews'
 import { useUnlockedResponses } from '../UnlockedResponsesProvider'
 
+import { ResponseRowActions } from './ResponseRowActions'
 import { SendReminderButton } from './SendReminderButton'
 import {
   FieldColumnSource,
@@ -478,10 +480,55 @@ export const ResponsesTable = () => {
     responsesBySubmissionId,
   ])
 
+  const handleRowClick = useCallback(
+    (submissionId: string, responseNumber: number) => {
+      onRowClick()
+      return navigate(submissionId, {
+        state: {
+          responseNumber,
+        },
+      })
+    },
+    [navigate, onRowClick],
+  )
+
+  // Kept out of prefixColumns, which is what Filter, Sort and Columns list.
+  const rowActionsColumn = useMemo(
+    (): Column<ResponseColumnData> => ({
+      id: 'rowActions',
+      // Named for screen readers only; the dots say what the column is.
+      Header: () => (
+        <VisuallyHidden>
+          {t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.heading',
+          )}
+        </VisuallyHidden>
+      ),
+      Cell: ({ row }: CellProps<ResponseColumnData>) => (
+        <ResponseRowActions
+          submissionId={row.original.refNo}
+          mrf={row.original.mrf}
+          onView={() => handleRowClick(row.original.refNo, row.original.number)}
+        />
+      ),
+      width: 56,
+      minWidth: 56,
+      maxWidth: 56,
+      disableResizing: true,
+    }),
+    [handleRowClick, t],
+  )
+
   const columns = useMemo(() => {
     if (!isDelightfulDashboard) return legacyColumns
-    return prefixColumns.concat(fieldColumns)
-  }, [fieldColumns, isDelightfulDashboard, legacyColumns, prefixColumns])
+    return [rowActionsColumn].concat(prefixColumns, fieldColumns)
+  }, [
+    fieldColumns,
+    isDelightfulDashboard,
+    legacyColumns,
+    prefixColumns,
+    rowActionsColumn,
+  ])
 
   // RATIONALE: react-table's global filter carries the column filters, as its
   // per-column filters would each need wiring to a header control we do not
@@ -727,18 +774,6 @@ export const ResponsesTable = () => {
     [columnIndexById, isDelightfulDashboard],
   )
 
-  const handleRowClick = useCallback(
-    (submissionId: string, responseNumber: number) => {
-      onRowClick()
-      return navigate(submissionId, {
-        state: {
-          responseNumber,
-        },
-      })
-    },
-    [navigate, onRowClick],
-  )
-
   const headerViewportRef = useRef<HTMLDivElement>(null)
   const syncHeaderScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
     if (headerViewportRef.current) {
@@ -884,7 +919,14 @@ export const ResponsesTable = () => {
               overflow="hidden"
             >
               {isDelightfulDashboard ? (
-                <Text isTruncated title={String(column.Header)}>
+                <Text
+                  isTruncated
+                  title={
+                    typeof column.Header === 'string'
+                      ? column.Header
+                      : undefined
+                  }
+                >
                   {column.render('Header')}
                 </Text>
               ) : (
