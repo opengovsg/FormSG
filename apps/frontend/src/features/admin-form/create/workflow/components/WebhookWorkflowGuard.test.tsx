@@ -106,7 +106,7 @@ describe('webhook workflow restrictions', () => {
     [
       'the first step with a generic webhook',
       NoWorkflowGenericWebhook,
-      /set up manually/i,
+      /create workflow/i,
     ],
     [
       'a second step with a generic V4 webhook',

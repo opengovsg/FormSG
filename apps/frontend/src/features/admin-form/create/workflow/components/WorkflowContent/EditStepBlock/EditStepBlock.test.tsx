@@ -11,6 +11,10 @@ import * as SettingsService from '~features/admin-form/settings/SettingsService'
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
 import { AdminEditWorkflowState } from '../../../types'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../../utils/preferGuidedSetup.test-utils'
 import { SPOTLIGHT_TEST_ID } from '../../Spotlight'
 
 import * as editorStories from './EditStepBlock.stories'
@@ -65,7 +69,11 @@ describe('one decision at a time', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   describe('building step 1', () => {
     it('asks only for the step name, with nothing to go back to', async () => {
@@ -199,7 +207,11 @@ describe('what an unfinished step is allowed to save as', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   const WHAT_THEY_DO = { name: WHAT_THEY_DO_LABEL }
   const NO_RESPONDENT_TYPE = /please choose who fills in this step/i
@@ -253,7 +265,11 @@ describe('a guided step card that has not reached its last section', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   it('stays put when another step is clicked, rather than saving a half step', async () => {
     await openNewStepCard(WithWorkflow)
