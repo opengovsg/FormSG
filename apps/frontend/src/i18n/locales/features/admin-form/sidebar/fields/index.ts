@@ -70,6 +70,10 @@ export interface Fields {
     dragFromBuilderToStart: string
   }
   fieldRowContainer: {
+    assignedTooltip: string
+    unassigned: string
+    assignedTo: string
+    goToWorkflow: string
     hiddenByLogicTooltip: string
   }
   commonFieldComponents: {
