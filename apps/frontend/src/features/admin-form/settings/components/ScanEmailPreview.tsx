@@ -32,6 +32,7 @@ const exampleAnswers = [
 type ScanEmailPreviewProps = EmailMessageProps & {
   selector?: ReactNode
   onOpen: () => boolean
+  empty?: boolean
 }
 
 export function EmailMessagePreview({
@@ -342,7 +343,13 @@ export function EmailMessagePreview({
   )
 }
 
-export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
+export function OpenEmailPreviewButton({
+  onClick,
+  isDisabled,
+}: {
+  onClick: () => void
+  isDisabled?: boolean
+}) {
   return (
     <Tooltip label="Preview email in new tab">
       <IconButton
@@ -351,6 +358,7 @@ export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
         colorScheme="secondary"
         aria-label="Preview email in new tab"
         icon={<BiLinkExternal aria-hidden />}
+        isDisabled={isDisabled}
         onClick={onClick}
       />
     </Tooltip>
@@ -360,6 +368,7 @@ export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
 export function ScanEmailPreview({
   selector,
   onOpen,
+  empty,
   ...message
 }: ScanEmailPreviewProps) {
   const [openFailed, setOpenFailed] = useState(false)
@@ -378,7 +387,10 @@ export function ScanEmailPreview({
           <Box minW={0} flex="1">
             {selector}
           </Box>
-          <OpenEmailPreviewButton onClick={() => setOpenFailed(!onOpen())} />
+          <OpenEmailPreviewButton
+            isDisabled={empty}
+            onClick={() => setOpenFailed(!onOpen())}
+          />
         </HStack>
       </HStack>
       {openFailed && (
@@ -386,7 +398,23 @@ export function ScanEmailPreview({
           The preview could not open in a new tab. You can still review it here.
         </InlineMessage>
       )}
-      <EmailMessagePreview {...message} />
+      {empty ? (
+        <>
+          <Box
+            flex={1}
+            border="1px solid"
+            borderColor="neutral.300"
+            borderRadius="4px"
+            bg="white"
+          />
+          {/* Holds the sample note's line, so the card ends where an email's does. */}
+          <Text textStyle="caption-1" aria-hidden>
+            &nbsp;
+          </Text>
+        </>
+      ) : (
+        <EmailMessagePreview {...message} />
+      )}
     </Stack>
   )
 }
