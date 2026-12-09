@@ -70,3 +70,21 @@ it('includes a later-step field once, and includes all enabled confirmations wit
     ),
   ).toEqual(['completion', 'assigned', 'unassigned'])
 })
+
+it('names the Email field a respondent fills in as the recipient, in quotes with its question number', () => {
+  const { form } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [unassigned, assigned],
+    workflow: [step],
+    emails: [],
+    stepOneEmailNotificationFieldId: assigned._id,
+  })
+  expect(
+    buildEmailPreviewCatalog(form, form).options.map(
+      (option) => option.props.recipientLabel,
+    ),
+  ).toEqual([
+    'Email entered in "2. Applicant email"',
+    'Email entered in "2. Applicant email"',
+  ])
+})
