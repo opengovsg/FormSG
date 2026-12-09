@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { BiDotsVerticalRounded, BiShow } from 'react-icons/bi'
+import { BiDotsVerticalRounded } from 'react-icons/bi'
+import { FiMaximize2 } from 'react-icons/fi'
 import { useParams } from 'react-router'
 import { Box, MenuButton, Portal } from '@chakra-ui/react'
 
@@ -81,7 +82,10 @@ export const ResponseRowActions = ({
         {/* The table clips what overflows its cells. */}
         <Portal>
           <Menu.List>
-            <Menu.Item icon={<BiShow fontSize="1.25rem" />} onClick={onView}>
+            <Menu.Item
+              icon={<FiMaximize2 fontSize="1.25rem" />}
+              onClick={onView}
+            >
               {t(
                 'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.view',
               )}
