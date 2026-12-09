@@ -6,7 +6,7 @@
  */
 import { FieldError, useFormState } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Box, FormControl, Grid, HStack, useDisclosure } from '@chakra-ui/react'
+import { FormControl, Grid, HStack } from '@chakra-ui/react'
 import { get } from 'lodash'
 
 import { FormColorTheme, Language } from 'formsg-shared/types/form'
@@ -15,7 +15,6 @@ import { getValueInSelectedLanguage } from '~utils/multiLanguage'
 import Badge from '~components/Badge'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
-import Tooltip from '~components/Tooltip'
 
 import { FormFieldWithQuestionNo } from '~features/form/types'
 
@@ -81,16 +80,13 @@ export const FieldContainer = ({
   errorVariant,
   isHighContrast,
 }: FieldContainerProps): JSX.Element => {
-  const { i18n, t } = useTranslation()
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const { i18n } = useTranslation()
   const { errors, isSubmitting, isValid } = useFormState({ name: schema._id })
 
   const error: FieldError | undefined = get(errors, errorKey ?? schema._id) as
     | FieldError
     | undefined
   const selectedLanguage = i18n.language as Language
-  // A locked field whose value came from a verified source explains itself on hover.
-  const hasVerifiedMyinfoValue = !!sourceBadge && !!schema.disabled
 
   const title = getValueInSelectedLanguage({
     defaultValue: schema.title,
@@ -141,31 +137,7 @@ export const FieldContainer = ({
           </HStack>
         )}
       </Grid>
-      {hasVerifiedMyinfoValue ? (
-        <Tooltip
-          label={t(
-            'features.publicForm.components.formFields.verifiedMyinfoExplanation',
-          )}
-          placement="top"
-          isOpen={isOpen}
-          onOpen={onOpen}
-          onClose={onClose}
-          closeOnClick={false}
-          closeOnPointerDown={false}
-        >
-          <Box
-            role="group"
-            aria-label={title}
-            tabIndex={0}
-            onClick={onOpen}
-            sx={{ '& :disabled': { pointerEvents: 'none' } }}
-          >
-            {children}
-          </Box>
-        </Tooltip>
-      ) : (
-        children
-      )}
+      {children}
       <FormErrorMessage variant={errorVariant}>
         {error?.message}
       </FormErrorMessage>
