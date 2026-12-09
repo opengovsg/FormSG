@@ -265,7 +265,11 @@ describe('a guided step card that has not reached its last section', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   it('stays put when another step is clicked, rather than saving a half step', async () => {
     await openNewStepCard(WithWorkflow)

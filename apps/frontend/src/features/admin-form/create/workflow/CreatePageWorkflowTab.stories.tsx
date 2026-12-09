@@ -26,7 +26,7 @@ import {
   MOCK_MYINFO_NAME_FIELD,
   patchAdminFormSettings,
 } from '~/mocks/msw/handlers/admin-form'
-import { getUser } from '~/mocks/msw/handlers/user'
+import { getUser, MOCK_USER } from '~/mocks/msw/handlers/user'
 
 import { GUIDED_WORKFLOW_MODE_KEY_PREFIX } from '~constants/localStorage'
 import { StoryRouter, viewportModes } from '~utils/storybook'
@@ -46,6 +46,8 @@ const buildMswRoutes = (
   overrides?: Partial<AdminFormDto>,
   delay: number | 'infinite' = 0,
 ) => createFormBuilderMocks(overrides, delay)
+
+const GUIDED_SETUP_KEY = `${GUIDED_WORKFLOW_MODE_KEY_PREFIX}${MOCK_USER._id}`
 
 export default {
   title: 'Pages/AdminFormPage/Create/WorkflowTab',
@@ -704,28 +706,30 @@ StepLoginMixedProviders.parameters = {
 export const GuidedFieldsAccordion = Template.bind({})
 GuidedFieldsAccordion.decorators = StepLoginMixedProviders.decorators
 GuidedFieldsAccordion.parameters = StepLoginMixedProviders.parameters
+GuidedFieldsAccordion.beforeEach = () => {
+  window.localStorage.setItem(GUIDED_SETUP_KEY, 'true')
+  useAdminWorkflowStore.getState().setGuidedSetup(true)
+  return () => {
+    window.localStorage.removeItem(GUIDED_SETUP_KEY)
+    useAdminWorkflowStore.getState().reset()
+  }
+}
 GuidedFieldsAccordion.play = async ({ canvasElement }) => {
   const canvas = within(canvasElement)
   await canvas.findByRole('button', { name: /add step/i })
-  await userEvent.click(canvas.getByRole('checkbox', { name: /guided setup/i }))
-  try {
-    useAdminWorkflowStore.getState().setToCreating()
-    await canvas.findByRole('textbox', { name: /step name/i })
-    await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
-    await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
-    await expect(
-      canvas.getByRole('button', { name: 'Assign fields to this person' }),
-    ).toHaveAttribute('aria-expanded', 'true')
-  } finally {
-    Object.keys(window.localStorage)
-      .filter((key) => key.startsWith(GUIDED_WORKFLOW_MODE_KEY_PREFIX))
-      .forEach((key) => window.localStorage.removeItem(key))
-  }
+  useAdminWorkflowStore.getState().setToCreating()
+  await canvas.findByRole('textbox', { name: /step name/i })
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await expect(
+    canvas.getByRole('button', { name: 'Assign fields to this person' }),
+  ).toHaveAttribute('aria-expanded', 'true')
 }
 
 export const GuidedLoginAccordion = Template.bind({})
 GuidedLoginAccordion.decorators = GuidedFieldsAccordion.decorators
 GuidedLoginAccordion.parameters = GuidedFieldsAccordion.parameters
+GuidedLoginAccordion.beforeEach = GuidedFieldsAccordion.beforeEach
 GuidedLoginAccordion.play = async (context) => {
   await GuidedFieldsAccordion.play?.(context)
   const canvas = within(context.canvasElement)
