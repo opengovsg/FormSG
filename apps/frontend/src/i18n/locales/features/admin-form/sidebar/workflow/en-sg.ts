@@ -59,17 +59,17 @@ export const enSG: Workflow = {
         failed: 'The step could not be deleted.',
       },
       guidedDeleteWorkflow: {
-        pickerTitle: 'Choose authentication to keep',
+        pickerTitle: 'Choose a login to keep',
         pickerDescription:
-          'Your form will have one respondent after deleting the workflow. Choose which authentication it should keep.',
-        keepCorppass: 'Keep Corppass authentication.',
-        chooseEsrvcId: 'Choose the Corppass e-service ID to keep.',
-        noEsrvcId: 'No e-service ID configured',
+          'A form without a workflow can only use one login. Choose which to keep.',
+        keepCorppass: 'Your steps use Corppass with different e-service IDs.',
+        chooseEsrvcId: 'Corppass e-service ID',
+        noEsrvcId: 'No e-service ID',
         deletesWorkflow: 'Deleting Step 1 deletes the entire workflow.',
         keepProvider:
-          'All workflow steps, approvals and workflow routing will be removed. The form will keep {provider} authentication.',
+          'This removes all workflow steps and approvals. Respondents will log in with {provider}.',
         keepNone:
-          'All workflow steps, approvals and workflow routing will be removed. The form will keep no authentication.',
+          'This removes all workflow steps and approvals. Anyone with the form link can fill in every field.',
         deletedFieldsIntro: 'These fields will be deleted from your form:',
         keepAllFields: 'All form fields will be kept.',
         resetRestrictions:
@@ -87,7 +87,7 @@ export const enSG: Workflow = {
         cancel: 'Cancel',
       },
       deleteFirstStep: {
-        title: 'Deleting the first step removes the entire workflow',
+        title: 'Deleting Step 1 removes the entire workflow',
         description: [
           'Responses already started will continue using the current workflow.',
           'If the form does not have a workflow, anyone with the link will be able to fill in every field.',
@@ -218,7 +218,7 @@ export const enSG: Workflow = {
       fields:
         '{count, plural, =0 {No fields assigned} one {# field assigned} other {# fields assigned}}',
     },
-    historicalResponsesKept: 'Historical responses will not be deleted.',
+    historicalResponsesKept: 'Past responses will be kept.',
     publishErrors: {
       title: 'Finish authentication setup before opening your form',
     },
