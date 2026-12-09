@@ -1,5 +1,8 @@
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 
+import { featureFlags } from 'formsg-shared/constants'
+import { FormStatus } from 'formsg-shared/types'
 import { DateString } from 'formsg-shared/types/generic'
 
 import { getMobileViewGlobals, StoryRouter } from '~utils/storybook'
@@ -54,3 +57,21 @@ Mobile.args = {
   previewFormLink: '/test',
 }
 Mobile.globals = getMobileViewGlobals()
+
+export const VersionHistory = Template.bind({})
+VersionHistory.args = { formInfo: { ...MOCK_FORM, status: FormStatus.Private } }
+VersionHistory.decorators = [
+  (Story) => (
+    <GrowthBookProvider
+      growthbook={
+        new GrowthBook({
+          features: {
+            [featureFlags.formVersionHistory]: { defaultValue: true },
+          },
+        })
+      }
+    >
+      <Story />
+    </GrowthBookProvider>
+  ),
+]

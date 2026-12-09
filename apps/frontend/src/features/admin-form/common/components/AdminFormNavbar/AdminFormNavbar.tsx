@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   BiDotsHorizontalRounded,
+  BiHistory,
   BiShareAlt,
   BiShow,
   BiUserPlus,
@@ -26,9 +27,11 @@ import {
   useBreakpointValue,
   useDisclosure,
 } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import { format } from 'date-fns'
 
-import { SeenFlags } from 'formsg-shared/types'
+import { featureFlags } from 'formsg-shared/constants'
+import { FormStatus, SeenFlags } from 'formsg-shared/types'
 import { AdminFormDto, FormResponseMode } from 'formsg-shared/types/form/form'
 
 import {
@@ -44,6 +47,8 @@ import IconButton from '~components/IconButton'
 import Tooltip from '~components/Tooltip'
 import { NavigationTab, NavigationTabList } from '~templates/NavigationTabs'
 
+import { mockVersionHistory } from '~features/admin-form/version-history/mockVersionHistory'
+import { VersionHistoryModal } from '~features/admin-form/version-history/VersionHistoryModal'
 import { SeenFlagsMapVersion } from '~features/user/constants'
 import { useUserMutations } from '~features/user/mutations'
 import { useUser } from '~features/user/queries'
@@ -77,6 +82,8 @@ export const AdminFormNavbar = ({
   const { ref, onMouseDown } = useDraggable<HTMLDivElement>()
   const { isOpen, onClose, onOpen } = useDisclosure()
   const { pathname } = useLocation()
+  const isVersionHistoryOn = useFeatureIsOn(featureFlags.formVersionHistory)
+  const historyDisclosure = useDisclosure()
 
   const { user, isLoading: isUserLoading } = useUser()
   const { updateLastSeenFlagMutation } = useUserMutations()
@@ -237,6 +244,16 @@ export const AdminFormNavbar = ({
             {renderLastModified}
           </Flex>
           <ButtonGroup spacing="0.5rem" isDisabled={!formInfo}>
+            {isVersionHistoryOn ? (
+              <Tooltip label="History">
+                <IconButton
+                  aria-label="History"
+                  variant="outline"
+                  onClick={historyDisclosure.onOpen}
+                  icon={<BiHistory />}
+                />
+              </Tooltip>
+            ) : null}
             <Tooltip label={t('features.adminForm.navbar.manageCollaborators')}>
               <IconButton
                 aria-label={t('features.adminForm.navbar.manageCollaborators')}
@@ -275,6 +292,18 @@ export const AdminFormNavbar = ({
               spacing={0}
               w="100%"
             >
+              {isVersionHistoryOn ? (
+                <Button
+                  {...mobileDrawerExtraButtonProps}
+                  onClick={() => {
+                    onClose()
+                    historyDisclosure.onOpen()
+                  }}
+                  leftIcon={<BiHistory fontSize="1.25rem" />}
+                >
+                  History
+                </Button>
+              ) : null}
               <Button
                 as={ReactLink}
                 to={previewFormLink}
@@ -302,6 +331,16 @@ export const AdminFormNavbar = ({
           </DrawerBody>
         </DrawerContent>
       </Drawer>
+      {historyDisclosure.isOpen && formInfo ? (
+        <VersionHistoryModal
+          isOpen
+          onClose={historyDisclosure.onClose}
+          entries={mockVersionHistory}
+          isFormOpen={formInfo.status === FormStatus.Public}
+          canRestore={!viewOnly}
+          userEmail={user?.email ?? ''}
+        />
+      ) : null}
     </Grid>
   )
 }
