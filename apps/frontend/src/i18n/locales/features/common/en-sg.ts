@@ -4,7 +4,7 @@ export const enSG: Common = {
   previewMenu: {
     title: 'Preview',
     controls: 'Preview controls',
-    choose: 'Choose preview: {{label}}',
+    choose: 'Choose preview: {label}',
     form: 'Form',
     email: 'Email',
     back: 'Back',
