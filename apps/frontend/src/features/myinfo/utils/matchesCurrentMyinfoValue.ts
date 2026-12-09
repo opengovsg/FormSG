@@ -5,10 +5,8 @@ import {
 } from 'formsg-shared/types/field'
 import { isMyInfoDataField } from 'formsg-shared/utils/login-identity'
 
-import {
-  extractPreviewValue,
-  hasExistingFieldValue,
-} from '~features/myinfo/utils'
+import { extractPreviewValue } from './extractPreviewValue'
+import { hasExistingFieldValue } from './hasExistingFieldValue'
 
 /** Compare against this login's server prefill, never a restored or prior-step answer. */
 export const matchesCurrentMyinfoValue = (

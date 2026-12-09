@@ -30,7 +30,6 @@ export const VerifiableFieldContainer = ({
   children,
   isHighContrast,
   sourceBadge,
-  hasVerifiedMyinfoValue,
 }: VerifiableFieldContainerProps): JSX.Element => {
   const { t } = useTranslation()
   const colorScheme = useFormColorScheme()
@@ -63,7 +62,6 @@ export const VerifiableFieldContainer = ({
         schema={schema}
         isHighContrast={isHighContrast}
         sourceBadge={sourceBadge}
-        hasVerifiedMyinfoValue={hasVerifiedMyinfoValue}
       >
         <Stack spacing="0.5rem" direction={{ base: 'column', md: 'row' }}>
           {children}

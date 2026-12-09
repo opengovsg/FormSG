@@ -51,7 +51,6 @@ export type BaseFieldProps = {
    * question name, e.g. "Myinfo", also used for login identity fields.
    */
   sourceBadge?: string
-  hasVerifiedMyinfoValue?: boolean
 
   /**
    * Badge naming the login that fills the field, shown before `sourceBadge`,
@@ -78,7 +77,6 @@ export const FieldContainer = ({
   children,
   errorKey,
   sourceBadge,
-  hasVerifiedMyinfoValue,
   loginBadge,
   errorVariant,
   isHighContrast,
@@ -91,6 +89,8 @@ export const FieldContainer = ({
     | FieldError
     | undefined
   const selectedLanguage = i18n.language as Language
+  // A locked field whose value came from a verified source explains itself on hover.
+  const hasVerifiedMyinfoValue = !!sourceBadge && !!schema.disabled
 
   const title = getValueInSelectedLanguage({
     defaultValue: schema.title,

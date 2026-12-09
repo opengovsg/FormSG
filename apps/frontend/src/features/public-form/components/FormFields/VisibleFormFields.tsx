@@ -18,12 +18,12 @@ import { FormFieldWithQuestionNo } from '~features/form/types'
 import { augmentFieldWithQuestionNo } from '~features/form/utils'
 import { isFieldEnabledByMrfWorkflow } from '~features/form/utils/augmentFieldWithMrfWorkflowDisabling'
 import { getVisibleFieldIds } from '~features/logic/utils'
+import { matchesCurrentMyinfoValue } from '~features/myinfo/utils'
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 
 import { FieldFactory } from './FieldFactory'
 import { PrefillMap } from './FormFields'
 import { useFormSections } from './FormSectionsContext'
-import { matchesCurrentMyinfoValue } from './matchesCurrentMyinfoValue'
 
 interface VisibleFormFieldsProps {
   control: Control<FormFieldValues>
