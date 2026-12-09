@@ -21,7 +21,6 @@ export interface EmailNotifications extends HasTitle {
   completionRecipients: string
   retryRecipients: string
   sendConfirmation: string
-  customise: string
   invalidSender: string
   saveError: string
   header: {

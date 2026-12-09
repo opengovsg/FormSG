@@ -178,49 +178,26 @@ describe('confirmation settings and preview', () => {
     }
   })
 
-  it('starts with customisation off for default wording and respects payment restrictions', async () => {
+  it('always shows subject, sender and content in that order and respects payment restrictions', () => {
     payment.enabled = true
     try {
-      renderConfirmation({
-        ...emailField,
-        autoReplyOptions: {
-          ...emailField.autoReplyOptions,
-          autoReplySender: '',
-          autoReplySubject: '',
-          autoReplyMessage: '',
-        },
-      })
+      renderConfirmation()
       expect(
         screen.getByRole('checkbox', {
           name: 'Include a copy of their responses',
         }),
       ).toBeDisabled()
-      const customise = screen.getByRole('checkbox', {
-        name: 'Customise email',
-      })
-      expect(customise).not.toBeChecked()
-      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-      await userEvent.click(customise)
-      expect(screen.getAllByRole('textbox')).toHaveLength(3)
+      expect(
+        screen.queryByRole('checkbox', { name: 'Customise email' }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen
+          .getAllByRole('textbox')
+          .map((box) => (box as HTMLInputElement).value),
+      ).toEqual(['Workshop registration', 'Agency', 'Welcome'])
     } finally {
       payment.enabled = false
     }
-  })
-
-  it('remembers edited wording when customisation is switched off and back on before saving', async () => {
-    renderConfirmation()
-    await userEvent.type(
-      screen.getByDisplayValue('Workshop registration'),
-      ' updated',
-    )
-    const customise = screen.getByRole('checkbox', { name: 'Customise email' })
-    await userEvent.click(customise)
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Preview subject')).toBeEmptyDOMElement()
-    await userEvent.click(customise)
-    expect(
-      screen.getByDisplayValue('Workshop registration updated'),
-    ).toBeVisible()
   })
 
   it('persists PDF and copy settings independently and keeps confirmation delivery enabled', async () => {
@@ -231,9 +208,7 @@ describe('confirmation settings and preview', () => {
         name: 'Include a copy of their responses',
       }),
     )
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Customise email' }),
-    )
+    await userEvent.clear(screen.getByDisplayValue('Workshop registration'))
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
       expect(saveField).toHaveBeenCalledWith({
@@ -241,11 +216,9 @@ describe('confirmation settings and preview', () => {
         updateFieldBody: {
           ...emailField,
           autoReplyOptions: {
-            hasAutoReply: true,
+            ...emailField.autoReplyOptions,
             includeFormSummary: false,
             autoReplySubject: '',
-            autoReplySender: '',
-            autoReplyMessage: '',
           },
         },
       }),
