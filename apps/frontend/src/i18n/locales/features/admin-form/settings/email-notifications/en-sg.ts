@@ -22,7 +22,6 @@ export const enSG = {
   completionRecipients: 'Completion email recipients',
   retryRecipients: 'Retry saving recipients',
   sendConfirmation: 'Send confirmation email',
-  customise: 'Customise email',
   invalidSender: 'Remove the colon from the sender name.',
   saveError: 'Could not save your changes. Try saving again.',
   header: {
