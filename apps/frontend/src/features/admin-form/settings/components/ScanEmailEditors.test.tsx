@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from 'react-query'
+import { ChakraProvider } from '@chakra-ui/react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -139,7 +140,10 @@ const renderConfirmation = (field = emailField) => {
   render(
     // @ts-expect-error missing children in react-query v3 provider types
     <QueryClientProvider client={client}>
-      <Form />
+      {/* Toasts only show inside the Chakra provider. */}
+      <ChakraProvider>
+        <Form />
+      </ChakraProvider>
     </QueryClientProvider>,
   )
 }
@@ -219,6 +223,9 @@ describe('confirmation settings and preview', () => {
         },
       }),
     )
+    expect(
+      await screen.findByText(`The field "${emailField.title}" was updated.`),
+    ).toBeInTheDocument()
   })
 
   it('explains invalid sender names before saving and allows clearing the override', async () => {

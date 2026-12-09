@@ -12,6 +12,7 @@ import {
   MultirespondentFormSettings,
 } from 'formsg-shared/types/form'
 
+import { useToast } from '~hooks/useToast'
 import Button from '~components/Button'
 import {
   EmailSourceField,
@@ -30,6 +31,7 @@ import {
   useAdminForm,
 } from '~features/admin-form/common/queries'
 import { updateSingleFormField } from '~features/admin-form/create/builder-and-design/UpdateFormFieldService'
+import { getMutationToastDescriptionFieldName } from '~features/admin-form/create/builder-and-design/utils/getMutationMessage'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
 
 import { canIncludeResponseSummary } from '../../preview/emailPreviewCatalog'
@@ -202,6 +204,7 @@ export const ConfirmationEditor = ({
   const { t } = useTranslation()
   const { data: form } = useAdminForm()
   const queryClient = useQueryClient()
+  const toast = useToast({ status: 'success', isClosable: true })
   const key =
     'features.adminForm.sidebar.fields.email.emailConfirmation' as const
   const options = draft ??
@@ -251,6 +254,12 @@ export const ConfirmationEditor = ({
           }),
         )
         resetDraft()
+        toast.closeAll()
+        toast({
+          description: t('features.adminForm.toasts.field.update.success', {
+            field: getMutationToastDescriptionFieldName(updated),
+          }),
+        })
       },
     },
   )
