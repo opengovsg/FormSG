@@ -36,6 +36,7 @@ export const featureFlags = {
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
+  attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {

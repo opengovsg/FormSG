@@ -14,8 +14,10 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import simplur from 'simplur'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
   AnalyticsEventType,
   ResultsDownloadFormat,
@@ -168,6 +170,9 @@ export const DownloadButton = ({
   const { formId } = useParams()
   const { t } = useTranslation()
   const isDelightfulDashboard = useIsDelightfulDashboard()
+  const isFolderNamePickerOn = useFeatureIsOn(
+    featureFlags.attachmentsFolderNamePicker,
+  )
   const downloadVersion: ResultsDownloadVersion = useIsOneZipDownload()
     ? 'v2'
     : 'v1'
@@ -399,6 +404,12 @@ export const DownloadButton = ({
       ? savedViews.find(({ _id }) => _id === selectedViewId)
       : undefined
     const formats = toDownloadFormats(downloadOptions)
+    const folderNameField =
+      isFolderNamePickerOn &&
+      downloadVersion === 'v2' &&
+      !isCsvOnlyDownload(downloadOptions)
+        ? downloadOptions.folderNameField
+        : undefined
     logAnalyticsEvent(formId, {
       type: AnalyticsEventType.ResultsDownload,
       content: {
@@ -435,6 +446,9 @@ export const DownloadButton = ({
         ...(dateRangeResponsesCount !== undefined
           ? { responsesCount: dateRangeResponsesCount }
           : {}),
+        ...(folderNameField
+          ? { folderNameFieldType: folderNameField.fieldType }
+          : {}),
       },
     })
     datadogLogs.logger.info('Bulk download used', {
@@ -459,11 +473,13 @@ export const DownloadButton = ({
       downloadAttachments: downloadOptions.isDownloadAttachments,
       isDownloadCsv: downloadOptions.isDownloadCsv,
       isDownloadPdf: downloadOptions.isDownloadPdf,
+      folderNameFieldId: folderNameField?._id,
     })
   }, [
     downloadParams,
     isDelightfulDashboard,
     downloadVersion,
+    isFolderNamePickerOn,
     savedViews,
     formId,
     downloadOptions,
@@ -539,6 +555,7 @@ export const DownloadButton = ({
           isDownloading={handleBulkDownloadMutation.isLoading}
           downloadMetadata={downloadMetadata}
           downloadOptions={downloadOptions}
+          onDownloadOptionsChange={setDownloadOptions}
           isCsvFollowingTable={isDelightfulDashboard}
           isResponsesCountHidden={isResponsesCountHidden}
         />
