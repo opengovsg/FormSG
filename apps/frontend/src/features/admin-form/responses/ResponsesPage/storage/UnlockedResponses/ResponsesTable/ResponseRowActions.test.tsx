@@ -176,6 +176,20 @@ describe('ResponseRowActions', () => {
     expect(greyedOut()).toEqual(WORKFLOW_ACTIONS.slice(0, 3))
   })
 
+  it('explains the button on hover', async () => {
+    render(
+      <ResponseRowActions
+        submissionId="mock-id"
+        responseNumber={1}
+        mrf={undefined}
+        onView={onView}
+      />,
+    )
+    await userEvent.hover(screen.getByRole('button', { name: 'menuButton' }))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('moreOptions')
+  })
+
   it('starts an action in its pop-up after the menu closes', async () => {
     await openMenu(pendingMrf)
     await userEvent.click(screen.getByRole('menuitem', { name: 'stopButton' }))

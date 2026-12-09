@@ -7,6 +7,7 @@ import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
 
 import IconButton from '~components/IconButton'
 import Menu from '~components/Menu'
+import Tooltip from '~components/Tooltip'
 
 import { hasWorkflowSubmission } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
 import { useGetIndividualDecryptedSubmission } from '~features/admin-form/responses/IndividualResponsePage/queries'
@@ -58,22 +59,25 @@ export const ResponseRowActions = ({
     <Box mx="-0.25rem" onClick={(event) => event.stopPropagation()}>
       {/* Kept mounted once opened, so a pop-up outlives the closed menu. */}
       <Menu isLazy lazyBehavior="keepMounted" placement="bottom-start">
-        <MenuButton
-          as={IconButton}
-          variant="clear"
-          colorScheme="secondary"
-          size="sm"
-          minW="2rem"
-          aria-label={t(
-            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.menuButton',
-            { responseNumber },
-          )}
-          icon={<BiDotsVerticalRounded />}
-          color="secondary.300"
-          _hover={{ bg: 'secondary.200' }}
-          _groupHover={{ color: 'secondary.500' }}
-          _expanded={{ bg: 'secondary.200', color: 'secondary.500' }}
-        />
+        {/* Above the button, so it does not cover the menu opening below. */}
+        <Tooltip label={t('features.common.moreOptions')} placement="top">
+          <MenuButton
+            as={IconButton}
+            variant="clear"
+            colorScheme="secondary"
+            size="sm"
+            minW="2rem"
+            aria-label={t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.menuButton',
+              { responseNumber },
+            )}
+            icon={<BiDotsVerticalRounded />}
+            color="secondary.300"
+            _hover={{ bg: 'secondary.200' }}
+            _groupHover={{ color: 'secondary.500' }}
+            _expanded={{ bg: 'secondary.200', color: 'secondary.500' }}
+          />
+        </Tooltip>
         {/* The table clips what overflows its cells. */}
         <Portal>
           <Menu.List>
