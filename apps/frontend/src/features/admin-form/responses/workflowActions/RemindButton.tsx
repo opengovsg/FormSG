@@ -21,6 +21,8 @@ interface RemindButtonProps {
   submissionSecretKey?: string
   stepToken?: string
   recipients: string[]
+  asMenuItem?: boolean
+  isDisabled?: boolean
 }
 
 export const RemindButton = ({
@@ -29,6 +31,8 @@ export const RemindButton = ({
   submissionSecretKey,
   stepToken,
   recipients,
+  asMenuItem,
+  isDisabled,
 }: RemindButtonProps): JSX.Element => {
   const { t } = useTranslation()
   const { isOpen, onOpen, onClose } = useDisclosure()
@@ -66,6 +70,7 @@ export const RemindButton = ({
   return (
     <>
       <WorkflowActionTrigger
+        asMenuItem={asMenuItem}
         icon={
           isSent ? (
             <BiCheck fontSize="1.25rem" />
@@ -73,7 +78,7 @@ export const RemindButton = ({
             <BiBell fontSize="1.25rem" />
           )
         }
-        isDisabled={isSent || !submissionSecretKey}
+        isDisabled={isDisabled || isSent || !submissionSecretKey}
         onClick={onOpen}
       >
         {isSent
