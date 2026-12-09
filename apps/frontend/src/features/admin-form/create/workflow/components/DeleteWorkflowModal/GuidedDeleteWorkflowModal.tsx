@@ -36,7 +36,7 @@ import {
 import { useAdminFormOnOpen } from '../../hooks/useAdminFormOnOpen'
 import { useWorkflowMutations } from '../../mutations'
 import {
-  getAffectedAuthFieldRules,
+  getAuthFieldDeletionEffects,
   getRetainedAuthDeletedFields,
   getWorkflowAuthOptions,
 } from '../../utils/authFieldRemoval'
@@ -117,10 +117,10 @@ export const GuidedDeleteWorkflowModal = ({
   // deleted fields.
   const affectsLogic =
     !!form &&
-    getAffectedAuthFieldRules(
-      { ...form, workflow: [] },
+    getAuthFieldDeletionEffects(
+      form,
       deletedFields.map((field) => field._id),
-    ).length > 0
+    ).affectsLogic
   const hasMoreRemovals =
     deletedFields.length > 0 ||
     affectsLogic ||
