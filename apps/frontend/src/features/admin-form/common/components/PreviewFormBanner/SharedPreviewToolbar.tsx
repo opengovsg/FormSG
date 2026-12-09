@@ -42,7 +42,8 @@ export const SharedPreviewToolbar = ({
   onEmailChange,
   onEditEmail,
 }: SharedPreviewToolbarProps) => {
-  const { formId, previewWorkflowStepNumber } = usePublicFormContext()
+  const { formId, previewWorkflowStepNumber, onPreviewWorkflowStepChange } =
+    usePublicFormContext()
   const { t } = useTranslation()
   const inputStyles = useMultiStyleConfig('Input', {
     variant: 'outline',
@@ -201,9 +202,16 @@ export const SharedPreviewToolbar = ({
                                   ...(mobile ? { pl: '2.5rem' } : {}),
                                 }}
                                 onClick={() => {
-                                  if (kind === 'form')
-                                    onModeChange('form', Number(item.value))
-                                  else onEmailChange(item.value)
+                                  if (kind === 'email')
+                                    onEmailChange(item.value)
+                                  else if (
+                                    mode === 'form' &&
+                                    onPreviewWorkflowStepChange
+                                  )
+                                    onPreviewWorkflowStepChange(
+                                      Number(item.value),
+                                    )
+                                  else onModeChange('form', Number(item.value))
                                   onClose()
                                 }}
                               >
