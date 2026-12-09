@@ -65,8 +65,13 @@ export interface Workflow {
         noEsrvcId: string
         keepProvider: string
         keepNone: string
-        deletedFieldsIntro: string
-        resetRestrictions: string
+        switchingAlso: string
+        thisWillAlso: string
+        deleteProviderFields: string
+        deleteFields: string
+        updateLogic: string
+        turnOffSingleSubmission: string
+        turnOffWhitelist: string
       }
       deleteWorkflow: {
         title: string

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import {
   Box,
+  ListItem,
   Modal,
   ModalBody,
   ModalContent,
@@ -11,6 +12,7 @@ import {
   ModalOverlay,
   Stack,
   Text,
+  UnorderedList,
   useBreakpointValue,
 } from '@chakra-ui/react'
 
@@ -39,7 +41,6 @@ import {
   getWorkflowAuthOptions,
 } from '../../utils/authFieldRemoval'
 import { STEP_LOGIN_LABEL_KEYS } from '../../utils/stepLoginAvailability'
-import { AffectedAuthFieldRules } from '../AffectedAuthFieldRules'
 import { DeletedAuthFields } from '../DeletedAuthFields'
 
 const COPY_KEY =
@@ -100,14 +101,31 @@ export const GuidedDeleteWorkflowModal = ({
   const deletedFields = form
     ? getRetainedAuthDeletedFields(form, retainedProvider)
     : []
-  const rules = form
-    ? getAffectedAuthFieldRules(
-        form,
-        deletedFields.map((field) => field._id),
-      )
-    : []
-  const resetRestrictions =
-    form && (retainedProvider ?? FormAuthType.NIL) !== form.authType
+  const keptLogin = retainedProvider
+    ? t(STEP_LOGIN_LABEL_KEYS[retainedProvider])
+    : undefined
+  const droppedProvider = providers.find(
+    (provider) => provider !== retainedProvider,
+  )
+  // Keeping a login other than Step 1's resets Step 1's NRIC/FIN/UEN
+  // settings, as the API does. With no login kept they no longer apply.
+  const isSwitching = !!keptLogin && retainedProvider !== form?.authType
+  const turnsOffSingleSubmission = isSwitching && !!form?.isSingleSubmission
+  const turnsOffWhitelist =
+    isSwitching && !!form?.whitelistedSubmitterIds?.isWhitelistEnabled
+  // Every step goes with the workflow, so only logic can still use the
+  // deleted fields.
+  const affectsLogic =
+    !!form &&
+    getAffectedAuthFieldRules(
+      { ...form, workflow: [] },
+      deletedFields.map((field) => field._id),
+    ).length > 0
+  const hasMoreRemovals =
+    deletedFields.length > 0 ||
+    affectsLogic ||
+    turnsOffSingleSubmission ||
+    turnsOffWhitelist
   const isFormOpen = form?.status === FormStatus.Public
   const isLoading = deleteWorkflowMutation.isLoading
   const showPicker = !isFormOpen && needsPicker && panel === 0
@@ -219,26 +237,50 @@ export const GuidedDeleteWorkflowModal = ({
             ) : (
               <>
                 <Text>
-                  {retainedProvider
-                    ? t(`${COPY_KEY}.keepProvider`, {
-                        provider: t(STEP_LOGIN_LABEL_KEYS[retainedProvider]),
-                      })
+                  {keptLogin
+                    ? t(`${COPY_KEY}.keepProvider`, { provider: keptLogin })
                     : t(`${COPY_KEY}.keepNone`)}
                 </Text>
-                {deletedFields.length ? (
-                  <>
+                {hasMoreRemovals ? (
+                  <Box>
                     <Text textStyle="subhead-1">
-                      {t(`${COPY_KEY}.deletedFieldsIntro`)}
+                      {isSwitching
+                        ? t(`${COPY_KEY}.switchingAlso`, {
+                            provider: keptLogin,
+                          })
+                        : t(`${COPY_KEY}.thisWillAlso`)}
                     </Text>
-                    <DeletedAuthFields
-                      fields={deletedFields}
-                      formFields={form?.form_fields ?? []}
-                    />
-                  </>
-                ) : null}
-                <AffectedAuthFieldRules rules={rules} />
-                {resetRestrictions ? (
-                  <Text>{t(`${COPY_KEY}.resetRestrictions`)}</Text>
+                    <UnorderedList mt="0.5rem" spacing="0.5rem">
+                      {deletedFields.length ? (
+                        <ListItem>
+                          {droppedProvider
+                            ? t(`${COPY_KEY}.deleteProviderFields`, {
+                                provider: t(
+                                  STEP_LOGIN_LABEL_KEYS[droppedProvider],
+                                ),
+                              })
+                            : t(`${COPY_KEY}.deleteFields`)}
+                          <Box mt="0.5rem">
+                            <DeletedAuthFields
+                              fields={deletedFields}
+                              formFields={form?.form_fields ?? []}
+                            />
+                          </Box>
+                        </ListItem>
+                      ) : null}
+                      {affectsLogic ? (
+                        <ListItem>{t(`${COPY_KEY}.updateLogic`)}</ListItem>
+                      ) : null}
+                      {turnsOffSingleSubmission ? (
+                        <ListItem>
+                          {t(`${COPY_KEY}.turnOffSingleSubmission`)}
+                        </ListItem>
+                      ) : null}
+                      {turnsOffWhitelist ? (
+                        <ListItem>{t(`${COPY_KEY}.turnOffWhitelist`)}</ListItem>
+                      ) : null}
+                    </UnorderedList>
+                  </Box>
                 ) : null}
                 <Text>
                   {t(

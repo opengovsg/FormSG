@@ -69,9 +69,15 @@ export const enSG: Workflow = {
           'This removes all workflow steps and approvals. Respondents will log in with {provider}.',
         keepNone:
           'This removes all workflow steps and approvals. Anyone with the form link can fill in every field.',
-        deletedFieldsIntro: 'These fields will be deleted from your form:',
-        resetRestrictions:
-          'The original Step 1 eligibility list and one-response limit will be reset because its authentication provider is changing.',
+        switchingAlso: 'Switching to {provider} will also:',
+        thisWillAlso: 'This will also:',
+        deleteProviderFields: 'delete these {provider} fields from your form:',
+        deleteFields: 'delete these fields from your form:',
+        updateLogic: 'delete or update logic that uses these fields',
+        turnOffSingleSubmission:
+          'turn off “Limit each unique NRIC/FIN/UEN to one response”',
+        turnOffWhitelist:
+          'turn off “Restrict form to eligible NRIC/FIN/UENs only” and remove your CSV',
       },
       deleteWorkflow: {
         title: 'Delete entire workflow',
