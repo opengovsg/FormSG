@@ -29,7 +29,7 @@ export const enSG = {
       autoConvertNotice:
         'Your form will automatically switch by end-June 2027.',
       otherFormsAutoConvertNotice:
-        'Forms that still collect these through settings will automatically switch to form fields by end-June 2027.',
+        'Forms will automatically switch to the fields by end-June 2027.',
       preview: {
         howYouCollect: 'Example',
         automationWarning:
@@ -49,7 +49,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN, you’ll need to add it as a field in your form.',
         movedToFields:
-          'NRIC/FIN collection has moved from settings to Singpass form fields.',
+          'NRIC/FIN collection has moved from settings to Singpass fields.',
         modalTitle: 'You’ll start collecting NRIC/FIN using form fields',
         outputTitle: 'NRIC/FIN will appear differently in new responses',
         collectionExplanation:
@@ -64,7 +64,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN and UEN, you’ll need to add them as fields in your form.',
         movedToFields:
-          'NRIC/FIN and UEN collection has moved from settings to Corppass form fields.',
+          'NRIC/FIN and UEN collection has moved from settings to Corppass fields.',
         modalTitle:
           'You’ll start collecting NRIC/FIN and UEN using form fields',
         outputTitle:
