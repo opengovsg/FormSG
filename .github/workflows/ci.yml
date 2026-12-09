@@ -33,6 +33,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       shared: ${{ steps.filter.outputs.shared }}
       sdk: ${{ steps.filter.outputs.sdk }}
+      ai_review: ${{ steps.filter.outputs.ai_review }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -69,6 +70,8 @@ jobs:
               - packages/sdk/jest.config.js
               - pnpm-lock.yaml
               - .npmrc
+            ai_review:
+              - .github/scripts/review-comment*.js
 
   install:
     runs-on: ubuntu-latest
@@ -183,6 +186,18 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
         run: pnpm test:frontend
+
+  ai_review_test:
+    needs: changes
+    if: ${{ needs.changes.outputs.ai_review == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node --test .github/scripts/review-comment.test.js
 
   frontend_lint:
     needs: [changes, install]
