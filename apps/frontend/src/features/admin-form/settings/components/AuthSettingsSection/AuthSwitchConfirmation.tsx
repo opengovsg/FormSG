@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import {
+  Box,
+  ListItem,
   Modal,
   ModalBody,
   ModalContent,
@@ -8,6 +10,7 @@ import {
   ModalOverlay,
   Stack,
   Text,
+  UnorderedList,
 } from '@chakra-ui/react'
 
 import { FormAuthType, FormFieldDto } from 'formsg-shared/types'
@@ -16,6 +19,7 @@ import Button from '~components/Button'
 import { ModalCloseButton } from '~components/Modal'
 
 import { FieldLogicBadge } from '~features/admin-form/create/logic/components/LogicContent/InactiveLogicBlock/FieldLogicBadge'
+import type { getAuthFieldDeletionEffects } from '~features/admin-form/create/workflow/utils/authFieldRemoval'
 import { STEP_LOGIN_LABEL_KEYS } from '~features/admin-form/create/workflow/utils/stepLoginAvailability'
 import { augmentFieldWithQuestionNo } from '~features/form/utils'
 
@@ -27,7 +31,8 @@ export interface AuthSwitchConfirmationProps {
   fields: readonly { _id: string; title: string }[]
   formFields: readonly FormFieldDto[]
   deleteFields?: boolean
-  affectedRules?: readonly string[]
+  // What else deleting the fields changes
+  deletionEffects?: ReturnType<typeof getAuthFieldDeletionEffects>
   onClose: () => void
   onConfirm: () => void
 }
@@ -50,10 +55,11 @@ export const AuthSwitchConfirmation = ({
   onClose,
   onConfirm,
   deleteFields = false,
-  affectedRules = [],
+  deletionEffects = { affectsLogic: false, respondentChanges: [] },
 }: AuthSwitchConfirmationProps) => {
   const { t } = useTranslation()
   const isTurningOff = nextAuthType === FormAuthType.NIL
+  const isDeleting = deleteFields && fields.length > 0
   const current =
     currentAuthType === FormAuthType.NIL
       ? t(`${COPY_KEY}.noAuthentication`)
@@ -65,6 +71,16 @@ export const AuthSwitchConfirmation = ({
       field,
     ]),
   )
+  const fieldBadges = (
+    <Stack spacing="0.5rem" align="flex-start">
+      {fields.map((field) => (
+        <FieldLogicBadge
+          key={field._id}
+          field={numberedFields.get(field._id)}
+        />
+      ))}
+    </Stack>
+  )
   return (
     <Modal isOpen={nextAuthType !== undefined} onClose={onClose}>
       <ModalOverlay />
@@ -72,57 +88,50 @@ export const AuthSwitchConfirmation = ({
         <ModalCloseButton />
         <ModalHeader>
           {isTurningOff
-            ? t(`${COPY_KEY}.titleTurnOff`)
-            : t(
-                `${COPY_KEY}.${deleteFields && fields.length > 0 ? 'titleDeleteSwitch' : 'titleSwitch'}`,
-                { current, provider },
-              )}
+            ? t(`${COPY_KEY}.titleTurnOff`, { current })
+            : t(`${COPY_KEY}.titleSwitch`, { provider })}
         </ModalHeader>
         <ModalBody>
           <Stack spacing="1rem">
             {assignedField ? (
-              <Text>
-                {t(`${COPY_KEY}.assignedField`, {
-                  field: assignedField.title,
-                  provider,
-                })}
-              </Text>
+              <Text>{t(`${COPY_KEY}.assignedField`, { provider })}</Text>
             ) : null}
-            {fields.length > 0 ? (
+            {isDeleting ? (
               <>
-                <Text>
-                  {t(
-                    deleteFields
-                      ? isTurningOff
-                        ? `${COPY_KEY}.deleteBodyTurnOff`
-                        : `${COPY_KEY}.deleteBodySwitch`
-                      : isTurningOff
-                        ? `${COPY_KEY}.unassignBodyTurnOff`
-                        : `${COPY_KEY}.unassignBodySwitch`,
-                    { current, provider },
-                  )}
-                </Text>
-                <Stack spacing="0.5rem" align="flex-start">
-                  {fields.map((field) => (
-                    <FieldLogicBadge
-                      key={field._id}
-                      field={numberedFields.get(field._id)}
-                    />
-                  ))}
-                </Stack>
-                {affectedRules.length > 0 ? (
-                  <Stack spacing="0.5rem">
-                    <Text>{t(`${COPY_KEY}.affectedRules`)}</Text>
-                    {affectedRules.map((rule) => (
-                      <Text key={rule}>{rule}</Text>
-                    ))}
-                  </Stack>
-                ) : null}
-                <Text>
-                  {deleteFields
-                    ? t(`${COPY_KEY}.deleteNote`)
-                    : t(`${COPY_KEY}.unassignNote`)}
-                </Text>
+                <Text>{t(`${COPY_KEY}.onlyStep`, { current })}</Text>
+                <Box>
+                  <Text textStyle="subhead-1">
+                    {isTurningOff
+                      ? t(`${COPY_KEY}.turningOffAlso`, { current })
+                      : t(`${COPY_KEY}.switchingAlso`, { provider })}
+                  </Text>
+                  <UnorderedList mt="0.5rem" spacing="0.5rem">
+                    <ListItem>
+                      {t(`${COPY_KEY}.deleteFields`, { current })}
+                      <Box mt="0.5rem">{fieldBadges}</Box>
+                    </ListItem>
+                    {deletionEffects.affectsLogic ? (
+                      <ListItem>{t(`${COPY_KEY}.updateLogic`)}</ListItem>
+                    ) : null}
+                    {deletionEffects.respondentChanges.map(
+                      ({ stepNumber, isCleared }) => (
+                        <ListItem key={stepNumber}>
+                          {t(
+                            `${COPY_KEY}.${isCleared ? 'clearRespondent' : 'updateRespondent'}`,
+                            { stepNumber },
+                          )}
+                        </ListItem>
+                      ),
+                    )}
+                  </UnorderedList>
+                </Box>
+                <Text>{t(`${COPY_KEY}.deleteNote`)}</Text>
+              </>
+            ) : fields.length > 0 ? (
+              <>
+                <Text>{t(`${COPY_KEY}.unassignBody`, { current })}</Text>
+                {fieldBadges}
+                <Text>{t(`${COPY_KEY}.unassignNote`, { current })}</Text>
               </>
             ) : null}
           </Stack>
@@ -145,18 +154,11 @@ export const AuthSwitchConfirmation = ({
               minH="2.75rem"
               py="0.75rem"
             >
-              {fields.length === 0
-                ? t(`${COPY_KEY}.confirmAssign`, { provider })
-                : t(
-                    isTurningOff
-                      ? deleteFields
-                        ? `${COPY_KEY}.confirmDeleteTurnOff`
-                        : `${COPY_KEY}.confirmUnassignTurnOff`
-                      : deleteFields
-                        ? `${COPY_KEY}.confirmDeleteSwitch`
-                        : `${COPY_KEY}.confirmUnassignSwitch`,
-                    { current, provider },
-                  )}
+              {isDeleting
+                ? t(`${COPY_KEY}.confirmDelete`, { current })
+                : isTurningOff
+                  ? t(`${COPY_KEY}.confirmTurnOff`)
+                  : t(`${COPY_KEY}.confirmSwitch`, { provider })}
             </Button>
           </Stack>
         </ModalFooter>

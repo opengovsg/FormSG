@@ -217,21 +217,22 @@ export interface Workflow {
       noAuthentication: string
       titleTurnOff: string
       titleSwitch: string
-      titleDeleteSwitch: string
       assignedField: string
-      deleteBodyTurnOff: string
-      deleteBodySwitch: string
-      unassignBodyTurnOff: string
-      unassignBodySwitch: string
+      unassignBody: string
+      unassignNote: string
+      onlyStep: string
+      switchingAlso: string
+      turningOffAlso: string
+      deleteFields: string
+      updateLogic: string
+      clearRespondent: string
+      updateRespondent: string
       affectedRules: string
       deleteNote: string
-      unassignNote: string
       cancel: string
-      confirmAssign: string
-      confirmDeleteTurnOff: string
-      confirmUnassignTurnOff: string
-      confirmDeleteSwitch: string
-      confirmUnassignSwitch: string
+      confirmSwitch: string
+      confirmTurnOff: string
+      confirmDelete: string
     }
   }
   addField: {

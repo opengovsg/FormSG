@@ -5,7 +5,7 @@ import { AdminMultirespondentFormDto, FormAuthType } from 'formsg-shared/types'
 import type { AuthSwitchConfirmationProps } from '~features/admin-form/settings/components/AuthSettingsSection/AuthSwitchConfirmation'
 
 import {
-  getAffectedAuthFieldRules,
+  getAuthFieldDeletionEffects,
   getAuthSwitchConsequences,
 } from '../utils/authFieldRemoval'
 
@@ -95,12 +95,12 @@ export const useStepLoginSwitch = ({
       : consequences.unassignedFields,
     formFields,
     deleteFields: isDeleting,
-    affectedRules: form
-      ? getAffectedAuthFieldRules(
+    deletionEffects: form
+      ? getAuthFieldDeletionEffects(
           form,
           consequences.deletedFields.map((field) => field._id),
         )
-      : [],
+      : undefined,
     onClose: () => setPending(undefined),
     onConfirm: () => {
       if (!pending || isDisabled) return
