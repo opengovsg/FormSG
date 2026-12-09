@@ -75,9 +75,9 @@ export const enSG: Workflow = {
         deleteFields: 'delete these fields from your form:',
         updateLogic: 'delete or update logic that uses these fields',
         turnOffSingleSubmission:
-          'turn off “Limit each unique NRIC/FIN/UEN to one response”',
+          'turn off "Limit each unique NRIC/FIN/UEN to one response"',
         turnOffWhitelist:
-          'turn off “Restrict form to eligible NRIC/FIN/UENs only” and remove your CSV',
+          'turn off "Restrict form to eligible NRIC/FIN/UENs only" and remove your CSV',
       },
       deleteWorkflow: {
         title: 'Delete entire workflow',
