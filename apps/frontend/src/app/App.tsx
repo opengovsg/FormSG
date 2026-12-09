@@ -13,6 +13,7 @@ import { GrowthBookProvider } from '~contexts/GrowthbookContext'
 import { HttpError } from '~services/ApiService'
 
 import { TurnstileChallengeProvider } from '~features/turnstile/TurnstileChallengeProvider'
+import { ForceRefreshModal } from '~features/version-check/ForceRefreshModal'
 
 import { AppHelmet } from './AppHelmet'
 import { AppRouter } from './AppRouter'
@@ -32,6 +33,9 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+// Set before init so every log, the first included, carries the product context
+datadogLogs.setGlobalContextProperty('product', 'formsg')
 
 // Init Datadog browser logs
 datadogLogs.init({
@@ -84,6 +88,7 @@ export const App = (): JSX.Element => {
               <AuthProvider>
                 <GrowthBookProvider>
                   <AppRouter />
+                  <ForceRefreshModal />
                 </GrowthBookProvider>
               </AuthProvider>
             </TurnstileChallengeProvider>

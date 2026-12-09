@@ -2,7 +2,7 @@ import { FormAuthType, WorkflowType } from 'formsg-shared/types'
 
 import { EditStepInputs } from '../../../types'
 
-import { buildWorkflowStep } from './EditStepBlock'
+import { buildWorkflowStep } from './buildWorkflowStep'
 
 const FIELD_ID = '6a7de1810000000000000001'
 
@@ -84,6 +84,23 @@ describe('buildWorkflowStep', () => {
 
     expect(step?.workflow_type).toEqual(WorkflowType.Static)
     expect(step).toHaveProperty('emails', [])
+  })
+
+  it('should keep every source of a hybrid step', () => {
+    const sources = {
+      emails: ['ops@agency.gov.sg'],
+      email_fields: ['f1', 'f2'],
+      dropdown_fields: ['d1'],
+    }
+    const step = buildWorkflowStep(
+      baseInputs({ workflow_type: WorkflowType.Hybrid, ...sources }),
+      false,
+    )
+
+    expect(step).toMatchObject({
+      workflow_type: WorkflowType.Hybrid,
+      ...sources,
+    })
   })
 
   describe('step login', () => {

@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.5.3](https://github.com/opengovsg/formsg/compare/sdk-v8.5.2...sdk-v8.5.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **sdk:** validate table and children answers in adaptV3ToV4 (#10729) ([#10729](https://github.com/opengovsg/formsg/commit/a996353267db4907694a4f89c8292dddfe5b4f11))
+
+## [8.5.2](https://github.com/opengovsg/formsg/compare/sdk-v8.5.1...sdk-v8.5.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
+## [8.5.1](https://github.com/opengovsg/formsg/compare/sdk-v8.5.0...sdk-v8.5.1) (2026-12-01)
+
+
+### Documentation
+
+* **sdk:** migration guide says V4 keeps the [Myinfo] prefix (#10698) ([#10698](https://github.com/opengovsg/formsg/commit/8c7081cc2e641e6586f9bf6a1ce90182f74558d5))
+
+## [8.5.0](https://github.com/opengovsg/formsg/compare/sdk-v8.4.0...sdk-v8.5.0) (2026-11-24)
+
+
+### Features
+
+* **workflow:** let a step send to typed emails, Email fields and Dropdowns together (#10593) ([#10593](https://github.com/opengovsg/formsg/commit/12b2ff54a12090508efeb8cb62fd8540643a4c3c))
+
 ## [8.4.0](https://github.com/opengovsg/formsg/compare/sdk-v8.3.0...sdk-v8.4.0) (2026-10-28)
 
 

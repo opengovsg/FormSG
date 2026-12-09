@@ -1,7 +1,7 @@
 name: CI
 
 env:
-  NODE_VERSION: '22.23'
+  NODE_VERSION: '26.14'
   PNPM_VERSION: '10.30.3'
 
 on:
@@ -12,6 +12,8 @@ on:
       - stg-alt2
       - stg-alt3
       - uat
+      - gh-readonly-queue/**
+  merge_group:
   pull_request:
     types: [opened, reopened]
     branches-ignore:
@@ -43,11 +45,13 @@ jobs:
               - __tests__/**
               - apps/frontend/**
               - pnpm-lock.yaml
+              - .npmrc
             backend:
               - apps/backend/src/**
               - apps/backend/__tests__/**
               - apps/backend/package.json
               - pnpm-lock.yaml
+              - .npmrc
               - .github/workflows/ci.yml
             shared:
               - packages/shared/constants/**
@@ -56,6 +60,7 @@ jobs:
               - packages/shared/utils/**
               - packages/shared/package.json
               - pnpm-lock.yaml
+              - .npmrc
             sdk:
               - packages/sdk/src/**
               - packages/sdk/spec/**
@@ -63,6 +68,7 @@ jobs:
               - packages/sdk/tsconfig*.json
               - packages/sdk/jest.config.js
               - pnpm-lock.yaml
+              - .npmrc
 
   install:
     runs-on: ubuntu-latest
@@ -374,4 +380,5 @@ jobs:
       - run: pnpm test:sdk:coverage
         env:
           DD_TAGS: layer:sdk
+          DD_CIVISIBILITY_ITR_ENABLED: 'false'
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}

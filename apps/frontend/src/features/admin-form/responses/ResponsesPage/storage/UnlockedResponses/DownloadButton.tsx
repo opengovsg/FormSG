@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiDownload } from 'react-icons/bi'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { useThrottle } from 'react-use'
 import {
   Box,
@@ -14,9 +14,16 @@ import {
   useDisclosure,
 } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import simplur from 'simplur'
 
-import { AnalyticsEventType, ResultsDownloadFormat } from 'formsg-shared/types'
+import { featureFlags } from 'formsg-shared/constants'
+import {
+  AnalyticsEventType,
+  ResultsDownloadFormat,
+  ResultsDownloadOutcome,
+  ResultsDownloadVersion,
+} from 'formsg-shared/types'
 
 import { BxsChevronDown } from '~assets/icons/BxsChevronDown'
 import { BxsChevronUp } from '~assets/icons/BxsChevronUp'
@@ -28,7 +35,10 @@ import Menu from '~components/Menu'
 import { NavigationPrompt } from '~templates/NavigationPrompt'
 
 import { CSV_BUFFER_MAX_RESPONSES } from '~features/admin-form/responses/constants'
-import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
+import {
+  useIsDelightfulDashboard,
+  useIsOneZipDownload,
+} from '~features/admin-form/responses/hooks'
 import { logAnalyticsEvent } from '~features/analytics/AnalyticsEventService'
 import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
 
@@ -41,6 +51,7 @@ import {
 } from '../types'
 import useDecryptionWorkers from '../useDecryptionWorkers'
 import { CsvExportView } from '../utils/csvExportView'
+import { isZipStorageFullError } from '../utils/zipStaging'
 
 import { DownloadWithAttachmentModal } from './DownloadWithAttachmentModal'
 import { ProgressModal } from './ProgressModal'
@@ -56,6 +67,12 @@ const toDownloadFormats = ({
   ...(isDownloadAttachments ? (['attachments'] as const) : []),
   ...(isDownloadPdf ? (['pdf'] as const) : []),
 ]
+
+const toDownloadOutcome = (result?: DownloadResult): ResultsDownloadOutcome => {
+  if (!result) return 'failed'
+  if (!result.errorCount && !result.failedDownloads?.length) return 'success'
+  return result.successCount ? 'partial' : 'failed'
+}
 
 const DownloadSelectorCheckbox = ({
   optionText,
@@ -151,7 +168,14 @@ export const DownloadButton = ({
   isIconOnly?: boolean
 }): JSX.Element => {
   const { formId } = useParams()
+  const { t } = useTranslation()
   const isDelightfulDashboard = useIsDelightfulDashboard()
+  const isFolderNamePickerOn = useFeatureIsOn(
+    featureFlags.attachmentsFolderNamePicker,
+  )
+  const downloadVersion: ResultsDownloadVersion = useIsOneZipDownload()
+    ? 'v2'
+    : 'v1'
   const {
     visibleSubmissionIds,
     isFullyLoaded,
@@ -281,6 +305,35 @@ export const DownloadButton = ({
     resetDownloadProgress()
   }, [resetDownloadProgress])
 
+  const trackedDownloadRef = useRef<{
+    startTime: number
+    downloadVersion: ResultsDownloadVersion
+    formats: ResultsDownloadFormat[]
+  }>()
+  const trackDownloadFinished = useCallback(
+    (outcome: ResultsDownloadOutcome, result?: DownloadResult) => {
+      if (!trackedDownloadRef.current) return
+      const { startTime, ...content } = trackedDownloadRef.current
+      trackedDownloadRef.current = undefined
+      logAnalyticsEvent(formId, {
+        type: AnalyticsEventType.ResultsDownloadFinished,
+        content: {
+          ...content,
+          outcome,
+          durationMs: Math.round(performance.now() - startTime),
+          ...(result && {
+            expectedCount: result.expectedCount,
+            successCount: result.successCount,
+            errorCount: result.errorCount,
+            failedDownloadCount: result.failedDownloads?.length ?? 0,
+            zipBytes: result.zipBytes,
+          }),
+        },
+      })
+    },
+    [formId],
+  )
+
   const { handleBulkDownloadMutation, abortDecryption } = useDecryptionWorkers({
     onDecryptionProgress: setDownloadCount,
     onPdfGenerationProgress: setPdfGenerationCount,
@@ -288,13 +341,21 @@ export const DownloadButton = ({
       onMutate: () => {
         resetDownloadMetadataAndProgress()
       },
-      onSuccess: ({ successCount, expectedCount, errorCount }) => {
+      onSuccess: ({
+        successCount,
+        expectedCount,
+        errorCount,
+        failedDownloads,
+      }) => {
         if (downloadParams?.responsesCount === 0) {
           toast({
             description: 'No responses to download',
           })
           return
         }
+        const completionScreenListsFailures =
+          !!failedDownloads?.length && errorCount === 0
+        if (completionScreenListsFailures) return
         if (errorCount > 0) {
           toast({
             status: 'warning',
@@ -318,13 +379,18 @@ export const DownloadButton = ({
           ]}response[|s] [was|were] decrypted.`,
         })
       },
-      onError: () => {
+      onError: (error) => {
         toast({
           status: 'danger',
-          description: 'Failed to start download. Please try again later.',
+          description: t(
+            isZipStorageFullError(error)
+              ? 'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.storageFull'
+              : 'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.startFailed',
+          ),
         })
       },
       onSettled: (decryptResult) => {
+        trackDownloadFinished(toDownloadOutcome(decryptResult), decryptResult)
         setDownloadMetadata(decryptResult)
         resetDownloadProgress()
         resetDownloadOptions()
@@ -337,11 +403,19 @@ export const DownloadButton = ({
     const selectedSavedView = isDelightfulDashboard
       ? savedViews.find(({ _id }) => _id === selectedViewId)
       : undefined
+    const formats = toDownloadFormats(downloadOptions)
+    const folderNameField =
+      isFolderNamePickerOn &&
+      downloadVersion === 'v2' &&
+      !isCsvOnlyDownload(downloadOptions)
+        ? downloadOptions.folderNameField
+        : undefined
     logAnalyticsEvent(formId, {
       type: AnalyticsEventType.ResultsDownload,
       content: {
         dashboardVersion: isDelightfulDashboard ? 'v2' : 'v1',
-        formats: toDownloadFormats(downloadOptions),
+        downloadVersion,
+        formats,
         scope: 'bulk',
         ...(currentViewState.dateRange.length === 2
           ? {
@@ -372,6 +446,9 @@ export const DownloadButton = ({
         ...(dateRangeResponsesCount !== undefined
           ? { responsesCount: dateRangeResponsesCount }
           : {}),
+        ...(folderNameField
+          ? { folderNameFieldType: folderNameField.fieldType }
+          : {}),
       },
     })
     datadogLogs.logger.info('Bulk download used', {
@@ -382,6 +459,11 @@ export const DownloadButton = ({
         isDownloadPdf: downloadOptions.isDownloadPdf,
       },
     })
+    trackedDownloadRef.current = {
+      startTime: performance.now(),
+      downloadVersion,
+      formats,
+    }
     return handleBulkDownloadMutation.mutate({
       ...downloadParams,
       ...(exportSubmissionIds
@@ -391,10 +473,13 @@ export const DownloadButton = ({
       downloadAttachments: downloadOptions.isDownloadAttachments,
       isDownloadCsv: downloadOptions.isDownloadCsv,
       isDownloadPdf: downloadOptions.isDownloadPdf,
+      folderNameFieldId: folderNameField?._id,
     })
   }, [
     downloadParams,
     isDelightfulDashboard,
+    downloadVersion,
+    isFolderNamePickerOn,
     savedViews,
     formId,
     downloadOptions,
@@ -408,10 +493,16 @@ export const DownloadButton = ({
   ])
 
   const resetDownload = useCallback(() => {
+    trackDownloadFinished('cancelled')
     resetDownloadProgress()
     abortDecryption()
     onProgressModalClose()
-  }, [abortDecryption, onProgressModalClose, resetDownloadProgress])
+  }, [
+    abortDecryption,
+    onProgressModalClose,
+    resetDownloadProgress,
+    trackDownloadFinished,
+  ])
 
   const handleModalClose = useCallback(() => {
     resetDownload()
@@ -439,8 +530,6 @@ export const DownloadButton = ({
     setDownloadMetadata({ isCanceled: true })
   }, [resetDownload])
 
-  const { t } = useTranslation()
-
   return (
     <>
       <NavigationPrompt
@@ -466,6 +555,7 @@ export const DownloadButton = ({
           isDownloading={handleBulkDownloadMutation.isLoading}
           downloadMetadata={downloadMetadata}
           downloadOptions={downloadOptions}
+          onDownloadOptionsChange={setDownloadOptions}
           isCsvFollowingTable={isDelightfulDashboard}
           isResponsesCountHidden={isResponsesCountHidden}
         />

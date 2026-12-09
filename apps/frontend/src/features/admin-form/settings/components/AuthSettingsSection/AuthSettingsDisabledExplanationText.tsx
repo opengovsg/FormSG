@@ -3,6 +3,8 @@ import { Box, List, ListItem } from '@chakra-ui/react'
 
 import InlineMessage from '~components/InlineMessage'
 
+import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/hooks/useIsMrfStepLoginEnabled'
+
 interface AuthSettingsDisabledExplanationTextProps {
   isFormPublic: boolean
   containsMyInfoFields: boolean
@@ -25,6 +27,7 @@ export const AuthSettingsDisabledExplanationText = ({
   isMrfFirstStepOnly = false,
 }: AuthSettingsDisabledExplanationTextProps) => {
   const { t } = useTranslation()
+  const isStepLoginOn = useIsMrfStepLoginEnabled()
 
   const infoboxTextArray: string[] = []
   if (isMrfFirstStepOnly) {
@@ -34,7 +37,11 @@ export const AuthSettingsDisabledExplanationText = ({
   }
 
   if (isFormPublic) {
-    infoboxTextArray.push(FORM_IS_PUBLIC_DISABLED_EXPLANATION_TEXT)
+    infoboxTextArray.push(
+      isStepLoginOn
+        ? t('features.adminForm.settings.singpass.closeFormToEditLogin')
+        : FORM_IS_PUBLIC_DISABLED_EXPLANATION_TEXT,
+    )
   }
 
   if (

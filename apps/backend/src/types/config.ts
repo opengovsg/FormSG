@@ -64,6 +64,7 @@ export type MailConfig = {
 }
 
 export type RateLimitConfig = {
+  loadTestBypassKey: string
   submissions: number
   sendAuthOtp: number
   publicFormIssueFeedback: number
@@ -76,6 +77,7 @@ export type RateLimitConfig = {
   makeVisionPrompt: number
   mrfPendingSubmissionEmailReminder: number
   analyticsEvents: number
+  postalCodeLookup: number
 }
 
 export type PublicApiConfig = {
@@ -231,6 +233,7 @@ export interface IOptionalVarsSchema {
     socketTimeout: number
   }
   rateLimit: {
+    loadTestBypassKey: string
     submissions: number
     sendAuthOtp: number
     publicFormIssueFeedback: number
@@ -243,6 +246,7 @@ export interface IOptionalVarsSchema {
     makeVisionPrompt: number
     mrfPendingSubmissionEmailReminder: number
     analyticsEvents: number
+    postalCodeLookup: number
   }
   iacMigration: {
     // TODO: (IaC Migration) Remove this after IaC migration is fully completed

@@ -91,6 +91,7 @@ import { IMultirespondentFormSchema } from 'src/types/form'
 
 import {
   FormNotFoundError,
+  FormOpenToResponsesError,
   LogicNotFoundError,
   TransferOwnershipError,
 } from '../../form.errors'
@@ -1267,6 +1268,7 @@ describe('admin-form.service', () => {
     const withCreationDefaults = <T>(formParams: T) => ({
       ...formParams,
       isSaveDraftEnabled: true,
+      isEmailJsonDisabled: false,
     })
 
     it('should successfully create form', async () => {
@@ -1291,6 +1293,25 @@ describe('admin-form.service', () => {
       // Assert
       expect(actualResult._unsafeUnwrap()).toEqual(expectedForm)
       expect(createSpy).toHaveBeenCalledWith(withCreationDefaults(formParams))
+    })
+
+    it('should start a new form with JSON for email notifications off when asked to', async () => {
+      // Arrange
+      const formParams: Parameters<typeof AdminFormService.createForm>[0] = {
+        title: 'create form title',
+        admin: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Encrypt,
+      }
+      const createSpy = jest
+        .spyOn(FormModel, 'create')
+        .mockResolvedValueOnce({ _id: new ObjectId(), ...formParams } as never)
+      // Act
+      await AdminFormService.createForm(formParams, undefined, true)
+
+      // Assert
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ isEmailJsonDisabled: true }),
+      )
     })
 
     it('should return DatabaseValidationError on invalid form params whilst creating form', async () => {
@@ -4523,6 +4544,29 @@ describe('admin-form.service', () => {
   })
 
   describe('createWorkflowStep', () => {
+    it('should reject adding a step while the form is open to responses', async () => {
+      // Arrange
+      const updateSpy = jest.spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+      const mockForm = {
+        _id: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Multirespondent,
+        status: FormStatus.Public,
+        form_fields: [],
+        workflow: [],
+      } as unknown as IPopulatedForm
+
+      // Act
+      const result = await AdminFormService.createWorkflowStep(mockForm, {
+        workflow_type: WorkflowType.Static,
+        emails: ['step1@example.com'],
+        edit: [],
+      } as any)
+
+      // Assert
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(FormOpenToResponsesError)
+      expect(updateSpy).not.toHaveBeenCalled()
+    })
+
     describe('myinfo field restriction', () => {
       const MYINFO_FIELD_ID = new ObjectId().toHexString()
       const REGULAR_FIELD_ID = new ObjectId().toHexString()
@@ -5230,8 +5274,9 @@ describe('admin-form.service', () => {
     )
 
     it('should name the offending step, 1-indexed', async () => {
-      const result = await AdminFormService.createWorkflowStep(
-        makeForm(FormStatus.Public, [completeFirstStep]),
+      const result = await AdminFormService.updateFormWorkflowStep(
+        makeForm(FormStatus.Public, [completeFirstStep, completeSecondStep]),
+        1,
         incompleteSecondStep as any,
       )
       expect(result._unsafeUnwrapErr()).toBeInstanceOf(MalformedParametersError)

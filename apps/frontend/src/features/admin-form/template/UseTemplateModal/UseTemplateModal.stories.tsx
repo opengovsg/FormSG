@@ -1,12 +1,9 @@
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { useDisclosure } from '@chakra-ui/react'
-import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 
-import { featureFlags } from 'formsg-shared/constants'
-
 import { getTemplateFormResponse } from '~/mocks/msw/handlers/admin-form/template-form'
-import { getUser, MOCK_USER, userHandlers } from '~/mocks/msw/handlers/user'
+import { userHandlers } from '~/mocks/msw/handlers/user'
 
 import { fullScreenDecorator, LoggedInDecorator } from '~utils/storybook'
 
@@ -48,54 +45,3 @@ const Template: StoryFn<UseTemplateModalProps> = (args) => {
 }
 
 export const Default = Template.bind({})
-
-const mrfCutoverOn = new GrowthBook({
-  features: { [featureFlags.mrfCutover]: { defaultValue: true } },
-})
-
-const withCutover = (Story: StoryFn) => (
-  <GrowthBookProvider growthbook={mrfCutoverOn}>
-    <Story />
-  </GrowthBookProvider>
-)
-
-export const MrfCutoverOn = Template.bind({})
-MrfCutoverOn.decorators = [withCutover]
-
-export const MrfCutoverOnWebhookV1Beta = Template.bind({})
-MrfCutoverOnWebhookV1Beta.decorators = [withCutover]
-MrfCutoverOnWebhookV1Beta.parameters = {
-  msw: {
-    handlers: {
-      default: [
-        getUser({
-          delay: 0,
-          mockUser: {
-            ...MOCK_USER,
-            betaFlags: { createStorageModeForV1Webhook: true },
-          },
-        }),
-        getTemplateFormResponse({ delay: 0 }),
-      ],
-    },
-  },
-}
-
-export const MrfCutoverOnAllExceptions = Template.bind({})
-MrfCutoverOnAllExceptions.decorators = [withCutover]
-MrfCutoverOnAllExceptions.parameters = {
-  msw: {
-    handlers: {
-      default: [
-        getUser({
-          delay: 0,
-          mockUser: {
-            ...MOCK_USER,
-            betaFlags: { createStorageModeForV1Webhook: true },
-          },
-        }),
-        getTemplateFormResponse({ delay: 0 }),
-      ],
-    },
-  },
-}

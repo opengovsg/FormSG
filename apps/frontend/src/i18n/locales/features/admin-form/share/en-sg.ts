@@ -9,20 +9,19 @@ export const enSG: Share = {
     template: 'Template',
     embed: 'Embed',
   },
-  formActivation: {
-    message:
-      'This form is currently closed to new responses. Activate your form in <settingsLink>Settings</settingsLink> to allow new responses or to share it as a template.',
-  },
   formLink: {
     label: 'Form link',
     copyAriaLabel: 'Copy respondent form link',
     openAriaLabel: 'Open link in new tab',
   },
   template: {
+    closed: 'This form must be open to share it as a template.',
     label: 'Share template',
     copyAriaLabel: 'Copy link to use this form as a template',
   },
   embed: {
+    closed:
+      'You can embed this form now. It will accept responses once it is open.',
     label: 'Embed HTML',
     copyAriaLabel: 'Copy HTML code for embedding this form',
     fallbackText:

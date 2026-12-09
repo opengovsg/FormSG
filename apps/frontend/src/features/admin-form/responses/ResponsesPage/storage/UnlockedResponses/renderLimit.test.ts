@@ -26,4 +26,8 @@ describe('the rows to render for a response', () => {
       renderLimitToInclude(TABLE_ROW_RENDER_CHUNK * 2, TABLE_ROW_RENDER_CHUNK),
     ).toBe(TABLE_ROW_RENDER_CHUNK * 3)
   })
+
+  it('rounds up to whole pages of a configured size', () => {
+    expect(renderLimitToInclude(25, 20, 20)).toBe(40)
+  })
 })

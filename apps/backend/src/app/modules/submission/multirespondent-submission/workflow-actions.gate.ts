@@ -1,7 +1,13 @@
 import { GrowthBook } from '@growthbook/growthbook'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  PLUMBER_WEBHOOK_URL_REGEX,
+  sendBackMiscAllowsClearAnswers,
+  sendBackMiscAllowsFixStep,
+  WorkflowActionsSendBackMiscValue,
+} from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
-import { errAsync, okAsync } from 'neverthrow'
+import { err, errAsync, ok, okAsync } from 'neverthrow'
 
 import * as AuthService from '../../auth/auth.service'
 import { PermissionLevel } from '../../form/admin-form/admin-form.types'
@@ -42,3 +48,41 @@ export const checkWorkflowActionAllowed = ({
       }
       return okAsync({ form, user })
     })
+
+export const checkSendBackMiscAllowed = <T>(
+  allowed: T,
+  {
+    growthbook,
+    fixStep,
+    clearResponses,
+  }: {
+    growthbook?: GrowthBook
+    fixStep: boolean
+    clearResponses: boolean
+  },
+) => {
+  const value = growthbook?.getFeatureValue<string>(
+    featureFlags.workflowActionsSendBackMisc,
+    WorkflowActionsSendBackMiscValue.OFF,
+  )
+  if (
+    (fixStep && !sendBackMiscAllowsFixStep(value)) ||
+    (clearResponses && !sendBackMiscAllowsClearAnswers(value))
+  ) {
+    return err(new MrfWorkflowActionsUnavailableError())
+  }
+  return ok(allowed)
+}
+
+export const checkSendBackWebhookAllowed = <
+  T extends { form: { webhook?: { url?: string } } },
+>(
+  allowed: T,
+) =>
+  PLUMBER_WEBHOOK_URL_REGEX.test(allowed.form.webhook?.url ?? '')
+    ? err(
+        new MrfWorkflowActionsUnavailableError(
+          'Send back is not supported for forms with Plumber webhooks.',
+        ),
+      )
+    : ok(allowed)

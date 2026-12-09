@@ -7,6 +7,7 @@ import { useToast } from '~hooks/useToast'
 
 import {
   addAssignees,
+  fixWorkflowStep,
   sendBackWorkflow,
   stopWorkflow,
 } from '../AdminSubmissionsService'
@@ -20,8 +21,8 @@ export const useStopWorkflowMutation = (formId: string) => {
   const toast = useToast({ isClosable: true })
 
   return useMutation(
-    ({ submissionId, emails }: { submissionId: string; emails: string[] }) =>
-      stopWorkflow({ formId, submissionId, emails }),
+    (params: { submissionId: string; emails: string[]; remarks?: string }) =>
+      stopWorkflow({ formId, ...params }),
     {
       onSuccess: () => {
         toast({
@@ -51,6 +52,7 @@ export const useAddAssigneesMutation = (formId: string) => {
       submissionSecretKey: string
       stepToken?: string
       expectedStepNumber: number
+      remarks?: string
     }) => addAssignees({ formId, ...params }),
     {
       onSuccess: ({ emails }) => {
@@ -85,6 +87,7 @@ export const useSendBackWorkflowMutation = (formId: string) => {
       submissionSecretKey: string
       remarks?: string
       stepOneRecipientEmail?: string
+      clearResponses: boolean
     }) => sendBackWorkflow({ formId, ...params }),
     {
       onSuccess: ({ stepNumber }) => {
@@ -92,6 +95,43 @@ export const useSendBackWorkflowMutation = (formId: string) => {
           status: 'success',
           description: t(
             `${WORKFLOW_ACTIONS_I18N}.sendBackModal.toastSuccess`,
+            {
+              stepNumber,
+            },
+          ),
+        })
+      },
+      onError: (error: ApiError) => {
+        toast({ status: 'danger', description: error.message })
+      },
+      onSettled: () => {
+        void queryClient.invalidateQueries(adminFormResponsesKeys.id(formId))
+      },
+    },
+  )
+}
+
+export const useFixStepMutation = (formId: string) => {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const toast = useToast({ isClosable: true })
+
+  return useMutation(
+    (params: {
+      submissionId: string
+      targetStepNumber: number
+      expectedStepNumber: number
+      submissionSecretKey: string
+      clearResponses: boolean
+      remarks?: string
+      stepOneRecipientEmail?: string
+    }) => fixWorkflowStep({ formId, ...params }),
+    {
+      onSuccess: ({ stepNumber }) => {
+        toast({
+          status: 'success',
+          description: t(
+            `${WORKFLOW_ACTIONS_I18N}.sendBackModal.fixStepToastSuccess`,
             {
               stepNumber,
             },

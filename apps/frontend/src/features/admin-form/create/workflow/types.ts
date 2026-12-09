@@ -4,6 +4,7 @@ import {
   FormWorkflowStepAuth,
   FormWorkflowStepBase,
   FormWorkflowStepDynamic,
+  FormWorkflowStepHybrid,
   FormWorkflowStepStatic,
   WorkflowType,
 } from 'formsg-shared/types'
@@ -16,9 +17,18 @@ export enum AdminEditWorkflowState {
   EditingEmailCard,
 }
 
+export type FieldLoginHandoff =
+  | { kind: 'manualSetup' }
+  | { kind: 'newStep' }
+  | { kind: 'existingStep'; stepId: string }
+
 export type CreateOrEditData =
-  | { state: AdminEditWorkflowState.CreatingStep }
-  | { state: AdminEditWorkflowState.EditingStep; stepNumber: number }
+  | { state: AdminEditWorkflowState.CreatingStep; openLogin?: boolean }
+  | {
+      state: AdminEditWorkflowState.EditingStep
+      stepNumber: number
+      openLogin?: boolean
+    }
   | { state: AdminEditWorkflowState.EditingEmailCard }
 
 export enum GuidedWrapUp {
@@ -35,6 +45,8 @@ export type EditStepInputs = Omit<FormWorkflowStepBase, 'auth'> & {
   field?: FormWorkflowStepDynamic['field']
   approval_field?: FormFieldDto['_id']
   conditional_field?: FormFieldDto['_id']
+  email_fields?: FormWorkflowStepHybrid['email_fields']
+  dropdown_fields?: FormWorkflowStepHybrid['dropdown_fields']
   step_name: FormWorkflowStepStatic['step_name']
   // Steps 2+ only. Null or undefined means no login.
   auth?: FormWorkflowStepAuth | null

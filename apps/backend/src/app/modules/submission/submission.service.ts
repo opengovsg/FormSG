@@ -43,7 +43,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../types/api'
 import { aws as AwsConfig } from '../../config/config'
-import { createLoggerWithLabel } from '../../config/logger'
+import { createLoggerWithLabel, CustomLoggerParams } from '../../config/logger'
 import getPendingSubmissionModel from '../../models/pending_submission.server.model'
 import getSubmissionModel from '../../models/submission.server.model'
 import MailService from '../../services/mail/mail.service'
@@ -422,6 +422,8 @@ export const downloadCleanFile = (
   )
 }
 
+export type AttachmentUploadTarget = { bucket: string; keyPrefix: string }
+
 type AttachmentReducerData = {
   attachmentMetadata: AttachmentMetadata // type alias for Map<string, string>
   attachmentUploadPromises: Promise<PutObjectCommandOutput>[]
@@ -432,7 +434,7 @@ type AttachmentReducerData = {
  *
  * @param formId the id of the form to upload attachments for
  * @param attachmentData Attachment blob data from the client (including the attachment)
- * @param bucket the bucket to upload to, defaulting to the default attachmentS3Bucket.
+ * @param target the bucket to upload to and the prefix leading every object key, defaulting to the attachmentS3Bucket with no prefix
  *
  * @returns ok(AttachmentMetadata) A map of field id to the s3 key of the uploaded attachment
  * @returns err(AttachmentUploadError) if the upload has failed
@@ -440,7 +442,10 @@ type AttachmentReducerData = {
 export const uploadAttachments = (
   formId: string,
   attachmentData: Record<string, unknown>,
-  bucket: string = AwsConfig.attachmentS3Bucket,
+  { bucket, keyPrefix }: AttachmentUploadTarget = {
+    bucket: AwsConfig.attachmentS3Bucket,
+    keyPrefix: '',
+  },
 ): ResultAsync<AttachmentMetadata, AttachmentUploadError> => {
   const { attachmentMetadata, attachmentUploadPromises } = Object.keys(
     attachmentData,
@@ -453,8 +458,7 @@ export const uploadAttachments = (
         .update(individualAttachment)
         .digest('hex')
 
-      const uploadKey =
-        formId + '/' + crypto.randomBytes(20).toString('hex') + '/' + hashStr
+      const uploadKey = `${keyPrefix}${formId}/${crypto.randomBytes(20).toString('hex')}/${hashStr}`
 
       accumulator.attachmentMetadata.set(fieldId, uploadKey)
       accumulator.attachmentUploadPromises.push(
@@ -644,7 +648,7 @@ export const getSubmissionMetadataList = (
   formId: string,
   page?: number,
   pageSize?: number,
-  dateRange: { startDate?: string; endDate?: string } = {},
+  dateRange: { startDate?: string; endDate?: string; before?: string } = {},
 ): ResultAsync<SubmissionMetadataList, ResponseModeError | DatabaseError> =>
   getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(() =>
     ResultAsync.fromPromise(
@@ -742,6 +746,7 @@ export const getSubmissionCursor = (
   dateRange: {
     startDate?: string
     endDate?: string
+    before?: string
   } = {},
   isSortByLatest?: boolean,
   limit?: number,
@@ -1464,4 +1469,40 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
       }
       return error
     })
+}
+
+export const logPreviousFormatSubmitterIdMatch = async ({
+  formId,
+  legacySubmitterId,
+  logMeta,
+}: {
+  formId: string
+  legacySubmitterId?: string
+  logMeta: CustomLoggerParams['meta']
+}): Promise<void> => {
+  if (!legacySubmitterId) return
+  try {
+    const match = await SubmissionModel.findOne(
+      {
+        form: formId,
+        submissionType: SubmissionType.Encrypt,
+        submitterId: legacySubmitterId,
+      },
+      { _id: 1 },
+    )
+      .lean()
+      .exec()
+    if (!match) return
+    logger.warn({
+      message:
+        'Single submission check matched a submitter id in the previous hash format',
+      meta: { ...logMeta, formId, submissionId: String(match._id) },
+    })
+  } catch (error) {
+    logger.error({
+      message: 'Failed to look up previous-format submitter id match',
+      meta: { ...logMeta, formId },
+      error,
+    })
+  }
 }

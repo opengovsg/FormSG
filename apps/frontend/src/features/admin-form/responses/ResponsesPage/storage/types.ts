@@ -4,6 +4,7 @@ import { Remote } from 'comlink'
 import { SetRequired } from 'type-fest'
 
 import { SubmissionMrfMetadata, SubmissionStreamDto } from 'formsg-shared/types'
+import { BasicField } from 'formsg-shared/types/field'
 
 import { CsvRecord } from './utils/CsvRecord.class'
 import { DecryptionWorkerApi } from './worker/decryption.worker'
@@ -20,6 +21,30 @@ export type AttachmentsDownloadMap = Map<
   number,
   { url: string; filename?: string }
 >
+
+export type DecryptedAttachmentFile = {
+  filename: string
+  content: Uint8Array<ArrayBuffer>
+}
+
+export type FailedAttachmentFile = {
+  filename: string
+  reason: 'download' | 'decrypt'
+}
+
+export type DecryptedAttachments =
+  | { kind: 'zip'; blob: Blob }
+  | {
+      kind: 'files'
+      files: DecryptedAttachmentFile[]
+      failed: FailedAttachmentFile[]
+    }
+
+export type FailedDownload = {
+  refNo: string
+  name: string
+  reason: FailedAttachmentFile['reason'] | 'pdf' | 'response'
+}
 
 export type DecryptionCtx = {
   formsgSdk: ReturnType<typeof formsgPackage>
@@ -44,6 +69,7 @@ export interface SubmissionDataForDecryption {
   formsgSdkMode: string
   useV4?: boolean
   isWorkflowActionsOn?: boolean
+  isOneZipDownload: boolean
 }
 
 export type CleanableDecryptionWorkerApi = {
@@ -58,6 +84,7 @@ export interface DownloadOptions {
   isDownloadAttachments: boolean
   isDownloadCsv: boolean
   isDownloadPdf: boolean
+  folderNameField?: { _id: string; fieldType: BasicField }
 }
 
 export const isCsvOnlyDownload = ({
@@ -76,7 +103,7 @@ export type DecryptedData = {
     isDownloadAndDecryptSubmissionAttachmentsSuccessful: boolean
   }
   materializedCsvRecord?: MaterializedCsvRecord
-  attachmentDownloadBlob?: Blob
+  attachments?: DecryptedAttachments
   parsedSubmission?: SubmissionStreamDto
   decryptedResponses?: FormField[]
 }
@@ -87,6 +114,8 @@ export type DownloadResult = {
   successCount: number
   errorCount: number
   unverifiedCount?: number
+  failedDownloads?: FailedDownload[]
+  zipBytes?: number
 }
 
 export type CanceledResult = {

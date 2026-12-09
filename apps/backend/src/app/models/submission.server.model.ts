@@ -46,12 +46,18 @@ import {
   contentFormatToWebhookVersion,
   mrfVersionToContentFormat,
 } from '../modules/submission/multirespondent-submission/webhook/webhook-payload-policy'
-import { buildMrfMetadata } from '../modules/submission/submission.utils'
+import {
+  buildMrfMetadata,
+  matchSubmitterId,
+} from '../modules/submission/submission.utils'
 import {
   buildAdminSubmittedStepsMongoProjection,
   projectSubmittedStepForWebhook,
 } from '../modules/submission/submitted-step-visibility'
-import { createQueryWithDateParam } from '../utils/date'
+import {
+  createQueryWithDateParam,
+  createQueryWithDateParamBefore,
+} from '../utils/date'
 
 import { FORM_SCHEMA_ID } from './form.server.model'
 import { PAYMENT_SCHEMA_ID } from './payment.server.model'
@@ -225,13 +231,15 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
   formId,
   submitterId,
   submissionContent,
+  legacySubmitterId?: string,
 ) {
+  const submitterQuery = {
+    form: formId,
+    submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+  }
   const session = await this.startSession()
   session.startTransaction()
-  const beforeCreateRes = await this.exists({
-    form: formId,
-    submitterId,
-  })
+  const beforeCreateRes = await this.exists(submitterQuery)
     .setOptions({ readPreference: 'primary' })
     .session(session)
     .exec()
@@ -243,7 +251,7 @@ SubmissionSchema.statics.saveIfSubmitterIdIsUnique = async function (
 
   await this.create([submissionContent], { session })
 
-  const afterCreateRes = await this.find({ form: formId, submitterId }, null, {
+  const afterCreateRes = await this.find(submitterQuery, null, {
     limit: 2,
     readPreference: 'primary',
   })
@@ -296,6 +304,7 @@ SubmissionSchema.statics.findEncryptedOrMultirespondentSubmissionById =
         ...buildAdminSubmittedStepsMongoProjection(),
         stepTokenHash: 1,
         encryptedStepToken: 1,
+        correctionClearFieldIds: 1,
         workflowEvents: 1,
         stoppedAt: 1,
       })
@@ -395,15 +404,18 @@ SubmissionSchema.statics.findAllEncryptedOrMultirespondentMetadataByFormId =
       pageSize = 10,
       startDate,
       endDate,
+      before,
     }: {
       page?: number
       pageSize?: number
       startDate?: string
       endDate?: string
+      before?: string
     } = {},
   ): Promise<{
     metadata: SubmissionMetadata[]
     count: number
+    nextCursor?: string
   }> {
     const numToSkip = (page - 1) * pageSize
     // Multirespondent forms mode-migrated from storage mode retain their
@@ -416,9 +428,13 @@ SubmissionSchema.statics.findAllEncryptedOrMultirespondentMetadataByFormId =
       form: new mongoose.Types.ObjectId(formId),
       ...createQueryWithDateParam(startDate, endDate),
     }
+    const pageMatch = {
+      ...match,
+      ...createQueryWithDateParamBefore(startDate, endDate, before),
+    }
     const pageResults: Promise<MixedMetadataAggregateResult[]> = this.aggregate(
       [
-        { $match: match },
+        { $match: pageMatch },
         { $sort: { created: -1 } },
         { $skip: numToSkip },
         { $limit: pageSize },
@@ -435,24 +451,28 @@ SubmissionSchema.statics.findAllEncryptedOrMultirespondentMetadataByFormId =
     ).exec()
 
     const count = this.countDocuments(match).exec() ?? 0
+    const pageCount = before ? this.countDocuments(pageMatch).exec() : count
 
-    return Promise.all([pageResults, count]).then(([results, count]) => {
-      let currentNumber = count - numToSkip
+    return Promise.all([pageResults, count, pageCount]).then(
+      ([results, count, pageCount]) => {
+        let currentNumber = pageCount - numToSkip
 
-      const metadata = results.map((result) => {
-        const metadataEntry = buildMixedSubmissionMetadata(
-          result,
-          currentNumber,
-        )
-        currentNumber--
-        return metadataEntry
-      })
+        const metadata = results.map((result) => {
+          const metadataEntry = buildMixedSubmissionMetadata(
+            result,
+            currentNumber,
+          )
+          currentNumber--
+          return metadataEntry
+        })
 
-      return {
-        metadata,
-        count,
-      }
-    })
+        return {
+          metadata,
+          count,
+          nextCursor: results[results.length - 1]?.created?.toISOString(),
+        }
+      },
+    )
   }
 
 SubmissionSchema.statics.getEncryptedOrMultirespondentSubmissionCursorByFormId =
@@ -462,6 +482,7 @@ SubmissionSchema.statics.getEncryptedOrMultirespondentSubmissionCursorByFormId =
     dateRange: {
       startDate?: string
       endDate?: string
+      before?: string
     } = {},
     isSortByLatest = false,
     limit?: number,
@@ -475,7 +496,11 @@ SubmissionSchema.statics.getEncryptedOrMultirespondentSubmissionCursorByFormId =
       submissionType: {
         $in: [SubmissionType.Encrypt, SubmissionType.Multirespondent],
       },
-      ...createQueryWithDateParam(dateRange?.startDate, dateRange?.endDate),
+      ...createQueryWithDateParamBefore(
+        dateRange?.startDate,
+        dateRange?.endDate,
+        dateRange?.before,
+      ),
     }
     let query = this.find(streamQuery).select({
       submissionType: 1,
@@ -958,6 +983,7 @@ export const MultirespondentSubmissionSchema = new Schema<
   mrfVersion: {
     type: Number,
   },
+  correctionClearFieldIds: { type: [String], default: undefined },
   submittedSteps: {
     type: [submittedStepSchema],
     default: [],
@@ -1067,6 +1093,7 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
     submitterId: string,
     zeroIndexedStepNumber: number,
     submissionContent: MultirespondentSubmissionContent,
+    legacySubmitterId?: string,
   ): Promise<
     (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
   > {
@@ -1083,7 +1110,10 @@ MultirespondentSubmissionSchema.statics.saveIfSubmitterIdIsUnique =
             form: formId,
             $or: [
               stepSubmitterQuery,
-              { submissionType: SubmissionType.Encrypt, submitterId },
+              {
+                submissionType: SubmissionType.Encrypt,
+                submitterId: matchSubmitterId(submitterId, legacySubmitterId),
+              },
             ],
           }
         : { form: formId, ...stepSubmitterQuery }
@@ -1341,6 +1371,7 @@ MultirespondentSubmissionSchema.statics.findEncryptedSubmissionById = function (
       mrfVersion: 1,
       ...buildAdminSubmittedStepsMongoProjection(),
       encryptedStepToken: 1,
+      correctionClearFieldIds: 1,
       workflowEvents: 1,
       stoppedAt: 1,
     })

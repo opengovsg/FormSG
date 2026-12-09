@@ -76,6 +76,7 @@ import {
 } from '../../services/turnstile/turnstile.errors'
 import { CreatePresignedPostError } from '../../utils/aws-s3'
 import { genericMapRouteErrorTransform } from '../../utils/error'
+import { buildErrorDto } from '../../utils/i18n-error'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -145,9 +146,11 @@ import {
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
+  MrfFixChangesWorkflowPathError,
   MrfReminderInvalidWorkflowStepError,
   MrfReminderLimitReachedError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSendBackClearFailedError,
   MrfSendBackInvalidStepError,
   MrfStepLinkSupersededError,
   MrfStepLoginSuspendedError,
@@ -187,16 +190,6 @@ const PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX =
 
 const submissionErrorKey = (suffix: string) =>
   `${PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX}.${suffix}`
-
-const buildErrorDto = ({
-  errorMessage,
-  errorMessageKey,
-  errorMessageParams,
-}: ErrorResponseData) => ({
-  message: errorMessage,
-  ...(errorMessageKey ? { messageKey: errorMessageKey } : {}),
-  ...(errorMessageParams ? { messageParams: errorMessageParams } : {}),
-})
 
 export const sendRouteError = (
   res: Response,
@@ -497,6 +490,8 @@ const errorMapper: MapRouteError = (
         errorMessageKey: submissionErrorKey('mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:
+    case MrfSendBackClearFailedError:
+    case MrfFixChangesWorkflowPathError:
     case MrfAssigneeAlreadyAssignedError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
@@ -982,6 +977,15 @@ export const generateHashedSubmitterId = (id: string, salt: string) => {
     .digest('hex')
 }
 
+export const generateLegacyHashedSubmitterId = (id: string) =>
+  generateHashedSubmitterId(id, 'undefined')
+
+export const matchSubmitterId = (
+  submitterId: string,
+  legacySubmitterId?: string,
+) =>
+  legacySubmitterId ? { $in: [submitterId, legacySubmitterId] } : submitterId
+
 /**
  * Returns the cookie name based on auth type
  * Valid AuthTypes are SP / CP / MyInfo
@@ -1081,29 +1085,22 @@ export const buildMrfMetadata = ({
   }
 }
 
-/**
- * Ops fallback: when on, MRF outputs keep the old `[Attachment] ` label and
- * admin views drop the `[attachment] ` label. Off by default.
- */
-// TODO (keep-v4-attachment-prefix): remove once no admin relies on the old label
-export const isKeepV4AttachmentPrefixOn = (growthbook?: GrowthBook): boolean =>
-  growthbook?.isOn(featureFlags.keepV4AttachmentPrefix) ?? false
+// TODO (settings-integrations-json): return !isEmailJsonDisabled alone when GA
+export const shouldIncludeEmailJson = ({
+  growthbook,
+  isEmailJsonDisabled,
+}: {
+  growthbook?: GrowthBook
+  isEmailJsonDisabled?: boolean
+}): boolean =>
+  !(
+    growthbook?.isOn(featureFlags.settingsIntegrationsJson) &&
+    isEmailJsonDisabled
+  )
 
-/**
- * Ops fallback: when on, MRF emails keep the old `[Table] ` label, `; `
- * separators and bare title for an unanswered table. Off by default.
- */
-// TODO (keep-v4-table): remove once no admin relies on the old table format
-export const isKeepV4TableOn = (growthbook?: GrowthBook): boolean =>
-  growthbook?.isOn(featureFlags.keepV4Table) ?? false
-
-/**
- * Ops fallback: when on, MRF emails keep printing dates as `01/01/2025`
- * instead of `01 Jan 2025`. Off by default.
- */
-// TODO (keep-v4-date): remove once no admin relies on the old date format
-export const isKeepV4DateOn = (growthbook?: GrowthBook): boolean =>
-  growthbook?.isOn(featureFlags.keepV4Date) ?? false
+// TODO (keep-v4-response-format): remove once no admin relies on the old format
+export const isKeepV4ResponseFormatOn = (growthbook?: GrowthBook): boolean =>
+  growthbook?.isOn(featureFlags.keepV4ResponseFormat) ?? false
 
 export const isAdminEmailPdfEnabled = ({
   growthbook,

@@ -16,6 +16,8 @@ import {
 import * as stories from './SettingsWebhooksPage.stories'
 
 const {
+  IntegrationsEmailMode,
+  IntegrationsStorageMode,
   MultiStepV4Webhook,
   V4Webhook,
   V4WebhookRolloutOff,
@@ -174,7 +176,7 @@ describe('legacy storage webhook notice', () => {
   it('opens duplication for the current form and returns to unchanged settings on close', async () => {
     const user = userEvent.setup()
     const previewRequested = vi.fn()
-    const story = stories.StorageModeV4RolloutOnMrfCutover
+    const story = stories.StorageModeV4RolloutOnWithWebhook
     const Case = composeStory(
       {
         ...story,
@@ -503,11 +505,14 @@ describe('legacy toggle decisions', () => {
       const toggle = screen.queryByRole('checkbox', {
         name: 'Use legacy webhooks',
       })
+      // An unset format with a URL is delivered as v1.
+      const effectiveFormat = format ?? (enabled && !url ? 'v4' : 'v1')
       if (!url.includes('plumber.gov.sg') && (enabled || format === 'v4')) {
         expect(toggle).toBeInTheDocument()
-        expect(toggle).toHaveProperty('checked', format === 'v1')
+        expect(toggle).toHaveProperty('checked', effectiveFormat === 'v1')
         // Multi-step forms can leave legacy but not enter it.
-        if (steps === 2 && format !== 'v1') expect(toggle).toBeDisabled()
+        if (steps === 2 && effectiveFormat !== 'v1')
+          expect(toggle).toBeDisabled()
         else expect(toggle).toBeEnabled()
       } else expect(toggle).not.toBeInTheDocument()
     },
@@ -587,3 +592,31 @@ it.each([stories.StorageModeEmpty, stories.UnsupportedEmailMode])(
     ).not.toBeInTheDocument()
   },
 )
+
+describe('JSON for email notifications', () => {
+  it('lets an admin turn off JSON for email notifications', async () => {
+    await act(async () => {
+      render(<IntegrationsStorageMode />)
+    })
+    const toggle = await screen.findByRole('checkbox', {
+      name: 'Enable JSON for email notifications',
+    })
+    expect(toggle).toBeChecked()
+
+    await userEvent.click(toggle)
+
+    await waitFor(() => expect(toggle).not.toBeChecked())
+  })
+
+  it('leaves email mode forms with only the storage mode message', async () => {
+    await act(async () => {
+      render(<IntegrationsEmailMode />)
+    })
+    await screen.findByRole('heading', { name: UNSUPPORTED_MSG })
+    expect(
+      screen.queryByRole('checkbox', {
+        name: 'Enable JSON for email notifications',
+      }),
+    ).not.toBeInTheDocument()
+  })
+})

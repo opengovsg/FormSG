@@ -1,0 +1,175 @@
+import { fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { featureFlags } from 'formsg-shared/constants'
+
+import { render } from '~/test-utils'
+
+import { EmailMessagePreview, ScanEmailPreview } from './ScanEmailPreview'
+
+const flags = vi.hoisted(() => new Map<string, boolean>())
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: (key: string) => flags.get(key) ?? true,
+}))
+afterEach(() => flags.clear())
+
+const email = () => {
+  const frame = screen.getByTitle('Email message preview')
+  return new DOMParser().parseFromString(
+    frame.getAttribute('srcdoc')!,
+    'text/html',
+  )
+}
+
+it('renders the selected outcome and its envelope in the email document', () => {
+  const props = {
+    kind: 'completion' as const,
+    formTitle: 'Workshop',
+    recipientLabel: 'Applicant’s Email',
+    isMrf: true,
+    isApproval: true,
+  }
+  const view = render(<EmailMessagePreview {...props} outcome="approved" />)
+  const envelope = within(email().body)
+  expect(envelope.getByText(/Approved - Workshop/)).toBeTruthy()
+  expect(envelope.getByText('From: FormSG')).toBeTruthy()
+  expect(envelope.getByText('To: Applicant’s Email')).toBeTruthy()
+  expect(envelope.getByText('Approved')).toBeTruthy()
+  view.rerender(<EmailMessagePreview {...props} outcome="not-approved" />)
+  expect(within(email().body).getByText('Not approved')).toBeTruthy()
+})
+
+it('renders editable copy as text and a receipt link as an inert example', () => {
+  const view = render(
+    <EmailMessagePreview
+      kind="confirmation"
+      formTitle="Workshop"
+      body={'<strong>Example</strong>'}
+    />,
+  )
+  expect(email().body.textContent).toContain('<strong>Example</strong>')
+  view.rerender(<EmailMessagePreview kind="payment" formTitle="Workshop" />)
+  expect(email().body.textContent).toContain('View proof of payment')
+  expect(email().links).toHaveLength(0)
+})
+
+it('keeps the receipt visible when the browser blocks the shared preview', () => {
+  const open = vi.fn(() => false)
+  render(<ScanEmailPreview onOpen={open} kind="payment" formTitle="Workshop" />)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Open preview in new tab' }),
+  )
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('alert')).toHaveTextContent('could not open')
+  expect(email().body.textContent).toContain('View proof of payment')
+})
+
+it.each(['hover', 'focus'])(
+  'shows the open-in-new-tab tooltip on %s',
+  async (input) => {
+    render(
+      <ScanEmailPreview
+        kind="payment"
+        formTitle="Workshop"
+        onOpen={() => true}
+      />,
+    )
+    const button = screen.getByRole('button', {
+      name: 'Open preview in new tab',
+    })
+    if (input === 'hover') await userEvent.hover(button)
+    else await userEvent.tab()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Open preview in new tab',
+    )
+  },
+)
+
+it('uses the configured receipt amount and labels only a variable amount as a sample', () => {
+  const view = render(
+    <EmailMessagePreview
+      kind="payment"
+      formTitle="Workshop"
+      fixedAmountCents={8095}
+    />,
+  )
+  expect(email().body.textContent).toContain('S$80.95')
+  expect(screen.queryByText(/sample amount/i)).not.toBeInTheDocument()
+  view.rerender(<EmailMessagePreview kind="payment" formTitle="Workshop" />)
+  expect(email().body.textContent).toContain('S$25.00')
+  expect(screen.getByText(/sample amount/i)).toBeInTheDocument()
+})
+
+it('shows example answers only in legacy messages that include responses', () => {
+  const view = render(
+    <EmailMessagePreview kind="completion" isEmailMode formTitle="Workshop" />,
+  )
+  expect(email().body.textContent).toContain('Example answer')
+  view.rerender(
+    <EmailMessagePreview
+      kind="confirmation"
+      isEmailMode
+      formTitle="Workshop"
+      includeSummary
+    />,
+  )
+  expect(email().body.textContent).toContain('Example answer')
+  view.rerender(
+    <EmailMessagePreview
+      kind="confirmation"
+      isEmailMode
+      formTitle="Workshop"
+    />,
+  )
+  expect(email().body.textContent).not.toContain('Example answer')
+})
+
+it.each([undefined, 'approved', 'not-approved'] as const)(
+  'includes representative JSON in workflow completion (%s), in delivery order',
+  (outcome) => {
+    render(
+      <EmailMessagePreview
+        kind="completion"
+        formTitle="Workshop"
+        formId="workshop"
+        isMrf
+        isApproval={!!outcome}
+        outcome={outcome}
+      />,
+    )
+    const content = within(email().body)
+    expect(content.getByText('-- Start of JSON --')).toBeTruthy()
+    expect(content.getByText('-- End of JSON --')).toBeTruthy()
+    expect(
+      JSON.parse(content.getByText(/^\[\{"question"/).textContent!),
+    ).toEqual([
+      { question: 'Form ID', answer: 'workshop' },
+      { question: 'Response ID', answer: '670000000000000000000001' },
+      { question: 'Timestamp', answer: 'Thu, 03 Dec 2026 10:00:00 AM' },
+      { question: 'Example question', answer: 'Example answer' },
+    ])
+  },
+)
+
+it('honours the independent JSON opt-out and Form ID rollout flags', () => {
+  const props = {
+    kind: 'completion' as const,
+    formTitle: 'Workshop',
+    formId: 'workshop',
+    isMrf: true,
+    isEmailJsonDisabled: true,
+  }
+  const view = render(<EmailMessagePreview {...props} />)
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
+  flags.set(featureFlags.settingsIntegrationsJson, false)
+  flags.set(featureFlags.formIdJson, false)
+  view.rerender(<EmailMessagePreview {...props} />)
+  expect(email().body.textContent).toContain('-- Start of JSON --')
+  expect(email().body.textContent).not.toContain('"Form ID"')
+  view.rerender(
+    <EmailMessagePreview {...props} kind="confirmation" includeSummary />,
+  )
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
+  view.rerender(<EmailMessagePreview {...props} kind="payment" />)
+  expect(email().body.textContent).not.toContain('-- Start of JSON --')
+})

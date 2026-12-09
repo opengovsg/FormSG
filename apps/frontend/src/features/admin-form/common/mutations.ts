@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useMutation, useQueryClient } from 'react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 
 import {
   AdminFormDto,
@@ -592,17 +592,20 @@ export const useFormRemindersMutations = () => {
       submissionId,
       submissionSecretKey,
       stepToken,
+      remarks,
     }: {
       formId: string
       submissionId: string
       submissionSecretKey: string
       stepToken?: string
+      remarks?: string
     }) => {
       return sendReminderForPendingMrfResponse({
         formId,
         submissionId,
         submissionSecretKey,
         stepToken,
+        remarks,
       })
     },
     {

@@ -1,6 +1,17 @@
 import { Common } from '.'
 
 export const enSG: Common = {
+  previewMenu: {
+    title: 'Preview',
+    controls: 'Preview controls',
+    choose: 'Choose preview: {label}',
+    form: 'Form',
+    email: 'Email',
+    back: 'Back',
+    editEmail: 'Edit email settings',
+    on: 'On',
+    off: 'Off',
+  },
   entities: {
     form: 'form',
     template: 'template',

@@ -1,7 +1,7 @@
 name: Playwright Tests
 
 env:
-  NODE_VERSION: '22.23'
+  NODE_VERSION: '26.14'
   PNPM_VERSION: '10.30.3'
 
 on:
@@ -12,6 +12,8 @@ on:
       - stg-alt2
       - stg-alt3
       - uat
+      - gh-readonly-queue/**
+  merge_group:
   pull_request:
     types: [opened, reopened]
     branches-ignore:

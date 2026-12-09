@@ -1,7 +1,6 @@
 import axios from 'axios'
-import { createPublicKey } from 'crypto'
+import { createPublicKey, JsonWebKey } from 'crypto'
 import fs from 'fs'
-import jwkToPem, { EC } from 'jwk-to-pem'
 import { omit } from 'lodash'
 import NodeCache from 'node-cache'
 import { BaseClient, Issuer } from 'openid-client-legacy'
@@ -34,7 +33,7 @@ const createPublicKeysFromJwks = (jwks: PublicJwks) => {
   return jwks.keys.map((jwk) => ({
     kid: jwk.kid,
     use: jwk.use,
-    key: createPublicKey(jwkToPem(jwk as unknown as EC)),
+    key: createPublicKey({ key: jwk as unknown as JsonWebKey, format: 'jwk' }),
   }))
 }
 

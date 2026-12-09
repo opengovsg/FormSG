@@ -56,6 +56,7 @@ const FORM_SETTINGS_FIELDS = [
   'hasMultiLang',
   'supportedLanguages',
   'hasRespondentCopy',
+  'isEmailJsonDisabled',
 ] as const
 
 export const EMAIL_FORM_SETTINGS_FIELDS = [
@@ -138,4 +139,4 @@ export const MAX_SAVED_VIEWS = 5
 // Shared by MyInfo data fields and login identity fields, across all logins.
 export const MAX_LOGIN_FIELDS = 50
 
-export const MAX_SEND_BACK_REMARKS_LENGTH = 1000
+export const MAX_WORKFLOW_REMARKS_LENGTH = 1000

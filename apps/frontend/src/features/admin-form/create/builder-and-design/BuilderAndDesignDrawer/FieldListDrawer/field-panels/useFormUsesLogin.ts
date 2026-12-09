@@ -1,17 +1,33 @@
 import { useCallback } from 'react'
 
-import { FormAuthType } from 'formsg-shared/types'
+import { FormAuthType, FormResponseMode } from 'formsg-shared/types'
 import {
   getLoginIdentityAttrsForAuthType,
   LoginIdentityAttribute,
 } from 'formsg-shared/utils/login-identity'
 
 import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/hooks/useIsMrfStepLoginEnabled'
-import { formUsesLogin } from '~features/admin-form/create/workflow/utils/stepLoginAvailability'
+import {
+  formUsesLogin,
+  isLaterStepLoginAvailable,
+} from '~features/admin-form/create/workflow/utils/stepLoginAvailability'
 
 import { useCreateTabForm } from '../../../useCreateTabForm'
 
 const STEP_LOGIN_TYPES = [FormAuthType.MyInfo, FormAuthType.CP] as const
+
+/** Where the field picker sends an admin whose form lacks the field's login. */
+export type LoginSetupDestination = 'settings' | 'workflow' | 'manualSetup'
+
+const getSetupDestination = (
+  form: ReturnType<typeof useCreateTabForm>['data'],
+  isFlagOn: boolean,
+): LoginSetupDestination | undefined => {
+  if (!isLaterStepLoginAvailable(form, isFlagOn)) return undefined
+  if (form?.responseMode !== FormResponseMode.Multirespondent) return undefined
+  if (form.workflow?.length) return 'workflow'
+  return form.authType === FormAuthType.NIL ? 'settings' : 'manualSetup'
+}
 
 /**
  * Whether any step of the form logs in with the given login. The builder
@@ -38,5 +54,9 @@ export const useFormUsesLogin = () => {
     [usesLogin],
   )
 
-  return { usesLogin, offersIdentityAttr }
+  return {
+    usesLogin,
+    offersIdentityAttr,
+    setupDestination: getSetupDestination(form, isFlagOn),
+  }
 }

@@ -34,11 +34,13 @@ import {
 import {
   areAttachmentsMoreThanLimit,
   buildMrfMetadata,
+  generateLegacyHashedSubmitterId,
   getInvalidFileExtensions,
   getResponseModeFilter,
   mapAttachmentsFromResponses,
   mapRouteError,
   sendRouteError,
+  shouldIncludeEmailJson,
 } from '../submission.utils'
 
 const RESOURCES = path.join(
@@ -99,6 +101,14 @@ const getResponse = (_id: string, answer: string): SingleAnswerFieldResponse =>
   }) as unknown as SingleAnswerFieldResponse
 
 describe('submission.utils', () => {
+  describe('generateLegacyHashedSubmitterId', () => {
+    it('returns the submitter id in the previous hash format', () => {
+      expect(generateLegacyHashedSubmitterId('S1234567A')).toBe(
+        'f8b2d18529b78eb5f2831033578621585924b964d4f160156837cf543cf92f4e',
+      )
+    })
+  })
+
   describe('mapRouteError', () => {
     it.each([
       [
@@ -714,5 +724,27 @@ describe('submission.utils', () => {
         content: secondAttachment.content,
       })
     })
+  })
+
+  describe('shouldIncludeEmailJson', () => {
+    const growthbookWithJsonFlag = (isOn: boolean) =>
+      ({ isOn: jest.fn(() => isOn) }) as never
+
+    it.each([
+      ['turned off, flag on', true, true, false],
+      ['saved before the setting existed, flag on', true, undefined, true],
+      ['turned on, flag on', true, false, true],
+      ['turned off, flag off', false, true, true],
+    ])(
+      'returns the expected value for a form with JSON %s',
+      (_, isFlagOn, isEmailJsonDisabled, expected) => {
+        expect(
+          shouldIncludeEmailJson({
+            growthbook: growthbookWithJsonFlag(isFlagOn),
+            isEmailJsonDisabled,
+          }),
+        ).toBe(expected)
+      },
+    )
   })
 })

@@ -1,4 +1,4 @@
-import type { FieldResponsesV4 } from '@opengovsg/formsg-sdk'
+import type { FieldResponsesV4, FieldResponseV4 } from '@opengovsg/formsg-sdk'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
@@ -7,7 +7,10 @@ import {
 import { celebrate, Joi, Segments } from 'celebrate'
 import crypto from 'crypto'
 import { NextFunction } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  MAX_WORKFLOW_REMARKS_LENGTH,
+} from 'formsg-shared/constants'
 import {
   BasicField,
   FieldResponsesV3,
@@ -36,7 +39,6 @@ import {
 
 import {
   ParsedClearAttachmentFieldResponseV4,
-  ParsedClearFormFieldResponsesV4,
   ParsedClearFormFieldResponseV4,
 } from '../../../../types/api'
 import {
@@ -86,12 +88,14 @@ import {
 import * as SubmissionService from '../submission.service'
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
   isAttachmentResponseV4,
   mapRouteError,
   sendRouteError,
 } from '../submission.utils'
 
+import { checkFixKeepsWorkflowPath, isFixingStep } from './fix-step'
 import {
   checkFormIsMultirespondent,
   getMultirespondentSubmission,
@@ -185,7 +189,13 @@ export const validateUpdateMultirespondentSubmissionParams = celebrate({
 })
 
 export const validateMultirespondentRemindBody = celebrate({
-  [Segments.BODY]: multirespondentSubmissionKeySchema,
+  [Segments.BODY]: multirespondentSubmissionKeySchema.keys({
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
+  }),
 })
 
 const retrieveMultirespondentSubmissionIfExists = (
@@ -323,6 +333,7 @@ export const createFormsgAndRetrieveForm = (
                 ...existingAttributes,
                 formId,
                 adminEmail: formsg.formDef.admin.email,
+                adminAgency: formsg.formDef.admin.agency?.shortName,
               })
 
               return next()
@@ -822,20 +833,15 @@ export const validateMultirespondentSubmission = async (
                  * meta — question text and myInfo on the adapted response are
                  * unused; downstream consumers source both from the form field.
                  */
-                const previousResponses = (() => {
-                  const responses = previousSubmissionDecryptedContent.responses
-                  if (
-                    !isFieldResponsesV4(responses as Record<string, unknown>)
-                  ) {
-                    // Response is in V3 format, adapt to V4
-                    return adaptV3ToV4(responses, {
+                const { responses } = previousSubmissionDecryptedContent
+                const previousResponses: FieldResponsesV4 = isFieldResponsesV4(
+                  responses,
+                )
+                  ? responses
+                  : adaptV3ToV4(responses, {
                       formFields: {},
                       provenance: {},
-                    }) as ParsedClearFormFieldResponsesV4
-                  }
-                  // Response is in V4 format, return as is
-                  return responses as unknown as ParsedClearFormFieldResponsesV4
-                })()
+                    })
 
                 const previousNonEditableFieldIdsWithResponses = Object.keys(
                   previousResponses,
@@ -867,21 +873,27 @@ export const validateMultirespondentSubmission = async (
                     Result.combine(
                       nonEditableFieldIdsWithResponses.map((fieldId) => {
                         const incomingResField = req.body.responses[fieldId]
-                        const prevResField = previousResponses[fieldId]
+                        const prevResField: FieldResponseV4 | undefined =
+                          previousResponses[fieldId]
 
-                        const resp = isFieldResponseV4Equal(
-                          incomingResField as FieldResponsesV4[string],
-                          prevResField as FieldResponsesV4[string],
-                        )
-
-                        if (!resp) {
+                        if (
+                          !prevResField ||
+                          !isFieldResponseV4Equal(
+                            // ParsedClearAttachmentFieldResponseV4 resolves without
+                            // fieldType because its Extract matches the BasicField
+                            // enum against the SDK's string literal.
+                            incomingResField as FieldResponseV4,
+                            prevResField,
+                          )
+                        ) {
                           logger.info({
                             message:
                               'Submitted response on a non-editable field which did not match previous response',
                             meta: {
                               ...logMeta,
+                              fieldId,
                               incomingResFieldType: incomingResField.fieldType,
-                              prevResFieldType: prevResField.fieldType,
+                              prevResFieldType: prevResField?.fieldType,
                             },
                           })
 
@@ -927,6 +939,18 @@ export const validateMultirespondentSubmission = async (
                     }),
                   )
               })
+              .andThen((previousResponses) =>
+                mrfSubmission &&
+                previousResponses &&
+                isFixingStep(mrfSubmission)
+                  ? checkFixKeepsWorkflowPath({
+                      form: { ...formPropertiesForLogicComputation, workflow },
+                      workflowStep,
+                      previousResponses,
+                      responses: req.body.responses as FieldResponsesV4,
+                    }).map(() => previousResponses)
+                  : ok(previousResponses),
+              )
               .andThen((previousResponses) => {
                 return validateMrfFieldResponses({
                   formId,
@@ -1548,6 +1572,8 @@ export const handleNdiResponses = async (
       }
       const hashedSubmitterId = generateHashedSubmitterId(submitterId, formId)
       req.formsg.encryptedPayload.hashedSubmitterId = hashedSubmitterId
+      req.formsg.encryptedPayload.legacyHashedSubmitterId =
+        generateLegacyHashedSubmitterId(submitterId)
       req.formsg.encryptedPayload.submitterId = submitterId
       verifiedContent = verifiedContentResult.value
     }

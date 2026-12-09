@@ -2,7 +2,7 @@
 import { SyntheticEvent, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { UseQueryResult } from 'react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import {
   Modal,
   ModalContent,
@@ -83,30 +83,16 @@ const Template: StoryFn<CreateFormModalProps> = (args) => {
 }
 export const Default = Template.bind({})
 
-const mrfCutoverOn = new GrowthBook({
-  features: { [featureFlags.mrfCutover]: { defaultValue: true } },
-})
-
-export const MrfCutoverOn = Template.bind({})
-MrfCutoverOn.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={mrfCutoverOn}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-
-const mrfCutoverAndPaperTrackingOn = new GrowthBook({
+const paperTrackingOn = new GrowthBook({
   features: {
-    [featureFlags.mrfCutover]: { defaultValue: true },
     [featureFlags.enablePaperTrackingSetUpPage]: { defaultValue: true },
   },
 })
 
-export const MrfCutoverAndPaperTrackingOn = Template.bind({})
-MrfCutoverAndPaperTrackingOn.decorators = [
+export const PaperTrackingOn = Template.bind({})
+PaperTrackingOn.decorators = [
   (Story) => (
-    <GrowthBookProvider growthbook={mrfCutoverAndPaperTrackingOn}>
+    <GrowthBookProvider growthbook={paperTrackingOn}>
       <Story />
     </GrowthBookProvider>
   ),
@@ -178,7 +164,6 @@ export const EmailModeFeedback = () => {
         isFetching: false,
         isLoading: false,
         modalHeader: 'Email Mode Creation',
-        isSingpass: false,
       }) as unknown as CreateFormWizardContextReturn,
     [formMethods],
   )
@@ -232,7 +217,6 @@ export const EmailModeCreation = () => {
         isFetching: false,
         isLoading: false,
         modalHeader: 'Email Mode Creation',
-        isSingpass: false,
       }) as unknown as CreateFormWizardContextReturn,
     [formMethods],
   )

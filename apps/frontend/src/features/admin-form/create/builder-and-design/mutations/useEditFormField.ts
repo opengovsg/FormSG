@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 
 import { DropdownFieldBase, FormFieldDto } from 'formsg-shared/types/field'
 import { AdminFormDto } from 'formsg-shared/types/form'
@@ -111,11 +111,12 @@ export const useEditFormField = () => {
             // Should not happen, should not be able to update field if there is no
             // existing data.
             if (!oldForm) throw new Error('Query should have been set')
-            const currentFieldIndex = oldForm.form_fields.findIndex(
-              (ff) => ff._id === newField._id,
-            )
-            oldForm.form_fields[currentFieldIndex] = newField
-            return oldForm
+            return {
+              ...oldForm,
+              form_fields: oldForm.form_fields.map((ff) =>
+                ff._id === newField._id ? newField : ff,
+              ),
+            }
           })
         },
         onError: handleError,

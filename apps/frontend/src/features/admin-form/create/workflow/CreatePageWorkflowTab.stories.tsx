@@ -1,5 +1,6 @@
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
+import { expect, screen, userEvent, within } from 'storybook/test'
 
 import { featureFlags } from 'formsg-shared/constants'
 import {
@@ -25,12 +26,14 @@ import {
   MOCK_MYINFO_NAME_FIELD,
   patchAdminFormSettings,
 } from '~/mocks/msw/handlers/admin-form'
-import { getUser } from '~/mocks/msw/handlers/user'
+import { getUser, MOCK_USER } from '~/mocks/msw/handlers/user'
 
+import { GUIDED_WORKFLOW_MODE_KEY_PREFIX } from '~constants/localStorage'
 import { StoryRouter, viewportModes } from '~utils/storybook'
 
 import { CreatePageSidebarProvider } from '~features/admin-form/create/common'
 
+import { useAdminWorkflowStore } from './adminWorkflowStore'
 import { CreatePageWorkflowTab } from './CreatePageWorkflowTab'
 
 const withCreatePageSidebar = (Story: StoryFn) => (
@@ -43,6 +46,8 @@ const buildMswRoutes = (
   overrides?: Partial<AdminFormDto>,
   delay: number | 'infinite' = 0,
 ) => createFormBuilderMocks(overrides, delay)
+
+const GUIDED_SETUP_KEY = `${GUIDED_WORKFLOW_MODE_KEY_PREFIX}${MOCK_USER._id}`
 
 export default {
   title: 'Pages/AdminFormPage/Create/WorkflowTab',
@@ -276,9 +281,32 @@ NoWorkflow.parameters = {
   argos: { modes: viewportModes('mobile') },
   msw: {
     handlers: {
-      default: buildMswRoutes({ ...FORM_WITH_WORKFLOW, workflow: [] }),
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Private,
+      }),
     },
   },
+}
+
+export const NoWorkflowFormOpen = Template.bind({})
+NoWorkflowFormOpen.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        ...FORM_WITH_WORKFLOW,
+        workflow: [],
+        status: FormStatus.Public,
+      }),
+    },
+  },
+}
+NoWorkflowFormOpen.play = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /create workflow/i }),
+  )
+  await screen.findByText(/you can only edit your workflow/i)
 }
 
 export const WithWorkflow = Template.bind({})
@@ -590,6 +618,7 @@ SingleStepV4Webhook.parameters = webhookWorkflowParameters(
 const stepLoginFlags = new GrowthBook({
   features: {
     [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.workflowBuilderRedesignAccordion]: { defaultValue: true },
     [featureFlags.isNricFieldEnabled]: { defaultValue: true },
   },
 })
@@ -628,6 +657,7 @@ StepLoginMixedProviders.parameters = {
           ...FORM_WITH_WORKFLOW,
           status: FormStatus.Private,
           authType: FormAuthType.MyInfo,
+          hasUsedGuidedMode: true,
           form_fields: stepLoginFields,
           workflow: [
             {
@@ -671,4 +701,41 @@ StepLoginMixedProviders.parameters = {
       ],
     },
   },
+}
+
+export const GuidedFieldsAccordion = Template.bind({})
+GuidedFieldsAccordion.decorators = StepLoginMixedProviders.decorators
+GuidedFieldsAccordion.parameters = StepLoginMixedProviders.parameters
+GuidedFieldsAccordion.beforeEach = () => {
+  window.localStorage.setItem(GUIDED_SETUP_KEY, 'true')
+  useAdminWorkflowStore.getState().setGuidedSetup(true)
+  return () => {
+    window.localStorage.removeItem(GUIDED_SETUP_KEY)
+    useAdminWorkflowStore.getState().reset()
+  }
+}
+GuidedFieldsAccordion.play = async ({ canvasElement }) => {
+  const canvas = within(canvasElement)
+  await canvas.findByRole('button', { name: /add step/i })
+  useAdminWorkflowStore.getState().setToCreating()
+  await canvas.findByRole('textbox', { name: /step name/i })
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await expect(
+    canvas.getByRole('button', { name: 'Assign fields to this person' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+}
+
+export const GuidedLoginAccordion = Template.bind({})
+GuidedLoginAccordion.decorators = GuidedFieldsAccordion.decorators
+GuidedLoginAccordion.parameters = GuidedFieldsAccordion.parameters
+GuidedLoginAccordion.beforeEach = GuidedFieldsAccordion.beforeEach
+GuidedLoginAccordion.play = async (context) => {
+  await GuidedFieldsAccordion.play?.(context)
+  const canvas = within(context.canvasElement)
+  await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
+  await expect(
+    canvas.getByRole('button', { name: 'Choose how this person logs in' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(await canvas.findByRole('radio', { name: /^Corppass/ }))
 }

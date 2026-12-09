@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import fuzzysort from 'fuzzysort'
 
 import { FormId, FormResponseMode, FormStatus } from 'formsg-shared/types'
@@ -86,8 +86,7 @@ export const WorkspaceProvider = ({
           (form) => form.responseMode === FormResponseMode.Email,
         )
         break
-      // TODO [MRF-CUTOVER]: Remove the LegacyForms case after cutover. "Legacy"
-      // forms are Encrypt (Storage mode) forms, matching the "Legacy" badge.
+      // "Legacy" forms are Encrypt (Storage mode) forms, matching the badge.
       case FilterOption.StorageForms:
       case FilterOption.LegacyForms:
         displayedForms = displayedForms.filter(

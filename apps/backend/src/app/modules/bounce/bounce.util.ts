@@ -1,4 +1,5 @@
 import {
+  BounceType,
   IBounceNotification,
   IDeliveryNotification,
   IEmailNotification,
@@ -25,6 +26,13 @@ export const extractHeader = (
 
 /**
  * Whether a bounce notification says a given email has bounced.
+ *
+ * Undetermined bounces are ignored. SES emits them when the receiving server
+ * accepted the mail and then sent back a message SES could not parse as a
+ * DSN (Google-hosted recipients do this seconds after a 250 OK). Treating
+ * them as failures sends admins a delivery failure email for mail that was
+ * delivered. Real failures arrive as Permanent or Transient with a
+ * diagnostic code.
  * @param bounceInfo Bounce notification from SNS
  * @param email Email address to check
  * @returns true if the email as bounced, false otherwise
@@ -35,6 +43,7 @@ export const hasEmailBounced = (
 ): snsInfo is IBounceNotification => {
   return (
     isBounceNotification(snsInfo) &&
+    snsInfo.bounce.bounceType !== BounceType.Undetermined &&
     snsInfo.bounce.bouncedRecipients.some(
       (emailInfo) => emailInfo.emailAddress === email,
     )

@@ -9,15 +9,15 @@ import {
 
 import InlineMessage from '~components/InlineMessage'
 
-import { useAuthenticationPublishErrors } from './useAuthenticationPublishErrors'
-
 const COPY_KEY = 'features.adminForm.sidebar.workflow.stepLogin.publishErrors'
 
 export const AUTHENTICATION_DRAFT_NOTICE_ID = 'authentication-publish-errors'
 
 export interface AuthenticationDraftNoticeProps {
-  /** What the form needs before it can be opened, from the form status toggle. */
-  activationRequirement?: string
+  id?: string
+  errors: string[]
+  children?: React.ReactNode
+  activationRequirements?: string[]
   mb?: SpaceProps['mb']
 }
 
@@ -26,33 +26,32 @@ export interface AuthenticationDraftNoticeProps {
  * requirement shows on its own. With field errors, it leads the list.
  */
 export const AuthenticationDraftNotice = ({
-  activationRequirement,
+  activationRequirements = [],
+  id = AUTHENTICATION_DRAFT_NOTICE_ID,
+  errors,
+  children,
   mb = '1.5rem',
 }: AuthenticationDraftNoticeProps): JSX.Element | null => {
   const { t } = useTranslation()
-  const errors = useAuthenticationPublishErrors()
-  if (!errors.length && !activationRequirement) return null
-  const items = activationRequirement
-    ? [activationRequirement, ...errors]
-    : errors
+  const items = [...activationRequirements, ...errors]
+  if (!items.length) return null
   return (
-    <InlineMessage
-      id={AUTHENTICATION_DRAFT_NOTICE_ID}
-      variant="warning"
-      mb={mb}
-    >
-      {errors.length ? (
-        <Box minW={0}>
-          <Text textStyle="subhead-1">{t(`${COPY_KEY}.title`)}</Text>
-          <UnorderedList mt="0.5rem" spacing="0.25rem">
-            {items.map((item) => (
-              <ListItem key={item}>{item}</ListItem>
-            ))}
-          </UnorderedList>
-        </Box>
-      ) : (
-        activationRequirement
-      )}
+    <InlineMessage id={id} variant="warning" mb={mb}>
+      <Box minW={0}>
+        {errors.length || items.length > 1 ? (
+          <>
+            <Text textStyle="subhead-1">{t(`${COPY_KEY}.title`)}</Text>
+            <UnorderedList mt="0.5rem" spacing="0.25rem">
+              {items.map((item) => (
+                <ListItem key={item}>{item}</ListItem>
+              ))}
+            </UnorderedList>
+          </>
+        ) : (
+          items[0]
+        )}
+        {children}
+      </Box>
     </InlineMessage>
   )
 }

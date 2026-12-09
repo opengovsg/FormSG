@@ -5,8 +5,10 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 
 import {
@@ -22,6 +24,8 @@ import {
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 
 const formId = new ObjectId()
+const { publicKey: formPublicKey, secretKey: formSecretKey } =
+  formsgSdk.crypto.generate()
 const actor = { _id: new ObjectId(), email: 'admin@example.com' }
 
 const createSubmission = (
@@ -50,6 +54,7 @@ const createSubmission = (
 const add = (submissionId: unknown, emails: string[], expectedStepNumber = 2) =>
   addAssigneesToPendingStep({
     formId: String(formId),
+    formPublicKey,
     submissionId: String(submissionId),
     emails,
     expectedStepNumber,
@@ -103,10 +108,32 @@ describe('addAssigneesToPendingStep', () => {
     )
   })
 
+  it('stores the remarks encrypted to the form public key', async () => {
+    const submission = await createSubmission()
+
+    await addAssigneesToPendingStep({
+      formId: String(formId),
+      formPublicKey,
+      submissionId: String(submission._id),
+      emails: ['new@example.com'],
+      expectedStepNumber: 2,
+      actor,
+      remarks: 'Lead is on leave',
+    })
+
+    const stored = await MultirespondentSubmission.findById(submission._id)
+    const remarks = stored?.workflowEvents?.at(-1)?.remarks as string
+    expect(remarks).not.toContain('Lead is on leave')
+    expect(decryptWithSecretKey(formSecretKey, remarks)).toBe(
+      'Lead is on leave',
+    )
+  })
+
   it('rejects a stopped workflow', async () => {
     const submission = await createSubmission()
     await stopMultirespondentSubmission({
       formId: String(formId),
+      formPublicKey,
       submissionId: String(submission._id),
       actor,
       emails: [],

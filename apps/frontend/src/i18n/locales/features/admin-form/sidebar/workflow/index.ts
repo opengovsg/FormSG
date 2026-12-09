@@ -17,11 +17,18 @@ export interface Workflow {
   }
   title: string
   respondentBlock: {
+    editorHeading: string
+    noRecipients: string
+    moreRecipients: string
     stepRespondent: string
     anyone: string
     select: string
     fieldsToFill: string
+    assignedFields: string
     clickToEdit: string
+  }
+  respondentSource: {
+    required: string
   }
   staticRespondent: {
     invalidEmails: string
@@ -33,6 +40,7 @@ export interface Workflow {
     select: string
   }
   conditionalRouting: {
+    csvNeededFor: string
     title: string
     addEmailsToOptions: string
     validation: {
@@ -154,6 +162,7 @@ export interface Workflow {
     }
   }
   questions: {
+    accordionLabel: string
     label: string
     placeholder: string
     autoAddHelperText: string
@@ -164,34 +173,27 @@ export interface Workflow {
     title: string
     singpass: string
     corppass: string
-    stepQuestion: string
+    workflowQuestion: string
     formQuestion: string
     noLogin: string
-    singpassDescription: string
-    legacySingpassDescription: string
-    corppassDescription: string
+    singpassOption: string
+    corppassOption: string
     esrvcIdLabel: string
     esrvcIdPlaceholder: string
     esrvcIdWhitespace: string
     closeFormToEdit: string
     inactiveLabel: string
-    tabs: { fields: string; approvals: string; login: string }
+    summaries: { fields: string }
     historicalResponsesKept: string
     publishErrors: { title: string }
     settings: {
       description: string
       editWorkflow: string
       addStep: string
-      notEnabled: string
       closeFormToEdit: string
       saved: string
       saveFailed: string
-      restrictionsFailed: string
       confirmSwitchFirst: string
-      checkBeforeSaving: string
-      deleteNotice: string
-      unassignNotice: string
-      ariaLabelName: string
     }
     unassignedNotice: string
     fieldTags: { assignedToStep: string; providerOnly: string }
@@ -213,6 +215,7 @@ export interface Workflow {
       noAuthentication: string
       titleTurnOff: string
       titleSwitch: string
+      titleDeleteSwitch: string
       assignedField: string
       deleteBodyTurnOff: string
       deleteBodySwitch: string
@@ -237,6 +240,10 @@ export interface Workflow {
     saveFailed: string
   }
   approvals: {
+    fieldLabel: string
+    heading: string
+    approver: string
+    notApprover: string
     title: string
     yesNoDeleted: string
     notRequired: string
@@ -288,8 +295,7 @@ export interface Workflow {
   intro: {
     header: string
     subheader: string
-    guided: string
-    manual: string
+    cta: string
   }
   guided: {
     continue: string

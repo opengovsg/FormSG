@@ -763,7 +763,7 @@
             "values": [
               {
                 "type": "css",
-                "value": "#form-status"
+                "value": "[data-testid='form-status']"
               }
             ]
           }

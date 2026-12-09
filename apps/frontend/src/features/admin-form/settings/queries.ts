@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { QueryClient, useQuery, UseQueryResult } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 
 import { FormSettings } from 'formsg-shared/types/form/form'
 import { EncryptedStringsMessageContent } from 'formsg-shared/utils/crypto'
@@ -16,6 +16,7 @@ import {
 export const adminFormSettingsKeys = {
   base: [...adminFormKeys.base, 'settings'] as const,
   id: (id: string) => [...adminFormSettingsKeys.base, id] as const,
+  status: (id: string) => [...adminFormSettingsKeys.id(id), 'status'] as const,
   payment_channel: (id: string) =>
     [...adminFormSettingsKeys.id(id), 'payment_channel'] as const,
   payment_field: (id: string) =>
@@ -27,16 +28,18 @@ export const adminFormSettingsKeys = {
 /**
  * @precondition Must be wrapped in a Router as `useParam` is used.
  */
-export const useAdminFormSettings = <
-  T extends FormSettings,
->(): UseQueryResult<T> => {
-  const { formId } = useParams()
+export const useAdminFormSettings = <T extends FormSettings>(
+  explicitFormId?: string,
+  enabled = true,
+): UseQueryResult<T> => {
+  const { formId: routeFormId } = useParams()
+  const formId = explicitFormId ?? routeFormId
   if (!formId) throw new Error('No formId provided')
 
   return useQuery(
     adminFormSettingsKeys.id(formId),
     () => getFormSettings(formId),
-    { staleTime: 0 },
+    { staleTime: 0, enabled },
   )
 }
 

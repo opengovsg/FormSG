@@ -102,6 +102,7 @@ type EncryptSaveIfSubmitterIdIsUniqueType = (
   formId: string,
   submitterId: string,
   submissionContent: EncryptSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<IEncryptedSubmissionSchema | null>
 
 type MultirespondentSaveIfSubmitterIdIsUniqueType = (
@@ -109,6 +110,7 @@ type MultirespondentSaveIfSubmitterIdIsUniqueType = (
   submitterId: string,
   zeroIndexedStepNumber: number,
   submissionContent: MultirespondentSubmissionContent,
+  legacySubmitterId?: string,
 ) => Promise<
   (IMultirespondentSubmissionSchema & { _id: mongoose.Types.ObjectId }) | null
 >
@@ -176,6 +178,7 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
     dateRange: {
       startDate?: string
       endDate?: string
+      before?: string
     },
     isSortByLatest?: boolean,
     limit?: number,
@@ -208,10 +211,12 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
       pageSize?: number
       startDate?: string
       endDate?: string
+      before?: string
     },
   ): Promise<{
     metadata: SubmissionMetadata[]
     count: number
+    nextCursor?: string
   }>
 }
 
@@ -244,6 +249,7 @@ export interface IMultirespondentSubmissionSchema
   submissionType: SubmissionType.Multirespondent
   getWebhookView(): Promise<WebhookView>
   mrfVersion: number
+  correctionClearFieldIds?: string[]
   workflowEvents: IWorkflowEvent[]
   stoppedAt?: Date
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -323,6 +329,7 @@ export type MultirespondentSubmissionData = {
   | 'submittedSteps'
   | 'stepTokenHash'
   | 'encryptedStepToken'
+  | 'correctionClearFieldIds'
   | 'workflowEvents'
   | 'stoppedAt'
 > &

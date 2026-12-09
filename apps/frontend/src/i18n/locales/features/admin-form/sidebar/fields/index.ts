@@ -5,6 +5,29 @@ export interface Fields {
     sectionLabel: string
     corppassPanelInfo: string
     loginMissing: string
+    setup: {
+      title: string
+      chooseField: string
+      settings: string
+      workflow: string
+      settingsAction: string
+      workflowAction: string
+      manualSetup: string
+      manualSetupAction: string
+      pickerTitle: string
+      selectStep: string
+      selectionRequired: string
+      stepOption: string
+      addStep: string
+      newStepAction: string
+      saveStep: string
+      finishDraft: string
+      webhookBlocked: string
+      refreshFailed: string
+      setupUnavailable: string
+      workflowAlreadyExists: string
+      deletedStep: string
+    }
     // Keyed by login, since Singpass adds one field and Corppass two.
     convertedToast: {
       singpass: string
@@ -57,7 +80,6 @@ export interface Fields {
     dropFieldHere: string
   }
   emptyFormPlaceholder: {
-    or: string
     dropFieldHere: string
     tapToAddField: string
     dragFromBuilderToStart: string
@@ -228,6 +250,16 @@ export interface Fields {
   attachment: {
     info: string
     maximumSize: string
+    restrictFileTypes: {
+      title: string
+      inputLabel: string
+      placeholder: string
+      error: {
+        duplicate: string
+        empty: string
+        invalid: string
+      }
+    }
     error: {
       exceedSize: string
     }
@@ -297,9 +329,7 @@ export interface Fields {
     }
     saveField: string
     disabled: {
-      storageModeOnly: string
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly: string
+      legacyOnly: string
       mrfWorkflowSteps: string
       mrfEmailNotifications: string
       stripeNotConnectedBefore: string

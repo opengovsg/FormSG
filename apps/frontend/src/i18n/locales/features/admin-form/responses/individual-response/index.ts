@@ -17,6 +17,10 @@ export interface ResponsesIndividualResponse {
     whoIsNotifiedNone: string
     stopButton: string
     remindButton: string
+    remarks: {
+      label: string
+      tooLong: string
+    }
     reminderModal: {
       title: string
       description: string
@@ -30,18 +34,24 @@ export interface ResponsesIndividualResponse {
       stepSubmitted: string
       stepApproved: string
       stepRejected: string
-      stepSent: string
-      actorClause: string
       assigneeAdded: string
       reminderTriggered: string
-      reminderSent: string
       stopped: string
       notificationRecipients: string
       sentBack: string
+      fixStep: string
+      nextStepRecipients: string
+      sentBackRecipients: string
+      sentBackTarget: string
+      addedAssignees: string
+      reminderRecipients: string
+      formAdmin: string
       remarks: string
     }
     reassignButton: string
     sendBackButton: string
+    sendBackPlumberUnsupported: string
+    fixingStep: string
     addAssigneeModal: {
       currentlyAssignedLabel: string
       noCurrentAssignees: string
@@ -68,11 +78,18 @@ export interface ResponsesIndividualResponse {
       stepLabel: string
       stepOneEmailLabel: string
       stepOneEmailDescription: string
-      remarksLabel: string
       remarksDescription: string
-      remarksTooLong: string
+      descriptionWithChoices: string
+      routeLabel: string
+      redoConsequence: string
+      fixStepConsequence: string
+      keepFilledLabel: string
+      keepConsequence: string
+      clearConsequence: string
+      clearCorrectionConsequence: string
       confirm: string
       toastSuccess: string
+      fixStepToastSuccess: string
     }
   }
   paymentSection: {

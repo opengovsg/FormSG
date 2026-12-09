@@ -3,7 +3,10 @@ import { setupApp } from '__tests__/integration/helpers/express-setup'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import { ObjectId } from 'bson'
 import { Router } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  WorkflowActionsSendBackMiscValue,
+} from 'formsg-shared/constants'
 import {
   FormAuthType,
   FormResponseMode,
@@ -11,6 +14,7 @@ import {
   WorkflowEventType,
   WorkflowType,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
@@ -32,11 +36,16 @@ jest.mock('nodemailer', () => ({
 jest.mock('src/app/modules/spcp/spcp.oidc.client.ts')
 
 let flagsOn: string[] = []
+let sendBackMisc: string = WorkflowActionsSendBackMiscValue.BOTH
 
 const routerWithGrowthbook = Router()
 routerWithGrowthbook.use((req, _res, next) => {
   ;(req as unknown as { growthbook: unknown }).growthbook = {
     isOn: (flag: string) => flagsOn.includes(flag),
+    getFeatureValue: (flag: string, fallback: string) =>
+      flag === featureFlags.workflowActionsSendBackMisc
+        ? sendBackMisc
+        : fallback,
     getAttributes: () => ({}),
     setAttributes: async () => undefined,
   }
@@ -50,7 +59,7 @@ const app = setupApp('/admin/forms', routerWithGrowthbook, {
 
 const MultirespondentFormModel = getMultirespondentFormModel(mongoose)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
-const { publicKey } = formsgSdk.crypto.generate()
+const { publicKey, secretKey } = formsgSdk.crypto.generate()
 
 const step = (email: string) => ({
   _id: new ObjectId(),
@@ -70,6 +79,7 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     request = await createAuthedSession(user.email, request)
     defaultUser = user
     flagsOn = [featureFlags.workflowActionsSendBack]
+    sendBackMisc = WorkflowActionsSendBackMiscValue.BOTH
   })
   afterEach(async () => {
     await dbHandler.clearDatabase()
@@ -148,8 +158,13 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
       actorEmail: defaultUser.email,
       stepNumber: 2,
       fromStepNumber: 4,
-      remarks: 'Please fix the dates',
     })
+    expect(
+      decryptWithSecretKey(
+        secretKey,
+        stored?.workflowEvents?.at(-1)?.remarks as string,
+      ),
+    ).toBe('Please fix the dates')
     expect(sendSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         emails: ['two@example.com'],
@@ -179,6 +194,7 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     ['the pending step', { targetStepNumber: 4 }],
     ['remarks that are too long', { remarks: 'x'.repeat(1001) }],
     ['no secret key', { submissionSecretKey: undefined }],
+    ['clearing with a key that cannot decrypt', { clearResponses: true }],
   ])('returns 400 for %s', async (_label, body) => {
     const form = await createForm()
     const submission = await createSubmission(form._id)
@@ -204,6 +220,71 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     const submission = await createSubmission(form._id)
 
     expect((await sendBack(form._id, submission._id)).status).toEqual(200)
+  })
+
+  it.each([
+    WorkflowActionsSendBackMiscValue.OFF,
+    WorkflowActionsSendBackMiscValue.FIX_STEP,
+  ])('returns 403 for clearing answers with %s', async (value) => {
+    sendBackMisc = value
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id, {
+      clearResponses: true,
+    })
+
+    expect(response.status).toEqual(403)
+    const stored = await MultirespondentSubmission.findById(submission._id)
+    expect(stored?.submittedSteps).toHaveLength(3)
+  })
+
+  it('lets CLEAR_ANSWERS through to clearing', async () => {
+    sendBackMisc = WorkflowActionsSendBackMiscValue.CLEAR_ANSWERS
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id, {
+      clearResponses: true,
+    })
+
+    expect(response.status).toEqual(400)
+  })
+
+  it('sends back without clearing with the misc flag OFF', async () => {
+    sendBackMisc = WorkflowActionsSendBackMiscValue.OFF
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    expect((await sendBack(form._id, submission._id)).status).toEqual(200)
+  })
+
+  it.each([
+    'https://plumber.gov.sg/webhooks/abc',
+    'https://staging.plumber.gov.sg/webhooks/abc',
+  ])('returns 403 for a form with a Plumber webhook: %s', async (url) => {
+    const form = await createForm({ webhook: { url } })
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id)
+
+    expect(response.status).toEqual(403)
+    expect(response.body.message).toEqual(
+      'Send back is not supported for forms with Plumber webhooks.',
+    )
+    const stored = await MultirespondentSubmission.findById(submission._id)
+    expect(stored?.submittedSteps).toHaveLength(3)
+  })
+
+  it('sends back a form with a non-Plumber webhook', async () => {
+    const form = await createForm({
+      webhook: { url: 'https://example.com/webhooks/abc' },
+    })
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id)
+
+    expect(response.status).toEqual(200)
   })
 
   it('returns 403 with only the workflow actions flag on', async () => {

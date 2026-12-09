@@ -19,10 +19,36 @@ declare global {
 
 // Discard benign RUM errors.
 // Ensure that beforeSend returns true to keep the event and false to discard it.
-const ddBeforeSend: RumInitConfiguration['beforeSend'] = (event) => {
+const ddBeforeSend: RumInitConfiguration['beforeSend'] = (
+  event,
+  domainContext,
+) => {
   event.view.url = redactSecretQueryParams(event.view.url)
   if (event.view.referrer) {
     event.view.referrer = redactSecretQueryParams(event.view.referrer)
+  }
+
+  // Add form identity even on workspace URLs, preserving the original click
+  // name and timestamp for comparison with the publishing baseline.
+  if (
+    event.type === 'action' &&
+    event.action.type === 'click' &&
+    'events' in domainContext
+  ) {
+    for (const interaction of domainContext.events ?? []) {
+      const target = interaction.target
+      const button =
+        target instanceof Element
+          ? target.closest<HTMLElement>('button[data-form-status-form-id]')
+          : null
+      const formId = button?.dataset.formStatusFormId
+      if (!formId || !/^[a-f\d]{24}$/i.test(formId)) continue
+      const source = button?.dataset.formStatusSource
+      event.context = { ...event.context, form_id: formId }
+      if (source === 'Share' || source === 'Settings')
+        event.context.activation_source = source
+      break
+    }
   }
 
   if (event.type !== 'error') return true
@@ -80,6 +106,9 @@ const ddProxyUrl =
   window.__ENV__?.ddRumEnv === 'production'
     ? `${window.__ENV__?.appUrl ?? window.location.origin}/api/v1/proxy/datadog/rum`
     : undefined
+
+// Set before init so the first view event already carries the product context
+datadogRum.setGlobalContextProperty('product', 'formsg')
 
 // Init Datadog RUM
 datadogRum.init({

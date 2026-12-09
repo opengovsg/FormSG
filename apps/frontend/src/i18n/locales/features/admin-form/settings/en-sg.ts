@@ -9,6 +9,11 @@ export const enSG = {
   singpass: {
     title: 'Singpass',
     loginTitle: 'Login',
+    description: 'Authenticate respondents via Singpass.',
+    learnMore: 'Learn more about Singpass authentication',
+    learnMoreMyinfo: 'Learn more about Singpass and Myinfo',
+    closeFormToEditLogin:
+      'To change login settings, close your form to new responses.',
     submitterIdCollection: {
       toggleLabel: 'Collect NRIC/FIN/UENs with form submissions',
       addNricField: 'Add an NRIC/FIN Field',
@@ -88,7 +93,7 @@ export const enSG = {
     ackLabel:
       'If I lose my key, I will not be able to activate my form and all my responses will be lost permanently',
     activation: {
-      modalTitle: 'Activate your form',
+      modalTitle: 'Enter your secret key to activate your form.',
       submitButton: 'Activate form',
     },
     whitelistCsv: {
@@ -134,6 +139,10 @@ export const enSG = {
         'Email notifications for issues reported are now enabled on your form.',
       disabled:
         'Email notifications for issues reported are now disabled on your form.',
+    },
+    emailJson: {
+      enabled: 'JSON for email notifications is now enabled on your form.',
+      disabled: 'JSON for email notifications is now disabled on your form.',
     },
     formTitleUpdated: "Your form's title has been updated.",
     inactiveMessageUpdated: "Your form's inactive message has been updated.",

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiCodeBlock, BiCog, BiDollar, BiKey, BiMailSend } from 'react-icons/bi'
 import { IconType } from 'react-icons/lib'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { Box, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/react'
 
 import { LanguageTranslation } from '~assets/icons/LanguageTranslation'
@@ -19,6 +19,7 @@ import {
 import { useSideNavCollapse } from '../common/AdminFormSideNav/useSideNavCollapse'
 import { useAdminFormCollaborators } from '../common/queries'
 
+import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
 import { useAdminFormSettings } from './queries'
 import { SettingsAuthPage } from './SettingsAuthPage'
 import { SettingsEmailsPage } from './SettingsEmailsPage'
@@ -43,11 +44,12 @@ export const SettingsPage = (): JSX.Element => {
   const { isLoading: isFormSettingLoading } = useAdminFormSettings()
   const { user, isLoading: isUserLoading } = useUser()
   const { t } = useTranslation()
+  const { isIntegrationsTab } = useIntegrationsFlags()
   const {
     general: { title: generalTitle },
     singpass: { title: singpassTitle, loginTitle },
     emailNotifications: { title: emailNotificationsTitle },
-    webhooks: { title: webhooksTitle },
+    webhooks: { title: webhooksTitle, integrationsTitle },
     payments: { title: paymentsTitle },
     tabs: { multiLanguage, navLabels },
   } = t('features.adminForm.settings', { returnObjects: true })
@@ -99,7 +101,7 @@ export const SettingsPage = (): JSX.Element => {
       path: 'email-notifications',
     },
     {
-      label: webhooksTitle,
+      label: isIntegrationsTab ? integrationsTitle : webhooksTitle,
       icon: BiCodeBlock,
       component: SettingsWebhooksPage,
       path: 'webhooks',
@@ -123,7 +125,9 @@ export const SettingsPage = (): JSX.Element => {
 
   return (
     <Box
-      overflow="hidden"
+      data-testid="settings-shell"
+      // clip, not hidden: focus can still scroll a hidden box
+      overflow="clip"
       display="flex"
       flexDirection="column"
       minH={0}
@@ -182,13 +186,23 @@ export const SettingsPage = (): JSX.Element => {
           </AdminFormSideNav>
         )}
         <Box
+          data-testid="settings-content"
           flex={1}
           minW={0}
           overflowY="auto"
           px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
           py={{ base: '2.5rem', lg: '3.125rem' }}
         >
-          <TabPanels maxW="42.5rem" mx="auto" minW={0} mt={0}>
+          <TabPanels
+            maxW={
+              tabConfig[tabIndex]?.path === 'email-notifications'
+                ? '75rem'
+                : '42.5rem'
+            }
+            mx="auto"
+            minW={0}
+            mt={0}
+          >
             {tabConfig.map((tab) => (
               <TabPanel key={tab.label}>
                 <tab.component />

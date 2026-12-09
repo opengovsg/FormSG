@@ -408,6 +408,13 @@ export const optionalVarsSchema: Schema<IOptionalVarsSchema> = {
     },
   },
   rateLimit: {
+    loadTestBypassKey: {
+      doc: 'Shared secret that lets load test requests past the per-IP rate limits. Only honoured on UAT and in local dev.',
+      format: String,
+      default: '',
+      env: 'LOAD_TEST_BYPASS_KEY',
+      sensitive: true,
+    },
     submissions: {
       doc: 'Per-minute, per-IP, per-instance request limit for submissions endpoints',
       format: 'int',
@@ -479,6 +486,12 @@ export const optionalVarsSchema: Schema<IOptionalVarsSchema> = {
       format: 'int',
       default: 60,
       env: 'ANALYTICS_EVENTS_RATE_LIMIT',
+    },
+    postalCodeLookup: {
+      doc: 'Per-minute, per-IP, per-instance request limit for postal code address lookups',
+      format: 'int',
+      default: 30,
+      env: 'POSTAL_CODE_LOOKUP_RATE_LIMIT',
     },
   },
   iacMigration: {

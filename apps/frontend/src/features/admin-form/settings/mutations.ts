@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { formatInTimeZone } from 'date-fns-tz'
 
 import { DateString } from 'formsg-shared/types'
@@ -24,6 +24,7 @@ import { convertUnicodeLocaleToLanguage } from '~utils/multiLanguage'
 import { formatOrdinal } from '~utils/stringFormat'
 
 import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
+import { workspaceKeys } from '~features/workspace/queries'
 
 import { updateFormPayments } from '../common/AdminFormPageService'
 import { adminFormKeys } from '../common/queries'
@@ -39,6 +40,7 @@ import {
   updateFormAuthType,
   updateFormCaptcha,
   updateFormCloseAt,
+  updateFormEmailJson,
   updateFormEmails,
   updateFormEsrvcId,
   updateFormHasMultiLang,
@@ -62,9 +64,10 @@ import {
   updateMrfStatusTracker,
 } from './SettingsService'
 
-export const useMutateFormSettings = () => {
+export const useMutateFormSettings = (explicitFormId?: string) => {
   const { t } = useTranslation()
-  const { formId } = useParams()
+  const { formId: routeFormId } = useParams()
+  const formId = explicitFormId ?? routeFormId
   const navigate = useNavigate()
   if (!formId) {
     throw new Error(t('features.adminForm.settings.mutations.missingFormId'))
@@ -144,6 +147,7 @@ export const useMutateFormSettings = () => {
   )
 
   const mutateFormStatus = useMutation(
+    adminFormSettingsKeys.status(formId),
     (nextStatus: FormStatus) => updateFormStatus(formId, nextStatus),
     {
       onSuccess: (newData) => {
@@ -163,6 +167,8 @@ export const useMutateFormSettings = () => {
           : toastStatusClosedMessage
 
         handleSuccess({ newData, toastDescription: toastStatusMessage })
+
+        void queryClient.invalidateQueries(workspaceKeys.dashboard)
 
         // Trigger admin feedback prompt when form goes public
         if (isNowPublic) {
@@ -312,6 +318,22 @@ export const useMutateFormSettings = () => {
             : t(
                 'features.adminForm.settings.mutations.issueNotification.disabled',
               ),
+        })
+      },
+      onError: handleError,
+    },
+  )
+
+  const mutateFormEmailJson = useMutation(
+    (nextIsEmailJsonDisabled: boolean) =>
+      updateFormEmailJson(formId, nextIsEmailJsonDisabled),
+    {
+      onSuccess: (newData) => {
+        handleSuccess({
+          newData,
+          toastDescription: newData.isEmailJsonDisabled
+            ? t('features.adminForm.settings.mutations.emailJson.disabled')
+            : t('features.adminForm.settings.mutations.emailJson.enabled'),
         })
       },
       onError: handleError,
@@ -678,6 +700,7 @@ export const useMutateFormSettings = () => {
     mutateFormIsSaveDraftEnabled,
     mutateFormCaptcha,
     mutateFormIssueNotification,
+    mutateFormEmailJson,
     mutateFormEmails,
     mutateMrfEmailNotifications,
     mutateMrfStatusTracker,

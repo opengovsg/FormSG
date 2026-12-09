@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
@@ -17,7 +17,7 @@ export const useResultsDashboardVersion = () => {
 }
 
 export const useIsDelightfulDashboard = (): boolean => {
-  const isEnabled = useFeatureIsOn(featureFlags.delightfulDashboard)
+  const canToggle = useFeatureIsOn(featureFlags.delightfulDashboardToggle)
   const [version] = useResultsDashboardVersion()
-  return isEnabled && version !== 'v1'
+  return !canToggle || version !== 'v1'
 }

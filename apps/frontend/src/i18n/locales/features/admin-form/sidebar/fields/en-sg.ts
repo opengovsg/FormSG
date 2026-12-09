@@ -7,6 +7,36 @@ export const enSG: Fields = {
       "These fields fill in from the respondent's Corppass login.",
     loginMissing:
       'Enable {loginName} in the <settingsLink>Settings</settingsLink> tab to access these fields.',
+    setup: {
+      title: 'Set up {loginName} login',
+      chooseField: 'These fields require {loginName} login.',
+      settings: 'Enable {loginName} in Login Settings to use this field.',
+      workflow:
+        'To use this field, turn on {loginName} login for at least one workflow step.',
+      settingsAction: 'Go to Login Settings',
+      workflowAction: 'Open step in Workflow',
+      manualSetup:
+        'To use both Singpass and Corppass on this form, first set up a workflow.',
+      manualSetupAction: 'Set up workflow',
+      pickerTitle: 'Choose a step to edit',
+      selectStep: 'Select a step',
+      selectionRequired: 'Select a step to continue.',
+      stepOption: '{step} · {login}',
+      addStep: 'Add a new step',
+      newStepAction: 'Set up new step',
+      saveStep: 'Save step',
+      finishDraft: 'Save or cancel this new step before leaving.',
+      webhookBlocked:
+        'This webhook supports only one workflow step. Update your webhook settings to add another step.',
+      refreshFailed:
+        'The workflow could not be loaded. Refresh the page and try again.',
+      setupUnavailable:
+        'Step login setup is no longer available for this form.',
+      workflowAlreadyExists:
+        'This form now has a workflow. Choose a step to edit or add a new one.',
+      deletedStep:
+        'This step was deleted. Choose another step or add a new one.',
+    },
     convertedToast: {
       singpass: 'The field "NRIC/FIN" was created.',
       corppass: 'The fields "NRIC/FIN" and "UEN" were created.',
@@ -61,7 +91,6 @@ export const enSG: Fields = {
     dropFieldHere: 'Drop your field here',
   },
   emptyFormPlaceholder: {
-    or: 'OR',
     dropFieldHere: 'Drop your field here',
     tapToAddField: 'Tap here to add a field',
     dragFromBuilderToStart: 'Drag a field from the left to start',
@@ -241,6 +270,17 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    restrictFileTypes: {
+      title: 'Restrict file types',
+      inputLabel: 'File types allowed',
+      placeholder: '.pdf\n.docx\n.jpg',
+      error: {
+        duplicate: 'Please remove duplicate file types',
+        empty: 'Please enter at least one file type',
+        invalid:
+          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+      },
+    },
     error: {
       exceedSize:
         "You have exceeded your form's attachment size limit of {maxTotalSizeMb} MB",
@@ -316,9 +356,7 @@ export const enSG: Fields = {
     },
     saveField: 'Save field',
     disabled: {
-      storageModeOnly: 'Payments are only available in storage mode.',
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly:
+      legacyOnly:
         'Payments are only available in the legacy version of FormSG.',
       mrfWorkflowSteps:
         'Remove all workflow steps to enable payments. A form cannot have both a payment field and a workflow.',

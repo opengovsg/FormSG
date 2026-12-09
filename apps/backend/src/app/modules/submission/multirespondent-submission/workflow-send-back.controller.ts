@@ -2,7 +2,7 @@ import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
 import {
   featureFlags,
-  MAX_SEND_BACK_REMARKS_LENGTH,
+  MAX_WORKFLOW_REMARKS_LENGTH,
 } from 'formsg-shared/constants'
 import { FormAuthType } from 'formsg-shared/types'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
@@ -16,7 +16,11 @@ import { ControllerHandler } from '../../core/core.types'
 import { mapRouteError, sendRouteError } from '../submission.utils'
 
 import { sendBackMultirespondentSubmission } from './multirespondent-submission.service'
-import { checkWorkflowActionAllowed } from './workflow-actions.gate'
+import {
+  checkSendBackMiscAllowed,
+  checkSendBackWebhookAllowed,
+  checkWorkflowActionAllowed,
+} from './workflow-actions.gate'
 
 const logger = createLoggerWithLabel(module)
 
@@ -38,10 +42,11 @@ const validateSendBackBody = celebrate({
         otherwise: Joi.forbidden(),
       }),
     submissionSecretKey: Joi.string().required(),
+    clearResponses: Joi.boolean().default(false),
     remarks: Joi.string()
       .trim()
       .allow('')
-      .max(MAX_SEND_BACK_REMARKS_LENGTH)
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
       .optional(),
   }),
 })
@@ -55,6 +60,7 @@ const sendBackPendingMrfSubmission: ControllerHandler<
     submissionSecretKey: string
     remarks?: string
     stepOneRecipientEmail?: string
+    clearResponses: boolean
   }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
@@ -64,6 +70,7 @@ const sendBackPendingMrfSubmission: ControllerHandler<
     submissionSecretKey,
     remarks,
     stepOneRecipientEmail,
+    clearResponses,
   } = req.body
   const authedUserId = (req.session as AuthedSessionData).user._id
   const logMeta = {
@@ -72,6 +79,7 @@ const sendBackPendingMrfSubmission: ControllerHandler<
     submissionId,
     targetStepNumber,
     expectedStepNumber,
+    clearResponses,
     ...createReqMeta(req),
   }
 
@@ -81,6 +89,14 @@ const sendBackPendingMrfSubmission: ControllerHandler<
     growthbook: req.growthbook,
     flag: featureFlags.workflowActionsSendBack,
   })
+    .andThen(checkSendBackWebhookAllowed)
+    .andThen((allowed) =>
+      checkSendBackMiscAllowed(allowed, {
+        growthbook: req.growthbook,
+        fixStep: false,
+        clearResponses,
+      }),
+    )
     .andThen(({ form, user }) =>
       sendBackMultirespondentSubmission({
         formId,
@@ -91,6 +107,8 @@ const sendBackPendingMrfSubmission: ControllerHandler<
         remarks: remarks || undefined,
         stepOneRecipientEmail,
         canSendBackToStepOne: form.authType === FormAuthType.NIL,
+        clearResponses,
+        submissionSecretKey,
         actor: user,
       }).map((sentBack) => ({ form, ...sentBack })),
     )

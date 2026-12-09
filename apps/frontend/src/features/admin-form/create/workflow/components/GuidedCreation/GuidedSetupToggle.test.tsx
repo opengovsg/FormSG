@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 
 import { useAdminWorkflowStore } from '../../adminWorkflowStore'
 import * as pageStories from '../../CreatePageWorkflowTab.stories'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../utils/preferGuidedSetup.test-utils'
 import { SPOTLIGHT_TEST_ID } from '../Spotlight'
 
 const { WithWorkflow } = composeStories(pageStories)
@@ -41,12 +45,20 @@ describe('the Guided setup switch', () => {
       .scrollIntoView
   })
 
+  beforeEach(preferGuidedSetup)
   afterEach(() => {
+    clearGuidedSetupPreference()
     useAdminWorkflowStore.getState().reset()
-    useAdminWorkflowStore.getState().setGuidedSetup(true)
   })
 
-  it('sits in the workflow card, on by default', async () => {
+  it('sits in the workflow card, off by default', async () => {
+    clearGuidedSetupPreference()
+    await openTab(WithWorkflow)
+
+    expect(screen.getByRole('checkbox', SWITCH)).not.toBeChecked()
+  })
+
+  it('stays on for an admin who turned it on before', async () => {
     await openTab(WithWorkflow)
 
     expect(screen.getByRole('checkbox', SWITCH)).toBeChecked()

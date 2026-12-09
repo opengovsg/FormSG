@@ -9,7 +9,6 @@ import {
   JWTVerifyResult,
   SignJWT,
 } from 'jose'
-import jwkToPem from 'jwk-to-pem'
 import {
   AuthorizationParameters,
   BaseClient,
@@ -107,9 +106,7 @@ export abstract class SpcpOidcBaseClient {
         kid: jwk.kid,
         use: jwk.use,
         alg: jwk.alg,
-        // Conversion to pem is necessary because in node 14, crypto does not support import of JWK directly
-        // TODO (#4021): load JWK directly after node upgrade
-        key: createPrivateKey(jwkToPem(jwk, { private: true })),
+        key: createPrivateKey({ key: { ...jwk }, format: 'jwk' }),
       }
 
       return cryptoKeys
@@ -128,9 +125,7 @@ export abstract class SpcpOidcBaseClient {
         kid: jwk.kid,
         use: jwk.use,
         alg: jwk.alg,
-        // Conversion to pem is necessary because in node 14, crypto does not support import of JWK directly
-        // TODO (#4021): load JWK directly after node upgrade
-        key: createPublicKey(jwkToPem(jwk)),
+        key: createPublicKey({ key: { ...jwk }, format: 'jwk' }),
       }
 
       return cryptoKeys

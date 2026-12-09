@@ -7,6 +7,7 @@ import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import { PresignedPost } from '@aws-sdk/s3-presigned-post'
 import { GrowthBook } from '@growthbook/growthbook'
 import { ObjectId } from 'bson'
+import express from 'express'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   AdminDashboardFormMetaDto,
@@ -33,7 +34,9 @@ import { StatusCodes } from 'http-status-codes'
 import { assignIn, cloneDeep, merge, pick } from 'lodash'
 import { err, errAsync, ok, okAsync, Result } from 'neverthrow'
 import { PassThrough } from 'stream'
+import supertest from 'supertest'
 
+import { errorHandlerMiddlewares } from 'src/app/loaders/express/error-handler'
 import * as AuthService from 'src/app/modules/auth/auth.service'
 import {
   DatabaseConflictError,
@@ -437,7 +440,9 @@ describe('admin-form.controller', () => {
     it('should return 200 with created form', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       MockAdminFormService.createForm.mockReturnValueOnce(okAsync(MOCK_FORM))
 
       // Act
@@ -445,7 +450,7 @@ describe('admin-form.controller', () => {
 
       // Assert
       expect(mockRes.json).toHaveBeenCalledWith(MOCK_FORM)
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -454,6 +459,7 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         undefined,
+        false,
       )
     })
 
@@ -471,7 +477,9 @@ describe('admin-form.controller', () => {
         },
       })
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       MockAdminFormService.createForm.mockReturnValueOnce(okAsync(MOCK_FORM))
 
       // Act
@@ -483,7 +491,7 @@ describe('admin-form.controller', () => {
 
       // Assert
       expect(mockRes.json).toHaveBeenCalledWith(MOCK_FORM)
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -492,13 +500,16 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         mockWorkspaceId,
+        false,
       )
     })
 
     it('should return 409 on DatabaseConflictError', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       const mockErrorString = 'conflict conflict'
       MockAdminFormService.createForm.mockReturnValueOnce(
         errAsync(new DatabaseConflictError(mockErrorString)),
@@ -510,7 +521,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(409)
       expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -519,13 +530,16 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         undefined,
+        false,
       )
     })
 
     it('should return 413 on DatabasePayloadSizeError', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       const mockErrorString = 'size exceeds limit'
       MockAdminFormService.createForm.mockReturnValueOnce(
         errAsync(new DatabasePayloadSizeError(mockErrorString)),
@@ -537,7 +551,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(413)
       expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -546,13 +560,16 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         undefined,
+        false,
       )
     })
 
     it('should return 422 on DatabaseValidationError', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       const mockErrorString = 'invalid form'
       MockAdminFormService.createForm.mockReturnValueOnce(
         errAsync(new DatabaseValidationError(mockErrorString)),
@@ -564,7 +581,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(422)
       expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -573,13 +590,14 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         undefined,
+        false,
       )
     })
 
     it('should return 422 on MissingUserError', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
         errAsync(new MissingUserError()),
       )
 
@@ -589,7 +607,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(422)
       expect(mockRes.json).toHaveBeenCalledWith({ message: 'User not found' })
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).not.toHaveBeenCalled()
@@ -598,7 +616,9 @@ describe('admin-form.controller', () => {
     it('should return 500 when database error occurs during form creation', async () => {
       // Arrange
       const mockRes = expressHandler.mockResponse()
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       const mockErrorString = 'something went wrong'
       MockAdminFormService.createForm.mockReturnValueOnce(
         errAsync(new DatabaseError(mockErrorString)),
@@ -610,7 +630,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_REQ.session?.user?._id,
       )
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
@@ -619,6 +639,7 @@ describe('admin-form.controller', () => {
           admin: MOCK_USER._id,
         },
         undefined,
+        false,
       )
     })
 
@@ -640,7 +661,9 @@ describe('admin-form.controller', () => {
           form: MOCK_MRF_PARAMS,
         },
       })
-      MockUserService.findUserById.mockReturnValueOnce(okAsync(MOCK_USER))
+      MockUserService.getPopulatedUserById.mockReturnValueOnce(
+        okAsync(MOCK_USER),
+      )
       MockAdminFormService.createForm.mockReturnValueOnce(okAsync(MOCK_FORM))
 
       // Act
@@ -648,7 +671,9 @@ describe('admin-form.controller', () => {
 
       // Assert
       expect(mockRes.json).toHaveBeenCalledWith(MOCK_FORM)
-      expect(MockUserService.findUserById).toHaveBeenCalledWith(MOCK_USER_ID)
+      expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
+        MOCK_USER_ID,
+      )
       // Should inject admin email when creating MRF with empty emails
       expect(MockAdminFormService.createForm).toHaveBeenCalledWith(
         {
@@ -657,6 +682,7 @@ describe('admin-form.controller', () => {
           emails: [MOCK_USER.email],
         },
         undefined,
+        false,
       )
     })
 
@@ -666,7 +692,7 @@ describe('admin-form.controller', () => {
         // Arrange
         const mockErrorString = 'db ded'
         const mockRes = expressHandler.mockResponse()
-        MockUserService.findUserById.mockReturnValueOnce(
+        MockUserService.getPopulatedUserById.mockReturnValueOnce(
           errAsync(new DatabaseError(mockErrorString)),
         )
 
@@ -676,7 +702,7 @@ describe('admin-form.controller', () => {
         // Assert
         expect(mockRes.status).toHaveBeenCalledWith(500)
         expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
-        expect(MockUserService.findUserById).toHaveBeenCalledWith(
+        expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
           MOCK_REQ.session?.user?._id,
         )
         expect(MockAdminFormService.createForm).not.toHaveBeenCalled()
@@ -4224,6 +4250,7 @@ describe('admin-form.controller', () => {
       // Should return specific message.
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Form must be public to be copied',
+        messageKey: 'features.adminForm.backendErrors.template.mustBePublic',
       })
       expect(MockUserService.getPopulatedUserById).toHaveBeenCalledWith(
         MOCK_USER_ID,
@@ -4406,6 +4433,48 @@ describe('admin-form.controller', () => {
         expectedParams,
         { overrideEmails: ['andanother@example.com'], isFromTemplate: true },
       )
+    })
+  })
+
+  describe('collaborator email validator i18n', () => {
+    const [transferValidator] = AdminFormController.handleTransferFormOwnership
+    const [collaboratorsValidator] =
+      AdminFormController.handleUpdateCollaborators
+    const app = express()
+      .use(express.json())
+      .post('/transfer', transferValidator, (_req, res) => res.sendStatus(200))
+      .put('/collaborators', collaboratorsValidator, (_req, res) =>
+        res.sendStatus(200),
+      )
+      .use(errorHandlerMiddlewares())
+
+    it('should return the i18n key when transferring to an invalid email', async () => {
+      const response = await supertest(app)
+        .post('/transfer')
+        .send({ email: 'not-an-email' })
+
+      expect(response.status).toEqual(StatusCodes.BAD_REQUEST)
+      expect(response.body.messageKey).toEqual(
+        'features.adminForm.backendErrors.collaborators.invalidEmail',
+      )
+    })
+
+    it('should return the i18n key when adding a collaborator with an invalid email', async () => {
+      const response = await supertest(app)
+        .put('/collaborators')
+        .send([{ email: 'not-an-email', write: true }])
+
+      expect(response.status).toEqual(StatusCodes.BAD_REQUEST)
+      expect(response.body.messageKey).toEqual(
+        'features.adminForm.backendErrors.collaborators.invalidEmail',
+      )
+    })
+
+    it('should not attach the invalid email key when the email is missing', async () => {
+      const response = await supertest(app).post('/transfer').send({})
+
+      expect(response.status).toEqual(StatusCodes.BAD_REQUEST)
+      expect(response.body.messageKey).toBeUndefined()
     })
   })
 
@@ -5226,6 +5295,43 @@ describe('admin-form.controller', () => {
       MockAdminFormService.checkIsWhitelistSettingValid.mockReturnValue({
         isValid: true,
       })
+    })
+
+    describe('validator i18n', () => {
+      const [validator] = AdminFormController.handleUpdateWhitelistSetting
+      const app = express()
+        .use(express.json({ limit: '1mb' }))
+        .put('/:formId', validator, (_req, res) => res.sendStatus(200))
+        .use(errorHandlerMiddlewares())
+
+      it.each([
+        ['an empty csv', '', 'whitelist.emptyCsv', undefined],
+        [
+          'invalid characters',
+          'S7101844Z;',
+          'whitelist.invalidCharacters',
+          undefined,
+        ],
+        [
+          'a csv over the size limit',
+          'a'.repeat(AdminFormController.WHITELIST_CSV_MAX_LENGTH + 1),
+          'whitelist.fileTooLarge',
+          { limitKb: AdminFormController.WHITELIST_CSV_LIMIT_IN_KB },
+        ],
+      ])(
+        'should return the i18n key for %s',
+        async (_, whitelistCsvString, keySuffix, messageParams) => {
+          const response = await supertest(app)
+            .put(`/${MOCK_FORM_ID}`)
+            .send({ whitelistCsvString })
+
+          expect(response.status).toEqual(StatusCodes.BAD_REQUEST)
+          expect(response.body.messageKey).toEqual(
+            `features.adminForm.backendErrors.${keySuffix}`,
+          )
+          expect(response.body.messageParams).toEqual(messageParams)
+        },
+      )
     })
 
     it('should return 403 if user does not have write permissions for the form', async () => {
@@ -6482,6 +6588,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expect.any(String),
+        messageKey: 'features.publicForm.errors.notFound',
       })
     })
 
@@ -6531,6 +6638,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expect.any(String),
+        messageKey: 'features.publicForm.errors.deleted',
       })
     })
 
@@ -6763,6 +6871,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Field to modify not found',
+        messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.updateFormField).toHaveBeenCalledWith(
         MOCK_FORM,
@@ -7525,6 +7634,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Field to modify not found',
+        messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.duplicateFormField).toHaveBeenCalledWith(
         MOCK_FORM,
@@ -7811,6 +7921,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Field to modify not found',
+        messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.reorderFormField).toHaveBeenCalledWith(
         MOCK_FORM,
@@ -8485,6 +8596,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Field to modify not found',
+        messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.deleteFormField).toHaveBeenCalledWith(
         MOCK_FORM,

@@ -1,4 +1,4 @@
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -90,6 +90,15 @@ describe('Settings labelled navigation', () => {
     state.mobile = true
     state.multiLang = true
     state.emailNavLabel = 'Emails'
+  })
+  it('clips the page shell so focus can scroll only the settings content', () => {
+    setup()
+    expect(screen.getByTestId('settings-content')).toHaveStyle({
+      overflowY: 'auto',
+    })
+    expect(screen.getByTestId('settings-shell')).toHaveStyle({
+      overflow: 'clip',
+    })
   })
   it('switches from the label and keeps the current route and page when collapsed', async () => {
     setup()
