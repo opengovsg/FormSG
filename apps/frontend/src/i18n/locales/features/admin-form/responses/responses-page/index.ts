@@ -76,6 +76,9 @@ export interface ResponsesResponsesPage {
           sendReminder: string
           reminderSent: string
         }
+        rowActions: {
+          view: string
+        }
       }
       submissionSearchbarPlaceholder: string
       searchResponsesPlaceholder: string

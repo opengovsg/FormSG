@@ -95,6 +95,9 @@ export const enSG: ResponsesResponsesPage = {
           sendReminder: 'Send reminder',
           reminderSent: 'Reminder sent',
         },
+        rowActions: {
+          view: 'View',
+        },
       },
       submissionSearchbarPlaceholder: 'Search by response ID',
       searchResponsesPlaceholder: 'Search responses...',
