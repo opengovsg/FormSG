@@ -1,4 +1,5 @@
 import { Meta, StoryFn } from '@storybook/react-vite'
+import { http, HttpResponse } from 'msw'
 
 import {
   BasicField,
@@ -380,3 +381,113 @@ Tablet.parameters = {
   ...NoEmailsAddedForm,
 }
 Tablet.globals = { viewport: { value: 'tablet', isRotated: false } }
+
+export const WorkshopApproval = Template.bind({})
+
+const workshopEmail = (
+  id: string,
+  title: string,
+  subject: string,
+): FormFieldDto => ({
+  _id: id,
+  title,
+  fieldType: BasicField.Email,
+  description: '',
+  required: true,
+  disabled: false,
+  isVerifiable: false,
+  hasAllowedEmailDomains: false,
+  allowedEmailDomains: [],
+  autoReplyOptions: {
+    hasAutoReply: true,
+    autoReplySubject: subject,
+    autoReplySender: 'Community workshops',
+    autoReplyMessage: 'Thank you for registering for the community workshop.',
+    includeFormSummary: false,
+  },
+})
+
+const applicant = workshopEmail(
+  'applicant',
+  'Applicant’s Email',
+  'We received your registration',
+)
+const coordinator = workshopEmail(
+  'coordinator',
+  'Coordinator’s Email',
+  'Your coordinator details are confirmed',
+)
+const workshopFields: FormFieldDto[] = [
+  applicant,
+  coordinator,
+  {
+    _id: 'approval',
+    title: 'Approve this registration?',
+    fieldType: BasicField.YesNo,
+    description: '',
+    required: true,
+    disabled: false,
+  },
+]
+const workshop: Partial<AdminFormDto & FormDto> = {
+  title: 'Community workshop registration',
+  status: FormStatus.Private,
+  form_fields: workshopFields,
+  emails: ['workshops@example.org'],
+  stepOneEmailNotificationFieldId: applicant._id,
+  stepsToNotify: [],
+  workflow: [
+    {
+      _id: 'applicant-step',
+      step_name: 'Registration',
+      workflow_type: WorkflowType.Static,
+      emails: [],
+      edit: [applicant._id],
+    },
+    {
+      _id: 'review-step',
+      step_name: 'Review',
+      workflow_type: WorkflowType.Static,
+      emails: ['reviewer@example.org'],
+      edit: [coordinator._id, 'approval'],
+      approval_field: 'approval',
+      is_approval_enabled: true,
+    },
+  ],
+  ...PAYMENTS_DISABLED,
+}
+
+WorkshopApproval.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        http.put<{ formId: string; fieldId: string }, FormFieldDto>(
+          '/api/v3/admin/forms/:formId/fields/:fieldId',
+          async ({ params, request }) => {
+            const index = workshopFields.findIndex(
+              (field) => field._id === params.fieldId,
+            )
+            if (index < 0) return new HttpResponse(null, { status: 404 })
+            const field = await request.json()
+            workshopFields[index] = field
+            return HttpResponse.json(field)
+          },
+        ),
+        http.patch(
+          '/api/v3/admin/forms/:formId/settings',
+          async ({ request }) => {
+            Object.assign(workshop, await request.json())
+            return HttpResponse.json({
+              ...workshop,
+              responseMode: FormResponseMode.Multirespondent,
+            })
+          },
+        ),
+        ...buildMswRoutes({
+          mode: FormResponseMode.Multirespondent,
+          overrides: workshop,
+        }),
+      ],
+    },
+  },
+}

@@ -2,11 +2,15 @@ import { uniq } from 'lodash'
 
 import { splitEmails } from '~components/EmailListInput'
 
-export type EmailSourceFieldKind = 'emailField' | 'dropdownField'
+export type EmailSourceFieldKind =
+  | 'emailField'
+  | 'dropdownField'
+  | 'workflowStep'
 
 export interface EmailSources {
   emails: string[]
   emailFields: string[]
+  workflowSteps?: string[]
   dropdownFields: string[]
 }
 
@@ -33,10 +37,12 @@ export const emailSourcesToValues = ({
   emails,
   emailFields,
   dropdownFields,
+  workflowSteps = [],
 }: EmailSources): string[] => [
   ...emails.map(emailValue),
   ...emailFields.map(fieldValue),
   ...dropdownFields.map(fieldValue),
+  ...workflowSteps.map(fieldValue),
 ]
 
 export const valuesToEmailSources = ({
@@ -56,7 +62,9 @@ export const valuesToEmailSources = ({
       ? 'emailField'
       : previous.dropdownFields.includes(fieldId)
         ? 'dropdownField'
-        : undefined)
+        : previous.workflowSteps?.includes(fieldId)
+          ? 'workflowStep'
+          : undefined)
 
   const fieldIds = uniq(
     next.flatMap((value) =>
@@ -76,6 +84,11 @@ export const valuesToEmailSources = ({
     emailFields: fieldIds.filter(
       (id) => kindIncludingDeletedFields(id) === 'emailField',
     ),
+    ...(previous.workflowSteps && {
+      workflowSteps: fieldIds.filter(
+        (id) => kindIncludingDeletedFields(id) === 'workflowStep',
+      ),
+    }),
     dropdownFields: fieldIds.filter(
       (id) => kindIncludingDeletedFields(id) === 'dropdownField',
     ),

@@ -64,7 +64,11 @@ export const MiniHeader = ({
     >
       <Box
         bg={titleBg}
-        mt={hasStickyPreviewBanner ? '4.75rem' : '0'}
+        mt={
+          hasStickyPreviewBanner
+            ? 'var(--preview-toolbar-height, 4.75rem)'
+            : '0'
+        }
         px={{ base: '1.5rem', md: '2rem' }}
         py={{ base: '0.5rem', md: '1rem' }}
         sx={noPrintCss}

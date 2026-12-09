@@ -30,6 +30,7 @@ export const adminFormSettingsKeys = {
  */
 export const useAdminFormSettings = <T extends FormSettings>(
   explicitFormId?: string,
+  enabled = true,
 ): UseQueryResult<T> => {
   const { formId: routeFormId } = useParams()
   const formId = explicitFormId ?? routeFormId
@@ -38,7 +39,7 @@ export const useAdminFormSettings = <T extends FormSettings>(
   return useQuery(
     adminFormSettingsKeys.id(formId),
     () => getFormSettings(formId),
-    { staleTime: 0 },
+    { staleTime: 0, enabled },
   )
 }
 

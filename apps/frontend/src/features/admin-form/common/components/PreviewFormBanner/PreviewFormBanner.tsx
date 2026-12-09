@@ -67,7 +67,7 @@ const textProps: TextProps = {
   mb: '0.5rem',
 }
 
-const PreviewStepSelect = ({
+export const PreviewStepSelect = ({
   isSticky,
 }: {
   isSticky?: boolean
@@ -107,13 +107,36 @@ const PreviewStepSelect = ({
   )
 }
 
+export const PaymentPreviewNotice = () => {
+  const { isPaymentEnabled } = usePublicFormContext()
+  const { data: { secretEnv } = {} } = useEnv()
+  if (!isPaymentEnabled) return null
+  return (
+    <Flex backgroundColor="neutral.900">
+      {secretEnv === 'production' ? (
+        <Text {...textProps}>
+          To test your payment form, replicate this form on our{' '}
+          <Link isExternal color="white" href={FORMSG_UAT}>
+            testing platform.
+          </Link>
+        </Text>
+      ) : (
+        <Text {...textProps}>
+          You will not be able to make a test payment, or view submitted answers
+          or attachments in Form Preview mode. Open your form to make a test
+          payment or form submission.
+        </Text>
+      )}
+    </Flex>
+  )
+}
+
 export const PreviewFormBanner = ({
   isTemplate,
   isSticky,
 }: PreviewFormBannerProps): JSX.Element => {
   const { t } = useTranslation()
-  const { formId, isPaymentEnabled } = usePublicFormContext()
-  const { data: { secretEnv } = {} } = useEnv()
+  const { formId } = usePublicFormContext()
   const {
     isOpen: isModalOpen,
     onOpen: onModalOpen,
@@ -252,24 +275,7 @@ export const PreviewFormBanner = ({
           </DrawerContent>
         </Drawer>
       </Flex>
-      {isPaymentEnabled && (
-        <Flex backgroundColor="neutral.900">
-          {secretEnv === 'production' ? (
-            <Text {...textProps}>
-              To test your payment form, replicate this form on our{' '}
-              <Link isExternal color="white" href={FORMSG_UAT}>
-                testing platform.
-              </Link>
-            </Text>
-          ) : (
-            <Text {...textProps}>
-              You will not be able to make a test payment, or view submitted
-              answers or attachments in Form Preview mode. Open your form to
-              make a test payment or form submission.
-            </Text>
-          )}
-        </Flex>
-      )}
+      <PaymentPreviewNotice />
       <Divider />
     </>
   )
