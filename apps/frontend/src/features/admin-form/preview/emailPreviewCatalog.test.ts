@@ -26,7 +26,7 @@ const step = {
   emails: [],
 }
 
-it('keeps every Email field in settings, but only previews confirmations a workflow step can send', () => {
+it('previews enabled acknowledgements regardless of workflow assignment', () => {
   const { form } = createMockForm({
     responseMode: FormResponseMode.Multirespondent,
     form_fields: [unassigned, assigned],
@@ -39,6 +39,7 @@ it('keeps every Email field in settings, but only previews confirmations a workf
   ).toEqual(['unassigned', 'assigned'])
   expect(options.map((option) => option.value)).toEqual([
     'completion',
+    'unassigned',
     'assigned',
   ])
   expect(options[0].props).toMatchObject({
@@ -85,6 +86,7 @@ it('names the Email field a respondent fills in as the recipient, in quotes with
     ),
   ).toEqual([
     'Email entered in "2. Applicant email"',
+    'Email entered in "1. Other email"',
     'Email entered in "2. Applicant email"',
   ])
 })
