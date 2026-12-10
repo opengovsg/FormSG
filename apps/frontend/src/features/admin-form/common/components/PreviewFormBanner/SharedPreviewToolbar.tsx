@@ -125,7 +125,6 @@ export const SharedPreviewToolbar = ({
               </Menu.Button>
               <Menu.List
                 maxW="calc(100vw - 1.5rem)"
-                minW="min(14rem, calc(100vw - 1.5rem))"
                 sx={{
                   ...styles.list,
                   minW: 'min(14rem, calc(100vw - 1.5rem))',
