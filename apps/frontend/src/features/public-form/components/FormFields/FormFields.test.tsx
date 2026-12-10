@@ -104,17 +104,19 @@ const shortTextField = {
   required: false,
   disabled: false,
   allowPrefill: true,
-  lockPrefill: true,
+  lockPrefill: false,
   ValidationOptions: { selectedValidation: null, customVal: null },
 }
 
 const LoggedInPublicForm = ({
   withCheckbox,
   myInfoMobile,
+  shortAnswerField = shortTextField,
   onLoad,
 }: {
   withCheckbox: boolean
   myInfoMobile: string
+  shortAnswerField?: typeof shortTextField
   onLoad: (load: () => void) => void
 }) => {
   const [isLoaded, setIsLoaded] = useState(false)
@@ -124,9 +126,9 @@ const LoggedInPublicForm = ({
   const formFields = useMemo(
     () =>
       (withCheckbox
-        ? [mobileField, checkboxField, shortTextField]
-        : [mobileField, shortTextField]) as unknown as FormFieldDto[],
-    [withCheckbox],
+        ? [mobileField, checkboxField, shortAnswerField]
+        : [mobileField, shortAnswerField]) as unknown as FormFieldDto[],
+    [withCheckbox, shortAnswerField],
   )
 
   const fieldPrefillMap = useMemo(() => {
@@ -135,11 +137,11 @@ const LoggedInPublicForm = ({
     if (prefillValue !== null) {
       prefillMap[SHORT_TEXT_ID] = {
         prefillValue,
-        lockPrefill: shortTextField.lockPrefill,
+        lockPrefill: shortAnswerField.lockPrefill,
       }
     }
     return prefillMap
-  }, [searchParams])
+  }, [searchParams, shortAnswerField])
 
   const defaultFormValues = useMemo<FormFieldValues>(
     () =>
@@ -195,15 +197,18 @@ const LoggedInPublicForm = ({
 const renderAfterSingpassLogin = async ({
   withCheckbox,
   myInfoMobile,
+  shortAnswerField,
 }: {
   withCheckbox: boolean
   myInfoMobile: string
+  shortAnswerField?: typeof shortTextField
 }) => {
   let load = () => {}
   render(
     <LoggedInPublicForm
       withCheckbox={withCheckbox}
       myInfoMobile={myInfoMobile}
+      shortAnswerField={shortAnswerField}
       onLoad={(fn) => (load = fn)}
     />,
   )
@@ -214,6 +219,7 @@ describe('FormFields prefill restored after Singpass login', () => {
   it('locks the restored prefill when the form has a MyInfo mobile and a checkbox', async () => {
     await renderAfterSingpassLogin({
       withCheckbox: true,
+      shortAnswerField: { ...shortTextField, lockPrefill: true },
       myInfoMobile: MYINFO_MOBILE,
     })
 
