@@ -225,7 +225,6 @@ export const SettingsEmailsPage = (): JSX.Element => {
                                 px={{ base: '1rem', md: '2rem' }}
                                 gap="0.75rem"
                               >
-                                <AccordionIcon flexShrink={0} />
                                 <Text
                                   textStyle="subhead-1"
                                   color="secondary.700"
@@ -244,6 +243,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                                     ? t('features.common.previewMenu.on')
                                     : t('features.common.previewMenu.off')}
                                 </Tag>
+                                <AccordionIcon flexShrink={0} />
                               </AccordionButton>
                             </Box>
 
