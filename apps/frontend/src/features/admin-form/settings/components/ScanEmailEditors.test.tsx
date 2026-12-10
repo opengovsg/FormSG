@@ -56,7 +56,10 @@ vi.mock(
   }),
 )
 
-const renderPicker = (isDisabled = false) => {
+const renderPicker = (
+  isDisabled = false,
+  saved: Partial<MultirespondentFormSettings> = {},
+) => {
   mutate.mockClear()
   render(
     <CompletionRecipientEditor
@@ -65,6 +68,7 @@ const renderPicker = (isDisabled = false) => {
           emails: [],
           stepsToNotify: [],
           stepOneEmailNotificationFieldId: '',
+          ...saved,
         } as unknown as MultirespondentFormSettings
       }
       isDisabled={isDisabled}
@@ -87,6 +91,7 @@ describe('completion email recipient edits', () => {
           emails: ['office@example.org'],
           stepsToNotify: [],
           stepOneEmailNotificationFieldId: '',
+          stepOneEmailNotificationFieldIds: [],
         },
         expect.anything(),
       ),
@@ -118,6 +123,63 @@ describe('completion email recipient edits', () => {
     expect(
       within(panel).getByRole('option', { name: /2. Approver email/ }),
     ).toBeInTheDocument()
+  })
+
+  describe('with several Email fields', () => {
+    beforeEach(() => {
+      workflow.emailFormFields = [
+        { _id: 'approver', questionNumber: 3, title: 'Approver Email' },
+        { _id: 'step2', questionNumber: 4, title: 'Step 2 email' },
+      ]
+      workflow.formWorkflow = [{ _id: 'step1', edit: ['approver', 'step2'] }]
+    })
+
+    it('adds a second picked Email field instead of replacing the first', async () => {
+      renderPicker(false, { stepOneEmailNotificationFieldId: 'approver' })
+      await userEvent.click(
+        screen.getByRole('button', { name: /Open dropdown options/ }),
+      )
+      await userEvent.click(screen.getByRole('option', { name: /Email field/ }))
+      await userEvent.click(
+        screen.getByRole('option', { name: /4. Step 2 email/ }),
+      )
+      await userEvent.click(document.body)
+      await waitFor(() =>
+        expect(mutate).toHaveBeenCalledWith(
+          {
+            emails: [],
+            stepsToNotify: [],
+            stepOneEmailNotificationFieldId: 'approver',
+            stepOneEmailNotificationFieldIds: ['approver', 'step2'],
+          },
+          expect.anything(),
+        ),
+      )
+    })
+
+    it('keeps the other picked fields when one is removed', async () => {
+      renderPicker(false, {
+        stepOneEmailNotificationFieldId: 'approver',
+        stepOneEmailNotificationFieldIds: ['approver', 'step2'],
+      })
+      await userEvent.click(
+        within(screen.getByTitle('3. Approver Email')).getByLabelText(
+          'Remove selected option',
+        ),
+      )
+      await userEvent.click(document.body)
+      await waitFor(() =>
+        expect(mutate).toHaveBeenCalledWith(
+          {
+            emails: [],
+            stepsToNotify: [],
+            stepOneEmailNotificationFieldId: 'step2',
+            stepOneEmailNotificationFieldIds: ['step2'],
+          },
+          expect.anything(),
+        ),
+      )
+    })
   })
 })
 

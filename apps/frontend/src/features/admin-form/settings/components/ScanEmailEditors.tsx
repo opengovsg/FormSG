@@ -89,13 +89,6 @@ export const CompletionRecipientPicker = ({
       }),
     )
   }
-  const change = (next: EmailSources) => {
-    const added = next.emailFields.find(
-      (id) => !current.emailFields.includes(id),
-    )
-    const updated = { ...next, emailFields: added ? [added] : next.emailFields }
-    onChange(updated)
-  }
   return (
     <FormControl isInvalid={!!error} isDisabled={isDisabled || isLoading}>
       <FormLabel
@@ -110,7 +103,7 @@ export const CompletionRecipientPicker = ({
         value={current}
         fields={fields}
         panelKinds={panelKinds}
-        onChange={change}
+        onChange={onChange}
         onCommit={onCommit}
         isInvalid={!!error}
         isDisabled={isDisabled || isLoading}
