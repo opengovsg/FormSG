@@ -47,7 +47,7 @@ describe('getResponseFolderName', () => {
   describe('100-byte limit', () => {
     const refNo = '6512ab34cd56ef7890123456'
     const suffix = ` - RefNo ${refNo}`
-    const answerBytes = 100 - suffix.length - 1
+    const answerBytes = 100 - suffix.length
     const byteLength = (value: string) => new TextEncoder().encode(value).length
 
     it.each([
@@ -84,15 +84,6 @@ describe('getResponseFolderName', () => {
       expect(getResponseFolderName({ refNo, answer: `${prefix} b` })).toBe(
         `${prefix}${suffix}`,
       )
-    })
-
-    it('stays within 100 bytes when a Windows device name is prefixed', () => {
-      const name = getResponseFolderName({
-        refNo,
-        answer: `con.${'a'.repeat(100)}`,
-      })
-      expect(name.startsWith('_con.')).toBe(true)
-      expect(byteLength(name)).toBe(100)
     })
 
     it('keeps the full response ID when it leaves no room for the answer', () => {

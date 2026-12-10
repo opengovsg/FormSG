@@ -11,8 +11,6 @@ import {
 // folder and attachment names. Counted in UTF-8 bytes, which Linux and
 // Android cap at 255 per name; a CJK character takes 3.
 const MAX_RESPONSE_NAME_BYTES = 100
-// sanitizeFilename prefixes `_` to a name that starts like a Windows device name.
-const DEVICE_NAME_PREFIX_BYTES = 1
 
 const utf8Encoder = new TextEncoder()
 
@@ -58,9 +56,7 @@ export const getResponseFolderName = ({
   const suffix = ` - RefNo ${refNo}`
   const label = formatFolderNameAnswer(
     answer,
-    MAX_RESPONSE_NAME_BYTES -
-      DEVICE_NAME_PREFIX_BYTES -
-      utf8Encoder.encode(suffix).length,
+    MAX_RESPONSE_NAME_BYTES - utf8Encoder.encode(suffix).length,
   )
   const name = label ? `${label}${suffix}` : `RefNo ${refNo}`
   return sanitizeFilename(name)
