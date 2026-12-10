@@ -90,18 +90,24 @@ export const SettingsEmailsPage = (): JSX.Element => {
     else move()
     return !asks
   }
-  const openPreview = useOpenEmailPreview(form?._id, (id) =>
+  // Shows an email and takes the admin to its settings.
+  const edit = (id: string) =>
     moveTo(id, () => {
       setSelectedId(id)
       setExpanded({ [getRowId(id)]: true })
       setTarget({ id: getRowId(id) })
-    }),
-  )
+    })
+  const openPreview = useOpenEmailPreview(form?._id, edit)
   const isReady = !!form && !!settings
   useEffect(() => {
     if (!target || !isReady) return
     const anchor = document.getElementById('email-settings-' + target.id)
-    anchor?.focus()
+    // A card's button (Chakra replaces its id, so the id sits on its
+    // heading), else the first box that can be edited, so its ring shows.
+    const field = anchor?.querySelector<HTMLElement>(
+      ':scope > button, input:not(:disabled)',
+    )
+    ;(field ?? anchor)?.focus()
   }, [target, isReady])
   const title = (
     <CategoryHeader>
@@ -275,9 +281,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           }}
                         >
                           <AccordionItem border="0">
-                            <Box as="h4" flex="1" minW={0}>
+                            <Box
+                              as="h4"
+                              id={'email-settings-' + row.id}
+                              flex="1"
+                              minW={0}
+                            >
                               <AccordionButton
-                                id={'email-settings-' + row.id}
                                 aria-current={shown || undefined}
                                 textAlign="left"
                                 py="1rem"
@@ -409,9 +419,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                       : options
                   }
                   value={unsent?.id ?? preview.value}
-                  onChange={(value) =>
-                    moveTo(value, () => setSelectedId(value))
-                  }
+                  onChange={edit}
                 />
               }
               {...preview.props}

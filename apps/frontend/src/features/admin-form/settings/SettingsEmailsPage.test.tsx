@@ -88,3 +88,24 @@ it('asks before leaving an Email field with unsaved changes', async () => {
     screen.queryByDisplayValue('We received your registration today'),
   ).not.toBeInTheDocument()
 })
+
+it('takes the admin to the settings of the email picked in the preview', async () => {
+  const Page = composeStory(stories.WorkshopApproval, stories.default)
+  render(<Page />)
+  const card = await screen.findByRole('button', {
+    name: /Coordinator’s Email/,
+  })
+  const pick = async (name: RegExp) => {
+    await userEvent.click(
+      screen.getByRole('combobox', { name: 'Email preview', hidden: true }),
+    )
+    await userEvent.click(screen.getByRole('option', { name, hidden: true }))
+  }
+
+  await pick(/Coordinator’s Email/)
+  expect(card).toHaveAttribute('aria-expanded', 'true')
+  expect(card).toHaveFocus()
+
+  await pick(/^Approved$/)
+  expect(screen.getByRole('combobox', { name: /Recipients/ })).toHaveFocus()
+})
