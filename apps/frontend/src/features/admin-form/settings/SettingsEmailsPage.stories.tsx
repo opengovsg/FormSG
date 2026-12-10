@@ -292,6 +292,20 @@ PublicForm.parameters = {
   },
 }
 
+export const PublicEmailForm = Template.bind({})
+PublicEmailForm.parameters = {
+  msw: {
+    handlers: {
+      default: buildMswRoutes({
+        mode: FormResponseMode.Email,
+        overrides: {
+          status: FormStatus.Public,
+        },
+      }),
+    },
+  },
+}
+
 export const PublicMultiRespondentForm = Template.bind({})
 PublicMultiRespondentForm.parameters = {
   msw: {
