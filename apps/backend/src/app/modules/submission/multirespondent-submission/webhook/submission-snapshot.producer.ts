@@ -1,3 +1,7 @@
+import { mapValues, pick } from 'lodash'
+
+import type { WebhookData } from 'src/types/submission'
+
 import {
   SubmissionSnapshotV1,
   SubmissionSnapshotV4,
@@ -10,7 +14,7 @@ export const buildV4Snapshot = (input: {
   workflowStep: number
   encryptedContent: string
   encryptedSubmissionSecretKey: string
-  formFields: NonNullable<SubmissionSnapshotV4['formFields']>
+  formFields: NonNullable<WebhookData['formFields']>
   verifiedContent?: string
   attachmentMetadata?: Record<string, string>
   createdAt: string
@@ -25,7 +29,10 @@ export const buildV4Snapshot = (input: {
     encryptedContent: input.encryptedContent,
     encryptedSubmissionSecretKey: input.encryptedSubmissionSecretKey,
     createdAt: input.createdAt,
-    formFields: input.formFields,
+    // fieldType is read from the submission row on replay, not stored here.
+    formFields: mapValues(input.formFields, (entry) =>
+      pick(entry, ['question', 'subFields']),
+    ),
   }
 
   if (input.verifiedContent !== undefined) {

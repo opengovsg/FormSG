@@ -215,13 +215,13 @@ describe('[GATE] v4 initial-send route parity', () => {
       // Act: deliver the same saved submission through both supported routes.
       const { snapshotBacked, liveRow } = await bothRoutes(webhookType)
 
-      // Assert: snapshot storage does not change the consumer's payload or question labels.
+      // Assert: snapshot storage does not change the consumer's payload, question labels, or field types.
       expect(comparablePayload(snapshotBacked)).toEqual(
         comparablePayload(liveRow),
       )
       expect(liveRow.formFields).toEqual({
-        [fieldId]: { question: 'Name' },
-        [attachmentFieldId]: { question: 'Evidence' },
+        [fieldId]: { question: 'Name', fieldType: 'textfield' },
+        [attachmentFieldId]: { question: 'Evidence', fieldType: 'attachment' },
       })
     },
   )
@@ -318,6 +318,7 @@ describe('[GATE] v4 initial-send route parity', () => {
     }
     expect(payload.formFields?.[attachmentFieldId]).toEqual({
       question: 'Evidence',
+      fieldType: 'attachment',
     })
     expect(
       sdk.cryptoV4.decrypt(keys.secretKey, params)?.responses[attachmentFieldId]

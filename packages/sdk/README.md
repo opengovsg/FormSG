@@ -546,9 +546,13 @@ Here is an illustrative request for a form with no workflow or attachments. The 
     "encryptedContent": "<encrypted responses>",
     "encryptedSubmissionSecretKey": "<encrypted submission key>",
     "formFields": {
-      "6a27d7a5e1b2c3d4e5f60718": { "question": "Your name" },
+      "6a27d7a5e1b2c3d4e5f60718": {
+        "question": "Your name",
+        "fieldType": "textfield"
+      },
       "6a27d7a5e1b2c3d4e5f6071d": {
         "question": "Household members",
+        "fieldType": "table",
         "subFields": {
           "6a27d7a5e1b2c3d4e5f60721": { "question": "Name" },
           "6a27d7a5e1b2c3d4e5f60722": { "question": "Age" }
@@ -570,19 +574,19 @@ Here is an illustrative request for a form with no workflow or attachments. The 
 
 The SDK decrypts `encryptedContent` into `submission.responses`. Workflow and payment metadata stay in `req.body.data`.
 
-| Key in `data`                  | Type                                        | Description                                                                                                           |
-| ------------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `formId`                       | string                                      | The form ID.                                                                                                          |
-| `submissionId`                 | string                                      | The submission ID. Shown to respondents as **Response ID**. The same across all steps of a workflow.                  |
-| `version`                      | number                                      | `4`.                                                                                                                  |
-| `created`                      | string                                      | ISO 8601 creation time of the submission.                                                                             |
-| `encryptedContent`             | string                                      | The encrypted responses.                                                                                              |
-| `encryptedSubmissionSecretKey` | string                                      | The submission key, encrypted with the form key.                                                                      |
-| `verifiedContent`              | string                                      | Optional. The encrypted, signed Singpass or Corppass data.                                                            |
-| `formFields`                   | `Record<fieldId, { question, subFields? }>` | Saved field titles and optional `subFields: Record<columnId, { question }>`. The SDK fills missing response metadata. |
-| `attachmentDownloadUrls`       | `Record<fieldId, string>`                   | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                            |
-| `paymentContent`               | object                                      | Payment details. `{}` if the form has no payment. See [payment content](#payment-content).                            |
-| `workflowContent`              | object                                      | `{ workflow, workflowStep, submittedSteps }`. See [Handle multi-step workflows](#handle-multi-step-workflows).        |
+| Key in `data`                  | Type                                                   | Description                                                                                                                                                                                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formId`                       | string                                                 | The form ID.                                                                                                                                                                                                                                                                                                               |
+| `submissionId`                 | string                                                 | The submission ID. Shown to respondents as **Response ID**. The same across all steps of a workflow.                                                                                                                                                                                                                       |
+| `version`                      | number                                                 | `4`.                                                                                                                                                                                                                                                                                                                       |
+| `created`                      | string                                                 | ISO 8601 creation time of the submission.                                                                                                                                                                                                                                                                                  |
+| `encryptedContent`             | string                                                 | The encrypted responses.                                                                                                                                                                                                                                                                                                   |
+| `encryptedSubmissionSecretKey` | string                                                 | The submission key, encrypted with the form key.                                                                                                                                                                                                                                                                           |
+| `verifiedContent`              | string                                                 | Optional. The encrypted, signed Singpass or Corppass data.                                                                                                                                                                                                                                                                 |
+| `formFields`                   | `Record<fieldId, { question, fieldType, subFields? }>` | Every field on the form, including fields the respondent left blank. Each entry has the saved title, the field type (such as `'textfield'` or `'table'`), and optional `subFields: Record<columnId, { question }>`. Webhooks sent before field types were added omit `fieldType`. The SDK fills missing response metadata. |
+| `attachmentDownloadUrls`       | `Record<fieldId, string>`                              | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                                                                                                                                                                                                                                 |
+| `paymentContent`               | object                                                 | Payment details. `{}` if the form has no payment. See [payment content](#payment-content).                                                                                                                                                                                                                                 |
+| `workflowContent`              | object                                                 | `{ workflow, workflowStep, submittedSteps }`. See [Handle multi-step workflows](#handle-multi-step-workflows).                                                                                                                                                                                                             |
 
 ### Payment content
 

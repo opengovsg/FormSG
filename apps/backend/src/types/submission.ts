@@ -39,7 +39,10 @@ export interface WebhookData {
   paymentContent?: PaymentWebhookEventObject | object
   workflowContent?: WorkflowWebhookEventObject
   encryptedSubmissionSecretKey?: string
-  formFields?: Record<string, Pick<FormFieldMeta, 'question' | 'subFields'>>
+  formFields?: Record<
+    string,
+    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
+  >
 }
 
 export interface WebhookView {
