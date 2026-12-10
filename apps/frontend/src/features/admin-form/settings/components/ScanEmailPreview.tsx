@@ -206,6 +206,7 @@ export function EmailMessagePreview({
   // The tab opens before the PDF is ready, or browsers block it as a pop-up.
   const [preparingPdf, setPreparingPdf] = useState(false)
   const [pdfError, setPdfError] = useState<'blocked' | 'failed'>()
+  const attachesPdf = confirmation && includeSummary
   const openSamplePdf = async () => {
     const tab = window.open('', '_blank')
     if (!tab) {
@@ -287,7 +288,7 @@ export function EmailMessagePreview({
           {recipientLabel && (
             <Text textStyle="body-2">To: {recipientLabel}</Text>
           )}
-          {confirmation && includeSummary && (
+          {attachesPdf && (
             // The real email attaches the response PDF under this name.
             <HStack
               as="button"
@@ -325,7 +326,7 @@ export function EmailMessagePreview({
               <span>{`RefNo ${responseId}.pdf`}</span>
             </HStack>
           )}
-          {includeSummary && confirmation && pdfError && (
+          {attachesPdf && pdfError && (
             <InlineMessage variant="error" role="alert">
               {t(
                 pdfError === 'blocked'

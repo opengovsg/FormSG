@@ -59,11 +59,7 @@ export const canIncludeResponseSummary = (
 ) =>
   form.responseMode === FormResponseMode.Email || !form.payments_field?.enabled
 
-export const groupNames = {
-  completion: 'Completion emails',
-  confirmation: 'Acknowledgement emails',
-  payment: 'Payment receipts',
-} as const
+const kinds = ['completion', 'confirmation', 'payment'] as const
 
 function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
   const workflow =
@@ -89,15 +85,18 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
     collectsPayment &&
     settings.responseMode === FormResponseMode.Multirespondent
   )
-  // Named as on its card, in quotes so the name reads apart from the sentence.
+  // Named as on its card.
   const title = (field: { _id: string; title: string }) =>
     `${questionNumbers.get(field._id)}. ${field.title || 'Untitled Email field'}`
+  // In quotes so the name reads apart from the sentence.
+  const to = (field: { _id: string; title: string }) =>
+    `Email entered in "${title(field)}"`
   for (const field of sendsFieldConfirmations ? emailFields : []) {
     rows.push({
       id: field._id,
       kind: 'confirmation',
       title: title(field),
-      to: `Email entered in "${title(field)}"`,
+      to: to(field),
       field,
     })
   }
@@ -131,10 +130,10 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
       ...otherParties,
       ...(stepOneField
         ? [
-            `Email entered in "${title({
+            to({
               _id: settings.stepOneEmailNotificationFieldId ?? '',
               title: stepOneField.title,
-            })}"`,
+            }),
           ]
         : []),
       ...notifiedSteps.map(
@@ -175,7 +174,7 @@ export function buildEmailPreviewCatalog(
   }
 
   const options: (EmailPreviewOption & { rowId: string })[] = []
-  for (const kind of Object.keys(groupNames)) {
+  for (const kind of kinds) {
     for (const row of rows.filter((entry) => entry.kind === kind)) {
       const props = { ...common, kind: row.kind, recipientLabel: row.to }
       if (row.kind === 'completion' && !row.hasRecipients) continue

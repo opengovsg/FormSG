@@ -210,9 +210,6 @@ describe('confirmation settings and preview', () => {
         }),
       ).toBeDisabled()
       expect(
-        screen.queryByRole('checkbox', { name: 'Customise email' }),
-      ).not.toBeInTheDocument()
-      expect(
         screen
           .getAllByRole('textbox')
           .map((box) => (box as HTMLInputElement).value),

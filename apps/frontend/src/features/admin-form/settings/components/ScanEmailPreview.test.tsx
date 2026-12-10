@@ -15,7 +15,7 @@ afterEach(() => flags.clear())
 
 // html2pdf draws to a canvas, which jsdom cannot do.
 const generatePdf = vi.hoisted(() =>
-  vi.fn(async () => ({ pdfBlob: new Blob(), pdfTitle: 'sample.pdf' })),
+  vi.fn(async () => ({ pdfBlob: new Blob() })),
 )
 vi.mock(
   '../../responses/IndividualResponsePage/utils/generateResponsePdf',
@@ -154,11 +154,7 @@ it('explains blocked pop-ups and failed PDFs and keeps the attachment available'
 })
 
 it('opens a sample response PDF from the attachment', async () => {
-  const tab = {
-    location: { href: '' },
-    document: { title: '' },
-    close: vi.fn(),
-  }
+  const tab = { location: { href: '' } }
   vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
   URL.createObjectURL = vi.fn(() => 'blob:sample')
   render(
