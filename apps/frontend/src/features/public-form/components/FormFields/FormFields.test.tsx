@@ -104,7 +104,7 @@ const shortTextField = {
   required: false,
   disabled: false,
   allowPrefill: true,
-  lockPrefill: false,
+  lockPrefill: true,
   ValidationOptions: { selectedValidation: null, customVal: null },
 }
 
@@ -133,7 +133,10 @@ const LoggedInPublicForm = ({
     const prefillMap: PrefillMap = {}
     const prefillValue = searchParams.get(SHORT_TEXT_ID)
     if (prefillValue !== null) {
-      prefillMap[SHORT_TEXT_ID] = { prefillValue, lockPrefill: false }
+      prefillMap[SHORT_TEXT_ID] = {
+        prefillValue,
+        lockPrefill: shortTextField.lockPrefill,
+      }
     }
     return prefillMap
   }, [searchParams])
@@ -208,15 +211,15 @@ const renderAfterSingpassLogin = async ({
 }
 
 describe('FormFields prefill restored after Singpass login', () => {
-  it('fills the prefill when the form has a MyInfo mobile and a checkbox', async () => {
+  it('locks the restored prefill when the form has a MyInfo mobile and a checkbox', async () => {
     await renderAfterSingpassLogin({
       withCheckbox: true,
       myInfoMobile: MYINFO_MOBILE,
     })
 
-    expect(screen.getByRole('textbox', { name: /short answer/i })).toHaveValue(
-      PREFILL_VALUE,
-    )
+    const input = screen.getByRole('textbox', { name: /short answer/i })
+    expect(input).toHaveValue(PREFILL_VALUE)
+    expect(input).toBeDisabled()
   })
 
   it('fills the prefill when the form has a MyInfo mobile and no checkbox', async () => {
