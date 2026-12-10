@@ -3,8 +3,8 @@ import { BasicField } from 'formsg-shared/types'
 import { NON_RESPONSE_FIELD_SET } from 'formsg-shared/utils/field'
 import * as FileValidation from 'formsg-shared/utils/file-validation'
 import {
-  findClashingFileName,
-  findInvalidFileName,
+  findFileNameClash,
+  findInvalidFileNameReason,
   getMultiAttachmentZipName,
   isMultiAttachmentField,
 } from 'formsg-shared/utils/multi-attachment'
@@ -73,7 +73,7 @@ export const getMultiAttachmentFilenames = (
     })
     return new InvalidMultiAttachmentError()
   }
-  const reject = (meta: Record<string, unknown>) => {
+  const logAndReject = (meta: Record<string, unknown>) => {
     logger.error({
       message: 'Invalid multi-file attachment zip',
       meta: { ...logMeta, ...meta },
@@ -90,25 +90,25 @@ export const getMultiAttachmentFilenames = (
         decompressAndFindInvalidExtensions,
       }) => {
         const hasFolders = entryNames.some((name) => name.includes('/'))
-        const invalidName = findInvalidFileName(entryNames)
-        const clashingName = findClashingFileName(entryNames)
+        const invalidNameReason = findInvalidFileNameReason(entryNames)
+        const nameClashReason = findFileNameClash(entryNames)?.reason
         if (
           hasFolders ||
-          invalidName !== undefined ||
+          invalidNameReason ||
           hasMismatchedNames ||
           !isUncompressed ||
           hasExtraBytes ||
-          clashingName !== undefined ||
+          nameClashReason ||
           entryNames.length === 0 ||
           entryNames.length > MAX_ATTACHMENTS_PER_FIELD
         ) {
-          return reject({
+          return logAndReject({
             hasFolders,
-            invalidName,
+            invalidNameReason,
             hasMismatchedNames,
             isUncompressed,
             hasExtraBytes,
-            clashingName,
+            nameClashReason,
             fileCount: entryNames.length,
           })
         }
@@ -120,7 +120,7 @@ export const getMultiAttachmentFilenames = (
     )
     .andThen(({ entryNames, invalidExtensions }) =>
       invalidExtensions.length > 0
-        ? reject({ invalidExtensions })
+        ? logAndReject({ invalidExtensions })
         : okAsync(entryNames),
     )
 }

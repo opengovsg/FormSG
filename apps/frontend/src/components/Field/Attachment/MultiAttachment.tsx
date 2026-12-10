@@ -14,8 +14,8 @@ import {
 import omit from 'lodash/omit'
 
 import {
-  findClashingFileName,
-  findInvalidFileName,
+  findFileNameClash,
+  findInvalidFileNameReason,
 } from 'formsg-shared/utils/multi-attachment'
 
 import { ATTACHMENT_THEME_KEY } from '~theme/components/Field/Attachment'
@@ -92,7 +92,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
           )
         }
         if (
-          findInvalidFileName(acceptedFiles.map(({ name }) => name)) !==
+          findInvalidFileNameReason(acceptedFiles.map(({ name }) => name)) !==
           undefined
         ) {
           return onError?.(
@@ -101,14 +101,14 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
             ),
           )
         }
-        const repeated = findClashingFileName(
+        const clash = findFileNameClash(
           [...files, ...acceptedFiles].map(({ name }) => name),
         )
-        if (repeated !== undefined) {
+        if (clash) {
           return onError?.(
             t(
               'features.publicForm.components.fields.attachment.error.duplicateFilename',
-              { fileName: repeated },
+              { fileName: clash.name },
             ),
           )
         }

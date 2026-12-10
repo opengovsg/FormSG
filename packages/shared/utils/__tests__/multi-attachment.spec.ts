@@ -1,7 +1,7 @@
 import { MAX_ATTACHMENT_NAME_BYTES } from '../../constants/attachment'
 import {
-  findClashingFileName,
-  findInvalidFileName,
+  findFileNameClash,
+  findInvalidFileNameReason,
   formatAttachmentAnswer,
   getAttachmentDownloadPrefix,
   getMultiAttachmentZipName,
@@ -22,14 +22,33 @@ describe('formatAttachmentAnswer', () => {
 })
 
 describe('getMultiAttachmentZipName', () => {
+  const byteLength = (value: string) => new TextEncoder().encode(value).length
+
   it.each([
     ['Supporting documents', 'Question 3 - Supporting documents.zip'],
-    [' Payslips: Jan/Feb?\n', 'Question 3 - Payslips Jan Feb.zip'],
-    ['a'.repeat(60), `Question 3 - ${'a'.repeat(50)}.zip`],
-    [' / ', 'Question 3.zip'],
+    [' Payslips: Jan/Feb? ', 'Question 3 - Payslips_ Jan_Feb_.zip'],
+    [' / ', 'Question 3 - _.zip'],
+    ['   ', 'Question 3.zip'],
     [undefined, 'Question 3.zip'],
   ])('names the zip for title %j as %j', (title, expected) => {
     expect(getMultiAttachmentZipName(3, title)).toBe(expected)
+  })
+
+  it.each([
+    ['English', 'a'],
+    ['Chinese', '你'],
+    ['emoji', '😀'],
+  ])('keeps a long %s title within 100 bytes', (_, character) => {
+    const name = getMultiAttachmentZipName(3, character.repeat(100))
+    expect(byteLength(name)).toBeLessThanOrEqual(100)
+    expect(name).toMatch(new RegExp(`^Question 3 - ${character}+\\.zip$`, 'u'))
+  })
+
+  it('fills the budget exactly with single-byte characters', () => {
+    const titleBytes = 100 - byteLength('Question 3 - .zip')
+    expect(getMultiAttachmentZipName(3, 'a'.repeat(100))).toBe(
+      `Question 3 - ${'a'.repeat(titleBytes)}.zip`,
+    )
   })
 })
 
@@ -41,7 +60,7 @@ describe('toSafeZipEntryName', () => {
   })
 })
 
-describe('findClashingFileName', () => {
+describe('findFileNameClash', () => {
   it.each([
     [['a.pdf', 'b.pdf'], undefined],
     [['a.pdf', 'a.pdf'], 'a.pdf'],
@@ -51,19 +70,19 @@ describe('findClashingFileName', () => {
     [['a.pdf', ''], ''],
     [['Invoice 1\\2.pdf', 'other.pdf'], undefined],
   ])('finds the clash in %j', (names, expected) => {
-    expect(findClashingFileName(names)).toBe(expected)
+    expect(findFileNameClash(names)?.name).toBe(expected)
   })
 })
 
-describe('findInvalidFileName', () => {
+describe('findInvalidFileNameReason', () => {
   it.each([
     [['a.pdf', 'caf\u00e9.pdf'], undefined],
-    [['a.pdf', 'run.exe\u0000.pdf'], 'run.exe\u0000.pdf'],
+    [['a.pdf', 'run.exe\u0000.pdf'], 'filename_contains_control_character'],
     [['a'.repeat(196) + '.pdf'], undefined],
-    [['a'.repeat(197) + '.pdf'], 'a'.repeat(197) + '.pdf'],
-    [['\u4e00'.repeat(67) + '.pdf'], '\u4e00'.repeat(67) + '.pdf'],
+    [['a'.repeat(197) + '.pdf'], 'filename_exceeds_byte_limit'],
+    [['\u4e00'.repeat(67) + '.pdf'], 'filename_exceeds_byte_limit'],
   ])('finds the invalid name in %j', (names, expected) => {
-    expect(findInvalidFileName(names)).toBe(expected)
+    expect(findInvalidFileNameReason(names)).toBe(expected)
   })
 })
 
