@@ -242,8 +242,7 @@ export function EmailMessagePreview({
       ? 'This preview uses sample submission details and a sample amount.'
       : 'This preview uses sample submission details.'
 
-  // A full-page preview has a single scrollbar on the page. Allow reading the
-  // frame's layout only in that mode. Scripts remain disabled in both frames.
+  // Measure the isolated document so the envelope and body scroll together.
   const sizeFrameToMessage = (frame: HTMLIFrameElement) => {
     const body = frame.contentDocument?.body
     if (!body) return
@@ -259,19 +258,21 @@ export function EmailMessagePreview({
   }
 
   return (
-    <Stack spacing="1rem" minW={0} flex={fullPage ? undefined : 1}>
+    <Stack spacing="1rem" minW={0} minH={0} flex={fullPage ? undefined : 1}>
       <Flex
         direction="column"
         flex={fullPage ? undefined : 1}
         border="1px solid"
         borderColor="neutral.300"
         borderRadius="4px"
-        overflow="hidden"
+        minH={0}
+        overflowY={fullPage ? undefined : 'auto'}
         bg="white"
       >
         {/* The envelope sits outside the frame, which cannot take clicks. */}
         <Box
           as="header"
+          flexShrink={0}
           p="1rem"
           color="secondary.700"
           borderBottom="1px solid"
@@ -336,17 +337,14 @@ export function EmailMessagePreview({
         <Box
           as="iframe"
           title="Email message preview"
-          sandbox={fullPage ? 'allow-same-origin' : ''}
-          onLoad={
-            fullPage
-              ? (event: React.SyntheticEvent<HTMLIFrameElement>) =>
-                  sizeFrameToMessage(event.currentTarget)
-              : undefined
+          sandbox="allow-same-origin"
+          onLoad={(event: React.SyntheticEvent<HTMLIFrameElement>) =>
+            sizeFrameToMessage(event.currentTarget)
           }
           referrerPolicy="no-referrer"
           srcDoc={documentHtml}
           w="100%"
-          flex={fullPage ? undefined : 1}
+          flexShrink={0}
           minH={fullPage ? undefined : '16rem'}
           display="block"
           border="0"
@@ -381,7 +379,7 @@ export function ScanEmailPreview({
 }: ScanEmailPreviewProps) {
   const [openFailed, setOpenFailed] = useState(false)
   return (
-    <Stack spacing="1rem" minW={0} flex={1}>
+    <Stack spacing="1rem" minW={0} minH={0} flex={1}>
       <HStack spacing="0.75rem" justify="space-between" flexWrap="wrap">
         <Text
           as="h3"
