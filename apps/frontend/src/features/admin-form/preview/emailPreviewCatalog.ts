@@ -182,12 +182,12 @@ export function buildEmailPreviewCatalog(
         options.push(
           {
             value: 'completion-approved',
-            label: 'Approved',
+            label: 'Completion - Approved',
             props: { ...props, outcome: 'approved' },
           },
           {
             value: 'completion-not-approved',
-            label: 'Not approved',
+            label: 'Completion - Not approved',
             props: { ...props, outcome: 'not-approved' },
           },
         )
@@ -196,7 +196,7 @@ export function buildEmailPreviewCatalog(
         if (!confirmation?.hasAutoReply) continue
         options.push({
           value: row.id,
-          label: row.title,
+          label: `Acknowledgement - ${row.title}`,
           props: {
             ...props,
             senderName: confirmation.autoReplySender,
@@ -216,7 +216,7 @@ export function buildEmailPreviewCatalog(
             : undefined
         options.push({
           value: row.id,
-          label: row.title,
+          label: row.kind === 'completion' ? 'Completion' : row.title,
           props: { ...props, fixedAmountCents },
         })
       }

@@ -106,6 +106,6 @@ it('takes the admin to the settings of the email picked in the preview', async (
   expect(card).toHaveAttribute('aria-expanded', 'true')
   expect(card).toHaveFocus()
 
-  await pick(/^Approved$/)
+  await pick(/^Completion - Approved$/)
   expect(screen.getByRole('combobox', { name: /Recipients/ })).toHaveFocus()
 })
