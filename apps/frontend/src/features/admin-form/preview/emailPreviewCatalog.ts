@@ -60,7 +60,7 @@ export const canIncludeResponseSummary = (
 
 export const groupNames = {
   completion: 'Completion emails',
-  confirmation: 'Confirmation emails',
+  confirmation: 'Acknowledgement emails',
   payment: 'Payment receipts',
 } as const
 

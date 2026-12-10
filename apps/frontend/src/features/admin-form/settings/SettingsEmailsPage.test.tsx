@@ -37,7 +37,7 @@ it('highlights a switched-off Email field and leaves its preview blank', async (
   const card = await screen.findByRole('button', { name: /Applicant’s Email/ })
   await userEvent.click(card)
   const toggle = await screen.findByRole('checkbox', {
-    name: 'Send confirmation email',
+    name: 'Send acknowledgement email',
   })
   await userEvent.click(toggle)
   expect(screen.queryByTitle('Email message preview')).not.toBeInTheDocument()

@@ -2,7 +2,7 @@ export const enSG = {
   title: 'Email notifications',
   groups: {
     completion: 'Completion emails',
-    confirmation: 'Confirmation emails',
+    confirmation: 'Acknowledgement emails',
     payment: 'Payment receipts',
   },
   settingsLabel: 'Email settings',
@@ -13,15 +13,15 @@ export const enSG = {
   previewBlocked: 'The preview could not open. Allow pop-ups and try again.',
   previewEmpty: 'This form has no emails configured to send.',
   describeConfirmationStep:
-    'Choose which Email fields send a confirmation when their workflow step is submitted.',
+    'Choose which Email fields send an acknowledgement when their workflow step is submitted.',
   describeConfirmationResponse:
-    'Choose which Email fields send a confirmation when a response is submitted.',
+    'Choose which Email fields send an acknowledgement when a response is submitted.',
   describePaymentReceipt:
     'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
   recipients: 'Recipients',
   completionRecipients: 'Completion email recipients',
   retryRecipients: 'Retry saving recipients',
-  sendConfirmation: 'Send confirmation email',
+  sendConfirmation: 'Send acknowledgement email',
   invalidSender: 'Remove the colon from the sender name.',
   saveError: 'Could not save your changes. Try saving again.',
   header: {
