@@ -105,6 +105,7 @@ export const SharedPreviewToolbar = ({
                 sx={{
                   ...inputStyles.field,
                   textAlign: 'left',
+                  '& > span:first-of-type': { minWidth: 0 },
                   justifyContent: 'space-between',
                   fontWeight: 'normal',
                   ...(isOpen
