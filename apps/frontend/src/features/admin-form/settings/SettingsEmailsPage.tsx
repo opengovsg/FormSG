@@ -152,7 +152,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const show = (id: string) => {
     if (shownId === id) return
     const option = options.find((entry) => entry.rowId === id)
-    if (option || id !== 'completion') setSelectedId(option?.value ?? id)
+    if (option) setSelectedId(option.value)
   }
   const stripeConnected =
     settings.responseMode === FormResponseMode.Encrypt &&
