@@ -44,17 +44,54 @@ describe('getResponseFolderName', () => {
     ).toBe('Tan_Ah_Kow__ _Jr_ _ok____ - RefNo abc')
   })
 
-  it('caps the answer at 50 characters without splitting an emoji', () => {
-    expect(
-      getResponseFolderName({ refNo: 'abc', answer: `${'a'.repeat(49)}😀b` }),
-    ).toBe(`${'a'.repeat(49)}😀 - RefNo abc`)
-  })
+  describe('100-byte limit', () => {
+    const refNo = '6512ab34cd56ef7890123456'
+    const suffix = ` - RefNo ${refNo}`
+    const answerBytes = 100 - suffix.length
+    const byteLength = (value: string) => new TextEncoder().encode(value).length
 
-  it('removes a space left at the cutoff before appending the response ID', () => {
-    const prefix = 'a'.repeat(49)
-    expect(getResponseFolderName({ refNo: 'abc', answer: `${prefix} b` })).toBe(
-      `${prefix} - RefNo abc`,
-    )
+    it.each([
+      ['English', 'a'],
+      ['Chinese', '你'],
+      ['emoji', '😀'],
+    ])('keeps a long %s answer within 100 bytes', (_, character) => {
+      const name = getResponseFolderName({
+        refNo,
+        answer: character.repeat(100),
+      })
+      expect(byteLength(name)).toBeLessThanOrEqual(100)
+      expect(name.endsWith(suffix)).toBe(true)
+    })
+
+    it('fills the budget with whole characters', () => {
+      expect(getResponseFolderName({ refNo, answer: 'a'.repeat(100) })).toBe(
+        `${'a'.repeat(answerBytes)}${suffix}`,
+      )
+      expect(getResponseFolderName({ refNo, answer: '你'.repeat(100) })).toBe(
+        `${'你'.repeat(Math.floor(answerBytes / 3))}${suffix}`,
+      )
+    })
+
+    it('drops a character that does not fit instead of splitting it', () => {
+      const prefix = 'a'.repeat(answerBytes - 1)
+      expect(getResponseFolderName({ refNo, answer: `${prefix}😀` })).toBe(
+        `${prefix}${suffix}`,
+      )
+    })
+
+    it('removes a space left at the cutoff before appending the response ID', () => {
+      const prefix = 'a'.repeat(answerBytes - 1)
+      expect(getResponseFolderName({ refNo, answer: `${prefix} b` })).toBe(
+        `${prefix}${suffix}`,
+      )
+    })
+
+    it('keeps the full response ID when it leaves no room for the answer', () => {
+      const longRefNo = 'x'.repeat(100)
+      expect(getResponseFolderName({ refNo: longRefNo, answer: 'Tan' })).toBe(
+        `RefNo ${longRefNo}`,
+      )
+    })
   })
 
   it('falls back to the response ID when the answer is blank', () => {
