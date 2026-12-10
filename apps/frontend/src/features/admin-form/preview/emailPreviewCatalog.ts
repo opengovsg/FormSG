@@ -7,6 +7,7 @@ import {
   FormSettings,
   PaymentType,
 } from 'formsg-shared/types'
+import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 
 import { getCompletionEmailRecipients } from '~features/admin-form/create/workflow/components/WorkflowContent/utils/getCompletionEmailRecipients'
 import { augmentFieldWithQuestionNo } from '~features/form/utils'
@@ -115,11 +116,10 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
     .map((email) => email.trim())
     .filter(Boolean)
   if (settings.responseMode === FormResponseMode.Multirespondent) {
-    const { otherParties, stepOneField, notifiedSteps } =
+    const { otherParties, stepOneFields, notifiedSteps } =
       getCompletionEmailRecipients({
         emails: recipients,
-        stepOneEmailNotificationFieldId:
-          settings.stepOneEmailNotificationFieldId ?? '',
+        stepOneEmailNotificationFieldIds: getCompletionEmailFieldIds(settings),
         stepsToNotify: (settings.stepsToNotify ?? []).filter(
           (id) => id !== workflow[0]?._id,
         ),
@@ -128,14 +128,7 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
       })
     recipients = [
       ...otherParties,
-      ...(stepOneField
-        ? [
-            to({
-              _id: settings.stepOneEmailNotificationFieldId ?? '',
-              title: stepOneField.title,
-            }),
-          ]
-        : []),
+      ...stepOneFields.map(to),
       ...notifiedSteps.map(
         ({ stepNumber, stepName }) =>
           `People in Step ${stepNumber}${stepName ? ' (' + stepName + ')' : ''}`,
