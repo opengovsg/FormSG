@@ -113,7 +113,7 @@ describe('workflow columns', () => {
     metadata = storageMetadata
   })
 
-  it('show when a submission went through a workflow, even after every step was deleted', () => {
+  it('shows workflow columns when a submission went through a workflow, even after every step was deleted', () => {
     form = { ...storageForm, responseMode: 'multirespondent', workflow: [] }
     metadata = [
       {
