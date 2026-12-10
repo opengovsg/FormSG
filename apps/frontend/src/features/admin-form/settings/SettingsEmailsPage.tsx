@@ -54,13 +54,6 @@ import {
 import { useOpenEmailPreview } from './components/ScanEmailPreviewSnapshot'
 import { useAdminFormSettings } from './queries'
 
-const getRowId = (selection: string) =>
-  !selection ||
-  selection === 'completion-approved' ||
-  selection === 'completion-not-approved'
-    ? 'completion'
-    : selection
-
 export const SettingsEmailsPage = (): JSX.Element => {
   const { t } = useTranslation()
   const key = 'features.adminForm.settings.emailNotifications' as const
@@ -73,7 +66,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const initialId = params.get('email') ?? undefined
   const [selectedId, setSelectedId] = useState(initialId)
   const [target, setTarget] = useState(
-    initialId ? { id: getRowId(initialId) } : undefined,
+    initialId ? { id: initialId } : undefined,
   )
   const [expanded, setExpanded] = useState<Record<string, boolean>>(
     target ? { [target.id]: true } : {},
@@ -82,11 +75,18 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const [pending, setPending] = useState<{ move: () => void }>()
   const settings = settingsQuery.data
   const form = formQuery.data
+  const { options, rows } =
+    form && settings
+      ? buildEmailPreviewCatalog(form, settings, drafts)
+      : { options: [], rows: [] }
+  const rowForSelection = (id: string) =>
+    options.find((option) => option.value === id)?.rowId ?? (id || 'completion')
+  const targetRow = target && rowForSelection(target.id)
   const dirtyId = Object.keys(drafts).find((id) => drafts[id])
   // Every move to another email comes through here, so none skips the
   // unsaved-changes warning. Returns whether the move went ahead.
   const moveTo = (id: string, move: () => void) => {
-    const asks = !!dirtyId && dirtyId !== getRowId(id)
+    const asks = !!dirtyId && dirtyId !== rowForSelection(id)
     if (asks) setPending({ move })
     else move()
     return !asks
@@ -95,21 +95,21 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const edit = (id: string) =>
     moveTo(id, () => {
       setSelectedId(id)
-      setExpanded({ [getRowId(id)]: true })
-      setTarget({ id: getRowId(id) })
+      setExpanded({ [rowForSelection(id)]: true })
+      setTarget({ id })
     })
   const openPreview = useOpenEmailPreview(form?._id, edit)
   const isReady = !!form && !!settings
   useEffect(() => {
-    if (!target || !isReady) return
-    const anchor = document.getElementById('email-settings-' + target.id)
+    if (!targetRow || !isReady) return
+    const anchor = document.getElementById('email-settings-' + targetRow)
     // A card's button (Chakra replaces its id, so the id sits on its
     // heading), else the first box that can be edited, so its ring shows.
     const field = anchor?.querySelector<HTMLElement>(
       ':scope > button, input:not(:disabled)',
     )
     ;(field ?? anchor)?.focus()
-  }, [target, isReady])
+  }, [target, targetRow, isReady])
   const title = (
     <CategoryHeader>
       {t('features.adminForm.settings.emailNotifications.title')}
@@ -133,24 +133,25 @@ export const SettingsEmailsPage = (): JSX.Element => {
       </>
     )
 
-  const { rows, options } = buildEmailPreviewCatalog(form, settings, drafts)
-  const selected = options.find((item) => item.value === selectedId) ?? options[0]
+  const selected =
+    options.find((item) => item.value === selectedId) ?? options[0]
   const workflow =
     form.responseMode === FormResponseMode.Multirespondent
       ? (form.workflow ?? [])
       : []
   const launch = () =>
-    openPreview({ options, selectedId: selected?.value ?? '' })
+    openPreview({
+      options,
+      selectedId: selected?.value ?? '',
+    })
   const launchOrWarn = () => {
     if (launch()) return
     blockedToast({ description: t(`${key}.previewBlocked`) })
   }
-  const shownId = selected && getRowId(selected.value)
+  const shownId = selected?.rowId
   const show = (id: string) => {
     if (shownId === id) return
-    const option =
-      options.find((entry) => entry.value === id) ??
-      options.find((entry) => getRowId(entry.value) === id)
+    const option = options.find((entry) => entry.rowId === id)
     if (option || id !== 'completion') setSelectedId(option?.value ?? id)
   }
   const stripeConnected =
