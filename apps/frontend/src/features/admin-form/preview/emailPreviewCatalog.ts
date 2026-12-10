@@ -174,7 +174,7 @@ export function buildEmailPreviewCatalog(
     isApproval,
   }
 
-  const options: EmailPreviewOption[] = []
+  const options: (EmailPreviewOption & { rowId: string })[] = []
   for (const kind of Object.keys(groupNames)) {
     for (const row of rows.filter((entry) => entry.kind === kind)) {
       const props = { ...common, kind: row.kind, recipientLabel: row.to }
@@ -182,13 +182,13 @@ export function buildEmailPreviewCatalog(
       if (row.kind === 'completion' && isApproval) {
         options.push(
           {
-
+            rowId: row.id,
             value: 'completion-approved',
             label: 'Completion - Approved',
             props: { ...props, outcome: 'approved' },
           },
           {
-
+            rowId: row.id,
             value: 'completion-not-approved',
             label: 'Completion - Not approved',
             props: { ...props, outcome: 'not-approved' },
@@ -197,7 +197,7 @@ export function buildEmailPreviewCatalog(
       } else if (row.kind === 'confirmation') {
         const confirmation = drafts[row.id] ?? row.field.autoReplyOptions
         const item = {
-
+          rowId: row.id,
           value: row.id,
           label: `Acknowledgement - ${row.title}`,
         }
@@ -225,7 +225,7 @@ export function buildEmailPreviewCatalog(
             ? settings.payments_field.amount_cents
             : undefined
         options.push({
-
+          rowId: row.id,
           value: row.id,
           label: row.kind === 'completion' ? 'Completion' : row.title,
           props: { ...props, fixedAmountCents },
