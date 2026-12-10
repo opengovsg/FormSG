@@ -33,7 +33,7 @@ const exampleAnswers = [
 type ScanEmailPreviewProps = EmailMessageProps & {
   selector?: ReactNode
   onOpen: () => boolean
-  empty?: boolean
+  acknowledgementOff?: boolean
 }
 
 export function EmailMessagePreview({
@@ -358,13 +358,7 @@ export function EmailMessagePreview({
   )
 }
 
-export function OpenEmailPreviewButton({
-  onClick,
-  isDisabled,
-}: {
-  onClick: () => void
-  isDisabled?: boolean
-}) {
+export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
   return (
     <Tooltip label="Preview email in new tab">
       <IconButton
@@ -373,17 +367,38 @@ export function OpenEmailPreviewButton({
         colorScheme="secondary"
         aria-label="Preview email in new tab"
         icon={<BiLinkExternal aria-hidden />}
-        isDisabled={isDisabled}
         onClick={onClick}
       />
     </Tooltip>
   )
 }
 
+export function AcknowledgementOffPreview() {
+  const { t } = useTranslation()
+  return (
+    <Flex
+      align="center"
+      justify="center"
+      p="1rem"
+      textAlign="center"
+      minH="16rem"
+      flex={1}
+      border="1px solid"
+      borderColor="neutral.300"
+      borderRadius="4px"
+      bg="white"
+    >
+      <Text textStyle="body-2" color="secondary.500">
+        {t('features.adminForm.settings.emailNotifications.acknowledgementOff')}
+      </Text>
+    </Flex>
+  )
+}
+
 export function ScanEmailPreview({
   selector,
   onOpen,
-  empty,
+  acknowledgementOff,
   ...message
 }: ScanEmailPreviewProps) {
   const [openFailed, setOpenFailed] = useState(false)
@@ -402,10 +417,7 @@ export function ScanEmailPreview({
           <Box minW={0} flex="1">
             {selector}
           </Box>
-          <OpenEmailPreviewButton
-            isDisabled={empty}
-            onClick={() => setOpenFailed(!onOpen())}
-          />
+          <OpenEmailPreviewButton onClick={() => setOpenFailed(!onOpen())} />
         </HStack>
       </HStack>
       {openFailed && (
@@ -413,15 +425,9 @@ export function ScanEmailPreview({
           The preview could not open in a new tab. You can still review it here.
         </InlineMessage>
       )}
-      {empty ? (
+      {acknowledgementOff ? (
         <>
-          <Box
-            flex={1}
-            border="1px solid"
-            borderColor="neutral.300"
-            borderRadius="4px"
-            bg="white"
-          />
+          <AcknowledgementOffPreview />
           {/* Holds the sample note's line, so the card ends where an email's does. */}
           <Text textStyle="caption-1" aria-hidden>
             &nbsp;

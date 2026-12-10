@@ -5,7 +5,10 @@ import Button from '~components/Button'
 import InlineMessage from '~components/InlineMessage'
 
 import { useAdminForm } from '../common/queries'
-import { EmailMessagePreview } from '../settings/components/ScanEmailPreview'
+import {
+  AcknowledgementOffPreview,
+  EmailMessagePreview,
+} from '../settings/components/ScanEmailPreview'
 import { useAdminFormSettings } from '../settings/queries'
 
 import {
@@ -90,7 +93,9 @@ export function SharedEmailPreview({
               Showing saved email settings.
             </InlineMessage>
           )}
-          {state.selected ? (
+          {state.selected?.acknowledgementOff ? (
+            <AcknowledgementOffPreview />
+          ) : state.selected ? (
             <EmailMessagePreview {...state.selected.props} fullPage />
           ) : (
             <Stack spacing="1rem" align="flex-start">
