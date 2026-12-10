@@ -1789,7 +1789,7 @@ describe('mail.service', () => {
     it('should send the amendment request with the new link and escaped remarks', async () => {
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
 
-      const actualResult = await send('Fix the <b>dates</b>')
+      const actualResult = await send('Fix the <b>dates</b>\nand the venue')
 
       expect(actualResult).toEqual(ok(true))
       expect(sendMailSpy).toHaveBeenCalledWith(
@@ -1803,8 +1803,10 @@ describe('mail.service', () => {
       )
       const { html } = sendMailSpy.mock.calls[0][0]
       expect(html).toContain('https://form.gov.sg/mock-link')
-      expect(html).toContain('Remarks from the form admin:')
-      expect(html).toContain('Fix the &lt;b&gt;dates&lt;/b&gt;')
+      expect(html).toMatch(/font-weight:700[^>]*>Remarks from admin:</)
+      expect(html).toMatch(
+        /Fix the &lt;b&gt;dates&lt;\/b&gt;<br\/?>and the venue/,
+      )
     })
 
     it('should leave the remarks section out when there are none', async () => {
@@ -1812,9 +1814,7 @@ describe('mail.service', () => {
 
       await send()
 
-      expect(sendMailSpy.mock.calls[0][0].html).not.toContain(
-        'Remarks from the form admin',
-      )
+      expect(sendMailSpy.mock.calls[0][0].html).not.toContain('Remarks from')
     })
   })
 

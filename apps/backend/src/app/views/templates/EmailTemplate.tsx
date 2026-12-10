@@ -31,6 +31,8 @@ import {
 export type EmailData = {
   emailTitle?: string
   emailBody?: string
+  /** What the admin typed when acting on the workflow, shown under a bold label. */
+  remarks?: string
   formTitle: string
   responseId: string
   timestamp?: string
@@ -58,6 +60,7 @@ export type QuestionAnswer = {
 export const EmailTemplate = ({
   emailTitle,
   emailBody,
+  remarks,
   formTitle,
   responseId,
   timestamp,
@@ -107,11 +110,29 @@ export const EmailTemplate = ({
       <Text
         style={{
           ...secondaryTextStyle,
-          marginBottom: '40px',
+          marginBottom: remarks ? '24px' : '40px',
         }}
       >
         {emailBody === undefined ? undefined : renderLines(emailBody)}
       </Text>
+
+      {/* Remarks */}
+      {remarks && (
+        <>
+          <Text style={{ ...primaryTextStyle, ...questionMargin }}>
+            Remarks from admin:
+          </Text>
+          <Text
+            style={{
+              ...secondaryTextStyle,
+              ...answerMargin,
+              marginBottom: '40px',
+            }}
+          >
+            {renderLines(remarks)}
+          </Text>
+        </>
+      )}
 
       {/* Section - Form Title */}
       <Section style={cardSectionStyle}>

@@ -1416,10 +1416,9 @@ export class MailService {
       subject: `Amendments requested - ${formTitle} (${responseId})`,
       htmlData: {
         emailTitle: `Amend your part of ${formTitle}`,
-        emailBody: [
+        emailBody:
           'The form admin has sent this response back to you for amendments. The answers given so far are filled in.',
-          ...(remarks ? ['', 'Remarks from the form admin:', remarks] : []),
-        ].join('\n'),
+        remarks,
         formTitle,
         responseId,
         reviewUrl: responseUrl,
@@ -1449,10 +1448,9 @@ export class MailService {
       subject: `Fix requested - ${formTitle} (${responseId})`,
       htmlData: {
         emailTitle: `Fix your part of ${formTitle}`,
-        emailBody: [
+        emailBody:
           'The form admin has asked you to fix your answers. Once you submit, the response goes back to the step it was at.',
-          ...(remarks ? ['', 'Remarks from the form admin:', remarks] : []),
-        ].join('\n'),
+        remarks,
         formTitle,
         responseId,
         reviewUrl: responseUrl,
