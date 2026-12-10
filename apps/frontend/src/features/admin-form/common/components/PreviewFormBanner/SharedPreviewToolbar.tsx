@@ -10,7 +10,6 @@ import {
 } from 'react-icons/bi'
 import { Link as ReactLink } from 'react-router'
 import { Box, Flex, Icon, Text, useMultiStyleConfig } from '@chakra-ui/react'
-import { toArray } from 'lodash'
 
 import { ADMINFORM_ROUTE } from '~constants/routes'
 import { useIsMobile } from '~hooks/useIsMobile'
@@ -128,6 +127,7 @@ export const SharedPreviewToolbar = ({
                 minW="min(14rem, calc(100vw - 1.5rem))"
                 sx={{
                   ...styles.list,
+                  minW: 'min(14rem, calc(100vw - 1.5rem))',
                   maxH: mobile ? '60vh' : 'none',
                   overflowY: mobile ? 'auto' : 'visible',
                 }}
@@ -160,11 +160,14 @@ export const SharedPreviewToolbar = ({
                           mr="0.5rem"
                           aria-hidden
                         />
-                        {name}
+                        <Text as="span" flex={1}>
+                          {name}
+                        </Text>
                         {!!options.length && (
                           <Icon
                             as={mobile ? BiChevronDown : BiChevronRight}
-                            ml="auto"
+                            ml="0.5rem"
+                            flexShrink={0}
                             aria-hidden
                           />
                         )}
@@ -180,14 +183,13 @@ export const SharedPreviewToolbar = ({
                               ? {}
                               : {
                                   ...styles.list,
-                                  w: 'max-content',
+                                  w: 'min(22rem, calc(100vw - 1.5rem))',
                                   maxH: '16rem',
                                   overflowY: 'auto',
                                 }
                           }
                         >
                           {options.map((item, index) => {
-                            const characters = toArray(item.label)
                             const checked =
                               mode === kind && selected?.value === item.value
                             return (
@@ -215,10 +217,14 @@ export const SharedPreviewToolbar = ({
                                   onClose()
                                 }}
                               >
-                                <Text as="span" flex={1} minW={0} isTruncated>
-                                  {characters.length > 30
-                                    ? characters.slice(0, 30).join('') + '...'
-                                    : item.label}
+                                <Text
+                                  as="span"
+                                  flex={1}
+                                  minW={0}
+                                  whiteSpace="normal"
+                                  overflowWrap="anywhere"
+                                >
+                                  {item.label}
                                 </Text>
                                 {checked && (
                                   <Icon
