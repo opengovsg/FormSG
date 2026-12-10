@@ -10,8 +10,8 @@ import { DEFAULT_RESPONDENT_COPY_EMAIL } from 'formsg-shared/constants/mail'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import formLogo from '~assets/svgs/brand/brand-hort-colour.svg?raw'
+import { useToast } from '~hooks/useToast'
 import IconButton from '~components/IconButton'
-import InlineMessage from '~components/InlineMessage'
 import Tooltip from '~components/Tooltip'
 
 import {
@@ -204,14 +204,17 @@ export function EmailMessagePreview({
 
   // The tab opens before the PDF is ready, or browsers block it as a pop-up.
   const [preparingPdf, setPreparingPdf] = useState(false)
-  const [pdfError, setPdfError] = useState<'blocked' | 'failed'>()
+  const toast = useToast({ status: 'danger', isClosable: true })
   const openSamplePdf = async () => {
     const tab = window.open('', '_blank')
     if (!tab) {
-      setPdfError('blocked')
+      toast({
+        description: t(
+          'features.adminForm.settings.emailNotifications.pdfPopupBlocked',
+        ),
+      })
       return
     }
-    setPdfError(undefined)
     setPreparingPdf(true)
     try {
       const { generateResponsePdfBlob } =
@@ -231,7 +234,11 @@ export function EmailMessagePreview({
       tab.location.href = URL.createObjectURL(pdfBlob)
     } catch {
       tab.close()
-      setPdfError('failed')
+      toast({
+        description: t(
+          'features.adminForm.settings.emailNotifications.pdfOpenFailed',
+        ),
+      })
     } finally {
       setPreparingPdf(false)
     }
@@ -324,15 +331,6 @@ export function EmailMessagePreview({
               <span>{`RefNo ${responseId}.pdf`}</span>
             </HStack>
           )}
-          {includeSummary && confirmation && pdfError && (
-            <InlineMessage variant="error" role="alert">
-              {t(
-                pdfError === 'blocked'
-                  ? 'features.adminForm.settings.emailNotifications.pdfPopupBlocked'
-                  : 'features.adminForm.settings.emailNotifications.pdfOpenFailed',
-              )}
-            </InlineMessage>
-          )}
         </Box>
         <Box
           as="iframe"
@@ -377,7 +375,14 @@ export function ScanEmailPreview({
   onOpen,
   ...message
 }: ScanEmailPreviewProps) {
-  const [openFailed, setOpenFailed] = useState(false)
+  const toast = useToast({ status: 'danger', isClosable: true })
+  const openInNewTab = () => {
+    if (onOpen()) return
+    toast({
+      description:
+        'The preview could not open in a new tab. You can still review it here.',
+    })
+  }
   return (
     <Stack spacing="1rem" minW={0} minH={0} flex={1}>
       <HStack spacing="0.75rem" justify="space-between" flexWrap="wrap">
@@ -393,14 +398,9 @@ export function ScanEmailPreview({
           <Box minW={0} flex="1">
             {selector}
           </Box>
-          <OpenEmailPreviewButton onClick={() => setOpenFailed(!onOpen())} />
+          <OpenEmailPreviewButton onClick={openInNewTab} />
         </HStack>
       </HStack>
-      {openFailed && (
-        <InlineMessage variant="error" role="alert">
-          The preview could not open in a new tab. You can still review it here.
-        </InlineMessage>
-      )}
       <EmailMessagePreview {...message} />
     </Stack>
   )

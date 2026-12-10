@@ -61,14 +61,19 @@ it('renders editable copy as text and a receipt link as an inert example', () =>
   expect(email().links).toHaveLength(0)
 })
 
-it('keeps the receipt visible when the browser blocks the shared preview', () => {
+it('keeps the receipt visible and shows a toast when the browser blocks the shared preview', async () => {
   const open = vi.fn(() => false)
-  render(<ScanEmailPreview onOpen={open} kind="payment" formTitle="Workshop" />)
+  const { container } = render(
+    <ScanEmailPreview onOpen={open} kind="payment" formTitle="Workshop" />,
+  )
   fireEvent.click(
     screen.getByRole('button', { name: 'Preview email in new tab' }),
   )
   expect(open).toHaveBeenCalledTimes(1)
-  expect(screen.getByRole('alert')).toHaveTextContent('could not open')
+  expect(
+    await screen.findByText(/could not open in a new tab/),
+  ).toBeInTheDocument()
+  expect(within(container).queryByText(/could not open/)).toBeNull()
   expect(email().body.textContent).toContain('View proof of payment')
 })
 
@@ -132,12 +137,12 @@ it('shows example answers only in legacy messages that include responses', () =>
   expect(email().body.textContent).not.toContain('Example answer')
 })
 
-it('explains blocked pop-ups and failed PDFs and keeps the attachment available', async () => {
+it('shows toasts for blocked pop-ups and failed PDFs and keeps the attachment available', async () => {
   const close = vi.fn()
   const open = vi.spyOn(window, 'open').mockReturnValueOnce(null)
   open.mockReturnValueOnce({ close } as unknown as Window)
   generatePdf.mockRejectedValueOnce(new Error('PDF failed'))
-  render(
+  const { container } = render(
     <EmailMessagePreview
       kind="confirmation"
       formTitle="Workshop"
@@ -146,9 +151,12 @@ it('explains blocked pop-ups and failed PDFs and keeps the attachment available'
   )
   const attachment = screen.getByRole('button', { name: /RefNo/ })
   await userEvent.click(attachment)
-  expect(screen.getByRole('alert')).toHaveTextContent('Allow pop-ups')
+  expect(await screen.findByText(/Allow pop-ups/)).toBeInTheDocument()
   await userEvent.click(attachment)
-  expect(await screen.findByRole('alert')).toHaveTextContent('try again')
+  expect(
+    await screen.findByText(/sample PDF could not be opened/),
+  ).toBeInTheDocument()
+  expect(within(container).queryByText(/Allow pop-ups|try again/)).toBeNull()
   expect(close).toHaveBeenCalledTimes(1)
   expect(attachment).toBeEnabled()
 })

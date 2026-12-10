@@ -23,6 +23,7 @@ import {
   PaymentChannel,
 } from 'formsg-shared/types'
 
+import { useToast } from '~hooks/useToast'
 import Button from '~components/Button'
 import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -73,13 +74,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
   )
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [drafts, setDrafts] = useState<EmailDrafts>({})
-  const [openFailed, setOpenFailed] = useState(false)
   const settings = settingsQuery.data
   const form = formQuery.data
   const openPreview = useOpenEmailPreview(form?._id, (id) => {
     setSelectedId(id)
     setTarget({ id: getRowId(id) })
   })
+  const blockedToast = useToast({ status: 'danger', isClosable: true })
   const isReady = !!form && !!settings
   useEffect(() => {
     if (!target || !isReady) return
@@ -119,6 +120,10 @@ export const SettingsEmailsPage = (): JSX.Element => {
       : []
   const launch = () =>
     openPreview({ options, selectedId: preview?.value ?? '' })
+  const launchOrWarn = () => {
+    if (launch()) return
+    blockedToast({ description: t(`${key}.previewBlocked`) })
+  }
   const stripeConnected =
     settings.responseMode === FormResponseMode.Encrypt &&
     settings.payments_channel.channel !== PaymentChannel.Unconnected
@@ -153,15 +158,10 @@ export const SettingsEmailsPage = (): JSX.Element => {
           <Button
             variant="outline"
             rightIcon={<BiShow />}
-            onClick={() => setOpenFailed(!launch())}
+            onClick={launchOrWarn}
           >
             {t(`${key}.previewButton`)}
           </Button>
-          {openFailed && (
-            <InlineMessage variant="error" role="alert">
-              {t(`${key}.previewBlocked`)}
-            </InlineMessage>
-          )}
         </Stack>
         <Stack
           as="section"
@@ -363,15 +363,8 @@ export const SettingsEmailsPage = (): JSX.Element => {
                 <Text as="h3" id="email-preview-heading" textStyle="h4">
                   {t(`${key}.previewTitle`)}
                 </Text>
-                <OpenEmailPreviewButton
-                  onClick={() => setOpenFailed(!launch())}
-                />
+                <OpenEmailPreviewButton onClick={launchOrWarn} />
               </HStack>
-              {openFailed && (
-                <InlineMessage variant="error" role="alert">
-                  {t(`${key}.previewBlocked`)}
-                </InlineMessage>
-              )}
               <Text>{t(`${key}.previewEmpty`)}</Text>
             </>
           )}
