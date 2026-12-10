@@ -48,6 +48,27 @@ it('previews enabled acknowledgements regardless of workflow assignment', () => 
   })
 })
 
+it('keeps off fields selectable in question order for both previews', () => {
+  const { form } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [unassigned, assigned],
+    workflow: [step],
+  })
+  const { options } = buildEmailPreviewCatalog(form, form, {
+    [unassigned._id]: { ...unassigned.autoReplyOptions, hasAutoReply: false },
+  })
+  expect(options.map((item) => item.label)).toEqual([
+    'Completion',
+    'Acknowledgement - 1. Other email',
+    'Acknowledgement - 2. Applicant email',
+  ])
+  expect(options[1]).toMatchObject({
+    value: unassigned._id,
+    acknowledgementOff: true,
+  })
+  expect(options[2].acknowledgementOff).toBeFalsy()
+})
+
 it('includes a later-step field once, and includes all enabled confirmations without a workflow', () => {
   const { form } = createMockForm({
     responseMode: FormResponseMode.Multirespondent,

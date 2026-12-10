@@ -134,26 +134,18 @@ export const SettingsEmailsPage = (): JSX.Element => {
     )
 
   const { rows, options } = buildEmailPreviewCatalog(form, settings, drafts)
-  const preview =
-    options.find((option) => option.value === selectedId) ?? options[0]
+  const selected = options.find((item) => item.value === selectedId) ?? options[0]
   const workflow =
     form.responseMode === FormResponseMode.Multirespondent
       ? (form.workflow ?? [])
       : []
   const launch = () =>
-    openPreview({ options, selectedId: preview?.value ?? '' })
+    openPreview({ options, selectedId: selected?.value ?? '' })
   const launchOrWarn = () => {
     if (launch()) return
     blockedToast({ description: t(`${key}.previewBlocked`) })
   }
-  // A confirmation email that will not be sent has a card but no preview.
-  const unsent = rows.find(
-    (row) =>
-      row.kind === 'confirmation' &&
-      row.id === selectedId &&
-      !options.some((option) => option.value === row.id),
-  )
-  const shownId = unsent?.id ?? (preview && getRowId(preview.value))
+  const shownId = selected && getRowId(selected.value)
   const show = (id: string) => {
     if (shownId === id) return
     const option =
@@ -403,9 +395,9 @@ export const SettingsEmailsPage = (): JSX.Element => {
           minW={0}
           spacing="1rem"
         >
-          {preview ? (
+          {selected ? (
             <ScanEmailPreview
-              key={unsent?.id ?? preview.value}
+              key={selected.value}
               selector={
                 <SingleSelect
                   name="email-preview-selection"
@@ -413,17 +405,13 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   comboboxProps={{ labelId: 'email-preview-heading' }}
                   isClearable={false}
                   isSearchable={false}
-                  items={
-                    unsent
-                      ? [...options, { value: unsent.id, label: unsent.title }]
-                      : options
-                  }
-                  value={unsent?.id ?? preview.value}
+                  items={options}
+                  value={selected.value}
                   onChange={edit}
                 />
               }
-              {...preview.props}
-              empty={!!unsent}
+              {...selected.props}
+              acknowledgementOff={selected.acknowledgementOff}
               onOpen={launch}
             />
           ) : (
