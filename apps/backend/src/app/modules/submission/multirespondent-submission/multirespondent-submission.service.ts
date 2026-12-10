@@ -543,6 +543,7 @@ const getEmailsToNotifyAboutMrfOutcome = ({
     | '_id'
     | 'emails'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -663,6 +664,7 @@ const sendMrfOutcomeEmails = ({
     | 'emails'
     | 'metadata'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -1429,6 +1431,7 @@ interface CheckIsWorkflowCompletionEmailPdfRequiredArgs {
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }
@@ -1503,6 +1506,7 @@ const generatePdfAttachmentIfRequired = ({
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }
