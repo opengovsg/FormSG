@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from 'react-query'
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { BasicField, EmailFieldBase, FormFieldDto } from 'formsg-shared/types'
@@ -15,10 +15,14 @@ import {
   ConfirmationEditor,
 } from './ScanEmailEditors'
 
-const { mutate, saveField, payment } = vi.hoisted(() => ({
+const { mutate, saveField, payment, workflow } = vi.hoisted(() => ({
   mutate: vi.fn(),
   saveField: vi.fn(),
   payment: { enabled: false, connected: false },
+  workflow: {
+    emailFormFields: [] as object[],
+    formWorkflow: [] as object[],
+  },
 }))
 vi.mock('~features/admin-form/common/queries', async (load) => ({
   ...(await load<typeof import('~features/admin-form/common/queries')>()),
@@ -48,11 +52,7 @@ vi.mock('../mutations', () => ({
 vi.mock(
   '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow',
   () => ({
-    useAdminFormWorkflow: () => ({
-      emailFormFields: [],
-      formWorkflow: [],
-      isLoading: false,
-    }),
+    useAdminFormWorkflow: () => ({ ...workflow, isLoading: false }),
   }),
 )
 
@@ -74,6 +74,10 @@ const renderPicker = (isDisabled = false) => {
 }
 
 describe('completion email recipient edits', () => {
+  afterEach(() => {
+    workflow.emailFormFields = []
+    workflow.formWorkflow = []
+  })
   it('saves a newly typed address when the admin leaves the picker', async () => {
     await userEvent.type(renderPicker(), 'office@example.org')
     await userEvent.click(document.body)
@@ -96,6 +100,24 @@ describe('completion email recipient edits', () => {
   })
   it('disables the picker for a restricted form', () => {
     expect(renderPicker(true)).toBeDisabled()
+  })
+  it('offers an Email field that a later workflow step fills in', async () => {
+    workflow.emailFormFields = [
+      { _id: 'approver', questionNumber: 2, title: 'Approver email' },
+    ]
+    workflow.formWorkflow = [
+      { _id: 'one', edit: [] },
+      { _id: 'two', edit: ['approver'] },
+    ]
+    renderPicker()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Open dropdown options/ }),
+    )
+    await userEvent.click(screen.getByRole('option', { name: /Email field/ }))
+    const panel = screen.getByRole('group', { name: 'Email field' })
+    expect(
+      within(panel).getByRole('option', { name: /2. Approver email/ }),
+    ).toBeInTheDocument()
   })
 })
 
