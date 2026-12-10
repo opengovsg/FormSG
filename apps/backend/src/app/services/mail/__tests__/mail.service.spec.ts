@@ -1755,6 +1755,7 @@ describe('mail.service', () => {
         responseId: MOCK_RESPONSE_ID,
         submissionId: MOCK_RESPONSE_ID,
         timestamp: 'Wed, 7 Oct 2026, 08:17:08 AM',
+        remarks: 'Duplicate application',
       })
 
       expect(actualResult).toEqual(ok(true))
@@ -1769,6 +1770,12 @@ describe('mail.service', () => {
       )
       expect(sendMailSpy.mock.calls[0][0].html).toContain(
         'This workflow has been stopped',
+      )
+      expect(sendMailSpy.mock.calls[0][0].html).toContain(
+        'The admin stopped this workflow.',
+      )
+      expect(sendMailSpy.mock.calls[0][0].html).toContain(
+        'Duplicate application',
       )
       expect(sendMailSpy.mock.calls[0][0].html).not.toContain('Start of JSON')
     })

@@ -1321,6 +1321,8 @@ export class MailService {
 
   #sendMrfOutcomeEmail = ({
     emailTitle,
+    emailBody,
+    remarks,
     outcome,
     emailType,
     actionName,
@@ -1336,6 +1338,8 @@ export class MailService {
     replyTo,
   }: {
     emailTitle?: string
+    emailBody?: string
+    remarks?: string
     outcome: WorkflowOutcome
     emailType: EmailType
     actionName: string
@@ -1356,6 +1360,8 @@ export class MailService {
       subject: `${outcome} - ${formTitle} (${responseId})`,
       htmlData: {
         emailTitle,
+        emailBody,
+        remarks,
         formTitle,
         responseId: responseId.toString(),
         timestamp,
@@ -1495,10 +1501,12 @@ export class MailService {
     responseId: string
     submissionId: string
     timestamp: string
+    remarks?: string
   }): ResultAsync<true, MailGenerationError | MailSendError> =>
     this.#sendMrfOutcomeEmail({
       ...props,
       emailTitle: 'This workflow has been stopped',
+      emailBody: 'The admin stopped this workflow.',
       outcome: WorkflowOutcome.STOPPED,
       emailType: EmailType.WorkflowStopped,
       actionName: 'sendMrfWorkflowStoppedEmail',

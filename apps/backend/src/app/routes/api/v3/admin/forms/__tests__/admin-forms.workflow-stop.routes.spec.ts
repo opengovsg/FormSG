@@ -14,6 +14,7 @@ import {
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentFormModel } from 'src/app/models/form.server.model'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import MailService from 'src/app/services/mail/mail.service'
@@ -81,7 +82,8 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/stop', () => {
       title: 'mrf form',
       admin: defaultUser._id,
       responseMode: FormResponseMode.Multirespondent,
-      publicKey: 'mock-public-key',
+      // A real key, so remarks can be stored encrypted.
+      publicKey: formsgSdk.crypto.generate().publicKey,
       workflow: [step('one@example.com'), step('two@example.com')],
       ...overrides,
     })
@@ -114,19 +116,27 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/stop', () => {
       submittedSteps,
     })
 
-  const stop = (formId: unknown, submissionId: unknown, emails: unknown) =>
+  const stop = (
+    formId: unknown,
+    submissionId: unknown,
+    emails: unknown,
+    remarks?: string,
+  ) =>
     request
       .post(`/admin/forms/${formId}/submissions/${submissionId}/stop`)
-      .send({ emails })
+      .send({ emails, remarks })
 
   it('stops the workflow, records the event and emails the chosen people', async () => {
     const sendSpy = jest.spyOn(MailService, 'sendMrfWorkflowStoppedEmail')
     const form = await createForm()
     const submission = await createSubmission(form._id)
 
-    const response = await stop(form._id, submission._id, [
-      'Records@Example.com',
-    ])
+    const response = await stop(
+      form._id,
+      submission._id,
+      ['Records@Example.com'],
+      'Duplicate application',
+    )
 
     expect(response.status).toEqual(200)
     expect(response.body.stoppedAt).toEqual(expect.any(String))
@@ -141,7 +151,10 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/stop', () => {
       emails: ['records@example.com'],
     })
     expect(sendSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ emails: ['records@example.com'] }),
+      expect.objectContaining({
+        emails: ['records@example.com'],
+        remarks: 'Duplicate application',
+      }),
     )
   })
 

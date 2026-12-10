@@ -75,6 +75,7 @@ const stopPendingMrfSubmission: ControllerHandler<
           timestamp: moment(stoppedAt)
             .tz('Asia/Singapore')
             .format('ddd, DD MMM YYYY hh:mm:ss A'),
+          remarks: remarks || undefined,
         }).mapErr((error) =>
           logger.error({
             message: 'Failed to send workflow stopped email',
