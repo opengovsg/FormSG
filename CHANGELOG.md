@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.96.2](https://github.com/opengovsg/formsg/compare/v9.96.1...v9.96.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **responses:** cap response folder names at 100 UTF-8 bytes (#10765) ([#10765](https://github.com/opengovsg/formsg/commit/e5d61ddc94be10fb4d1a98aed9db0ae758eea57c))
+
 ## [9.96.1](https://github.com/opengovsg/formsg/compare/v9.96.0...v9.96.1) (2026-12-09)
 
 
