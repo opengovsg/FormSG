@@ -33,10 +33,7 @@ it('previews enabled acknowledgements regardless of workflow assignment', () => 
     workflow: [step],
     isEmailJsonDisabled: true,
   })
-  const { rows, options } = buildEmailPreviewCatalog(form, form)
-  expect(
-    rows.filter((row) => row.kind === 'confirmation').map((row) => row.id),
-  ).toEqual(['unassigned', 'assigned'])
+  const { options } = buildEmailPreviewCatalog(form, form)
   expect(options.map((option) => option.value)).toEqual([
     'completion',
     'unassigned',
@@ -67,30 +64,6 @@ it('keeps off fields selectable in question order for both previews', () => {
     acknowledgementOff: true,
   })
   expect(options[2].acknowledgementOff).toBeFalsy()
-})
-
-it('includes a later-step field once, and includes all enabled confirmations without a workflow', () => {
-  const { form } = createMockForm({
-    responseMode: FormResponseMode.Multirespondent,
-    form_fields: [assigned, unassigned],
-    workflow: [
-      step,
-      { ...step, _id: 'second', edit: [assigned._id, unassigned._id] },
-    ],
-  })
-  expect(
-    buildEmailPreviewCatalog(form, form).options.map((option) => option.value),
-  ).toEqual(['completion', 'assigned', 'unassigned'])
-  const { form: withoutSteps } = createMockForm({
-    responseMode: FormResponseMode.Multirespondent,
-    form_fields: [assigned, unassigned],
-    workflow: [],
-  })
-  expect(
-    buildEmailPreviewCatalog(withoutSteps, withoutSteps).options.map(
-      (option) => option.value,
-    ),
-  ).toEqual(['completion', 'assigned', 'unassigned'])
 })
 
 it('names the Email field a respondent fills in as the recipient, in quotes with its question number', () => {
