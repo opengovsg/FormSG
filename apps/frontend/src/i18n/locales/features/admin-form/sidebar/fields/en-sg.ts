@@ -162,7 +162,7 @@ export const enSG: Fields = {
       },
     },
     emailConfirmation: {
-      title: 'Email confirmation',
+      title: 'Email acknowledgement',
       description: 'Customise an email acknowledgement to respondents',
       subject: {
         title: 'Subject',
