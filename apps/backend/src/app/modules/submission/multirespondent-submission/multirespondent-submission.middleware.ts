@@ -224,6 +224,8 @@ const getSnapshottedFormDef = (
   emails: currentFormDef.emails,
   stepOneEmailNotificationFieldId:
     currentFormDef.stepOneEmailNotificationFieldId,
+  stepOneEmailNotificationFieldIds:
+    currentFormDef.stepOneEmailNotificationFieldIds,
   stepsToNotify: currentFormDef.stepsToNotify,
   hasStatusTracker: currentFormDef.hasStatusTracker,
 })

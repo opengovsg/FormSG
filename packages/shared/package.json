@@ -238,6 +238,10 @@
       "require": "./dist/utils/workflow-step-completion.js",
       "default": "./utils/workflow-step-completion.ts"
     },
+    "./utils/completion-email-fields": {
+      "require": "./dist/utils/completion-email-fields.js",
+      "default": "./utils/completion-email-fields.ts"
+    },
     "./utils/version": {
       "require": "./dist/utils/version.js",
       "default": "./utils/version.ts"
