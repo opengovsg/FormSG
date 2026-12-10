@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { useTranslation } from 'react-i18next'
 import { BiLinkExternal } from 'react-icons/bi'
 import { Box, Flex, HStack, Stack, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
@@ -54,6 +55,7 @@ export function EmailMessagePreview({
   fixedAmountCents,
   fullPage = false,
 }: EmailMessageProps & { fullPage?: boolean }) {
+  const { t } = useTranslation()
   const observer = useRef<ResizeObserver>()
   useEffect(() => () => observer.current?.disconnect(), [])
   const standardised = useFeatureIsOn(featureFlags.standardisedEmailTemplate)
@@ -202,9 +204,14 @@ export function EmailMessagePreview({
 
   // The tab opens before the PDF is ready, or browsers block it as a pop-up.
   const [preparingPdf, setPreparingPdf] = useState(false)
+  const [pdfError, setPdfError] = useState<'blocked' | 'failed'>()
   const openSamplePdf = async () => {
     const tab = window.open('', '_blank')
-    if (!tab) return
+    if (!tab) {
+      setPdfError('blocked')
+      return
+    }
+    setPdfError(undefined)
     setPreparingPdf(true)
     try {
       const { generateResponsePdfBlob } =
@@ -224,6 +231,7 @@ export function EmailMessagePreview({
       tab.location.href = URL.createObjectURL(pdfBlob)
     } catch {
       tab.close()
+      setPdfError('failed')
     } finally {
       setPreparingPdf(false)
     }
@@ -314,6 +322,15 @@ export function EmailMessagePreview({
               </Box>
               <span>{`RefNo ${responseId}.pdf`}</span>
             </HStack>
+          )}
+          {includeSummary && confirmation && pdfError && (
+            <InlineMessage variant="error" role="alert">
+              {t(
+                pdfError === 'blocked'
+                  ? 'features.adminForm.settings.emailNotifications.pdfPopupBlocked'
+                  : 'features.adminForm.settings.emailNotifications.pdfOpenFailed',
+              )}
+            </InlineMessage>
           )}
         </Box>
         <Box

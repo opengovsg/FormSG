@@ -132,6 +132,27 @@ it('shows example answers only in legacy messages that include responses', () =>
   expect(email().body.textContent).not.toContain('Example answer')
 })
 
+it('explains blocked pop-ups and failed PDFs and keeps the attachment available', async () => {
+  const close = vi.fn()
+  const open = vi.spyOn(window, 'open').mockReturnValueOnce(null)
+  open.mockReturnValueOnce({ close } as unknown as Window)
+  generatePdf.mockRejectedValueOnce(new Error('PDF failed'))
+  render(
+    <EmailMessagePreview
+      kind="confirmation"
+      formTitle="Workshop"
+      includeSummary
+    />,
+  )
+  const attachment = screen.getByRole('button', { name: /RefNo/ })
+  await userEvent.click(attachment)
+  expect(screen.getByRole('alert')).toHaveTextContent('Allow pop-ups')
+  await userEvent.click(attachment)
+  expect(await screen.findByRole('alert')).toHaveTextContent('try again')
+  expect(close).toHaveBeenCalledTimes(1)
+  expect(attachment).toBeEnabled()
+})
+
 it('opens a sample response PDF from the attachment', async () => {
   const tab = {
     location: { href: '' },
