@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.96.3](https://github.com/opengovsg/formsg/compare/v9.96.2...v9.96.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* lock prefilled short answers after Singpass login (#10770) ([#10770](https://github.com/opengovsg/formsg/commit/e5ef3ddd90e242b06de2eaf4ee5be0c7d2d0d8a9))
+
 ## [9.96.2](https://github.com/opengovsg/formsg/compare/v9.96.1...v9.96.2) (2026-12-10)
 
 
