@@ -1130,6 +1130,25 @@ describe('Form Model', () => {
           )
         })
 
+        it('should keep every picked respondent email notification field', async () => {
+          // Arrange
+          const fieldIds = [
+            new ObjectId().toHexString(),
+            new ObjectId().toHexString(),
+          ]
+
+          // Act
+          const saved = await new MultirespondentForm({
+            ...MOCK_MULTIRESPONDENT_FORM_PARAMS,
+            stepOneEmailNotificationFieldId: fieldIds[0],
+            stepOneEmailNotificationFieldIds: fieldIds,
+          }).save()
+
+          // Assert
+          const found = await MultirespondentForm.findById(saved._id).lean()
+          expect(found?.stepOneEmailNotificationFieldIds).toEqual(fieldIds)
+        })
+
         it('should reject payments enabled with single submission enforcement', async () => {
           // Arrange
           const invalidForm = new MultirespondentForm({

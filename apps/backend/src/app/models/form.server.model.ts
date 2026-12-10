@@ -532,6 +532,11 @@ const MultirespondentFormSchema = new Schema<IMultirespondentFormSchema>({
     type: String,
     default: '',
   },
+  // Read with getCompletionEmailFieldIds. No default, so old forms stay unset.
+  stepOneEmailNotificationFieldIds: {
+    type: [String],
+    default: undefined,
+  },
   hasStatusTracker: {
     type: Boolean,
     default: false,
