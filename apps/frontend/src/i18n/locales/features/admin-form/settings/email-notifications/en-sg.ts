@@ -11,6 +11,9 @@ export const enSG = {
   previewButton: 'Preview emails',
   previewTitle: 'Email preview',
   previewBlocked: 'The preview could not open. Allow pop-ups and try again.',
+  pdfPopupBlocked: 'Allow pop-ups, then select the attachment again.',
+  pdfOpenFailed:
+    'The sample PDF could not be opened. Select the attachment to try again.',
   previewEmpty: 'This form has no emails configured to send.',
   describeConfirmationStep:
     'Choose which Email fields send an acknowledgement when their workflow step is submitted.',
