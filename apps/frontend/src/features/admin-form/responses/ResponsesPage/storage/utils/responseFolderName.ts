@@ -7,14 +7,12 @@ import {
   sanitizeFilename,
 } from '~utils/sanitizeFilename'
 
-// Leaves room under Windows' 260-character path limit for the extraction
-// folder and attachment names. Counted in UTF-8 bytes, which Linux and
-// Android cap at 255 per name; a CJK character takes 3.
+// RATIONALE: bytes, not characters, because Linux/Android cap names at 255
+// UTF-8 bytes; 100 leaves room in Windows' 260-character extracted path.
 const MAX_RESPONSE_NAME_BYTES = 100
 
 const utf8Encoder = new TextEncoder()
 
-/** Keeps the longest prefix of whole characters that fits in `maxBytes`. */
 const truncateToUtf8Bytes = (value: string, maxBytes: number): string =>
   value.slice(
     0,
