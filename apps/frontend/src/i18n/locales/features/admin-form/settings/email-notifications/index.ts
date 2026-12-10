@@ -13,6 +13,7 @@ export interface EmailNotifications extends HasTitle {
   previewButton: string
   previewTitle: string
   previewBlocked: string
+  acknowledgementOff: string
   pdfPopupBlocked: string
   pdfOpenFailed: string
   previewEmpty: string

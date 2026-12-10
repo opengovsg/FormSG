@@ -35,6 +35,7 @@ export type EmailPreviewOption = {
   value: string
   label: string
   props: EmailMessageProps
+  acknowledgementOff?: boolean
 }
 export type EmailDrafts = Record<
   string,
@@ -181,11 +182,13 @@ export function buildEmailPreviewCatalog(
       if (row.kind === 'completion' && isApproval) {
         options.push(
           {
+
             value: 'completion-approved',
             label: 'Completion - Approved',
             props: { ...props, outcome: 'approved' },
           },
           {
+
             value: 'completion-not-approved',
             label: 'Completion - Not approved',
             props: { ...props, outcome: 'not-approved' },
@@ -193,10 +196,17 @@ export function buildEmailPreviewCatalog(
         )
       } else if (row.kind === 'confirmation') {
         const confirmation = drafts[row.id] ?? row.field.autoReplyOptions
-        if (!confirmation?.hasAutoReply) continue
-        options.push({
+        const item = {
+
           value: row.id,
           label: `Acknowledgement - ${row.title}`,
+        }
+        if (!confirmation?.hasAutoReply) {
+          options.push({ ...item, props, acknowledgementOff: true })
+          continue
+        }
+        options.push({
+          ...item,
           props: {
             ...props,
             senderName: confirmation.autoReplySender,
@@ -215,6 +225,7 @@ export function buildEmailPreviewCatalog(
             ? settings.payments_field.amount_cents
             : undefined
         options.push({
+
           value: row.id,
           label: row.kind === 'completion' ? 'Completion' : row.title,
           props: { ...props, fixedAmountCents },
