@@ -1434,7 +1434,7 @@ export class MailService {
       htmlData: {
         emailTitle: `Amend your part of ${formTitle}`,
         emailBody:
-          'The form admin has sent this response back to you for amendments. The answers given so far are filled in.',
+          'The admin sent this back to you. Your responses are still filled in.',
         remarks,
         formTitle,
         responseId,

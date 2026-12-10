@@ -1810,6 +1810,9 @@ describe('mail.service', () => {
       )
       const { html } = sendMailSpy.mock.calls[0][0]
       expect(html).toContain('https://form.gov.sg/mock-link')
+      expect(html).toContain(
+        'The admin sent this back to you. Your responses are still filled in.',
+      )
       expect(html).toMatch(/font-weight:700[^>]*>Remarks from admin:</)
       expect(html).toMatch(
         /Fix the &lt;b&gt;dates&lt;\/b&gt;<br\/?>and the venue/,
