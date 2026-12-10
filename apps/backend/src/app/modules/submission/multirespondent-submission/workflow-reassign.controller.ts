@@ -101,6 +101,8 @@ const addAssigneesToPendingMrfSubmission: ControllerHandler<
           submissionId,
           { key: submissionSecretKey, stepToken },
         )}`,
+        adminAction: 'assigned',
+        remarks: remarks || undefined,
       }).mapErr((error) =>
         logger.error({
           message: 'Failed to email added assignees',

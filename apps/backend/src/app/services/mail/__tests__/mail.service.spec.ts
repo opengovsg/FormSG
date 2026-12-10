@@ -1882,7 +1882,7 @@ describe('mail.service', () => {
     })
   })
 
-  it('should include reminder in email subject when isReminder is true', async () => {
+  it('should mark a reminder in the subject and show the remarks', async () => {
     // Arrange
     const responseUrl = 'responseUrl'
     const emails = [MOCK_VALID_EMAIL]
@@ -1894,7 +1894,8 @@ describe('mail.service', () => {
       formTitle: 'mockFormTitle',
       responseId,
       responseUrl,
-      isReminder: true,
+      adminAction: 'reminder',
+      remarks: 'Due on Friday',
     })
 
     // Assert
@@ -1911,9 +1912,13 @@ describe('mail.service', () => {
         },
       }),
     )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain(
+      'The admin sent you a reminder.',
+    )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain('Due on Friday')
   })
 
-  it('should not include reminder in email subject when isReminder is false', async () => {
+  it('should tell added people they were assigned, without the reminder mark', async () => {
     // Arrange
     const responseUrl = 'responseUrl'
     const emails = [MOCK_VALID_EMAIL]
@@ -1925,7 +1930,7 @@ describe('mail.service', () => {
       formTitle: 'mockFormTitle',
       responseId,
       responseUrl,
-      isReminder: false,
+      adminAction: 'assigned',
     })
 
     // Assert
@@ -1941,6 +1946,9 @@ describe('mail.service', () => {
           'X-Formsg-Email-Type': expect.any(String),
         },
       }),
+    )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain(
+      'The admin assigned this to you.',
     )
   })
 })

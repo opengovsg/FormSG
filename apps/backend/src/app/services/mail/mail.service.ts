@@ -76,6 +76,12 @@ const DEFAULT_RETRY_PARAMS: MailServiceParams['retryParams'] = {
   minTimeout: 5000,
 }
 
+/** How the step email opens when an admin reminds or adds the people on it. */
+const MRF_ADMIN_ACTION_LINES = {
+  reminder: 'The admin sent you a reminder.',
+  assigned: 'The admin assigned this to you.',
+}
+
 export class MailService {
   /**
    * The application name to be shown in some sent emails' fields such as mail
@@ -1231,7 +1237,8 @@ export class MailService {
    * @param emails the recipient email addresses
    * @param formTitle the form title of the MRF form
    * @param responseUrl the response url which includes the secret key
-   * @param isReminder whether this email is a repeat email sent as a reminder to the pending step
+   * @param adminAction set when an admin reminded or added these people, so the email says so
+   * @param remarks what the admin wrote, if anything
    * @returns err(MailSendError) when there was an error in sending the mail
    */
   sendMRFWorkflowStepEmail = ({
@@ -1240,7 +1247,8 @@ export class MailService {
     formTitle,
     responseId,
     responseUrl,
-    isReminder = false,
+    adminAction,
+    remarks,
     formQuestionAnswers,
   }: {
     emails: string[]
@@ -1248,11 +1256,14 @@ export class MailService {
     formTitle: string
     responseId: string
     responseUrl: string
-    isReminder?: boolean
+    adminAction?: 'reminder' | 'assigned'
+    remarks?: string
     formQuestionAnswers?: QuestionAnswer[]
   }): ResultAsync<true, MailGenerationError | MailSendError> => {
     const htmlData: EmailData = {
       emailTitle: `Review and complete your part of ${formTitle}`,
+      emailBody: adminAction && MRF_ADMIN_ACTION_LINES[adminAction],
+      remarks,
       formTitle,
       responseId: responseId.toString(),
       reviewUrl: responseUrl,
@@ -1260,7 +1271,7 @@ export class MailService {
     }
 
     const emailSubject =
-      (isReminder ? '[Reminder] ' : '') +
+      (adminAction === 'reminder' ? '[Reminder] ' : '') +
       `Action required - ${formTitle} (${responseId})`
 
     return this.#sendEmailWithTemplate({

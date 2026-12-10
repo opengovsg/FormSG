@@ -3409,7 +3409,7 @@ describe('multirespondent-submission.service', () => {
   })
 
   describe('sendNextStepReminderEmail', () => {
-    it('invokes the sendMRFWorkflowStepEmail function with isReminder set to true and correct recipient emails', async () => {
+    it('invokes the sendMRFWorkflowStepEmail function as a reminder with the remarks and correct recipient emails', async () => {
       // Arrange
       const mockEmails = ['test@example.com', 'test2@example.com']
       const sendMRFWorkflowStepEmailSpy = jest
@@ -3425,13 +3425,15 @@ describe('multirespondent-submission.service', () => {
         formId: 'formId',
         reminderStepNumber: 1,
         senderEmail: 'senderEmail@example.com',
+        remarks: 'Due on Friday',
       })
 
       // Assert
       expect(sendMRFWorkflowStepEmailSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           emails: mockEmails,
-          isReminder: true,
+          adminAction: 'reminder',
+          remarks: 'Due on Friday',
         }),
       )
     })

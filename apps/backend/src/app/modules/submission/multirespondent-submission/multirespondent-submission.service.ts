@@ -485,6 +485,7 @@ interface SendNextStepReminderEmailProps {
   responseUrl: string
   formId: string
   reminderStepNumber: number
+  remarks?: string
 }
 
 export const sendNextStepReminderEmail = ({
@@ -495,6 +496,7 @@ export const sendNextStepReminderEmail = ({
   formId,
   formTitle,
   reminderStepNumber,
+  remarks,
 }: SendNextStepReminderEmailProps) => {
   const logMeta = {
     action: 'sendNextStepReminderEmail',
@@ -516,7 +518,8 @@ export const sendNextStepReminderEmail = ({
     formTitle,
     responseId: submissionId,
     responseUrl,
-    isReminder: true,
+    adminAction: 'reminder',
+    remarks,
   }).orElse((error) => {
     logger.error({
       message: 'Failed to send reminder workflow email',
