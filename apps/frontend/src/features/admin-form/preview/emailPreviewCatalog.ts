@@ -59,11 +59,7 @@ export const canIncludeResponseSummary = (
 ) =>
   form.responseMode === FormResponseMode.Email || !form.payments_field?.enabled
 
-export const groupNames = {
-  completion: 'Completion emails',
-  confirmation: 'Acknowledgement emails',
-  payment: 'Payment receipts',
-} as const
+const kinds = ['completion', 'confirmation', 'payment'] as const
 
 function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
   const workflow =
@@ -175,7 +171,7 @@ export function buildEmailPreviewCatalog(
   }
 
   const options: (EmailPreviewOption & { rowId: string })[] = []
-  for (const kind of Object.keys(groupNames)) {
+  for (const kind of kinds) {
     for (const row of rows.filter((entry) => entry.kind === kind)) {
       const props = { ...common, kind: row.kind, recipientLabel: row.to }
       if (row.kind === 'completion' && !row.hasRecipients) continue
