@@ -40,6 +40,9 @@ import { publicFormErrorKey } from './public-form.i18n'
 
 const logger = createLoggerWithLabel(module)
 
+const DEFAULT_AUTH_ERROR_MESSAGE =
+  'Sorry, something went wrong. Please try again.'
+
 /**
  * Whether each workflow step's Myinfo fields belong to that step. Only forms
  * with a later-step login split them; others let Step 1 fill everything.
@@ -98,12 +101,14 @@ export const mapRouteError = (
 ): ErrorResponseData => {
   const errorResponse = _mapRouteError(error, coreErrorMessage)
   // Only forward the error's metadata when its original message is returned.
-  if (errorResponse.errorMessage !== error.message) return errorResponse
-  return {
-    ...errorResponse,
-    errorMessageKey: errorResponse.errorMessageKey ?? error.messageKey,
-    errorMessageParams: errorResponse.errorMessageParams ?? error.messageParams,
-  }
+  return errorResponse.errorMessage !== error.message
+    ? errorResponse
+    : {
+        ...errorResponse,
+        errorMessageKey: errorResponse.errorMessageKey ?? error.messageKey,
+        errorMessageParams:
+          errorResponse.errorMessageParams ?? error.messageParams,
+      }
 }
 
 const _mapRouteError = (
@@ -155,7 +160,7 @@ const _mapRouteError = (
  */
 export const mapFormAuthError: MapRouteError = (
   error,
-  coreErrorMessage = 'Sorry, something went wrong. Please try again.',
+  coreErrorMessage = DEFAULT_AUTH_ERROR_MESSAGE,
 ) => {
   switch (error.constructor) {
     case FormErrors.FormNotFoundError:
@@ -187,7 +192,7 @@ export const mapFormAuthError: MapRouteError = (
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: coreErrorMessage,
         errorMessageKey:
-          coreErrorMessage === 'Sorry, something went wrong. Please try again.'
+          coreErrorMessage === DEFAULT_AUTH_ERROR_MESSAGE
             ? publicFormErrorKey('auth.unknown')
             : undefined,
       }
@@ -201,7 +206,7 @@ export const mapFormAuthError: MapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Sorry, something went wrong. Please try again.',
+        errorMessage: DEFAULT_AUTH_ERROR_MESSAGE,
         errorMessageKey: publicFormErrorKey('auth.unknown'),
       }
   }
