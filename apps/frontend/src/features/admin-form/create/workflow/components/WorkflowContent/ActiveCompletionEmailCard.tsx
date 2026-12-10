@@ -11,8 +11,6 @@ import { isEqual } from 'lodash'
 
 import { MultirespondentFormSettings } from 'formsg-shared/types/form'
 
-import InlineMessage from '~components/InlineMessage'
-
 import { SaveActionGroup } from '~features/admin-form/create/logic/components/LogicContent/EditLogicBlock/EditCondition'
 import {
   completionSources,
@@ -43,12 +41,10 @@ import { CompletionEmailLabel } from './CompletionEmailLabel'
 
 export interface ActiveCompletionEmailCardProps {
   settings: MultirespondentFormSettings
-  isDisabled: boolean
 }
 
 export const ActiveCompletionEmailCard = ({
   settings,
-  isDisabled,
 }: ActiveCompletionEmailCardProps): JSX.Element => {
   const { t } = useTranslation()
   const { cardRadius, activeCardBg, activeCardBorderWidth, activeCardShadow } =
@@ -61,9 +57,7 @@ export const ActiveCompletionEmailCard = ({
     dismissCompletedStepSelector,
   )
   const setGuidedWrapUp = useAdminWorkflowStore(setGuidedWrapUpSelector)
-  const isGuidedEntry = useIsGuidedEmailCard()
-
-  const isGuided = isGuidedEntry && !isDisabled
+  const isGuided = useIsGuidedEmailCard()
 
   const saved = completionSources(settings)
   const [draft, setDraft] = useState<typeof saved>()
@@ -104,7 +98,7 @@ export const ActiveCompletionEmailCard = ({
     <CompletionRecipientPicker
       current={current}
       onChange={setDraft}
-      isDisabled={isDisabled || isLoading}
+      isDisabled={isLoading}
     />
   )
 
@@ -118,7 +112,7 @@ export const ActiveCompletionEmailCard = ({
 
     if (isLoading || hasSubmittedForPendingSwitch.current) return
 
-    if (isDisabled || !isDirty) {
+    if (!isDirty) {
       completeSave()
       return
     }
@@ -189,15 +183,6 @@ export const ActiveCompletionEmailCard = ({
         <CompletionEmailLabel />
       </EditStepBlockContainer>
       <Divider />
-      {isDisabled ? (
-        <EditStepBlockContainer>
-          <InlineMessage variant="info">
-            {t(
-              'features.adminForm.settings.emailNotifications.header.closeFormFirst',
-            )}
-          </InlineMessage>
-        </EditStepBlockContainer>
-      ) : null}
       <EditStepBlockContainer>
         <Text textStyle="body-1" textColor="secondary.700">
           {t(
@@ -209,7 +194,6 @@ export const ActiveCompletionEmailCard = ({
       <Divider />
       <SaveActionGroup
         isLoading={isLoading}
-        isSubmitDisabled={isDisabled}
         handleSubmit={handleSubmit}
         handleCancel={setToInactive}
         submitButtonLabel={undefined}

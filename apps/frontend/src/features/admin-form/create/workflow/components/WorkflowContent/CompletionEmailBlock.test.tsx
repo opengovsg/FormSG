@@ -8,7 +8,7 @@ import { SPOTLIGHT_TEST_ID } from '../Spotlight'
 
 import * as cardStories from './CompletionEmailBlock.stories'
 
-const { WithWorkflow, WithWorkflowClosedForm, Step1 } =
+const { WithWorkflow, WithWorkflowClosedForm, WithWorkflowOpenForm, Step1 } =
   composeStories(pageStories)
 const { Active, SettingsError } = composeStories(cardStories)
 
@@ -227,6 +227,28 @@ describe('guided handover to the completion email card', () => {
     expect(await screen.findByRole('button', SAVE)).toBeInTheDocument()
     expect(screen.getByRole('combobox', RECIPIENTS)).toBeInTheDocument()
     expect(screen.queryAllByTestId(SPOTLIGHT_TEST_ID)).toHaveLength(0)
+  })
+
+  it('lets admins change and save recipients while the form is open', async () => {
+    resetStore(false)
+    await act(async () => {
+      render(<WithWorkflowOpenForm />)
+    })
+    const card = await screen.findByRole(
+      'button',
+      { name: /completion email/i },
+      { timeout: 10000 },
+    )
+
+    await act(async () => {
+      fireEvent.click(card)
+    })
+
+    expect(await screen.findByRole('button', SAVE)).toBeEnabled()
+    expect(screen.getByRole('combobox', RECIPIENTS)).toBeEnabled()
+    expect(
+      screen.queryByText(/close your form to new responses/i),
+    ).not.toBeInTheDocument()
   })
 })
 
