@@ -69,16 +69,11 @@ export const CompletionRecipientPicker = ({
   if (formWorkflow.length) {
     panelKinds.push('emailField')
     for (const field of emailFormFields) {
-      if (
-        formWorkflow[0].edit.includes(field._id) ||
-        current.emailFields.includes(field._id)
-      ) {
-        fields.push({
-          kind: 'emailField',
-          fieldId: field._id,
-          label: `${field.questionNumber}. ${field.title}`,
-        })
-      }
+      fields.push({
+        kind: 'emailField',
+        fieldId: field._id,
+        label: `${field.questionNumber}. ${field.title}`,
+      })
     }
   }
   if (formWorkflow.length > 1) {
