@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.97.1](https://github.com/opengovsg/formsg/compare/v9.97.0...v9.97.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **attachments:** limit nested zips to 70MB unzipped (#10785) ([#10785](https://github.com/opengovsg/formsg/commit/407ef2f431d7ca3dc00986d914364d001aae437b))
+* derive client ip from X-Forwarded-For with a fixed trust proxy hop count (#10784) ([#10784](https://github.com/opengovsg/formsg/commit/a3d9d55fa2f582dec8c0a8dba67ceab593ee906a))
+
 ## [9.97.0](https://github.com/opengovsg/formsg/compare/v9.96.3...v9.97.0) (2026-12-11)
 
 
