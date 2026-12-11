@@ -953,6 +953,7 @@ describe('public-form.controller', () => {
         expect(mockRes.status).toHaveBeenCalledWith(404)
         expect(mockRes.json).toHaveBeenCalledWith({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         })
       })
 

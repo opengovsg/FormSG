@@ -12,7 +12,11 @@ import {
 import { IPopulatedForm } from 'src/types'
 
 import { ApplicationError, DatabaseError } from '../../../core/core.errors'
-import { FormNotFoundError } from '../../form.errors'
+import {
+  FormDeletedError,
+  FormNotFoundError,
+  PrivateFormError,
+} from '../../form.errors'
 import {
   getLoginIdentityValues,
   getStepOneMyInfoAttrs,
@@ -174,6 +178,43 @@ describe('public-form.utils', () => {
 })
 
 describe('public form error metadata', () => {
+  it.each([
+    [new FormNotFoundError(), 404, 'notFound'],
+    [new FormDeletedError(), 410, 'deleted'],
+    [new PrivateFormError(undefined, 'Test form'), 404, 'private'],
+    [new DatabaseError(), 500, 'unknown'],
+  ])('keys the standard message for %s', (error, statusCode, suffix) => {
+    expect(mapRouteError(error)).toMatchObject({
+      statusCode,
+      errorMessage: error.message,
+      errorMessageKey: `features.publicForm.backendErrors.${suffix}`,
+    })
+  })
+
+  it.each([
+    new FormNotFoundError('Custom message'),
+    new FormDeletedError('Custom message'),
+    new PrivateFormError('Custom message', 'Test form'),
+    new DatabaseError('Custom message'),
+  ])('preserves custom text without an unrelated key for %s', (error) => {
+    const response = mapRouteError(error)
+    expect(response.errorMessage).toBe('Custom message')
+    expect(response.errorMessageKey).toBeUndefined()
+  })
+
+  it('keys a generic database override without forwarding original metadata', () => {
+    const error = new DatabaseError('Original message')
+    error.messageKey = 'test.database'
+    error.messageParams = { detail: 'original' }
+    expect(
+      mapRouteError(error, 'Something went wrong. Please try again.'),
+    ).toEqual({
+      statusCode: 500,
+      errorMessage: 'Something went wrong. Please try again.',
+      errorMessageKey: 'features.publicForm.backendErrors.unknown',
+    })
+  })
+
   it('preserves metadata for an unchanged error message', () => {
     const error = new FormNotFoundError()
     error.messageKey = 'test.notFound'
