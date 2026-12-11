@@ -3,8 +3,9 @@ import { useMutation, useQueryClient } from 'react-query'
 import { useNavigate } from 'react-router'
 
 import {
-  AdminCsatScore,
+  AdminFeedbackRatingValue,
   AdminFeedbackTriggerSource,
+  AdminFeedbackScore,
   AdminUseEmailModeFeedbackDto,
 } from 'formsg-shared/types'
 import {
@@ -227,27 +228,28 @@ export const useDeleteFormMutation = () => {
 export const useAdminFeedbackMutation = () => {
   const createAdminFeedbackMutation = useMutation(
     ({
-      csat,
       triggerSource,
       formId,
       comment,
-    }: {
-      csat: AdminCsatScore
+      ...score
+    }: AdminFeedbackScore & {
       triggerSource?: AdminFeedbackTriggerSource
       formId?: string
       comment?: string
-    }) => createAdminFeedback(csat, triggerSource, formId, comment),
+    }) => createAdminFeedback(score, triggerSource, formId, comment),
   )
   const updateAdminFeedbackMutation = useMutation(
     ({
       feedbackId,
       comment,
       csat,
+      easeOfUse,
     }: {
       feedbackId: string
       comment?: string
-      csat?: AdminCsatScore
-    }) => updateAdminFeedback(feedbackId, { comment, csat }),
+      easeOfUse?: AdminFeedbackRatingValue
+      csat?: AdminFeedbackRatingValue
+    }) => updateAdminFeedback(feedbackId, { comment, csat, easeOfUse }),
   )
 
   return { createAdminFeedbackMutation, updateAdminFeedbackMutation }
