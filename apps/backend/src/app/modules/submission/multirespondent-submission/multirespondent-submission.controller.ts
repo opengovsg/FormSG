@@ -801,6 +801,7 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
           formTitle: form.title,
           formId,
           reminderStepNumber,
+          remarks: remarks || undefined,
         }).map(() => ({
           form,
           user,

@@ -17,6 +17,7 @@ import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentFormModel } from 'src/app/models/form.server.model'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import { MAX_REMINDERS_PER_STEP } from 'src/app/modules/submission/multirespondent-submission/multirespondent-submission.service'
+import MailService from 'src/app/services/mail/mail.service'
 import { IUserSchema } from 'src/types'
 
 import { AdminFormsRouter } from '../admin-forms.routes'
@@ -149,7 +150,8 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/remind', () => {
     })
   })
 
-  it('stores the remarks encrypted to the form public key', async () => {
+  it('stores the remarks encrypted and emails them to the step', async () => {
+    const sendSpy = jest.spyOn(MailService, 'sendMRFWorkflowStepEmail')
     const form = await createForm()
     const submission = await createSubmission(form._id)
 
@@ -165,6 +167,12 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/remind', () => {
         stored?.workflowEvents?.[0]?.remarks as string,
       ),
     ).toBe('Chasing before Friday')
+    expect(sendSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adminAction: 'reminder',
+        remarks: 'Chasing before Friday',
+      }),
+    )
   })
 
   it('returns 400 when the remarks are too long', async () => {
