@@ -161,10 +161,15 @@ export const nameMultiAttachmentResponses = <
   form: FormWithFields,
   responses: T[],
 ): T[] => {
+  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
   const zipNames = getMultiAttachmentZipNames(form, responses)
   return responses.map((response) => {
     const zipName = zipNames.get(response._id)
-    if (zipName === undefined || !isAttachmentResponse(response)) {
+    if (
+      !multiAttachmentFieldIds.has(response._id) ||
+      !isAttachmentResponse(response) ||
+      zipName === undefined
+    ) {
       return response
     }
     return { ...response, answer: zipName, filename: zipName }
@@ -177,15 +182,21 @@ export const readAndNameMultiAttachmentAnswersV4 = <
   form: FormWithFields,
   responses: T[],
 ): ResultAsync<T[], InvalidMultiAttachmentError> => {
+  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
   const zipNames = getMultiAttachmentZipNames(form, form.form_fields)
   return ResultAsync.combine(
     responses.map((response): ResultAsync<T, InvalidMultiAttachmentError> => {
-      const zipName = zipNames.get(response.id)
-      if (zipName === undefined) {
+      if (!multiAttachmentFieldIds.has(response.id)) {
         return okAsync({
           ...response,
           answer: omit(response.answer, 'filenames'),
         })
+      }
+      const zipName = zipNames.get(response.id)
+      if (zipName === undefined) {
+        // A multi-attachment field always has a computed zip name. Fail closed
+        // rather than skip validation if that invariant is ever broken.
+        return errAsync(new InvalidMultiAttachmentError())
       }
       return getMultiAttachmentFilenames(response.answer.content).map(
         (filenames) => ({
