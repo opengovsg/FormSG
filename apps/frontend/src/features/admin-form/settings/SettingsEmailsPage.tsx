@@ -157,7 +157,11 @@ export const SettingsEmailsPage = (): JSX.Element => {
   const stripeConnected =
     settings.responseMode === FormResponseMode.Encrypt &&
     settings.payments_channel.channel !== PaymentChannel.Unconnected
-  const isPublic = settings.status === FormStatus.Public
+  // Email-mode responses exist only as emails, so a wrong recipient on an
+  // open form loses them. Other modes keep responses, so recipients unlock.
+  const isRecipientLocked =
+    settings.status === FormStatus.Public &&
+    settings.responseMode === FormResponseMode.Email
   return (
     <Box sx={{ containerType: 'inline-size' }}>
       <Grid
@@ -352,7 +356,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                         minW={0}
                       >
                         <EmailNotificationsHeader
-                          isFormPublic={isPublic}
+                          isFormPublic={isRecipientLocked}
                           isPaymentsEnabled={stripeConnected}
                           isFormResponseModeEmail={
                             settings.responseMode === FormResponseMode.Email
@@ -362,12 +366,12 @@ export const SettingsEmailsPage = (): JSX.Element => {
                         FormResponseMode.Multirespondent ? (
                           <CompletionRecipientEditor
                             settings={settings}
-                            isDisabled={isPublic}
+                            isDisabled={isRecipientLocked}
                           />
                         ) : (
                           <FormEmailSection
                             settings={settings}
-                            isDisabled={isPublic || stripeConnected}
+                            isDisabled={isRecipientLocked || stripeConnected}
                           />
                         )}
                       </Stack>

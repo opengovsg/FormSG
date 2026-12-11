@@ -2,7 +2,6 @@ import { Stack } from '@chakra-ui/react'
 
 import {
   FormResponseMode,
-  FormStatus,
   MultirespondentFormSettings,
 } from 'formsg-shared/types/form'
 import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
@@ -73,8 +72,6 @@ export const CompletionEmailBlock = (): JSX.Element | null => {
     setToEditingEmailCard()
   }
 
-  const isDisabled = mrfSettings?.status === FormStatus.Public
-
   const recipients = mrfSettings
     ? getCompletionEmailRecipients({
         emails: mrfSettings.emails,
@@ -91,10 +88,7 @@ export const CompletionEmailBlock = (): JSX.Element | null => {
       <EndOfWorkflowDivider />
       <Stack spacing="0">
         {isEditing && mrfSettings ? (
-          <ActiveCompletionEmailCard
-            settings={mrfSettings}
-            isDisabled={isDisabled}
-          />
+          <ActiveCompletionEmailCard settings={mrfSettings} />
         ) : (
           <InactiveCompletionEmailCard
             recipients={recipients}

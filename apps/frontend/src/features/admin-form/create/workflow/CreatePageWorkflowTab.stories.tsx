@@ -522,6 +522,30 @@ WithWorkflowClosedForm.parameters = {
   },
 }
 
+export const WithWorkflowOpenForm = Template.bind({})
+WithWorkflowOpenForm.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...buildMswRoutes({
+          ...FORM_WITH_WORKFLOW,
+          status: FormStatus.Public,
+        }),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Public,
+            emails: ['admin@example.gov.sg'],
+            stepsToNotify: [workflow_step_2._id],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
+  },
+}
+
 export const NoCompletionEmail = Template.bind({})
 NoCompletionEmail.parameters = {
   msw: {
