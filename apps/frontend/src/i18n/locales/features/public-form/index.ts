@@ -6,6 +6,9 @@ export * from './en-sg'
 
 export interface PublicForm {
   backendErrors: {
+    notFound: string
+    deleted: string
+    private: string
     unknown: string
     auth: {
       notFound: string

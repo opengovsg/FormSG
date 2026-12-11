@@ -120,22 +120,45 @@ const _mapRouteError = (
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message === 'Form not found'
+            ? publicFormErrorKey('notFound')
+            : undefined),
       }
     case FormErrors.FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message === 'This form is no longer active'
+            ? publicFormErrorKey('deleted')
+            : undefined),
       }
     case FormErrors.PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message ===
+          'If you require further assistance, please contact the agency that gave you the form link.'
+            ? publicFormErrorKey('private')
+            : undefined),
       }
-    case DatabaseError:
+    case DatabaseError: {
+      const errorMessage = coreErrorMessage ?? error.message
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        errorMessage,
+        errorMessageKey:
+          (errorMessage === error.message ? error.messageKey : undefined) ??
+          (errorMessage === 'Something went wrong. Please try again.'
+            ? publicFormErrorKey('unknown')
+            : undefined),
       }
+    }
     default:
       logger.error({
         message: 'Unknown route error observed in PublicFormController',
