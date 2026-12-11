@@ -15,6 +15,10 @@ import { enSG as template } from './template'
 import { enSG as toasts } from './toasts'
 
 export const enSG = {
+  backendSuccess: {
+    archived: 'Form has been archived',
+    submission: 'Form submission successful.',
+  },
   backendErrors: {
     unknown: 'Something went wrong. Please try again.',
     collaborators: {
@@ -24,10 +28,12 @@ export const enSG = {
       databaseRetrieval:
         'There was a problem retrieving the export data. Please try again.',
       feedback: {
+        stream: 'Error writing feedback to HTTP stream',
         jsonConversion:
           'There was a problem preparing the feedback export. Please try again.',
       },
       issue: {
+        stream: 'Error writing issue to HTTP stream.',
         jsonConversion:
           'There was a problem preparing the issue export. Please try again.',
       },

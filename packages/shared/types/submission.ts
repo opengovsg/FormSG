@@ -1,7 +1,7 @@
 import type { Opaque, RequireAtLeastOne } from 'type-fest'
 import { z } from 'zod'
 
-import { ErrorDto } from './core'
+import { ErrorDto, SuccessMessageDto } from './core'
 import { FormFieldDto, MyInfoAttribute, PaymentFieldsDto } from './field'
 import { FormAuthType, StrippedFormFieldDto } from './form/form'
 import { DateString } from './generic'
@@ -401,8 +401,7 @@ export type SubmissionMetadataList = {
   nextCursor?: string
 }
 
-export type SubmissionResponseDto = {
-  message: string
+export type SubmissionResponseDto = SuccessMessageDto & {
   submissionId: string
   // Timestamp is given as ms from epoch
   timestamp: number
