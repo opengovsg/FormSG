@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { useTranslation } from 'react-i18next'
 import { BiLinkExternal } from 'react-icons/bi'
-import { Box, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, HStack, Stack, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
@@ -9,8 +10,8 @@ import { DEFAULT_RESPONDENT_COPY_EMAIL } from 'formsg-shared/constants/mail'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import formLogo from '~assets/svgs/brand/brand-hort-colour.svg?raw'
+import { useToast } from '~hooks/useToast'
 import IconButton from '~components/IconButton'
-import InlineMessage from '~components/InlineMessage'
 import Tooltip from '~components/Tooltip'
 
 import {
@@ -54,6 +55,7 @@ export function EmailMessagePreview({
   fixedAmountCents,
   fullPage = false,
 }: EmailMessageProps & { fullPage?: boolean }) {
+  const { t } = useTranslation()
   const observer = useRef<ResizeObserver>()
   useEffect(() => () => observer.current?.disconnect(), [])
   const standardised = useFeatureIsOn(featureFlags.standardisedEmailTemplate)
@@ -175,8 +177,7 @@ export function EmailMessagePreview({
     doc
       .querySelectorAll('img')
       .forEach((img) => img.setAttribute('src', previewLogo))
-    // Keep the template's original body spacing inside the message while
-    // the envelope spans the full frame width, like an email client's header.
+    // Keep the template's original body spacing inside the message.
     const message = doc.createElement('main')
     message.style.margin = doc.body.style.margin || '8px'
     message.style.display = 'flow-root'
@@ -185,37 +186,6 @@ export function EmailMessagePreview({
     // Include the email template's bottom margin in its measured page height.
     doc.body.style.display = 'flow-root'
     doc.body.append(message)
-    doc.body.insertAdjacentHTML(
-      'afterbegin',
-      renderToStaticMarkup(
-        <header
-          style={{
-            background: 'white',
-            color: '#2c2e34',
-            borderBottom: '1px solid #e0e4eb',
-            padding: '1rem',
-            overflowWrap: 'anywhere',
-            fontFamily:
-              'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          }}
-        >
-          <h1
-            style={{
-              margin: '0 0 0.25rem',
-              fontSize: '1rem',
-              lineHeight: '1.5',
-              fontWeight: 600,
-            }}
-          >
-            {previewSubject}
-          </h1>
-          <div style={{ fontSize: '0.875rem', lineHeight: '1.5' }}>
-            <div>From: {from}</div>
-            {recipientLabel && <div>To: {recipientLabel}</div>}
-          </div>
-        </header>,
-      ),
-    )
     return '<!doctype html>' + doc.documentElement.outerHTML
   }, [
     branded,
@@ -225,9 +195,6 @@ export function EmailMessagePreview({
     hasStatusTracker,
     includeSummary,
     workflowOutcome,
-    previewSubject,
-    from,
-    recipientLabel,
     receipt,
     fixedAmountCents,
     includeWorkflowJson,
@@ -235,13 +202,54 @@ export function EmailMessagePreview({
     formId,
   ])
 
+  // The tab opens before the PDF is ready, or browsers block it as a pop-up.
+  const [preparingPdf, setPreparingPdf] = useState(false)
+  const toast = useToast({ status: 'danger', isClosable: true })
+  const openSamplePdf = async () => {
+    const tab = window.open('', '_blank')
+    if (!tab) {
+      toast({
+        description: t(
+          'features.adminForm.settings.emailNotifications.pdfPopupBlocked',
+        ),
+      })
+      return
+    }
+    setPreparingPdf(true)
+    try {
+      const { generateResponsePdfBlob } =
+        await import('../../responses/IndividualResponsePage/utils/generateResponsePdf')
+      const { pdfBlob } = await generateResponsePdfBlob({
+        form: { title: formTitle, _id: formId ?? '' },
+        submission: {
+          refNo: responseId,
+          submissionTime: timestamp,
+          responses: exampleAnswers.map((row, index) => ({
+            _id: String(index),
+            fieldType: 'textfield',
+            ...row,
+          })),
+        },
+      })
+      tab.location.href = URL.createObjectURL(pdfBlob)
+    } catch {
+      tab.close()
+      toast({
+        description: t(
+          'features.adminForm.settings.emailNotifications.pdfOpenFailed',
+        ),
+      })
+    } finally {
+      setPreparingPdf(false)
+    }
+  }
+
   const sampleNote =
     receipt && fixedAmountCents === undefined
       ? 'This preview uses sample submission details and a sample amount.'
       : 'This preview uses sample submission details.'
 
-  // A full-page preview has a single scrollbar on the page. Allow reading the
-  // frame's layout only in that mode. Scripts remain disabled in both frames.
+  // Measure the isolated document so the envelope and body scroll together.
   const sizeFrameToMessage = (frame: HTMLIFrameElement) => {
     const body = frame.contentDocument?.body
     if (!body) return
@@ -257,27 +265,89 @@ export function EmailMessagePreview({
   }
 
   return (
-    <Stack spacing="1rem" minW={0} flex={fullPage ? undefined : 1}>
-      <Box
-        as="iframe"
-        title="Email message preview"
-        sandbox={fullPage ? 'allow-same-origin' : ''}
-        onLoad={
-          fullPage
-            ? (event: React.SyntheticEvent<HTMLIFrameElement>) =>
-                sizeFrameToMessage(event.currentTarget)
-            : undefined
-        }
-        referrerPolicy="no-referrer"
-        srcDoc={documentHtml}
-        w="100%"
+    <Stack spacing="1rem" minW={0} minH={0} flex={fullPage ? undefined : 1}>
+      <Flex
+        direction="column"
         flex={fullPage ? undefined : 1}
-        minH={fullPage ? undefined : '16rem'}
-        display="block"
         border="1px solid"
         borderColor="neutral.300"
         borderRadius="4px"
-      />
+        minH={0}
+        overflowY={fullPage ? undefined : 'auto'}
+        bg="white"
+      >
+        {/* The envelope sits outside the frame, which cannot take clicks. */}
+        <Box
+          as="header"
+          flexShrink={0}
+          p="1rem"
+          color="secondary.700"
+          borderBottom="1px solid"
+          borderColor="neutral.300"
+          overflowWrap="anywhere"
+        >
+          <Text as="h4" textStyle="subhead-1" mb="0.25rem">
+            {previewSubject}
+          </Text>
+          <Text textStyle="body-2">From: {from}</Text>
+          {recipientLabel && (
+            <Text textStyle="body-2">To: {recipientLabel}</Text>
+          )}
+          {confirmation && includeSummary && (
+            // The real email attaches the response PDF under this name.
+            <HStack
+              as="button"
+              type="button"
+              mt="0.75rem"
+              px="0.75rem"
+              py="0.375rem"
+              spacing="0.5rem"
+              border="1px solid"
+              borderColor="neutral.300"
+              borderRadius="4px"
+              textStyle="body-2"
+              textAlign="left"
+              _hover={{ bg: 'neutral.100' }}
+              _focusVisible={{
+                outline: 'none',
+                boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
+              }}
+              _disabled={{ opacity: 0.6, cursor: 'wait' }}
+              disabled={preparingPdf}
+              onClick={openSamplePdf}
+            >
+              <Box
+                as="span"
+                aria-hidden
+                bg="danger.500"
+                color="white"
+                borderRadius="2px"
+                px="0.25rem"
+                fontSize="0.625rem"
+                fontWeight={700}
+              >
+                PDF
+              </Box>
+              <span>{`RefNo ${responseId}.pdf`}</span>
+            </HStack>
+          )}
+        </Box>
+        <Box
+          as="iframe"
+          title="Email message preview"
+          sandbox="allow-same-origin"
+          onLoad={(event: React.SyntheticEvent<HTMLIFrameElement>) =>
+            sizeFrameToMessage(event.currentTarget)
+          }
+          referrerPolicy="no-referrer"
+          srcDoc={documentHtml}
+          w="100%"
+          flexShrink={0}
+          minH={fullPage ? undefined : '16rem'}
+          display="block"
+          border="0"
+        />
+      </Flex>
       <Text textStyle="caption-1" color="secondary.500">
         {sampleNote}
       </Text>
@@ -305,9 +375,16 @@ export function ScanEmailPreview({
   onOpen,
   ...message
 }: ScanEmailPreviewProps) {
-  const [openFailed, setOpenFailed] = useState(false)
+  const toast = useToast({ status: 'danger', isClosable: true })
+  const openInNewTab = () => {
+    if (onOpen()) return
+    toast({
+      description:
+        'The preview could not open in a new tab. You can still review it here.',
+    })
+  }
   return (
-    <Stack spacing="1rem" minW={0} flex={1}>
+    <Stack spacing="1rem" minW={0} minH={0} flex={1}>
       <HStack spacing="0.75rem" justify="space-between" flexWrap="wrap">
         <Text
           as="h3"
@@ -321,14 +398,9 @@ export function ScanEmailPreview({
           <Box minW={0} flex="1">
             {selector}
           </Box>
-          <OpenEmailPreviewButton onClick={() => setOpenFailed(!onOpen())} />
+          <OpenEmailPreviewButton onClick={openInNewTab} />
         </HStack>
       </HStack>
-      {openFailed && (
-        <InlineMessage variant="error" role="alert">
-          The preview could not open in a new tab. You can still review it here.
-        </InlineMessage>
-      )}
       <EmailMessagePreview {...message} />
     </Stack>
   )
