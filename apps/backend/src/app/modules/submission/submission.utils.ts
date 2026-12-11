@@ -795,10 +795,7 @@ export const getInvalidFileExtensions = (
       return Promise.resolve([extension])
     }
     if (extension !== '.zip') return Promise.resolve([])
-    return FileValidation.getInvalidFileExtensionsInZip(
-      'nodebuffer',
-      attachment.content,
-    )
+    return FileValidation.getInvalidFileExtensionsInZip(attachment.content)
   })
 
   return Promise.all(promises).then((results) => flattenDeep(results))
