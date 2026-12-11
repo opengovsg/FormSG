@@ -15,7 +15,7 @@ import IconButton from '~components/IconButton'
 
 import { useCalendar } from './CalendarContext'
 import { useCalendarStyles } from './CalendarStyleProvider'
-import { MONTH_NAMES } from './utils'
+import { useCalendarNames } from './useCalendarNames'
 
 interface CalendarHeaderProps {
   monthOffset: number
@@ -53,6 +53,7 @@ const SelectableMonthYear = memo(() => {
   const { t } = useTranslation()
   const { currMonth, setCurrMonth, currYear, setCurrYear, yearOptions } =
     useCalendar()
+  const { monthNames } = useCalendarNames()
 
   const shouldUseMonthFullName = useBreakpointValue({
     base: false,
@@ -61,12 +62,12 @@ const SelectableMonthYear = memo(() => {
   })
 
   const memoizedMonthOptions = useMemo(() => {
-    return MONTH_NAMES.map(({ shortName, fullName }, index) => (
+    return monthNames.map(({ shortName, fullName }, index) => (
       <option value={index} key={index}>
         {shouldUseMonthFullName ? fullName : shortName}
       </option>
     ))
-  }, [shouldUseMonthFullName])
+  }, [monthNames, shouldUseMonthFullName])
 
   const memoizedYearOptions = useMemo(() => {
     return yearOptions.map((year, index) => (
@@ -113,6 +114,7 @@ const SelectableMonthYear = memo(() => {
 
 const MonthYear = memo(({ monthOffset }: CalendarHeaderProps) => {
   const { currMonth, currYear } = useCalendar()
+  const { monthNames } = useCalendarNames()
   const shouldUseMonthFullName = useBreakpointValue({
     base: false,
     xs: false,
@@ -125,9 +127,9 @@ const MonthYear = memo(({ monthOffset }: CalendarHeaderProps) => {
   )
 
   const monthDisplay = useMemo(() => {
-    const month = MONTH_NAMES[newOffsetDate.getMonth()]
+    const month = monthNames[newOffsetDate.getMonth()]
     return shouldUseMonthFullName ? month.fullName : month.shortName
-  }, [newOffsetDate, shouldUseMonthFullName])
+  }, [monthNames, newOffsetDate, shouldUseMonthFullName])
 
   const yearDisplay = useMemo(() => {
     return newOffsetDate.getFullYear()

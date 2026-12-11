@@ -186,7 +186,7 @@ export const SecretKeyVerificationInput = ({
       />
       <FormControl isRequired isInvalid={!!errors.secretKey} mb="1rem">
         <FormLabel description={description}>
-          Enter or upload Secret Key
+          {t('components.secretKeyVerificationInput.label')}
         </FormLabel>
         <Stack direction="row" spacing="0.5rem">
           <Skeleton isLoaded={!isLoading} w="100%">
@@ -235,7 +235,7 @@ export const SecretKeyVerificationInput = ({
         </Button>
         {showGuideLink && (
           <Link variant="standalone" isExternal href={GUIDE_SECRET_KEY_LOSS}>
-            Can't find your Secret Key?
+            {t('components.secretKeyVerificationInput.guideLink')}
           </Link>
         )}
       </Stack>

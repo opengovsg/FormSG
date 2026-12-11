@@ -5,6 +5,7 @@ export interface Calendar {
     noDateSelected: string
     selectedDate: string
     selectedDateRange: string
+    keyboardNavigationHint: string
   }
   ariaLabel: {
     changeDisplayedMonth: string
@@ -12,6 +13,7 @@ export interface Calendar {
     backOneMonth: string
     forwardOneMonth: string
     selectToday: string
+    monthGrid: string
   }
   today: string
 }

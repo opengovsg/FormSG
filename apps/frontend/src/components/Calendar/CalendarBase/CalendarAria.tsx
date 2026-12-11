@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next'
 import { VisuallyHidden } from '@chakra-ui/react'
 
 import { useCalendar } from './CalendarContext'
-import { MONTH_NAMES } from './utils'
+import { useCalendarNames } from './useCalendarNames'
 
 export const CalendarAria = memo(() => {
   const { t } = useTranslation()
   const { monthsToDisplay, currMonth, currYear, selectedDates } = useCalendar()
+  const { monthNames } = useCalendarNames()
 
   const displayedMonthsAriaLiveText = useMemo(() => {
     const endMonthNum = (currMonth + monthsToDisplay - 1) % 12
-    const startMonth = MONTH_NAMES[currMonth].fullName
-    const endMonth = MONTH_NAMES[endMonthNum].fullName
+    const startMonth = monthNames[currMonth].fullName
+    const endMonth = monthNames[endMonthNum].fullName
     if (startMonth === endMonth) {
       return t('components.calendar.ariaLive.currentlyDisplayingMonth', {
         month: startMonth,
@@ -28,7 +29,7 @@ export const CalendarAria = memo(() => {
       endMonth,
       endYear: String(endYear),
     })
-  }, [currMonth, currYear, monthsToDisplay, t])
+  }, [currMonth, currYear, monthNames, monthsToDisplay, t])
 
   const selectedDatesAriaLiveText = useMemo(() => {
     if (!selectedDates) {

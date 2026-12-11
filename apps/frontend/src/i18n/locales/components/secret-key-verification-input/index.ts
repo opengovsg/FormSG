@@ -10,6 +10,8 @@ export interface SecretKeyVerificationInput {
     idle: string
   }
   uploadAriaLabel: string
+  label: string
+  guideLink: string
 }
 
 export * from './en-sg'

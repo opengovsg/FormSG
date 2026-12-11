@@ -12,4 +12,6 @@ export const enSG: SecretKeyVerificationInput = {
     idle: 'Enter or upload your Secret Key here to continue',
   },
   uploadAriaLabel: 'Pass secret key from file',
+  label: 'Enter or upload Secret Key',
+  guideLink: "Can't find your Secret Key?",
 }
