@@ -1,0 +1,63 @@
+[
+  {
+    "$match": {
+      "type": "admin.feedback.displayed",
+      "content.promptPosition": "first"
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "$dateTrunc": {
+          "date": {
+            "$toDate": "$content.displayedAt"
+          },
+          "unit": "quarter",
+          "timezone": "Asia/Singapore"
+        }
+      },
+      "firstPrompts": {
+        "$sum": 1
+      },
+      "satisfactionDisplays": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": ["$content.questionType", "csat"]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "easeDisplays": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": ["$content.questionType", "easeOfUse"]
+            },
+            1,
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "quarter": "$_id",
+      "firstPrompts": 1,
+      "satisfactionDisplays": 1,
+      "easeDisplays": 1,
+      "satisfactionShare": {
+        "$divide": ["$satisfactionDisplays", "$firstPrompts"]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "quarter": 1
+    }
+  }
+]

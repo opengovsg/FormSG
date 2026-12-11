@@ -1,0 +1,298 @@
+[
+  {
+    "$match": {
+      "$or": [
+        {
+          "csat": {
+            "$type": "number"
+          }
+        },
+        {
+          "easeOfUse": {
+            "$type": "number"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "quarter": {
+          "$dateTrunc": {
+            "date": "$created",
+            "unit": "quarter",
+            "timezone": "Asia/Singapore"
+          }
+        },
+        "questionType": {
+          "$cond": [
+            {
+              "$isNumber": "$csat"
+            },
+            "csat",
+            "easeOfUse"
+          ]
+        },
+        "task": {
+          "$switch": {
+            "branches": [
+              {
+                "case": {
+                  "$eq": ["$triggerSource", "field-edit"]
+                },
+                "then": "Form building"
+              },
+              {
+                "case": {
+                  "$eq": ["$triggerSource", "workflow"]
+                },
+                "then": "Workflow creation"
+              },
+              {
+                "case": {
+                  "$eq": ["$triggerSource", "publish"]
+                },
+                "then": "Publishing"
+              },
+              {
+                "case": {
+                  "$in": ["$triggerSource", ["download-v1", "download-v2"]]
+                },
+                "then": "Accessing responses"
+              }
+            ],
+            "default": "Unattributed"
+          }
+        }
+      },
+      "ratingsReceived": {
+        "$sum": 1
+      },
+      "scoreTotal": {
+        "$sum": {
+          "$ifNull": ["$csat", "$easeOfUse"]
+        }
+      }
+    }
+  },
+  {
+    "$unionWith": {
+      "coll": "analyticsEvents",
+      "pipeline": [
+        {
+          "$match": {
+            "type": "admin.feedback.displayed"
+          }
+        },
+        {
+          "$group": {
+            "_id": {
+              "quarter": {
+                "$dateTrunc": {
+                  "date": {
+                    "$toDate": "$content.displayedAt"
+                  },
+                  "unit": "quarter",
+                  "timezone": "Asia/Singapore"
+                }
+              },
+              "questionType": "$content.questionType",
+              "task": {
+                "$switch": {
+                  "branches": [
+                    {
+                      "case": {
+                        "$eq": ["$content.triggerSource", "field-edit"]
+                      },
+                      "then": "Form building"
+                    },
+                    {
+                      "case": {
+                        "$eq": ["$content.triggerSource", "workflow"]
+                      },
+                      "then": "Workflow creation"
+                    },
+                    {
+                      "case": {
+                        "$eq": ["$content.triggerSource", "publish"]
+                      },
+                      "then": "Publishing"
+                    },
+                    {
+                      "case": {
+                        "$in": [
+                          "$content.triggerSource",
+                          ["download-v1", "download-v2"]
+                        ]
+                      },
+                      "then": "Accessing responses"
+                    }
+                  ],
+                  "default": "Unattributed"
+                }
+              }
+            },
+            "promptsDisplayed": {
+              "$sum": 1
+            },
+            "firstPrompts": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$eq": ["$content.promptPosition", "first"]
+                  },
+                  1,
+                  0
+                ]
+              }
+            },
+            "laterPrompts": {
+              "$sum": {
+                "$cond": [
+                  {
+                    "$eq": ["$content.promptPosition", "later"]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$unionWith": {
+      "pipeline": [
+        {
+          "$documents": [
+            {
+              "firstQuarter": {
+                "$toDate": "2026-07-01T00:00:00+08:00"
+              },
+              "tasks": [
+                "Form building",
+                "Workflow creation",
+                "Publishing",
+                "Accessing responses"
+              ],
+              "questionTypes": ["csat", "easeOfUse"]
+            }
+          ]
+        },
+        {
+          "$set": {
+            "quarterOffsets": {
+              "$range": [
+                0,
+                {
+                  "$add": [
+                    1,
+                    {
+                      "$dateDiff": {
+                        "startDate": "$firstQuarter",
+                        "endDate": "$$NOW",
+                        "unit": "quarter",
+                        "timezone": "Asia/Singapore"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$unwind": "$quarterOffsets"
+        },
+        {
+          "$unwind": "$tasks"
+        },
+        {
+          "$unwind": "$questionTypes"
+        },
+        {
+          "$project": {
+            "_id": {
+              "quarter": {
+                "$dateAdd": {
+                  "startDate": "$firstQuarter",
+                  "unit": "quarter",
+                  "amount": "$quarterOffsets",
+                  "timezone": "Asia/Singapore"
+                }
+              },
+              "task": "$tasks",
+              "questionType": "$questionTypes"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "quarter": "$_id.quarter",
+        "questionType": "$_id.questionType",
+        "task": "$_id.task"
+      },
+      "scoreTotal": {
+        "$sum": "$scoreTotal"
+      },
+      "ratingsReceived": {
+        "$sum": "$ratingsReceived"
+      },
+      "promptsDisplayed": {
+        "$sum": "$promptsDisplayed"
+      },
+      "firstPrompts": {
+        "$sum": "$firstPrompts"
+      },
+      "laterPrompts": {
+        "$sum": "$laterPrompts"
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "quarter": "$_id.quarter",
+      "questionType": "$_id.questionType",
+      "task": "$_id.task",
+      "ratingsReceived": 1,
+      "promptsDisplayed": 1,
+      "firstPrompts": 1,
+      "laterPrompts": 1,
+      "average": {
+        "$cond": [
+          {
+            "$gt": ["$ratingsReceived", 0]
+          },
+          {
+            "$divide": ["$scoreTotal", "$ratingsReceived"]
+          },
+          null
+        ]
+      },
+      "status": {
+        "$cond": [
+          {
+            "$eq": ["$ratingsReceived", 0]
+          },
+          "No ratings this quarter",
+          null
+        ]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "quarter": 1,
+      "questionType": 1,
+      "task": 1
+    }
+  }
+]

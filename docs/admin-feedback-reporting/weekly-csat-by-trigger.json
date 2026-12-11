@@ -1,0 +1,57 @@
+[
+  {
+    "$match": {
+      "created": {
+        "$gte": {
+          "$date": "2026-08-17T00:00:00+08:00"
+        }
+      },
+      "csat": {
+        "$type": "number"
+      }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "week": {
+          "$dateTrunc": {
+            "date": "$created",
+            "unit": "week",
+            "timezone": "+08:00"
+          }
+        },
+        "touchpoint": {
+          "$cond": [
+            {
+              "$in": ["$triggerSource", [null, ""]]
+            },
+            "untagged",
+            "$triggerSource"
+          ]
+        }
+      },
+      "avgCsat": {
+        "$avg": "$csat"
+      },
+      "responses": {
+        "$sum": 1
+      }
+    }
+  },
+  {
+    "$sort": {
+      "_id.week": 1,
+      "_id.touchpoint": 1
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "week": "$_id.week",
+      "touchpoint": "$_id.touchpoint",
+      "avgCsat": 1,
+      "responses": 1
+    }
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "$match": {
+      "created": {
+        "$gte": {
+          "$date": "2025-09-03T00:00:00+08:00"
+        }
+      },
+      "comment": {
+        "$type": "string",
+        "$ne": ""
+      },
+      "easeOfUse": {
+        "$exists": false
+      }
+    }
+  },
+  {
+    "$sort": {
+      "created": -1
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "csat": 1,
+      "comment": 1,
+      "created": 1,
+      "formId": 1
+    }
+  }
+]

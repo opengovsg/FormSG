@@ -1,0 +1,65 @@
+[
+  {
+    "$match": {
+      "easeOfUse": {
+        "$type": "number"
+      },
+      "comment": {
+        "$type": "string",
+        "$ne": ""
+      }
+    }
+  },
+  {
+    "$sort": {
+      "created": -1
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "quarter": {
+        "$dateTrunc": {
+          "date": "$created",
+          "unit": "quarter",
+          "timezone": "Asia/Singapore"
+        }
+      },
+      "created": 1,
+      "formId": 1,
+      "task": {
+        "$switch": {
+          "branches": [
+            {
+              "case": {
+                "$eq": ["$triggerSource", "field-edit"]
+              },
+              "then": "Form building"
+            },
+            {
+              "case": {
+                "$eq": ["$triggerSource", "workflow"]
+              },
+              "then": "Workflow creation"
+            },
+            {
+              "case": {
+                "$eq": ["$triggerSource", "publish"]
+              },
+              "then": "Publishing"
+            },
+            {
+              "case": {
+                "$in": ["$triggerSource", ["download-v1", "download-v2"]]
+              },
+              "then": "Accessing responses"
+            }
+          ],
+          "default": "Unattributed"
+        }
+      },
+      "easeOfUse": 1,
+      "comment": 1
+    }
+  }
+]

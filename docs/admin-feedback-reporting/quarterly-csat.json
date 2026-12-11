@@ -1,0 +1,39 @@
+[
+  {
+    "$match": {
+      "csat": {
+        "$type": "number"
+      }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "$dateTrunc": {
+          "date": "$created",
+          "unit": "quarter",
+          "timezone": "Asia/Singapore"
+        }
+      },
+      "overallCsat": {
+        "$avg": "$csat"
+      },
+      "responses": {
+        "$sum": 1
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "quarter": "$_id",
+      "overallCsat": 1,
+      "responses": 1
+    }
+  },
+  {
+    "$sort": {
+      "quarter": 1
+    }
+  }
+]
