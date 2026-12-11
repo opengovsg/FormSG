@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.97.0](https://github.com/opengovsg/formsg/compare/v9.96.3...v9.97.0) (2026-12-11)
+
+
+### Features
+
+* **i18n:** extract text from AdminForbiddenErrorPage (#10758) ([#10758](https://github.com/opengovsg/formsg/commit/365ca56a5958d179df7e53bfcdcfe3c6cd5b2577))
+* **preview:** name the emails in preview menus by type and question number (6/7) (#10780) ([#10780](https://github.com/opengovsg/formsg/commit/0889ba1a7d6e2ec30ba016786d4cc77b21f31f2c))
+* **settings:** call confirmation emails acknowledgement emails (5/7) (#10779) ([#10779](https://github.com/opengovsg/formsg/commit/0f8fd7e3172abc2b0847f99e957d2df74e0e38d7))
+* **settings:** email preview follows the email being edited (4/7) (#10775) ([#10775](https://github.com/opengovsg/formsg/commit/f965fddcca4be5308b0ff13a61cddb57b4146f6b))
+* **settings:** full-height email preview beside the settings (2/7) (#10774) ([#10774](https://github.com/opengovsg/formsg/commit/abc09d59c8d43b5764e165d034ba182be0a7c475))
+* **settings:** give the Plumber card its own section on Integrations (#10760) ([#10760](https://github.com/opengovsg/formsg/commit/7bff8bb3ebf4d7fcf1af9d622d4be73d273f4985))
+* **settings:** let admins change email recipients on open forms (#10769) ([#10769](https://github.com/opengovsg/formsg/commit/d82ff5340c53164f4f4bc9c1187b2dc7b5bb9286))
+* **settings:** let completion emails go to several Email fields (7/7) (#10777) ([#10777](https://github.com/opengovsg/formsg/commit/d5825d905aeae3c89fc7be12e391f3fa2c6560ca))
+* **settings:** move the JSON toggle from Integrations to Emails (#10761) ([#10761](https://github.com/opengovsg/formsg/commit/9a564608660c56d2a9632237363e593f4bc49920))
+* **settings:** show the response PDF as an attachment in the email preview (3/7) (#10778) ([#10778](https://github.com/opengovsg/formsg/commit/79bae563356cc3ac138a4c2154dacda70f5ac2e0))
+* **webhook:** include fieldType in V4 webhook formFields (#10740) ([#10740](https://github.com/opengovsg/formsg/commit/52dae63515218a05e61e1549f26a8f624dda7a34))
+* **workflow:** show admin remarks in stop, reminder, and reassign emails (#10781) ([#10781](https://github.com/opengovsg/formsg/commit/498b81f6d67f8eb4de7e7b08c0b9665c3ffbb0d8))
+
+
+### Bug Fixes
+
+* **responses:** say Send back is currently unavailable with Plumber (#10772) ([#10772](https://github.com/opengovsg/formsg/commit/d766ae7e075c5d3e0f356e60dd26e4eb1755c9f2))
+* **settings:** small email preview fixes (1/7) (#10773) ([#10773](https://github.com/opengovsg/formsg/commit/df643300d7c4caf7f5e00971b67a2f73ac26942d))
+* **settings:** tidy the copy on the Singpass settings page (#10759) ([#10759](https://github.com/opengovsg/formsg/commit/6a1a51dd87bd8c4c495d7880c9d1cbfae506d1aa))
+* **workflow:** simpler copy for the delete workflow and login switch modals (#10763) ([#10763](https://github.com/opengovsg/formsg/commit/debc9c4b6a41830ca3b5132a9f4d80e3895f2e08))
+
 ## [9.96.3](https://github.com/opengovsg/formsg/compare/v9.96.2...v9.96.3) (2026-12-10)
 
 
