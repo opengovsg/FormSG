@@ -620,3 +620,12 @@ describe('JSON for email notifications', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+it('titles the Plumber card as its own section', async () => {
+  await act(async () => {
+    render(<IntegrationsStorageMode />)
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Connect to other tools' }),
+  ).toBeInTheDocument()
+})

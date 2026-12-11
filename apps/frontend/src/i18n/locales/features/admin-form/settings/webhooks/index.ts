@@ -4,6 +4,7 @@ export * from './en-sg'
 
 export interface Webhooks extends HasTitle {
   integrationsTitle: string
+  otherTools: string
   emailJson: { label: string; description: string }
   legacy: { label: string; description: string; saved: string }
   legacyStorageNotice: string
