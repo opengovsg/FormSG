@@ -213,12 +213,8 @@ export const ConfirmationEditor = ({
       hasAutoReply: false,
       includeFormSummary: false,
     }
-  const [customising, setCustomising] = useState<boolean>()
-  const previousCopy = useRef<typeof defaultCopy>()
   const invalidSender =
     options.hasAutoReply && options.autoReplySender?.includes(':')
-  const showCopy =
-    customising ?? Object.values(customCopy(options)).some(Boolean)
   const summaryAvailable = !!form && canIncludeResponseSummary(form)
   const pdfRestricted =
     (form?.responseMode === FormResponseMode.Encrypt &&
@@ -226,11 +222,7 @@ export const ConfirmationEditor = ({
     ((form?.responseMode === FormResponseMode.Encrypt ||
       form?.responseMode === FormResponseMode.Multirespondent) &&
       !!form.payments_field.enabled)
-  const resetDraft = () => {
-    previousCopy.current = undefined
-    setCustomising(undefined)
-    onDraftChange(undefined)
-  }
+  const resetDraft = () => onDraftChange(undefined)
   const save = useMutation(
     async (copy: ConfirmationOptions) => {
       if (!form) throw new Error('Form is unavailable.')
@@ -313,79 +305,57 @@ export const ConfirmationEditor = ({
                   }
                 />
               </FormControl>
-              <FormControl>
-                <Toggle
-                  label={t(`${settingsKey}.customise`)}
-                  isChecked={showCopy}
-                  isDisabled={save.isLoading}
-                  onChange={(event) => {
-                    const enabled = event.target.checked
-                    setCustomising(enabled)
-                    if (!enabled) previousCopy.current = customCopy(options)
+              <FormControl isReadOnly={save.isLoading}>
+                <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
+                <Input
+                  value={options.autoReplySubject}
+                  placeholder={t(`${key}.subject.placeholder`, {
+                    formTitle: form?.title,
+                  })}
+                  onChange={(e) =>
                     onDraftChange({
                       ...options,
-                      ...(enabled
-                        ? (previousCopy.current ?? customCopy(options))
-                        : defaultCopy),
+                      autoReplySubject: e.target.value,
                     })
-                  }}
+                  }
                 />
               </FormControl>
-              {showCopy && (
-                <>
-                  <FormControl
-                    isInvalid={invalidSender}
-                    isReadOnly={save.isLoading}
-                  >
-                    <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
-                    <Input
-                      value={options.autoReplySender}
-                      placeholder={form?.admin.agency.fullName}
-                      onChange={(e) =>
-                        onDraftChange({
-                          ...options,
-                          autoReplySender: e.target.value,
-                        })
-                      }
-                    />
-                    {invalidSender && (
-                      <FormErrorMessage>
-                        {t(`${settingsKey}.invalidSender`)}
-                      </FormErrorMessage>
-                    )}
-                  </FormControl>
-                  <FormControl isReadOnly={save.isLoading}>
-                    <FormLabel>{t(`${key}.subject.title`)}</FormLabel>
-                    <Input
-                      value={options.autoReplySubject}
-                      placeholder={t(`${key}.subject.placeholder`, {
-                        formTitle: form?.title,
-                      })}
-                      onChange={(e) =>
-                        onDraftChange({
-                          ...options,
-                          autoReplySubject: e.target.value,
-                        })
-                      }
-                    />
-                  </FormControl>
-                  <FormControl isReadOnly={save.isLoading}>
-                    <FormLabel>{t(`${key}.content.title`)}</FormLabel>
-                    <Textarea
-                      value={options.autoReplyMessage}
-                      placeholder={t(`${key}.content.placeholder`, {
-                        agencyName: form?.admin.agency.fullName,
-                      })}
-                      onChange={(e) =>
-                        onDraftChange({
-                          ...options,
-                          autoReplyMessage: e.target.value,
-                        })
-                      }
-                    />
-                  </FormControl>
-                </>
-              )}
+              <FormControl
+                isInvalid={invalidSender}
+                isReadOnly={save.isLoading}
+              >
+                <FormLabel>{t(`${key}.senderName.title`)}</FormLabel>
+                <Input
+                  value={options.autoReplySender}
+                  placeholder={form?.admin.agency.fullName}
+                  onChange={(e) =>
+                    onDraftChange({
+                      ...options,
+                      autoReplySender: e.target.value,
+                    })
+                  }
+                />
+                {invalidSender && (
+                  <FormErrorMessage>
+                    {t(`${settingsKey}.invalidSender`)}
+                  </FormErrorMessage>
+                )}
+              </FormControl>
+              <FormControl isReadOnly={save.isLoading}>
+                <FormLabel>{t(`${key}.content.title`)}</FormLabel>
+                <Textarea
+                  value={options.autoReplyMessage}
+                  placeholder={t(`${key}.content.placeholder`, {
+                    agencyName: form?.admin.agency.fullName,
+                  })}
+                  onChange={(e) =>
+                    onDraftChange({
+                      ...options,
+                      autoReplyMessage: e.target.value,
+                    })
+                  }
+                />
+              </FormControl>
             </>
           )}
           {save.isError && (
