@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.6.0](https://github.com/opengovsg/formsg/compare/sdk-v8.5.3...sdk-v8.6.0) (2026-12-11)
+
+
+### Features
+
+* **webhook:** include fieldType in V4 webhook formFields (#10740) ([#10740](https://github.com/opengovsg/formsg/commit/52dae63515218a05e61e1549f26a8f624dda7a34))
+
 ## [8.5.3](https://github.com/opengovsg/formsg/compare/sdk-v8.5.2...sdk-v8.5.3) (2026-12-07)
 
 
