@@ -1,4 +1,5 @@
 export const featureFlags = {
+  adminFeedbackEaseOfUse: 'admin-feedback-ease-of-use' as const,
   turnstile: 'turnstile' as const,
   chartsMaxResponseCount: 'charts-max-response-count' as const,
   mrfWebhooksV4: 'mrf-webhooks-v4' as const,
