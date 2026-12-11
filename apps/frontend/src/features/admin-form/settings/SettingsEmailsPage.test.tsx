@@ -1,6 +1,9 @@
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { composeStory } from '@storybook/react-vite'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+
+import { featureFlags } from 'formsg-shared/constants'
 
 import * as stories from './SettingsEmailsPage.stories'
 
@@ -111,4 +114,37 @@ it('takes the admin to the settings of the email picked in the preview', async (
 
   await pick(/^Completion - Approved$/)
   expect(screen.getByRole('combobox', { name: /Recipients/ })).toHaveFocus()
+})
+
+const renderWithJsonToggle = (story: typeof stories.PrivateStorageForm) => {
+  const Page = composeStory(story, stories.default)
+  const growthbook = new GrowthBook({
+    features: {
+      [featureFlags.settingsIntegrationsJson]: { defaultValue: true },
+    },
+  })
+  render(
+    <GrowthBookProvider growthbook={growthbook}>
+      <Page />
+    </GrowthBookProvider>,
+  )
+}
+
+const jsonToggle = { name: 'Enable JSON' }
+
+it('lets an admin turn off JSON from the Completion emails section', async () => {
+  renderWithJsonToggle(stories.PrivateStorageForm)
+  const section = await screen.findByRole('region', {
+    name: 'Completion emails',
+  })
+  const toggle = within(section).getByRole('checkbox', jsonToggle)
+  expect(toggle).toBeChecked()
+  await userEvent.click(toggle)
+  await waitFor(() => expect(toggle).not.toBeChecked())
+})
+
+it('does not offer the JSON toggle on email mode forms', async () => {
+  renderWithJsonToggle(stories.PrivateEmailForm)
+  await screen.findByRole('heading', { name: 'Completion emails' })
+  expect(screen.queryByRole('checkbox', jsonToggle)).not.toBeInTheDocument()
 })

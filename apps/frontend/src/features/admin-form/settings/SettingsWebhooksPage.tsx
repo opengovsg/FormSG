@@ -11,7 +11,6 @@ import { FormResponseMode } from 'formsg-shared/types/form'
 import { PlumberTile } from '~features/admin-form/create/integration/CreatePageIntegrationTab'
 
 import { CategoryHeader } from './components/CategoryHeader'
-import { EmailJsonToggle } from './components/EmailJsonToggle'
 import { WebhooksSection } from './components/WebhooksSection'
 import { WebhooksErrorMsg } from './components/WebhooksSection/WebhooksErrorMsg'
 import { WebhooksPlumberConnectedMsg } from './components/WebhooksSection/WebhooksPlumberConnectedMsg'
@@ -30,8 +29,7 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   } = useAdminFormSettings()
 
   const enableMrfWebhooks = useFeatureIsOn(featureFlags.enableMrfWebhooks)
-  const { isPlumberInSettings, isEmailJsonToggleOn, isIntegrationsTab } =
-    useIntegrationsFlags()
+  const { isPlumberInSettings, isIntegrationsTab } = useIntegrationsFlags()
 
   if (isError) {
     return <WebhooksErrorMsg onRetry={refetch} isRetrying={isRefetching} />
@@ -70,12 +68,6 @@ export const SettingsWebhooksPage = (): JSX.Element => {
             boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
           }}
         />
-      ) : null}
-      {isEmailJsonToggleOn ? (
-        <>
-          <Divider my="2.5rem" />
-          <EmailJsonToggle />
-        </>
       ) : null}
     </>
   ) : null

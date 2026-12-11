@@ -3,9 +3,8 @@ export const enSG = {
   integrationsTitle: 'Integrations',
   otherTools: 'Connect to other tools',
   emailJson: {
-    label: 'Enable JSON for email notifications',
-    description:
-      'Add responses in JSON to the bottom of the email body for automations.',
+    label: 'Enable JSON',
+    description: 'Add responses in JSON to the bottom of the email body.',
   },
   legacy: {
     label: 'Use legacy webhooks',
