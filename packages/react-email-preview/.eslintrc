@@ -1,7 +1,6 @@
 {
   "root": true,
-  "plugins": ["prettier"],
-  "extends": ["eslint:recommended", "plugin:prettier/recommended"],
+  "extends": ["eslint:recommended", "prettier"],
   "overrides": [
     {
       "files": ["*.ts", "*.tsx"],
