@@ -142,22 +142,67 @@ export const isAllowedFileType = (
  * any invalid files. A file is deemed invalid if its file extension
  * is not valid as checked by isInvalidFileExtension.
  *
- * @param dataFormat the format of the file to use in JSZip. Should be `'blob'` for `Blob` file type, and `nodebuffer` for `Buffer` file type.
  * @param file the file to check
  * @return array of invalid file extensions in given zip file
  */
 export const MAX_ZIP_NESTING_DEPTH = 3
 export const MAX_ZIP_ENTRY_COUNT = 1000
+// Rationale: every nesting level is held in memory at once and counts toward
+// the total, so a real 20MB upload nested MAX_ZIP_NESTING_DEPTH levels deep
+// counts as about 60MB. 70MB accepts that with headroom.
+export const MAX_ZIP_UNZIPPED_BYTES = 70 * 1024 * 1024
+
+type ChunkStream = {
+  on(event: 'data', fn: (chunk: Uint8Array) => void): ChunkStream
+  on(event: 'error', fn: (error: Error) => void): ChunkStream
+  on(event: 'end', fn: () => void): ChunkStream
+  pause(): ChunkStream
+  resume(): ChunkStream
+}
 
 export const getInvalidFileExtensionsInZip = (
-  dataFormat: 'blob' | 'nodebuffer',
   file: Blob | Buffer,
 ): Promise<string[]> => {
-  // We wrap this checker into a closure because the data format
-  // needs to be different for frontend vs backend.
   let entryCount = 0
+  let unzippedBytes = 0
+
+  const unzipWithinLimit = (
+    fileEntry: JSZip.JSZipObject,
+  ): Promise<Uint8Array> =>
+    new Promise((resolve, reject) => {
+      const chunks: Uint8Array[] = []
+      let entryBytes = 0
+      const stream = (
+        fileEntry as unknown as {
+          internalStream(type: 'uint8array'): ChunkStream
+        }
+      ).internalStream('uint8array')
+      stream
+        .on('data', (chunk) => {
+          unzippedBytes += chunk.length
+          if (unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
+            stream.pause()
+            chunks.length = 0
+            return reject(new Error('Zip file is too large when unzipped'))
+          }
+          chunks.push(chunk)
+          entryBytes += chunk.length
+        })
+        .on('error', reject)
+        .on('end', () => {
+          const unzipped = new Uint8Array(entryBytes)
+          let offset = 0
+          for (const chunk of chunks) {
+            unzipped.set(chunk, offset)
+            offset += chunk.length
+          }
+          resolve(unzipped)
+        })
+        .resume()
+    })
+
   const checkZipForInvalidFiles = async (
-    file: Blob | Buffer,
+    file: Blob | Buffer | Uint8Array,
     depth: number,
   ): Promise<string[]> => {
     if (depth > MAX_ZIP_NESTING_DEPTH) {
@@ -177,9 +222,9 @@ export const getInvalidFileExtensionsInZip = (
       }
       if (fileExt === '.zip') {
         return invalidFileExtensions.push(
-          fileEntry
-            .async(dataFormat)
-            .then((nested) => checkZipForInvalidFiles(nested, depth + 1)),
+          unzipWithinLimit(fileEntry).then((nested) =>
+            checkZipForInvalidFiles(nested, depth + 1),
+          ),
         )
       }
     })

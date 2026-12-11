@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 
@@ -9,6 +10,7 @@ import {
   isAllowedFileType,
   isInvalidFileExtension,
   MAX_ZIP_ENTRY_COUNT,
+  MAX_ZIP_UNZIPPED_BYTES,
   MAX_ZIP_NESTING_DEPTH,
   normaliseFileType,
   validateAllowedFileTypes,
@@ -95,41 +97,40 @@ describe('File validation utils', () => {
     })
   })
 
-  // Note that blob version is unable to be tested as Jest is running in a node environment.
-  describe('getInvalidFileExtensionsInZip with nodebuffer', () => {
+  describe('getInvalidFileExtensionsInZip', () => {
     it('should return empty array when there is only valid files', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'onlyvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual([])
     })
 
     it('should return invalid extensions when zipped files are all invalid file extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'onlyinvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual(['.a', '.abc', '.py'])
     })
 
     it('should return only invalid extensions when zip has some valid file extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'invalidandvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual(['.a', '.oo'])
     })
 
     it('should exclude repeated invalid extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'repeated.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual(['.a'])
     })
 
     it('should exclude folders', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'folder.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual([])
     })
 
     it('should include invalid extensions in nested zip files', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'nestedInvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip('nodebuffer', file)
+      const actual = await getInvalidFileExtensionsInZip(file)
       expect(actual).toEqual(['.a', '.oo'])
     })
 
@@ -147,16 +148,12 @@ describe('File validation utils', () => {
 
     it('should resolve a zip nested within the allowed depth', async () => {
       const file = await nestZip(MAX_ZIP_NESTING_DEPTH - 1)
-      await expect(
-        getInvalidFileExtensionsInZip('nodebuffer', file),
-      ).resolves.toEqual([])
+      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
     })
 
     it('should reject a zip nested beyond the allowed depth', async () => {
       const file = await nestZip(MAX_ZIP_NESTING_DEPTH + 1)
-      await expect(
-        getInvalidFileExtensionsInZip('nodebuffer', file),
-      ).rejects.toThrow()
+      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
     })
 
     it('should reject a zip with more entries than allowed', async () => {
@@ -165,9 +162,7 @@ describe('File validation utils', () => {
         zip.file(`file-${i}.txt`, 'x')
       }
       const file = await zip.generateAsync({ type: 'nodebuffer' })
-      await expect(
-        getInvalidFileExtensionsInZip('nodebuffer', file),
-      ).rejects.toThrow()
+      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
     })
 
     it('should not leave an unhandled rejection when a nested zip precedes the entry limit', async () => {
@@ -180,13 +175,66 @@ describe('File validation utils', () => {
       }
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
-      await expect(
-        getInvalidFileExtensionsInZip('nodebuffer', file),
-      ).rejects.toThrow()
+      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
       await new Promise((resolve) => setTimeout(resolve, 100))
 
       process.off('unhandledRejection', unhandled)
       expect(unhandled).not.toHaveBeenCalled()
+    })
+    const zipOfZeros = (unzippedBytes: number): Promise<Buffer> =>
+      new JSZip()
+        .file('zeros.dat', Buffer.alloc(unzippedBytes), {
+          compression: 'STORE',
+        })
+        .generateAsync({ type: 'nodebuffer' })
+
+    it('should reject a nested zip that unzips past the size limit', async () => {
+      const zip = new JSZip().file(
+        'bomb.zip',
+        await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES + 1024 * 1024),
+        { compression: 'DEFLATE' },
+      )
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
+        'Zip file is too large when unzipped',
+      )
+    })
+
+    it('should reject when nested zips together unzip past the size limit', async () => {
+      const nested = await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES * 0.6)
+      const zip = new JSZip()
+        .file('a.zip', nested, { compression: 'DEFLATE' })
+        .file('b.zip', nested, { compression: 'DEFLATE' })
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
+        'Zip file is too large when unzipped',
+      )
+    })
+
+    it('should accept a nested zip that unzips within the size limit', async () => {
+      const zip = new JSZip().file(
+        'ok.zip',
+        await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES / 2),
+        { compression: 'DEFLATE' },
+      )
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
+    })
+
+    it('should accept a 20MB upload nested as deep as allowed', async () => {
+      let file = await new JSZip()
+        .file('photo.jpg', crypto.randomBytes(20 * 1024 * 1024))
+        .generateAsync({ type: 'nodebuffer' })
+      for (let i = 0; i < MAX_ZIP_NESTING_DEPTH; i++) {
+        file = await new JSZip()
+          .file(`level-${i}.zip`, file, { compression: 'DEFLATE' })
+          .generateAsync({ type: 'nodebuffer' })
+      }
+
+      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
     })
   })
 })
