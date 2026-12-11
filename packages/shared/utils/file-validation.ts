@@ -147,11 +147,12 @@ export const isAllowedFileType = (
  */
 export const MAX_ZIP_NESTING_DEPTH = 3
 export const MAX_ZIP_ENTRY_COUNT = 1000
-// Bounds the bytes inflated from nested zips across the whole archive tree,
-// so a small upload cannot expand into gigabytes in memory
-export const MAX_ZIP_INFLATED_BYTES = 50 * 1024 * 1024
+// Limits how much the nested zips in one upload can unzip to in total, so a
+// small upload cannot expand into gigabytes in memory
+export const MAX_ZIP_UNZIPPED_BYTES = 50 * 1024 * 1024
 
-// JSZip's types omit internalStream, the only API that can stop mid-inflate
+// JSZip's types omit internalStream, the only JSZip method that can stop
+// unzipping partway through a file
 type ChunkStream = {
   on(event: 'data', fn: (chunk: Uint8Array) => void): ChunkStream
   on(event: 'error', fn: (error: Error) => void): ChunkStream
@@ -164,9 +165,9 @@ export const getInvalidFileExtensionsInZip = (
   file: Blob | Buffer,
 ): Promise<string[]> => {
   let entryCount = 0
-  let inflatedBytes = 0
+  let unzippedBytes = 0
 
-  const inflateWithinBudget = (
+  const unzipWithinLimit = (
     fileEntry: JSZip.JSZipObject,
   ): Promise<Uint8Array> =>
     new Promise((resolve, reject) => {
@@ -179,24 +180,24 @@ export const getInvalidFileExtensionsInZip = (
       ).internalStream('uint8array')
       stream
         .on('data', (chunk) => {
-          inflatedBytes += chunk.length
-          if (inflatedBytes > MAX_ZIP_INFLATED_BYTES) {
+          unzippedBytes += chunk.length
+          if (unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
             stream.pause()
             chunks.length = 0
-            return reject(new Error('Zip file inflates too large'))
+            return reject(new Error('Zip file is too large when unzipped'))
           }
           chunks.push(chunk)
           entryBytes += chunk.length
         })
         .on('error', reject)
         .on('end', () => {
-          const inflated = new Uint8Array(entryBytes)
+          const unzipped = new Uint8Array(entryBytes)
           let offset = 0
           for (const chunk of chunks) {
-            inflated.set(chunk, offset)
+            unzipped.set(chunk, offset)
             offset += chunk.length
           }
-          resolve(inflated)
+          resolve(unzipped)
         })
         .resume()
     })
@@ -222,7 +223,7 @@ export const getInvalidFileExtensionsInZip = (
       }
       if (fileExt === '.zip') {
         return invalidFileExtensions.push(
-          inflateWithinBudget(fileEntry).then((nested) =>
+          unzipWithinLimit(fileEntry).then((nested) =>
             checkZipForInvalidFiles(nested, depth + 1),
           ),
         )

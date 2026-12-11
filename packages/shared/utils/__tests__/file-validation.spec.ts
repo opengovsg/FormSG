@@ -9,7 +9,7 @@ import {
   isAllowedFileType,
   isInvalidFileExtension,
   MAX_ZIP_ENTRY_COUNT,
-  MAX_ZIP_INFLATED_BYTES,
+  MAX_ZIP_UNZIPPED_BYTES,
   MAX_ZIP_NESTING_DEPTH,
   normaliseFileType,
   validateAllowedFileTypes,
@@ -180,44 +180,44 @@ describe('File validation utils', () => {
       process.off('unhandledRejection', unhandled)
       expect(unhandled).not.toHaveBeenCalled()
     })
-    // An inner zip of zeros stored uncompressed, wrapped with DEFLATE, so the
-    // upload is tiny but the nested entry inflates to roughly `inflatedBytes`
-    const deflatedZipOf = (inflatedBytes: number): Promise<Buffer> =>
+    // A zip holding `unzippedBytes` of zeros without compression. Adding it to
+    // another zip with compression shrinks it to a tiny upload.
+    const zipOfZeros = (unzippedBytes: number): Promise<Buffer> =>
       new JSZip()
-        .file('zeros.dat', Buffer.alloc(inflatedBytes), {
+        .file('zeros.dat', Buffer.alloc(unzippedBytes), {
           compression: 'STORE',
         })
         .generateAsync({ type: 'nodebuffer' })
 
-    it('should reject a nested zip that inflates beyond the byte budget', async () => {
+    it('should reject a nested zip that unzips past the size limit', async () => {
       const zip = new JSZip().file(
         'bomb.zip',
-        await deflatedZipOf(MAX_ZIP_INFLATED_BYTES + 1024 * 1024),
+        await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES + 1024 * 1024),
         { compression: 'DEFLATE' },
       )
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
       await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
-        'Zip file inflates too large',
+        'Zip file is too large when unzipped',
       )
     })
 
-    it('should count inflated bytes across sibling nested zips', async () => {
-      const half = await deflatedZipOf(MAX_ZIP_INFLATED_BYTES * 0.6)
+    it('should reject when nested zips together unzip past the size limit', async () => {
+      const nested = await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES * 0.6)
       const zip = new JSZip()
-        .file('a.zip', half, { compression: 'DEFLATE' })
-        .file('b.zip', half, { compression: 'DEFLATE' })
+        .file('a.zip', nested, { compression: 'DEFLATE' })
+        .file('b.zip', nested, { compression: 'DEFLATE' })
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
       await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
-        'Zip file inflates too large',
+        'Zip file is too large when unzipped',
       )
     })
 
-    it('should accept a nested zip that inflates within the byte budget', async () => {
+    it('should accept a nested zip that unzips within the size limit', async () => {
       const zip = new JSZip().file(
         'ok.zip',
-        await deflatedZipOf(MAX_ZIP_INFLATED_BYTES / 2),
+        await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES / 2),
         { compression: 'DEFLATE' },
       )
       const file = await zip.generateAsync({ type: 'nodebuffer' })
