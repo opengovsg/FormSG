@@ -42,7 +42,6 @@ import { isDescribedFieldType } from '~features/admin-form/responses/common/util
 import {
   getPendingResponseAtString,
   getWorkflowStatusText,
-  hasWorkflowSteps,
   hasWorkflowSubmission,
   MRF_STATUS,
 } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
@@ -375,10 +374,9 @@ export const ResponsesTable = () => {
     [currentPage1Indexed],
   )
 
-  const hasWorkflow = useMemo(
-    () => hasWorkflowSteps(form) && hasWorkflowSubmission(metadata),
-    [form, metadata],
-  )
+  // Keyed on the loaded submissions, not the form's current steps, so
+  // deleting every step does not hide the workflow data responses still carry.
+  const hasWorkflow = useMemo(() => hasWorkflowSubmission(metadata), [metadata])
 
   const isWorkflowActionsOn = useFeatureIsOn(featureFlags.workflowActions)
   const keepV4ResponseFormat = useFeatureIsOn(featureFlags.keepV4ResponseFormat)
