@@ -24,6 +24,7 @@ export const featureFlags = {
   delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
   delightfulDashboardPagination: 'delightful-dashboard-pagination' as const,
   delightfulDashboardSort: 'delightful-dashboard-sort' as const,
+  delightfulDashboardRowActions: 'delightful-dashboard-row-actions' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
   paymentInfoFormat: 'payment-info-format' as const,
