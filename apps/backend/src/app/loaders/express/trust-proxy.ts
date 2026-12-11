@@ -1,33 +1,10 @@
-// Published at https://www.cloudflare.com/ips/
-const CLOUDFLARE_IP_RANGES = [
-  '173.245.48.0/20',
-  '103.21.244.0/22',
-  '103.22.200.0/22',
-  '103.31.4.0/22',
-  '141.101.64.0/18',
-  '108.162.192.0/18',
-  '190.93.240.0/20',
-  '188.114.96.0/20',
-  '197.234.240.0/22',
-  '198.41.128.0/17',
-  '162.158.0.0/15',
-  '104.16.0.0/13',
-  '104.24.0.0/14',
-  '172.64.0.0/13',
-  '131.0.72.0/22',
-  '2400:cb00::/32',
-  '2606:4700::/32',
-  '2803:f800::/32',
-  '2405:b500::/32',
-  '2405:8100::/32',
-  '2a06:98c0::/29',
-  '2c0f:f248::/32',
-]
-
 /**
  * Value for express' `trust proxy` setting. Traffic reaches the app via
- * client -> Cloudflare -> ALB -> app, so req.ip resolves to the right-most
- * X-Forwarded-For entry not appended by the ALB (private VPC address) or a
- * Cloudflare edge. Client-supplied X-Forwarded-For entries are never trusted.
+ * client -> Cloudflare -> ALB -> app, and the ALB only accepts traffic from
+ * Cloudflare. Trusting the ALB and Cloudflare hops makes req.ip the address
+ * Cloudflare saw, ignoring any client-supplied X-Forwarded-For entries.
+ *
+ * Must match the number of proxies in front of the app. Update it in the same
+ * deploy as any edge change, e.g. 1 for client -> ALB -> app.
  */
-export const TRUSTED_PROXIES = ['uniquelocal', ...CLOUDFLARE_IP_RANGES]
+export const TRUST_PROXY_HOPS = 2

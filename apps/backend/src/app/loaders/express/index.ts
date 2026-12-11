@@ -25,7 +25,7 @@ import appLocals from './locals'
 import loggingMiddleware from './logging'
 import parserMiddlewares from './parser'
 import sessionMiddlewares from './session'
-import { TRUSTED_PROXIES } from './trust-proxy'
+import { TRUST_PROXY_HOPS } from './trust-proxy'
 
 const loadExpressApp = async (connection: Connection) => {
   forwardAsyncRejections()
@@ -38,7 +38,7 @@ const loadExpressApp = async (connection: Connection) => {
     switch (environment) {
       case 'production': {
         return function (app: Express) {
-          app.set('trust proxy', TRUSTED_PROXIES)
+          app.set('trust proxy', TRUST_PROXY_HOPS)
           return app
         }
       }
