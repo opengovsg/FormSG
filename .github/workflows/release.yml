@@ -58,7 +58,7 @@ jobs:
       # actions/checkout persists the DEPLOY_KEY for the origin remote, so the
       # push steps below can write the bump commit and tags back to develop.
       - name: Checkout develop
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: develop
           ssh-key: ${{ secrets.DEPLOY_KEY }}
@@ -176,7 +176,7 @@ jobs:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_RELEASE_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -302,7 +302,7 @@ jobs:
       SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
       SLACK_MENTION_GROUP_ID: S0408EGKLJX
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
