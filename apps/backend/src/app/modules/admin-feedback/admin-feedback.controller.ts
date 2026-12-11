@@ -1,6 +1,6 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
-import { AdminCsatScore, ErrorDto } from 'formsg-shared/types'
+import { AdminFeedbackRatingValue, ErrorDto } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
 
 import { IAdminFeedbackSchema } from 'src/types'
@@ -22,6 +22,7 @@ const valdiateSubmitAdminFeedbackParams = celebrate({
       // the star rating UI fully replaces it.
       rating: Joi.number().integer().min(0).max(1),
       // The new 1-5 CSAT measure, on its own key.
+      easeOfUse: Joi.number().integer().min(1).max(5),
       csat: Joi.number().integer().min(1).max(5),
       comment: Joi.string(),
       triggerSource: Joi.string()
@@ -36,7 +37,8 @@ const valdiateSubmitAdminFeedbackParams = celebrate({
       formId: Joi.string().optional(),
     })
     // Exactly one of the two scales. Never translate between them.
-    .xor('rating', 'csat'),
+    .with('easeOfUse', 'triggerSource')
+    .xor('rating', 'csat', 'easeOfUse'),
 })
 
 /**
@@ -54,14 +56,15 @@ const submitAdminFeedback: ControllerHandler<
   { message: string; feedback: IAdminFeedbackSchema } | ErrorDto,
   {
     rating?: number
-    csat?: AdminCsatScore
+    easeOfUse?: AdminFeedbackRatingValue
+    csat?: AdminFeedbackRatingValue
     comment?: string
     triggerSource?: string
     formId?: string
   }
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
-  const { rating, csat, comment, triggerSource, formId } = req.body
+  const { rating, csat, easeOfUse, comment, triggerSource, formId } = req.body
   const sourceTag: Record<string, string> = triggerSource
     ? { triggerSource }
     : {}
@@ -91,6 +94,7 @@ const submitAdminFeedback: ControllerHandler<
     userId: sessionUserId,
     rating,
     csat,
+    easeOfUse,
     comment,
     triggerSource,
     formId,
@@ -127,23 +131,29 @@ const validateUpdateAdminFormFeedback = celebrate({
     .keys({
       // Legacy thumbs (0/1).
       rating: Joi.number().integer().min(0).max(1),
+      easeOfUse: Joi.number().integer().min(1).max(5),
       csat: Joi.number().integer().min(1).max(5),
       comment: Joi.string(),
     })
     // At most one scale. A comment-only edit stays valid, but a single row can
     // never carry both scales.
-    .oxor('rating', 'csat'),
+    .oxor('rating', 'csat', 'easeOfUse'),
 })
 
 const updateAdminFeedback: ControllerHandler<
   { feedbackId: string },
   { message: string } | ErrorDto,
-  { rating?: number; csat?: AdminCsatScore; comment?: string }
+  {
+    rating?: number
+    csat?: AdminFeedbackRatingValue
+    easeOfUse?: AdminFeedbackRatingValue
+    comment?: string
+  }
 > = async (req, res) => {
   const { feedbackId } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
 
-  const { rating, csat, comment } = req.body
+  const { rating, csat, easeOfUse, comment } = req.body
 
   return AdminFeedbackService.updateAdminFeedback({
     feedbackId,
@@ -151,6 +161,7 @@ const updateAdminFeedback: ControllerHandler<
     comment,
     rating,
     csat,
+    easeOfUse,
   })
     .map(() =>
       res

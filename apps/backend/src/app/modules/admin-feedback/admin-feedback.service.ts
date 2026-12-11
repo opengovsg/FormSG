@@ -1,4 +1,4 @@
-import { AdminCsatScore } from 'formsg-shared/types'
+import { AdminFeedbackRatingValue } from 'formsg-shared/types'
 import { isEmpty } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
@@ -16,7 +16,8 @@ export type Feedback = {
   comment?: string
   /** @deprecated Legacy thumbs (0/1). New rows write `csat`. */
   rating?: number
-  csat?: AdminCsatScore
+  easeOfUse?: AdminFeedbackRatingValue
+  csat?: AdminFeedbackRatingValue
   /** True if the feedback was edited (score or comment) after creation. */
   feedbackChanged?: boolean
 }
@@ -36,6 +37,7 @@ export type Feedback = {
 export const insertAdminFeedback = ({
   userId,
   rating,
+  easeOfUse,
   csat,
   comment,
   triggerSource,
@@ -43,7 +45,8 @@ export const insertAdminFeedback = ({
 }: {
   userId: string
   rating?: number
-  csat?: AdminCsatScore
+  easeOfUse?: AdminFeedbackRatingValue
+  csat?: AdminFeedbackRatingValue
   comment?: string
   triggerSource?: string
   formId?: string
@@ -53,6 +56,7 @@ export const insertAdminFeedback = ({
       userId,
       rating,
       csat,
+      easeOfUse,
       comment,
       triggerSource,
       formId,
@@ -89,17 +93,20 @@ export const updateAdminFeedback = ({
   userId,
   comment,
   rating,
+  easeOfUse,
   csat,
 }: {
   feedbackId: string
   userId: string
   comment?: string
   rating?: number
-  csat?: AdminCsatScore
+  easeOfUse?: AdminFeedbackRatingValue
+  csat?: AdminFeedbackRatingValue
 }) => {
   const updateObj: Partial<Feedback> = {
     ...(comment !== undefined && { comment }),
     ...(rating !== undefined && { rating }),
+    ...(easeOfUse !== undefined && { easeOfUse }),
     ...(csat !== undefined && { csat }),
   }
   // Any post-creation edit (score or comment) marks the feedback as changed.
@@ -110,7 +117,13 @@ export const updateAdminFeedback = ({
 
   return ResultAsync.fromPromise(
     AdminFeedbackModel.updateOne(
-      { _id: feedbackId, userId: userId },
+      {
+        _id: feedbackId,
+        userId,
+        ...(easeOfUse !== undefined && { easeOfUse: { $exists: true } }),
+        ...(csat !== undefined && { csat: { $exists: true } }),
+        ...(rating !== undefined && { rating: { $exists: true } }),
+      },
       { $set: updateObj },
     ),
     (error) => {
@@ -127,7 +140,7 @@ export const updateAdminFeedback = ({
       return new DatabaseError('Admin feedback could not be created')
     },
   ).andThen((mongoResult) => {
-    if (!mongoResult.modifiedCount) {
+    if (!mongoResult.matchedCount) {
       logger.error({
         message: 'Unable to retrieve feedback document',
         meta: {

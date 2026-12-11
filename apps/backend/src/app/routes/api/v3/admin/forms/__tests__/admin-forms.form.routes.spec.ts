@@ -3240,6 +3240,34 @@ describe('admin-form.form.routes', () => {
     const MOCK_COMMENT = 'mock comment'
     const MOCK_CSAT = 3
 
+    it('keeps task ease separate through creation and subsequent edits', async () => {
+      const resp = await request
+        .post('/admin/forms/feedback')
+        .send({ easeOfUse: 3, triggerSource: 'workflow' })
+      expect(resp.status).toBe(200)
+      const path = '/admin/forms/feedback/' + resp.body.feedback._id
+      expect(
+        (await request.patch(path).send({ easeOfUse: 4, comment: 'Easy' }))
+          .status,
+      ).toBe(200)
+      expect((await request.patch(path).send({ csat: 5 })).status).toBe(404)
+      const saved = await AdminFeedbackModel.findById(resp.body.feedback._id)
+      expect(saved?.easeOfUse).toBe(4)
+      expect(saved?.triggerSource).toBe('workflow')
+      expect(saved?.csat).toBeUndefined()
+      expect(saved?.rating).toBeUndefined()
+    })
+
+    it.each([
+      { easeOfUse: 4 },
+      { easeOfUse: 6, triggerSource: 'publish' },
+      { easeOfUse: 4, csat: 4, triggerSource: 'publish' },
+    ])('rejects invalid ease feedback %o', async (body) => {
+      expect(
+        (await request.post('/admin/forms/feedback').send(body)).status,
+      ).toBe(400)
+    })
+
     it('should return 200 when the request is successful', async () => {
       // Arrange
       const distributionSpy = jest.spyOn(statsdClient, 'distribution')
