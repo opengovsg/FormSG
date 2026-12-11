@@ -1,4 +1,17 @@
+import type {
+  AdminFeedbackQuestionType,
+  AdminFeedbackTriggerSource,
+} from './admin_feedback'
+
+export type AdminFeedbackDisplayedContent = {
+  questionType: AdminFeedbackQuestionType
+  triggerSource: AdminFeedbackTriggerSource
+  displayedAt: string
+  promptPosition?: 'first' | 'later'
+}
+
 export enum AnalyticsEventType {
+  AdminFeedbackDisplayed = 'admin.feedback.displayed',
   ResultsDownload = 'results.download',
   ResultsDownloadFinished = 'results.download.finished',
   ResultsSavedViewCreated = 'results.saved_view.created',
@@ -77,6 +90,10 @@ export type ResultsColumnToggledContent = {
 }
 
 export type AnalyticsEventInput =
+  | {
+      type: AnalyticsEventType.AdminFeedbackDisplayed
+      content: AdminFeedbackDisplayedContent
+    }
   | {
       type: AnalyticsEventType.ResultsDownload
       content: ResultsDownloadContent

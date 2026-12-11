@@ -1,4 +1,8 @@
-import { AnalyticsEventInput } from 'formsg-shared/types'
+import {
+  AdminFeedbackDisplayedContent,
+  AnalyticsEventInput,
+  AnalyticsEventType,
+} from 'formsg-shared/types'
 
 import { ApiService } from '~services/ApiService'
 
@@ -13,3 +17,12 @@ export const logAnalyticsEvent = (
     .then(() => undefined)
     .catch(() => undefined)
 }
+
+export const logFeedbackDisplay = (
+  formId: string,
+  content: AdminFeedbackDisplayedContent,
+): void =>
+  logAnalyticsEvent(formId, {
+    type: AnalyticsEventType.AdminFeedbackDisplayed,
+    content,
+  })

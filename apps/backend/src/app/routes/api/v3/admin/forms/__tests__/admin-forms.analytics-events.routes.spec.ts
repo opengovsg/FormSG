@@ -57,6 +57,38 @@ describe('admin-forms.analytics-events.routes', () => {
     const post = (formId: string, body: object) =>
       request.post(`/admin/forms/${formId}/analytics-events`).send(body)
 
+    it.each([undefined, 'first', 'later'])(
+      'stores a feedback display with position %s',
+      async (promptPosition) => {
+        const content = {
+          questionType: promptPosition === 'later' ? 'easeOfUse' : 'csat',
+          triggerSource: 'publish',
+          displayedAt: '2026-12-01T00:00:00.000Z',
+          ...(promptPosition ? { promptPosition } : {}),
+        }
+        const response = await post(form._id, {
+          type: AnalyticsEventType.AdminFeedbackDisplayed,
+          content,
+        })
+        expect(response.status).toBe(204)
+        const [event] = await AnalyticsEventModel.find().lean()
+        expect(event.content).toEqual(content)
+      },
+    )
+
+    it('rejects a feedback display with an unknown trigger', async () => {
+      const response = await post(form._id, {
+        type: AnalyticsEventType.AdminFeedbackDisplayed,
+        content: {
+          questionType: 'csat',
+          triggerSource: 'view',
+          displayedAt: new Date().toISOString(),
+        },
+      })
+      expect(response.status).toBe(400)
+      expect(await AnalyticsEventModel.countDocuments()).toBe(0)
+    })
+
     it('should return 204 and store a download event with its content', async () => {
       const content = {
         dashboardVersion: 'v2',
