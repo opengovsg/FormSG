@@ -2,10 +2,12 @@ import JSZip from 'jszip'
 
 import fs from 'fs'
 import path from 'path'
+import { crc32 } from 'zlib'
 
 import {
   getFileExtension,
   getInvalidFileExtensionsInZip,
+  inspectZip,
   isAllowedFileType,
   isInvalidFileExtension,
   MAX_ZIP_ENTRY_COUNT,
@@ -19,7 +21,7 @@ const RESOURCES = path.join(__dirname, '../../../../__tests__/resources')
 describe('File validation utils', () => {
   describe('getFileExtension', () => {
     it('should handle file name with extension', () => {
-      const actual = getFileExtension('image.jpg')
+      const actual = getFileExtension('image.JPG')
       expect(actual).toEqual('.jpg')
     })
 
@@ -139,7 +141,7 @@ describe('File validation utils', () => {
         .generateAsync({ type: 'nodebuffer' })
       for (let i = 0; i < depth; i++) {
         inner = await new JSZip()
-          .file(`level-${i}.zip`, inner)
+          .file(`level-${i}.ZiP`, inner)
           .generateAsync({ type: 'nodebuffer' })
       }
       return inner
@@ -187,6 +189,126 @@ describe('File validation utils', () => {
 
       process.off('unhandledRejection', unhandled)
       expect(unhandled).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('inspectZip', () => {
+    it('lists entries in order with their count, and the invalid extensions on request, nested zips included', async () => {
+      const nested = new JSZip()
+      nested.file('run.exe', 'x')
+      const zip = new JSZip()
+      zip.file('b.pdf', 'x')
+      zip.folder('docs')
+      zip.file('inner.ZIP', await nested.generateAsync({ type: 'nodebuffer' }))
+
+      const { decompressAndFindInvalidExtensions, ...result } =
+        await inspectZip(await zip.generateAsync({ type: 'nodebuffer' }))
+
+      expect(result).toEqual({
+        entryNames: ['b.pdf', 'docs/', 'inner.ZIP'],
+        isUncompressed: true,
+        hasExtraBytes: false,
+        hasMismatchedNames: false,
+      })
+      await expect(decompressAndFindInvalidExtensions()).resolves.toEqual([
+        '.exe',
+      ])
+    })
+
+    it('reports a zip with a compressed entry as not stored', async () => {
+      const zip = new JSZip()
+      zip.file('a.pdf', 'x'.repeat(100))
+      zip.file('b.pdf', 'x'.repeat(100), { compression: 'DEFLATE' })
+
+      const { isUncompressed } = await inspectZip(
+        await zip.generateAsync({ type: 'nodebuffer' }),
+      )
+
+      expect(isUncompressed).toBe(false)
+    })
+
+    it('reports a zip with bytes added before it', async () => {
+      const zip = new JSZip()
+      zip.file('a.pdf', 'x')
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      const { hasExtraBytes } = await inspectZip(
+        Buffer.concat([Buffer.alloc(10), file]),
+      )
+
+      expect(hasExtraBytes).toBe(true)
+    })
+
+    it('reports names whose central records point at each other’s local headers', async () => {
+      const zip = new JSZip()
+      zip.file('x.zip', 'x')
+      zip.file('y.pdf', 'y')
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+      const firstRecord = file.indexOf('PK\x01\x02', 0, 'latin1')
+      const secondRecord = file.indexOf('PK\x01\x02', firstRecord + 1, 'latin1')
+      const firstLocalHeader = file.readUInt32LE(firstRecord + 42)
+      file.writeUInt32LE(file.readUInt32LE(secondRecord + 42), firstRecord + 42)
+      file.writeUInt32LE(firstLocalHeader, secondRecord + 42)
+
+      const { hasMismatchedNames } = await inspectZip(file)
+
+      expect(hasMismatchedNames).toBe(true)
+    })
+
+    it('reports a name JSZip resolves out of its parent folder', async () => {
+      const zip = new JSZip()
+      zip.file('../x.pdf', 'x', { createFolders: false })
+
+      const { entryNames, hasMismatchedNames } = await inspectZip(
+        await zip.generateAsync({ type: 'nodebuffer' }),
+      )
+
+      expect(entryNames).toEqual(['x.pdf'])
+      expect(hasMismatchedNames).toBe(true)
+    })
+
+    it('reports a name JSZip takes from a Unicode Path extra field', async () => {
+      const zip = new JSZip()
+      zip.file('run.exe', 'x')
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+      const record = file.indexOf('PK\x01\x02', 0, 'latin1')
+      const extraFieldEnd =
+        record +
+        46 +
+        file.readUInt16LE(record + 28) +
+        file.readUInt16LE(record + 30)
+      const unicodeName = Buffer.from('run.pdf')
+      const unicodePath = Buffer.alloc(9 + unicodeName.length)
+      unicodePath.writeUInt16LE(0x7075, 0)
+      unicodePath.writeUInt16LE(5 + unicodeName.length, 2)
+      unicodePath.writeUInt8(1, 4)
+      unicodePath.writeUInt32LE(crc32('run.exe'), 5)
+      unicodeName.copy(unicodePath, 9)
+      const withUnicodePath = Buffer.concat([
+        file.subarray(0, extraFieldEnd),
+        unicodePath,
+        file.subarray(extraFieldEnd),
+      ])
+      withUnicodePath.writeUInt16LE(
+        file.readUInt16LE(record + 30) + unicodePath.length,
+        record + 30,
+      )
+      const endOfCentralDirectory = withUnicodePath.lastIndexOf(
+        'PK\x05\x06',
+        -1,
+        'latin1',
+      )
+      withUnicodePath.writeUInt32LE(
+        withUnicodePath.readUInt32LE(endOfCentralDirectory + 12) +
+          unicodePath.length,
+        endOfCentralDirectory + 12,
+      )
+
+      const { entryNames, hasMismatchedNames } =
+        await inspectZip(withUnicodePath)
+
+      expect(entryNames).toEqual(['run.pdf'])
+      expect(hasMismatchedNames).toBe(true)
     })
   })
 })

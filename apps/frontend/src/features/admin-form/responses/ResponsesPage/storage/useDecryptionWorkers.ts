@@ -7,10 +7,10 @@ import saveAs from 'file-saver'
 import JSZip from 'jszip'
 
 import { featureFlags } from 'formsg-shared/constants'
+import { sanitizeFilename } from 'formsg-shared/utils/filename'
 
 import { env } from '~/env'
 
-import { sanitizeFilename } from '~utils/sanitizeFilename'
 import { waitForMs } from '~utils/waitForMs'
 
 import { useAdminForm } from '~features/admin-form/common/queries'

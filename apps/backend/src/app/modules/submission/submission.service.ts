@@ -15,6 +15,7 @@ import {
   SubmissionPaymentDto,
   SubmissionType,
 } from 'formsg-shared/types'
+import { isMultiAttachmentAnswer } from 'formsg-shared/utils/multi-attachment'
 import { applyMyInfoPrefixToFormFields } from 'formsg-shared/utils/myinfo-prefix'
 import { StatusCodes } from 'http-status-codes'
 import omit from 'lodash/omit'
@@ -1130,7 +1131,13 @@ export const validateAttachments = (
     return errAsync(new AttachmentTooLargeError())
   }
   return ResultAsync.fromPromise(
-    getInvalidFileExtensions(attachments),
+    getInvalidFileExtensions(
+      mapAttachmentsFromResponses(
+        parsedResponses.filter(
+          (response) => !isMultiAttachmentAnswer(response),
+        ),
+      ),
+    ),
     (error) => {
       logger.error({
         message: 'Error while validating attachment file extensions',

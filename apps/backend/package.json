@@ -161,6 +161,7 @@
     "form-data": "^4.0.6",
     "jest": "^30.5.2",
     "jest-extended": "^4.0.2",
+    "jszip": "^3.10.1",
     "maildev": "^2.2.1",
     "mockdate": "^3.0.5",
     "node-mocks-http": "^1.17.2",

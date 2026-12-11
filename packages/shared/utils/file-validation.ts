@@ -93,14 +93,14 @@ export const VALID_WHITELIST_FILE_EXTENSIONS = ['.csv']
  * Extracts the file extension of a given filename.
  *
  * @param filename name of the file to check the extension for
- * @return the file extension if it exists, otherwise an empty string.
+ * @return the lowercase file extension if it exists, otherwise an empty string.
  */
 export const getFileExtension = (filename: string): string => {
   const splits = filename.split('.')
   if (splits.length < 2) {
     return ''
   }
-  return `.${splits[splits.length - 1]}`
+  return `.${splits[splits.length - 1].toLowerCase()}`
 }
 
 /**
@@ -135,7 +135,7 @@ export const isAllowedFileType = (
 ): boolean =>
   allowsEveryFileType(allowedFileTypes) ||
   (!hasControlCharacters(filename) &&
-    allowedFileTypes.includes(getFileExtension(filename).toLowerCase()))
+    allowedFileTypes.includes(getFileExtension(filename)))
 
 /**
  * Dives into a zip file and recursively checks if it contains
@@ -188,4 +188,100 @@ export const getInvalidFileExtensionsInZip = (
     return uniq(flattenDeep(results))
   }
   return checkZipForInvalidFiles(file, 0)
+}
+
+export const inspectZip = async (
+  file: Buffer,
+): Promise<{
+  entryNames: string[]
+  isUncompressed: boolean
+  hasExtraBytes: boolean
+  hasMismatchedNames: boolean
+  decompressAndFindInvalidExtensions: () => Promise<string[]>
+}> => {
+  const zip = await JSZip.loadAsync(file)
+  const decompressAndFindInvalidExtensions = async () => {
+    const invalidExtensions = await Promise.all(
+      zip
+        .filter((_relativePath, entry) => !entry.dir)
+        .map(async (entry) => {
+          const fileExt = getFileExtension(entry.name)
+          if (isInvalidFileExtension(fileExt)) return [fileExt]
+          if (fileExt !== '.zip') return []
+          return getInvalidFileExtensionsInZip(
+            'nodebuffer',
+            await entry.async('nodebuffer'),
+          )
+        }),
+    )
+    return uniq(flattenDeep(invalidExtensions))
+  }
+  const entryNames = Object.keys(zip.files)
+  const { centralNames, hasMismatchedLocalNames, ...centralDirectory } =
+    readCentralDirectory(file)
+  // JSZip can rename an entry, as it resolves `..` and reads Unicode Path extra fields
+  const entryNameSet = new Set(entryNames)
+  return {
+    entryNames,
+    ...centralDirectory,
+    hasMismatchedNames:
+      hasMismatchedLocalNames ||
+      centralNames.length !== entryNames.length ||
+      centralNames.some((name) => !entryNameSet.has(name)),
+    decompressAndFindInvalidExtensions,
+  }
+}
+
+/** Names other unzip tools show, walked like JSZip does (until the record signature stops), as JSZip itself names entries from local headers and drops repeats */
+const readCentralDirectory = (
+  file: Buffer,
+): {
+  centralNames: string[]
+  hasMismatchedLocalNames: boolean
+  isUncompressed: boolean
+  hasExtraBytes: boolean
+} => {
+  const CENTRAL_DIRECTORY_RECORD = 0x02014b50
+  const LOCAL_FILE_HEADER = 0x04034b50
+  const STORED = 0
+  const endOfCentralDirectory = file.lastIndexOf('PK\x05\x06', -1, 'latin1')
+  let offset = file.readUInt32LE(endOfCentralDirectory + 16)
+  // JSZip shifts its offsets past added bytes, so it would read other records than these
+  const hasExtraBytes =
+    offset + file.readUInt32LE(endOfCentralDirectory + 12) !==
+    endOfCentralDirectory
+  const centralNames: string[] = []
+  let hasMismatchedLocalNames = false
+  let isUncompressed = true
+  while (
+    offset + 46 <= file.length &&
+    file.readUInt32LE(offset) === CENTRAL_DIRECTORY_RECORD
+  ) {
+    isUncompressed &&= file.readUInt16LE(offset + 10) === STORED
+    const nameLength = file.readUInt16LE(offset + 28)
+    const centralName = file.subarray(offset + 46, offset + 46 + nameLength)
+    centralNames.push(centralName.toString('utf8'))
+    // Other unzip tools take each record's data from the local header it points at, so that header must carry the name JSZip checked
+    const localHeader = file.readUInt32LE(offset + 42)
+    hasMismatchedLocalNames ||=
+      localHeader + 30 > file.length ||
+      file.readUInt32LE(localHeader) !== LOCAL_FILE_HEADER ||
+      !file
+        .subarray(
+          localHeader + 30,
+          localHeader + 30 + file.readUInt16LE(localHeader + 26),
+        )
+        .equals(centralName)
+    offset +=
+      46 +
+      nameLength +
+      file.readUInt16LE(offset + 30) +
+      file.readUInt16LE(offset + 32)
+  }
+  return {
+    centralNames,
+    hasMismatchedLocalNames,
+    isUncompressed,
+    hasExtraBytes,
+  }
 }
