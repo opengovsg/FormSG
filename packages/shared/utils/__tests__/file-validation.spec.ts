@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 
@@ -221,6 +222,20 @@ describe('File validation utils', () => {
         { compression: 'DEFLATE' },
       )
       const file = await zip.generateAsync({ type: 'nodebuffer' })
+
+      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
+    })
+
+    it('should accept a 20MB upload nested as deep as allowed', async () => {
+      // Random bytes stand in for real files, which barely shrink when zipped
+      let file = await new JSZip()
+        .file('photo.jpg', crypto.randomBytes(20 * 1024 * 1024))
+        .generateAsync({ type: 'nodebuffer' })
+      for (let i = 0; i < MAX_ZIP_NESTING_DEPTH; i++) {
+        file = await new JSZip()
+          .file(`level-${i}.zip`, file, { compression: 'DEFLATE' })
+          .generateAsync({ type: 'nodebuffer' })
+      }
 
       await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
     })

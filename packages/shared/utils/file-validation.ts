@@ -148,8 +148,11 @@ export const isAllowedFileType = (
 export const MAX_ZIP_NESTING_DEPTH = 3
 export const MAX_ZIP_ENTRY_COUNT = 1000
 // Limits how much the nested zips in one upload can unzip to in total, so a
-// small upload cannot expand into gigabytes in memory
-export const MAX_ZIP_UNZIPPED_BYTES = 50 * 1024 * 1024
+// small upload cannot expand into gigabytes in memory.
+// Rationale: every nesting level is held in memory at once and counts toward
+// the total, so a real 20MB upload nested MAX_ZIP_NESTING_DEPTH levels deep
+// counts as about 60MB. 70MB accepts that with headroom.
+export const MAX_ZIP_UNZIPPED_BYTES = 70 * 1024 * 1024
 
 // JSZip's types omit internalStream, the only JSZip method that can stop
 // unzipping partway through a file
