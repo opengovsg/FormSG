@@ -181,8 +181,6 @@ describe('File validation utils', () => {
       process.off('unhandledRejection', unhandled)
       expect(unhandled).not.toHaveBeenCalled()
     })
-    // A zip holding `unzippedBytes` of zeros without compression. Adding it to
-    // another zip with compression shrinks it to a tiny upload.
     const zipOfZeros = (unzippedBytes: number): Promise<Buffer> =>
       new JSZip()
         .file('zeros.dat', Buffer.alloc(unzippedBytes), {
@@ -227,7 +225,6 @@ describe('File validation utils', () => {
     })
 
     it('should accept a 20MB upload nested as deep as allowed', async () => {
-      // Random bytes stand in for real files, which barely shrink when zipped
       let file = await new JSZip()
         .file('photo.jpg', crypto.randomBytes(20 * 1024 * 1024))
         .generateAsync({ type: 'nodebuffer' })
