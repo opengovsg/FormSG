@@ -35,6 +35,7 @@ export type EmailPreviewOption = {
   value: string
   label: string
   props: EmailMessageProps
+  acknowledgementOff?: boolean
 }
 export type EmailDrafts = Record<
   string,
@@ -58,11 +59,7 @@ export const canIncludeResponseSummary = (
 ) =>
   form.responseMode === FormResponseMode.Email || !form.payments_field?.enabled
 
-export const groupNames = {
-  completion: 'Completion emails',
-  confirmation: 'Acknowledgement emails',
-  payment: 'Payment receipts',
-} as const
+const kinds = ['completion', 'confirmation', 'payment'] as const
 
 function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
   const workflow =
@@ -88,15 +85,18 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
     collectsPayment &&
     settings.responseMode === FormResponseMode.Multirespondent
   )
-  // Named as on its card, in quotes so the name reads apart from the sentence.
+  // Named as on its card.
   const title = (field: { _id: string; title: string }) =>
     `${questionNumbers.get(field._id)}. ${field.title || 'Untitled Email field'}`
+  // In quotes so the name reads apart from the sentence.
+  const to = (field: { _id: string; title: string }) =>
+    `Email entered in "${title(field)}"`
   for (const field of sendsFieldConfirmations ? emailFields : []) {
     rows.push({
       id: field._id,
       kind: 'confirmation',
       title: title(field),
-      to: `Email entered in "${title(field)}"`,
+      to: to(field),
       field,
     })
   }
@@ -130,10 +130,10 @@ function getScanRows(form: AdminFormDto, settings: FormSettings): ScanRow[] {
       ...otherParties,
       ...(stepOneField
         ? [
-            `Email entered in "${title({
+            to({
               _id: settings.stepOneEmailNotificationFieldId ?? '',
               title: stepOneField.title,
-            })}"`,
+            }),
           ]
         : []),
       ...notifiedSteps.map(
@@ -161,11 +161,6 @@ export function buildEmailPreviewCatalog(
   const isMrf = form.responseMode === FormResponseMode.Multirespondent
   const workflow = isMrf ? (form.workflow ?? []) : []
   const isApproval = workflow.some((step) => !!step.approval_field)
-  // A workflow only sends a field confirmation when a step can collect
-  // its answer. An MRF without steps treats every field as editable.
-  const assignedFields = workflow.length
-    ? new Set(workflow.flatMap((step) => step.edit ?? []))
-    : undefined
   const common = {
     formTitle: form.title,
     formId: form._id,
@@ -178,34 +173,39 @@ export function buildEmailPreviewCatalog(
     isApproval,
   }
 
-  const options: EmailPreviewOption[] = []
-  for (const kind of Object.keys(groupNames)) {
+  const options: (EmailPreviewOption & { rowId: string })[] = []
+  for (const kind of kinds) {
     for (const row of rows.filter((entry) => entry.kind === kind)) {
       const props = { ...common, kind: row.kind, recipientLabel: row.to }
       if (row.kind === 'completion' && !row.hasRecipients) continue
       if (row.kind === 'completion' && isApproval) {
         options.push(
           {
+            rowId: row.id,
             value: 'completion-approved',
-            label: 'Approved',
+            label: 'Completion - Approved',
             props: { ...props, outcome: 'approved' },
           },
           {
+            rowId: row.id,
             value: 'completion-not-approved',
-            label: 'Not approved',
+            label: 'Completion - Not approved',
             props: { ...props, outcome: 'not-approved' },
           },
         )
       } else if (row.kind === 'confirmation') {
         const confirmation = drafts[row.id] ?? row.field.autoReplyOptions
-        if (
-          !confirmation?.hasAutoReply ||
-          (assignedFields && !assignedFields.has(row.id))
-        )
-          continue
-        options.push({
+        const item = {
+          rowId: row.id,
           value: row.id,
-          label: row.title,
+          label: `Acknowledgement - ${row.title}`,
+        }
+        if (!confirmation?.hasAutoReply) {
+          options.push({ ...item, props, acknowledgementOff: true })
+          continue
+        }
+        options.push({
+          ...item,
           props: {
             ...props,
             senderName: confirmation.autoReplySender,
@@ -224,8 +224,9 @@ export function buildEmailPreviewCatalog(
             ? settings.payments_field.amount_cents
             : undefined
         options.push({
+          rowId: row.id,
           value: row.id,
-          label: row.title,
+          label: row.kind === 'completion' ? 'Completion' : row.title,
           props: { ...props, fixedAmountCents },
         })
       }

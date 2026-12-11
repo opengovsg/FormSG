@@ -31,7 +31,7 @@ it('shows the email being edited in the preview and marks its card', async () =>
   ).toBeInTheDocument()
 })
 
-it('highlights a switched-off Email field and leaves its preview blank', async () => {
+it('explains a switched-off Email field and still allows opening full Preview', async () => {
   const Page = composeStory(stories.WorkshopApproval, stories.default)
   render(<Page />)
   const card = await screen.findByRole('button', { name: /Applicant’s Email/ })
@@ -47,7 +47,10 @@ it('highlights a switched-off Email field and leaves its preview blank', async (
       name: 'Preview email in new tab',
       hidden: true,
     }),
-  ).toBeDisabled()
+  ).toBeEnabled()
+  expect(
+    screen.getByText('Acknowledgement emails are off for this field.'),
+  ).toBeInTheDocument()
 
   await userEvent.click(toggle)
   expect(screen.getByTitle('Email message preview')).toBeInTheDocument()
@@ -106,6 +109,6 @@ it('takes the admin to the settings of the email picked in the preview', async (
   expect(card).toHaveAttribute('aria-expanded', 'true')
   expect(card).toHaveFocus()
 
-  await pick(/^Approved$/)
+  await pick(/^Completion - Approved$/)
   expect(screen.getByRole('combobox', { name: /Recipients/ })).toHaveFocus()
 })
