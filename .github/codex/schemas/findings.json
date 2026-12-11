@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "line", "severity", "confidence", "title", "body"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Repo-relative path, exactly as the diff spells it."
+          },
+          "line": {
+            "type": "integer",
+            "description": "Line in the post-change file that this diff added or modified."
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["P0", "P1", "P2"]
+          },
+          "confidence": {
+            "type": "integer",
+            "description": "0-100 that this is real and in scope."
+          },
+          "title": {
+            "type": "string",
+            "description": "One line, under 80 characters."
+          },
+          "body": {
+            "type": "string",
+            "description": "The concrete failure, then the fix. Under 120 words."
+          }
+        }
+      }
+    }
+  }
+}
