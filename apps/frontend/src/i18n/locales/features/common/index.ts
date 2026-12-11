@@ -90,6 +90,29 @@ export interface Common {
     Saturdays: string
     Sundays: string
   }
+  months: {
+    january: { full: string; short: string }
+    february: { full: string; short: string }
+    march: { full: string; short: string }
+    april: { full: string; short: string }
+    may: { full: string; short: string }
+    june: { full: string; short: string }
+    july: { full: string; short: string }
+    august: { full: string; short: string }
+    september: { full: string; short: string }
+    october: { full: string; short: string }
+    november: { full: string; short: string }
+    december: { full: string; short: string }
+  }
+  weekdays: {
+    sunday: { full: string; short: string }
+    monday: { full: string; short: string }
+    tuesday: { full: string; short: string }
+    wednesday: { full: string; short: string }
+    thursday: { full: string; short: string }
+    friday: { full: string; short: string }
+    saturday: { full: string; short: string }
+  }
   today: string
   tomorrow: string
   yesterday: string

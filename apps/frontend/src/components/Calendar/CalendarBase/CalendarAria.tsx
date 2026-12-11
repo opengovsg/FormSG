@@ -1,46 +1,62 @@
 import { memo, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { VisuallyHidden } from '@chakra-ui/react'
 
 import { useCalendar } from './CalendarContext'
-import { MONTH_NAMES } from './utils'
+import { useCalendarNames } from './useCalendarNames'
 
 export const CalendarAria = memo(() => {
+  const { t } = useTranslation()
   const { monthsToDisplay, currMonth, currYear, selectedDates } = useCalendar()
+  const { monthNames } = useCalendarNames()
 
   const displayedMonthsAriaLiveText = useMemo(() => {
     const endMonthNum = (currMonth + monthsToDisplay - 1) % 12
-    const startMonth = MONTH_NAMES[currMonth].fullName
-    const endMonth = MONTH_NAMES[endMonthNum].fullName
+    const startMonth = monthNames[currMonth].fullName
+    const endMonth = monthNames[endMonthNum].fullName
     if (startMonth === endMonth) {
-      return `Currently displaying ${MONTH_NAMES[currMonth].fullName} ${currYear}`
+      return t('components.calendar.ariaLive.currentlyDisplayingMonth', {
+        month: startMonth,
+        // as a string, so the year is not formatted with a thousands separator
+        year: String(currYear),
+      })
     }
-    if (endMonthNum < currMonth) {
-      return `Currently displaying ${startMonth} ${currYear} to ${endMonth} ${
-        currYear + 1
-      }`
-    }
-    return `Currently displaying ${startMonth} ${currYear} to ${endMonth} ${currYear}`
-  }, [currMonth, currYear, monthsToDisplay])
+    // A lower end month means the range has rolled over into the next year.
+    const endYear = endMonthNum < currMonth ? currYear + 1 : currYear
+    return t('components.calendar.ariaLive.currentlyDisplayingRange', {
+      startMonth,
+      startYear: String(currYear),
+      endMonth,
+      endYear: String(endYear),
+    })
+  }, [currMonth, currYear, monthNames, monthsToDisplay, t])
 
   const selectedDatesAriaLiveText = useMemo(() => {
     if (!selectedDates) {
-      return 'No date selected'
+      return t('components.calendar.ariaLive.noDateSelected')
     }
     if (selectedDates instanceof Date) {
-      return `Selected date: ${selectedDates.toLocaleDateString()}`
+      return t('components.calendar.ariaLive.selectedDate', {
+        date: selectedDates.toLocaleDateString(),
+      })
     }
 
     // Date range values handling
     const [startDate, endDate] = selectedDates
     if (!startDate && !endDate) {
-      return 'No date selected'
+      return t('components.calendar.ariaLive.noDateSelected')
     }
     if (startDate && !endDate) {
-      return `Selected date: ${startDate.toLocaleDateString()}`
+      return t('components.calendar.ariaLive.selectedDate', {
+        date: startDate.toLocaleDateString(),
+      })
     }
 
-    return `Selected date range: ${startDate?.toLocaleDateString()} to ${endDate?.toLocaleDateString()}`
-  }, [selectedDates])
+    return t('components.calendar.ariaLive.selectedDateRange', {
+      startDate: startDate?.toLocaleDateString(),
+      endDate: endDate?.toLocaleDateString(),
+    })
+  }, [selectedDates, t])
 
   return (
     <>

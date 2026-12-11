@@ -7,35 +7,37 @@ import {
 import range from 'lodash/range'
 
 /**
- * Full names of calendar months
+ * Locale keys of calendar months, in calendar order. Their display names live
+ * under `features.common.months`; use `useCalendarNames` to read them.
  */
-export const MONTH_NAMES: { shortName: string; fullName: string }[] = [
-  { fullName: 'January', shortName: 'Jan' },
-  { fullName: 'February', shortName: 'Feb' },
-  { fullName: 'March', shortName: 'Mar' },
-  { fullName: 'April', shortName: 'Apr' },
-  { fullName: 'May', shortName: 'May' },
-  { fullName: 'June', shortName: 'Jun' },
-  { fullName: 'July', shortName: 'Jul' },
-  { fullName: 'August', shortName: 'Aug' },
-  { fullName: 'September', shortName: 'Sep' },
-  { fullName: 'October', shortName: 'Oct' },
-  { fullName: 'November', shortName: 'Nov' },
-  { fullName: 'December', shortName: 'Dec' },
-]
+export const MONTH_KEYS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+] as const
 
 /**
- * Names of days to display at top of calendar columns
+ * Locale keys of the days shown at the top of calendar columns, starting on
+ * Sunday. Their display names live under `features.common.weekdays`.
  */
-export const DAY_NAMES: { shortName: string; fullName: string }[] = [
-  { shortName: 'Su', fullName: 'Sunday' },
-  { shortName: 'Mo', fullName: 'Monday' },
-  { shortName: 'Tu', fullName: 'Tuesday' },
-  { shortName: 'We', fullName: 'Wednesday' },
-  { shortName: 'Th', fullName: 'Thursday' },
-  { shortName: 'Fr', fullName: 'Friday' },
-  { shortName: 'Sa', fullName: 'Saturday' },
-]
+export const DAY_KEYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const
 
 /**
  * Generates array of years which are options in the year dropdown.
@@ -71,9 +73,9 @@ export const getNewDateFromKeyPress = (
 ): Date => {
   switch (key) {
     case 'ArrowUp':
-      return startOfDay(subDays(originalDate, DAY_NAMES.length))
+      return startOfDay(subDays(originalDate, DAY_KEYS.length))
     case 'ArrowDown':
-      return startOfDay(addDays(originalDate, DAY_NAMES.length))
+      return startOfDay(addDays(originalDate, DAY_KEYS.length))
     case 'ArrowLeft':
       return startOfDay(subDays(originalDate, 1))
     case 'ArrowRight':
