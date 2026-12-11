@@ -1,86 +1,99 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
-import { AdminFeedbackTriggerSource } from 'formsg-shared/types'
+import { featureFlags } from 'formsg-shared/constants'
+import type {
+  AdminFeedbackQuestionType,
+  AdminFeedbackTriggerSource,
+} from 'formsg-shared/types'
 
-import { ADMIN_FEEDBACK_HISTORY_PREFIX } from '~constants/localStorage'
-import { useLocalStorage } from '~hooks/useLocalStorage'
-
+import { logFeedbackDisplay } from '~features/analytics/AnalyticsEventService'
 import { useEnv } from '~features/env/queries'
 
 import AdminFeedbackBox from '../AdminFeedbackBox'
 
-import {
-  formIdSelector,
-  isEligibleSelector,
-  resetSelector,
-  triggerSourceSelector,
-  useAdminFeedbackStore,
-} from './adminFeedbackStore'
+import { useAdminFeedbackStore } from './adminFeedbackStore'
+import { displayAdminFeedback } from './displayAdminFeedback'
 
-export const AdminFeedbackContainer = ({ userId }: { userId: string }) => {
-  const { data: { adminFeedbackDisplayFrequency } = {} } = useEnv()
-  const [isDisplayFeedback, setIsDisplayFeedback] = useState(false)
+type Prompt = {
+  question: AdminFeedbackQuestionType
+  triggerSource: AdminFeedbackTriggerSource
+  formId?: string
+}
 
-  const adminFeedbackKey = ADMIN_FEEDBACK_HISTORY_PREFIX + userId
+// Every trigger creates a new immutable store snapshot. Keep its owner across
+// unmounts and Strict Mode replays without retaining old snapshots.
+const triggerOwners = new WeakMap<
+  ReturnType<typeof useAdminFeedbackStore.getState>,
+  string
+>()
 
-  const [lastFeedbackTime, setLastFeedbackTime] =
-    useLocalStorage<number>(adminFeedbackKey)
-  const isAdminFeedbackEligible = useAdminFeedbackStore(isEligibleSelector)
-  const triggerSource = useAdminFeedbackStore(triggerSourceSelector)
-  const feedbackFormId = useAdminFeedbackStore(formIdSelector)
-  const resetAdminFeedbackEligible = useAdminFeedbackStore(resetSelector)
+function AdminFeedbackForUser({ userId }: { userId: string }) {
+  const { data: env } = useEnv()
+  const rolloutEnabled = useFeatureIsOn(featureFlags.adminFeedbackEaseOfUse)
+  const easeEnabled =
+    rolloutEnabled ||
+    (import.meta.env.DEV && import.meta.env.VITE_ADMIN_EASE_OF_USE === 'true')
+  const trigger = useAdminFeedbackStore()
+  const [prompt, setPrompt] = useState<Prompt | null>(null)
+  const promptElement = useRef<HTMLDivElement>(null)
 
-  // capture current time on page load to prevent re-renders from update to current time
-  const currentTime = useRef(Date.now())
-  // capture trigger metadata before reset clears the store
-  const capturedTriggerSource = useRef<AdminFeedbackTriggerSource | null>(null)
-  const capturedFormId = useRef<string | null>(null)
-
-  // check if admin is eligible in current session
-  // and has yet to seen feedback beyond our stipulated frequency
-  const showAdminFeedback =
-    isAdminFeedbackEligible &&
-    // if feedbackTime has not been seen
-    (!lastFeedbackTime ||
-      // or if last feedback time seen is more than frequency (frequency env var must be defined)
-      (!!adminFeedbackDisplayFrequency &&
-        currentTime.current - lastFeedbackTime > adminFeedbackDisplayFrequency))
-
-  // sets display of feedback box
-  useEffect(() => {
-    if (showAdminFeedback) {
-      // copy trigger metadata into refs before reset clears the store, so the
-      // feedback box still knows what prompted it
-      capturedTriggerSource.current = triggerSource
-      capturedFormId.current = feedbackFormId
-      setIsDisplayFeedback(true)
-      // reset local storage and admin feedback eligibility when admin feedback is displayed
-      setLastFeedbackTime(currentTime.current)
-      resetAdminFeedbackEligible()
+  useLayoutEffect(() => {
+    const { triggerSource, triggeredAt, formId } = trigger
+    if (!triggerSource || triggeredAt === null) return
+    const finishTrigger = () => {
+      if (useAdminFeedbackStore.getState() === trigger) trigger.reset()
     }
-  }, [
-    currentTime,
-    showAdminFeedback,
-    triggerSource,
-    feedbackFormId,
-    setIsDisplayFeedback,
-    setLastFeedbackTime,
-    resetAdminFeedbackEligible,
-  ])
+    const owner = triggerOwners.get(trigger)
+    if ((owner !== undefined && owner !== userId) || promptElement.current) {
+      finishTrigger()
+      return
+    }
 
-  const closeAdminFeedback = useCallback(
-    () => setIsDisplayFeedback(false),
-    [setIsDisplayFeedback],
-  )
+    triggerOwners.set(trigger, userId)
+    if (!env) return
+    const controller = new AbortController()
+    void displayAdminFeedback({
+      userId,
+      triggeredAt,
+      frequency: env.adminFeedbackDisplayFrequency,
+      easeEnabled,
+      signal: controller.signal,
+      show: ({ questionType }) => {
+        if (useAdminFeedbackStore.getState() !== trigger) return false
+        flushSync(() =>
+          setPrompt({
+            question: questionType,
+            triggerSource,
+            formId: formId ?? undefined,
+          }),
+        )
+        return !!promptElement.current?.isConnected
+      },
+      dismiss: () => flushSync(() => setPrompt(null)),
+      onDisplayed: (selection, timestamp) => {
+        if (formId)
+          void logFeedbackDisplay(formId, {
+            ...selection,
+            triggerSource,
+            displayedAt: new Date(timestamp).toISOString(),
+          })
+      },
+    }).finally(() => {
+      if (!controller.signal.aborted) finishTrigger()
+    })
+    return () => controller.abort()
+  }, [userId, trigger, easeEnabled, env])
+
+  if (!prompt) return null
   return (
-    <>
-      {isDisplayFeedback && (
-        <AdminFeedbackBox
-          onClose={closeAdminFeedback}
-          triggerSource={capturedTriggerSource.current ?? undefined}
-          formId={capturedFormId.current ?? undefined}
-        />
-      )}
-    </>
+    <div ref={promptElement} style={{ display: 'contents' }}>
+      <AdminFeedbackBox {...prompt} onClose={() => setPrompt(null)} />
+    </div>
   )
 }
+
+export const AdminFeedbackContainer = ({ userId }: { userId: string }) => (
+  <AdminFeedbackForUser key={userId} userId={userId} />
+)
