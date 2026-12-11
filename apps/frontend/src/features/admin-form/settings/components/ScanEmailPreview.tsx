@@ -33,6 +33,7 @@ const exampleAnswers = [
 type ScanEmailPreviewProps = EmailMessageProps & {
   selector?: ReactNode
   onOpen: () => boolean
+  empty?: boolean
 }
 
 export function EmailMessagePreview({
@@ -355,7 +356,13 @@ export function EmailMessagePreview({
   )
 }
 
-export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
+export function OpenEmailPreviewButton({
+  onClick,
+  isDisabled,
+}: {
+  onClick: () => void
+  isDisabled?: boolean
+}) {
   return (
     <Tooltip label="Preview email in new tab">
       <IconButton
@@ -364,6 +371,7 @@ export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
         colorScheme="secondary"
         aria-label="Preview email in new tab"
         icon={<BiLinkExternal aria-hidden />}
+        isDisabled={isDisabled}
         onClick={onClick}
       />
     </Tooltip>
@@ -373,6 +381,7 @@ export function OpenEmailPreviewButton({ onClick }: { onClick: () => void }) {
 export function ScanEmailPreview({
   selector,
   onOpen,
+  empty,
   ...message
 }: ScanEmailPreviewProps) {
   const toast = useToast({ status: 'danger', isClosable: true })
@@ -398,10 +407,26 @@ export function ScanEmailPreview({
           <Box minW={0} flex="1">
             {selector}
           </Box>
-          <OpenEmailPreviewButton onClick={openInNewTab} />
+          <OpenEmailPreviewButton isDisabled={empty} onClick={openInNewTab} />
         </HStack>
       </HStack>
-      <EmailMessagePreview {...message} />
+      {empty ? (
+        <>
+          <Box
+            flex={1}
+            border="1px solid"
+            borderColor="neutral.300"
+            borderRadius="4px"
+            bg="white"
+          />
+          {/* Holds the sample note's line, so the card ends where an email's does. */}
+          <Text textStyle="caption-1" aria-hidden>
+            &nbsp;
+          </Text>
+        </>
+      ) : (
+        <EmailMessagePreview {...message} />
+      )}
     </Stack>
   )
 }
