@@ -1,9 +1,13 @@
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
+import { screen, userEvent } from 'storybook/test'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
   AttachmentFieldBase,
   AttachmentSize,
   BasicField,
+  FormResponseMode,
 } from 'formsg-shared/types'
 
 import { createFormBuilderMocks } from '~/mocks/msw/handlers/admin-form'
@@ -105,4 +109,44 @@ AttachmentWithinQuota.parameters = {
       ],
     },
   },
+}
+
+const restrictFileTypesFlag = new GrowthBook({
+  features: {
+    [featureFlags.attachmentsRestrictFileTypes]: { defaultValue: true },
+  },
+})
+
+/** The file types menu, open, with Document partly ticked and PDF ticked. */
+export const RestrictedFileTypes = Template.bind({})
+RestrictedFileTypes.args = {
+  field: {
+    ...DEFAULT_ATTACHMENT_FIELD,
+    allowedFileTypes: ['.doc', '.docx', '.pdf'],
+  },
+}
+RestrictedFileTypes.decorators = [
+  (Story) => (
+    <GrowthBookProvider growthbook={restrictFileTypesFlag}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+RestrictedFileTypes.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...createFormBuilderMocks(
+          { responseMode: FormResponseMode.Encrypt },
+          0,
+        ),
+      ],
+    },
+  },
+}
+RestrictedFileTypes.play = async () => {
+  await userEvent.click(
+    await screen.findByRole('combobox', { name: /file types allowed/i }),
+  )
+  await screen.findByRole('option', { name: 'Document' })
 }

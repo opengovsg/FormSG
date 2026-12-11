@@ -273,12 +273,25 @@ export const enSG: Fields = {
     restrictFileTypes: {
       title: 'Restrict file types',
       inputLabel: 'File types allowed',
-      placeholder: '.pdf\n.docx\n.jpg',
+      selectPlaceholder: 'Select file types',
+      all: 'All',
+      categoriesHeading: 'Categories',
+      extensionsHeading: 'File extensions',
+      noResults: 'No file types found',
+      categories: {
+        audio: 'Audio',
+        document: 'Document',
+        image: 'Image',
+        pdf: 'PDF',
+        presentation: 'Presentation',
+        spreadsheet: 'Spreadsheet',
+        video: 'Video',
+      },
+      allSelected: 'All file types',
+      someSelected:
+        '{count, plural, =1 {# file type} other {# file types}} selected',
       error: {
-        duplicate: 'Please remove duplicate file types',
-        empty: 'Please enter at least one file type',
-        invalid:
-          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+        empty: 'Please select at least one file type',
       },
     },
     error: {
