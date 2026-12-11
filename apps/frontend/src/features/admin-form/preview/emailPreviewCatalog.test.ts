@@ -84,3 +84,22 @@ it('names the Email field a respondent fills in as the recipient, in quotes with
     'Email entered in "2. Applicant email"',
   ])
 })
+
+it('names every picked Email field on the completion email To line', () => {
+  const { form } = createMockForm({
+    responseMode: FormResponseMode.Multirespondent,
+    form_fields: [assigned, unassigned],
+    workflow: [step],
+  })
+  const settings = {
+    ...form,
+    emails: [],
+    stepsToNotify: [],
+    stepOneEmailNotificationFieldId: 'assigned',
+    stepOneEmailNotificationFieldIds: ['assigned', 'unassigned'],
+  }
+  const { rows } = buildEmailPreviewCatalog(form, settings)
+  expect(rows.find((row) => row.kind === 'completion')?.to).toBe(
+    'Email entered in "1. Applicant email", Email entered in "2. Other email"',
+  )
+})

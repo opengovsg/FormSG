@@ -16,9 +16,10 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
-import { omit } from 'lodash'
+import { omit, uniqBy } from 'lodash'
 import moment from 'moment'
 import mongoose from 'mongoose'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -542,6 +543,7 @@ const getEmailsToNotifyAboutMrfOutcome = ({
     | '_id'
     | 'emails'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -563,14 +565,12 @@ const getEmailsToNotifyAboutMrfOutcome = ({
     form.emails && Array.isArray(form.emails) ? form.emails : []
 
   // Emails to notify under the 'An email address collected from an email field' setting
-  const stepOneEmailNotificationFieldId = form.stepOneEmailNotificationFieldId
-  const respondentInStepOneToNotify = stepOneEmailNotificationFieldId
-    ? getEmailFromResponses(stepOneEmailNotificationFieldId, responses)
-    : null
-
-  const respondentInStepOneEmailToNotify = respondentInStepOneToNotify
-    ? [respondentInStepOneToNotify]
-    : []
+  const respondentInStepOneEmailToNotify = uniqBy(
+    getCompletionEmailFieldIds(form).flatMap(
+      (fieldId) => getEmailFromResponses(fieldId, responses) || [],
+    ),
+    (email) => email.toLowerCase(),
+  )
 
   // Emails to notify under the 'People who are filling up a workflow step' setting
   const stepsToNotifyUpToCurrentStep = form.workflow.slice(
@@ -664,6 +664,7 @@ const sendMrfOutcomeEmails = ({
     | 'emails'
     | 'metadata'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -1430,6 +1431,7 @@ interface CheckIsWorkflowCompletionEmailPdfRequiredArgs {
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }
@@ -1504,6 +1506,7 @@ const generatePdfAttachmentIfRequired = ({
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }

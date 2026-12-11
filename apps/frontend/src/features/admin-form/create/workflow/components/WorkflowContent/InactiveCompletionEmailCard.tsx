@@ -34,9 +34,7 @@ export const InactiveCompletionEmailCard = ({
     recipients &&
     [
       ...recipients.otherParties,
-      ...(recipients.stepOneField
-        ? [formatEmailFieldLabel(recipients.stepOneField)]
-        : []),
+      ...recipients.stepOneFields.map(formatEmailFieldLabel),
       ...recipients.notifiedSteps.map((step) =>
         formatNotifiedStepLabel(t, step),
       ),

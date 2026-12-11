@@ -2,7 +2,7 @@ import { getCompletionEmailRecipients } from './getCompletionEmailRecipients'
 
 const EMPTY = {
   emails: [],
-  stepOneEmailNotificationFieldId: '',
+  stepOneEmailNotificationFieldIds: [],
   stepsToNotify: [],
   workflowSteps: [],
   emailFormFields: [],
@@ -21,7 +21,7 @@ describe('getCompletionEmailRecipients', () => {
   it('should report empty when nothing is configured', () => {
     expect(getCompletionEmailRecipients(EMPTY)).toEqual({
       otherParties: [],
-      stepOneField: null,
+      stepOneFields: [],
       notifiedSteps: [],
       isEmpty: true,
     })
@@ -32,7 +32,7 @@ describe('getCompletionEmailRecipients', () => {
       { ...EMPTY, emails: ['a@example.gov.sg'] },
       {
         ...EMPTY,
-        stepOneEmailNotificationFieldId: 'fieldA',
+        stepOneEmailNotificationFieldIds: ['fieldA'],
         emailFormFields: EMAIL_FIELDS,
       },
       { ...EMPTY, stepsToNotify: ['step2'], workflowSteps: WORKFLOW_STEPS },
@@ -48,7 +48,7 @@ describe('getCompletionEmailRecipients', () => {
     // must fall back to its empty state rather than render blank groups.
     const result = getCompletionEmailRecipients({
       ...EMPTY,
-      stepOneEmailNotificationFieldId: 'deletedField',
+      stepOneEmailNotificationFieldIds: ['deletedField'],
       stepsToNotify: ['deletedStep'],
       workflowSteps: WORKFLOW_STEPS,
       emailFormFields: EMAIL_FIELDS,
@@ -56,7 +56,7 @@ describe('getCompletionEmailRecipients', () => {
 
     expect(result).toEqual({
       otherParties: [],
-      stepOneField: null,
+      stepOneFields: [],
       notifiedSteps: [],
       isEmpty: true,
     })
@@ -84,14 +84,15 @@ describe('getCompletionEmailRecipients', () => {
     ).toEqual(['zoe@example.gov.sg', 'amir@example.gov.sg'])
   })
 
-  it('should resolve the step 1 field to its question number and title', () => {
+  it('should resolve every picked field that still exists, in form order', () => {
+    const fieldB = { _id: 'fieldB', questionNumber: 4, title: 'Step 2 email' }
     expect(
       getCompletionEmailRecipients({
         ...EMPTY,
-        stepOneEmailNotificationFieldId: 'fieldA',
-        emailFormFields: EMAIL_FIELDS,
-      }).stepOneField,
-    ).toEqual({ questionNumber: 2, title: 'Your email' })
+        stepOneEmailNotificationFieldIds: ['fieldB', 'deletedField', 'fieldA'],
+        emailFormFields: [...EMAIL_FIELDS, fieldB],
+      }).stepOneFields,
+    ).toEqual([...EMAIL_FIELDS, fieldB])
   })
 
   it('should read notified steps in workflow order, carrying any step name', () => {

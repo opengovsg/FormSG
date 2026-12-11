@@ -82,6 +82,7 @@ export const MULTIRESPONDENT_FORM_SETTINGS_FIELDS = [
   'emails',
   'stepsToNotify',
   'stepOneEmailNotificationFieldId',
+  'stepOneEmailNotificationFieldIds',
   'hasStatusTracker',
   'hasUsedGuidedMode',
   'whitelistedSubmitterIds',

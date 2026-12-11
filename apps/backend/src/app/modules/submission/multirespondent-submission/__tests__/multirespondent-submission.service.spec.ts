@@ -3406,6 +3406,134 @@ describe('multirespondent-submission.service', () => {
         ),
       ).toBe(false)
     })
+
+    describe('several Email fields picked', () => {
+      const fieldA = new ObjectId().toHexString()
+      const fieldB = new ObjectId().toHexString()
+      const fieldC = new ObjectId().toHexString()
+
+      const emailAnswer = (value: string) => ({
+        fieldType: BasicField.Email as const,
+        answer: { value },
+      })
+
+      const completionEmailsFor = async (
+        recipients: Partial<SnapshottedFormDef>,
+        responses: FieldResponsesV3,
+      ) => {
+        const sendMrfWorkflowCompletionEmailSpy = jest.spyOn(
+          MailService,
+          'sendMrfWorkflowCompletionEmail',
+        )
+        await performMultiRespondentPostSubmissionUpdateActions({
+          submission: {
+            id: mockSubmissionId,
+          } as unknown as IMultirespondentSubmissionSchema,
+          submissionId: mockSubmissionId,
+          snapshottedFormDef: {
+            _id: mockFormId,
+            workflow: [
+              {
+                _id: new ObjectId().toHexString(),
+                workflow_type: WorkflowType.Static,
+                emails: [],
+                edit: [],
+              },
+            ],
+            emails: ['office@example.com'],
+            stepsToNotify: [],
+            form_fields: [],
+            ...recipients,
+          } as SnapshottedFormDef,
+          currentStepNumber: 0,
+          encryptedPayload: {
+            encryptedContent: 'encryptedContent',
+            version: 1,
+            submissionPublicKey: 'submissionPublicKey',
+            encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
+            responses,
+            workflowStep: 0,
+          } as MultirespondentSubmissionDto,
+          logMeta: {} as any,
+          isEmailJsonDisabled: false,
+        })
+        expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
+        return sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emails
+      }
+
+      it('sends the completion email to the answer of every picked field', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('applicant@example.com'),
+            [fieldB]: emailAnswer('approver@example.com'),
+            [fieldC]: emailAnswer('not-picked@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'applicant@example.com',
+          'approver@example.com',
+          'office@example.com',
+        ])
+      })
+
+      it('sends once when two picked fields hold the same address', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('same@example.com'),
+            [fieldB]: emailAnswer('Same@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'office@example.com',
+          'same@example.com',
+        ])
+      })
+
+      it('skips a picked field that is blank or missing from the submission', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB, fieldC],
+          },
+          {
+            [fieldA]: emailAnswer(''),
+            [fieldB]: emailAnswer('approver@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'approver@example.com',
+          'office@example.com',
+        ])
+      })
+
+      it('uses the single field when an older build changed it after the list was saved', async () => {
+        // A rollback build only writes the single field, so the list goes
+        // stale. The single field is then the admin's latest choice.
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldC,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('applicant@example.com'),
+            [fieldB]: emailAnswer('approver@example.com'),
+            [fieldC]: emailAnswer('latest@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'latest@example.com',
+          'office@example.com',
+        ])
+      })
+    })
   })
 
   describe('sendNextStepReminderEmail', () => {

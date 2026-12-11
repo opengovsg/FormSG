@@ -248,6 +248,7 @@ describe('Multirespondent Submission Middleware', () => {
       hasRespondentCopy: true,
       emails: ['test@example.com'],
       stepOneEmailNotificationFieldId: 'field1',
+      stepOneEmailNotificationFieldIds: ['field1', 'field2'],
       stepsToNotify: [new ObjectId().toHexString()],
       toObject: jest.fn().mockReturnValue({
         _id: MOCK_FORM_ID,
@@ -375,6 +376,8 @@ describe('Multirespondent Submission Middleware', () => {
         emails: MOCK_FORM.emails, // Should use current form data
         stepOneEmailNotificationFieldId:
           MOCK_FORM.stepOneEmailNotificationFieldId, // Should use current form data
+        stepOneEmailNotificationFieldIds:
+          MOCK_FORM.stepOneEmailNotificationFieldIds, // Should use current form data
         stepsToNotify: MOCK_FORM.stepsToNotify, // Should use current form data
       })
 

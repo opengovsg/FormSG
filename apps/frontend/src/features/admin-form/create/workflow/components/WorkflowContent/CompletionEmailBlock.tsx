@@ -5,6 +5,7 @@ import {
   FormStatus,
   MultirespondentFormSettings,
 } from 'formsg-shared/types/form'
+import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 
 import { useAdminFormSettings } from '~features/admin-form/settings/queries'
 
@@ -77,8 +78,8 @@ export const CompletionEmailBlock = (): JSX.Element | null => {
   const recipients = mrfSettings
     ? getCompletionEmailRecipients({
         emails: mrfSettings.emails,
-        stepOneEmailNotificationFieldId:
-          mrfSettings.stepOneEmailNotificationFieldId ?? '',
+        stepOneEmailNotificationFieldIds:
+          getCompletionEmailFieldIds(mrfSettings),
         stepsToNotify: mrfSettings.stepsToNotify,
         workflowSteps: formWorkflow ?? [],
         emailFormFields,

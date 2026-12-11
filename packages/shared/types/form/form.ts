@@ -322,6 +322,7 @@ export interface MultirespondentFormBase extends PaymentFormBase {
   emails: string[]
   stepsToNotify: FormWorkflowStepDto['_id'][]
   stepOneEmailNotificationFieldId?: string
+  stepOneEmailNotificationFieldIds?: string[]
   hasStatusTracker: boolean
   hasUsedGuidedMode?: boolean
   whitelistedSubmitterIds?: WhitelistedSubmitterIds | null
