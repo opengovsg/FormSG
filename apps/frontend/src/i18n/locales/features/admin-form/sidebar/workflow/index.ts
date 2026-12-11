@@ -63,13 +63,15 @@ export interface Workflow {
         keepCorppass: string
         chooseEsrvcId: string
         noEsrvcId: string
-        deletesWorkflow: string
         keepProvider: string
         keepNone: string
-        deletedFieldsIntro: string
-        keepAllFields: string
-        resetRestrictions: string
-        failed: string
+        switchingAlso: string
+        thisWillAlso: string
+        deleteProviderFields: string
+        deleteFields: string
+        updateLogic: string
+        turnOffSingleSubmission: string
+        turnOffWhitelist: string
       }
       deleteWorkflow: {
         title: string
@@ -215,21 +217,22 @@ export interface Workflow {
       noAuthentication: string
       titleTurnOff: string
       titleSwitch: string
-      titleDeleteSwitch: string
       assignedField: string
-      deleteBodyTurnOff: string
-      deleteBodySwitch: string
-      unassignBodyTurnOff: string
-      unassignBodySwitch: string
+      unassignBody: string
+      unassignNote: string
+      onlyStep: string
+      switchingAlso: string
+      turningOffAlso: string
+      deleteFields: string
+      updateLogic: string
+      clearRespondent: string
+      updateRespondent: string
       affectedRules: string
       deleteNote: string
-      unassignNote: string
       cancel: string
-      confirmAssign: string
-      confirmDeleteTurnOff: string
-      confirmUnassignTurnOff: string
-      confirmDeleteSwitch: string
-      confirmUnassignSwitch: string
+      confirmSwitch: string
+      confirmTurnOff: string
+      confirmDelete: string
     }
   }
   addField: {

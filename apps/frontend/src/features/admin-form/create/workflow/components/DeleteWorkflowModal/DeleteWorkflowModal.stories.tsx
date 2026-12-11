@@ -56,8 +56,8 @@ const AfterFormLoads = ({
  * cannot do it yet and points at the fix. Which of those shows is decided by
  * the form's status.
  *
- * The third is the destructive state entered from step 1, which adds a line
- * explaining why deleting a step deleted the whole workflow. The form-open
+ * The third is the destructive state entered from step 1, whose title
+ * explains why deleting a step deleted the whole workflow. The form-open
  * state is deliberately shared across both entry points, so there is no
  * first-step variant of it to shoot.
  */
@@ -98,8 +98,7 @@ FormOpen.parameters = {
 
 /**
  * Entered from step 1's delete button. Same outcome and same actions as
- * FormClosed, with a leading line explaining why a step delete removes the
- * workflow.
+ * FormClosed, with a title explaining why a step delete removes the workflow.
  */
 export const FirstStepFormClosed = FirstStepTemplate.bind({})
 FirstStepFormClosed.parameters = {
