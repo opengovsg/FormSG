@@ -253,7 +253,6 @@ export interface Fields {
     restrictFileTypes: {
       title: string
       inputLabel: string
-      placeholder: string
       selectPlaceholder: string
       all: string
       categoriesHeading: string
@@ -271,9 +270,7 @@ export interface Fields {
       allSelected: string
       someSelected: string
       error: {
-        duplicate: string
         empty: string
-        invalid: string
       }
     }
     error: {
