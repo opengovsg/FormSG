@@ -254,6 +254,22 @@ export interface Fields {
       title: string
       inputLabel: string
       placeholder: string
+      selectPlaceholder: string
+      all: string
+      categoriesHeading: string
+      extensionsHeading: string
+      noResults: string
+      categories: {
+        audio: string
+        document: string
+        image: string
+        pdf: string
+        presentation: string
+        spreadsheet: string
+        video: string
+      }
+      allSelected: string
+      someSelected: string
       error: {
         duplicate: string
         empty: string
