@@ -24,8 +24,8 @@ const mockRequest = <P extends Record<string, string>, B, Q = any>({
     query: query ?? {},
     secure: secure ?? true,
     cookies: cookies ?? {},
-    get(name: string) {
-      if (name === 'cf-connecting-ip') return 'MOCK_IP'
+    ip: 'MOCK_IP',
+    get() {
       return undefined
     },
     ...others,
