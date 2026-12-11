@@ -1,8 +1,8 @@
 import {
-  AdminFeedbackRatingValue,
   AdminFeedbackDto,
-  AdminFeedbackTriggerSource,
+  AdminFeedbackRatingValue,
   AdminFeedbackScore,
+  AdminFeedbackTriggerSource,
   AdminUseEmailModeFeedbackDto,
   ErrorDto,
 } from 'formsg-shared/types'

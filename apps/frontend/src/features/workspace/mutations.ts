@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router'
 
 import {
   AdminFeedbackRatingValue,
-  AdminFeedbackTriggerSource,
   AdminFeedbackScore,
+  AdminFeedbackTriggerSource,
   AdminUseEmailModeFeedbackDto,
 } from 'formsg-shared/types'
 import {

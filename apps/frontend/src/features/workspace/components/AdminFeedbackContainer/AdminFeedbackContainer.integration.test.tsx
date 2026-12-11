@@ -1,13 +1,7 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { ADMIN_FEEDBACK_HISTORY_PREFIX } from '~constants/localStorage'
+
 import { logFeedbackDisplay } from '~features/analytics/AnalyticsEventService'
 
 import { AdminFeedbackContainer } from './AdminFeedbackContainer'
@@ -62,7 +56,6 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  cleanup()
   useAdminFeedbackStore.getState().reset()
   localStorage.clear()
   Reflect.deleteProperty(navigator, 'locks')
