@@ -33,7 +33,8 @@ const PreviewShell = ({ formId }: { formId: string }) => {
   const mode = searchParams.get('mode') === 'email' ? 'email' : 'form'
   const snapshot = useEmailPreviewSnapshot(formId)
   const email = useSharedEmailPreview({
-    enabled: mode === 'email' && snapshot !== null,
+    // The toolbar lists email previews in both Form and Email mode.
+    enabled: snapshot !== null,
     snapshot: snapshot?.options,
     urlSelection: searchParams.get('email'),
     snapshotSelection: snapshot?.selectedId,

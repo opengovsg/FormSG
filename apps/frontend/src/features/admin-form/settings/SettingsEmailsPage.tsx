@@ -273,6 +273,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                           key={row.id}
                           id={'email-settings-' + row.id}
                           tabIndex={-1}
+                          outline="none"
                         >
                           {t(`${key}.describePaymentReceipt`)}
                         </FormLabel.Description>
@@ -282,6 +283,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                         key={row.id}
                         id={'email-settings-' + row.id}
                         tabIndex={-1}
+                        outline="none"
                         spacing="1rem"
                         minW={0}
                       >
