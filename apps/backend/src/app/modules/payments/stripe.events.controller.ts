@@ -88,6 +88,14 @@ const _handleStripeEventUpdates: ControllerHandler<
     meta: logMeta,
   })
 
+  // Connect can deliver test events to a live webhook endpoint.
+  if (
+    event.livemode === false &&
+    /^(sk|rk)_live_/.test(paymentConfig.stripeSecretKey)
+  ) {
+    return res.sendStatus(StatusCodes.ACCEPTED)
+  }
+
   // Step 3: Process the event
   return (
     StripeService.handleStripeEvent(event, req.growthbook)
