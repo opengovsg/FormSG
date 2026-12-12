@@ -239,11 +239,7 @@ export const SettingsEmailsPage = (): JSX.Element => {
                   )}
                   {kind === 'confirmation' && (
                     <FormLabel.Description>
-                      {t(
-                        workflow.length
-                          ? `${key}.describeConfirmationStep`
-                          : `${key}.describeConfirmationResponse`,
-                      )}
+                      {t(`${key}.describeConfirmation`)}
                     </FormLabel.Description>
                   )}
                 </Stack>
