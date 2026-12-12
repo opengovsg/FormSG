@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes'
 import { errAsync, okAsync } from 'neverthrow'
 import Stripe from 'stripe'
 
+import { paymentConfig } from 'src/app/config/features/payment.config'
 import { stripe } from 'src/app/loaders/stripe'
 
 import {
@@ -41,6 +42,31 @@ describe('stripe.events.controller', () => {
   })
 
   describe('_handleStripeEventUpdates', () => {
+    it('acknowledges a test refund on a live endpoint before processing it', async () => {
+      const originalKey = paymentConfig.stripeSecretKey
+      paymentConfig.stripeSecretKey = 'sk_live_fixture'
+      try {
+        jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce({
+          type: 'charge.refund.updated',
+          livemode: false,
+        } as Stripe.Event)
+        const mockRes = expressHandler.mockResponse()
+
+        await _handleStripeEventUpdatesForTest(
+          buildMockReq(),
+          mockRes,
+          jest.fn(),
+        )
+
+        expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
+          StatusCodes.ACCEPTED,
+        )
+        expect(MockStripeService.handleStripeEvent).not.toHaveBeenCalled()
+      } finally {
+        paymentConfig.stripeSecretKey = originalKey
+      }
+    })
+
     it('should return 400 BAD_REQUEST when the stripe-signature header is missing', async () => {
       // Arrange
       const mockReq = expressHandler.mockRequest({
