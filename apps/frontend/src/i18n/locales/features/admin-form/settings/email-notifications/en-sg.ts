@@ -16,7 +16,7 @@ export const enSG = {
   pdfOpenFailed:
     'The sample PDF could not be opened. Select the attachment to try again.',
   previewEmpty: 'This form has no emails configured to send.',
-  describeConfirmation: "Let respondents know you've received their response.",
+  describeConfirmation: 'Choose which Email fields get an acknowledgement.',
   describePaymentReceipt:
     'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
   recipients: 'Recipients',
