@@ -31,22 +31,29 @@ const getOption = (label: string) => {
 }
 
 describe('AllowedFileTypesSelect', () => {
-  it('filters as you type, and ticks a whole category or one file type', async () => {
+  it('ticks a whole category or one file type, and shows a tag for each file type', async () => {
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
     const input = screen.getByRole('combobox', { name: 'File types allowed' })
 
     await userEvent.type(input, 'audio{Enter}')
-    expect(screen.queryByRole('option', { name: 'PDF' })).toBeNull()
     expect(onChange).toHaveBeenLastCalledWith(['.m4a', '.mp3', '.wav'])
-    expect(input).toHaveValue('audio')
+    expect(screen.getByTitle('.mp3')).toBeInTheDocument()
+    expect(screen.queryByTitle('Audio')).toBeNull()
 
     // An extension's category isn't a match, so Enter unticks only .mp3.
-    await userEvent.clear(input)
     await userEvent.type(input, 'mp3{Enter}')
     expect(onChange).toHaveBeenLastCalledWith(['.m4a', '.wav'])
-
-    await userEvent.clear(input)
     expect(getOption('Audio')).toHaveAttribute('aria-checked', 'mixed')
+
+    await userEvent.click(getOption('Audio'))
+    expect(onChange).toHaveBeenLastCalledWith(['.m4a', '.mp3', '.wav'])
+
+    // The field stays focused, so it shows every tag.
+    await userEvent.click(getOption('Image'))
+    expect(screen.getByTitle('.tiff')).toBeInTheDocument()
+
+    await userEvent.click(getOption('Image'))
+    expect(onChange).toHaveBeenLastCalledWith(['.m4a', '.mp3', '.wav'])
   })
 })

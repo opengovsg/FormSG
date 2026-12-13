@@ -267,8 +267,6 @@ export interface Fields {
         spreadsheet: string
         video: string
       }
-      allSelected: string
-      someSelected: string
       error: {
         empty: string
       }

@@ -287,9 +287,6 @@ export const enSG: Fields = {
         spreadsheet: 'Spreadsheet',
         video: 'Video',
       },
-      allSelected: 'All file types',
-      someSelected:
-        '{count, plural, =1 {# file type} other {# file types}} selected',
       error: {
         empty: 'Please select at least one file type',
       },
