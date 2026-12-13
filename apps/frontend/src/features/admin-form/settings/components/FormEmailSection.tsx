@@ -134,7 +134,7 @@ export const FormEmailSection = ({
           <FormLabel
             isRequired={isEmailMode}
             useMarkdownForDescription
-            description={DESCRIPTION_TEXT}
+            description={isEmailMode ? DESCRIPTION_TEXT : undefined}
             isHighContrast={isHighContrast}
           >
             {t('features.adminForm.settings.emailNotifications.recipients')}
