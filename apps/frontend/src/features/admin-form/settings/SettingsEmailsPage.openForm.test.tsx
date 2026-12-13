@@ -11,7 +11,7 @@ it('lets admins change recipients while a storage-mode form is open', async () =
 
   expect(
     await screen.findByRole('textbox', {
-      name: /notifications for new responses/i,
+      name: /recipients/i,
     }),
   ).toBeEnabled()
   expect(screen.queryByText(CLOSE_FORM_FIRST)).not.toBeInTheDocument()
@@ -35,7 +35,7 @@ it('keeps recipients locked while an Email-mode form is open', async () => {
 
   expect(
     await screen.findByRole('textbox', {
-      name: /notifications for new responses/i,
+      name: /recipients/i,
     }),
   ).toBeDisabled()
   expect(screen.getByText(CLOSE_FORM_FIRST)).toBeInTheDocument()

@@ -57,7 +57,6 @@ export const enSG = {
       },
     },
     regular: {
-      label: 'Notifications for new responses',
       info: 'Allow people to receive a copy of their submission',
       description: 'Separate multiple emails with a comma',
       statusTrackerInfo: 'Allow people to track their submission status',
