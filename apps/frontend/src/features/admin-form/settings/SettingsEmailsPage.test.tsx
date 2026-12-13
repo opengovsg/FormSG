@@ -133,7 +133,7 @@ const renderWithJsonToggle = (story: typeof stories.PrivateStorageForm) => {
 const jsonToggle = { name: 'Enable JSON' }
 
 it('lets an admin turn off JSON from the Completion emails section', async () => {
-  renderWithJsonToggle(stories.PrivateStorageForm)
+  renderWithJsonToggle(stories.PrivateMultiRespondentFormNoWorkflow)
   const section = await screen.findByRole('region', {
     name: 'Completion emails',
   })
@@ -143,8 +143,11 @@ it('lets an admin turn off JSON from the Completion emails section', async () =>
   await waitFor(() => expect(toggle).not.toBeChecked())
 })
 
-it('does not offer the JSON toggle on email mode forms', async () => {
-  renderWithJsonToggle(stories.PrivateEmailForm)
+it.each([
+  { form: 'email mode forms', story: stories.PrivateEmailForm },
+  { form: 'forms with no recipient', story: stories.PrivateStorageForm },
+])('does not offer the JSON toggle on $form', async ({ story }) => {
+  renderWithJsonToggle(story)
   await screen.findByRole('heading', { name: 'Completion emails' })
   expect(screen.queryByRole('checkbox', jsonToggle)).not.toBeInTheDocument()
 })

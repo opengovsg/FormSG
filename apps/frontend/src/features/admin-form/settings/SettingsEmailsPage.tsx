@@ -383,9 +383,10 @@ export const SettingsEmailsPage = (): JSX.Element => {
                 </Stack>
                 {kind === 'completion' &&
                   isEmailJsonToggleOn &&
-                  settings.responseMode !== FormResponseMode.Email && (
-                    <EmailJsonToggle />
-                  )}
+                  settings.responseMode !== FormResponseMode.Email &&
+                  members.some(
+                    (row) => row.kind === 'completion' && row.hasRecipients,
+                  ) && <EmailJsonToggle />}
               </Stack>
             )
           })}
