@@ -32,10 +32,7 @@ type Prompt = {
 
 const AdminFeedbackForUser = ({ userId }: { userId: string }) => {
   const { data: { adminFeedbackDisplayFrequency } = {} } = useEnv()
-  const rolloutEnabled = useFeatureIsOn(featureFlags.adminFeedbackEaseOfUse)
-  const easeEnabled =
-    rolloutEnabled ||
-    (import.meta.env.DEV && import.meta.env.VITE_ADMIN_EASE_OF_USE === 'true')
+  const easeEnabled = useFeatureIsOn(featureFlags.adminFeedbackEaseOfUse)
   const [prompt, setPrompt] = useState<Prompt | null>(null)
 
   const adminFeedbackKey = ADMIN_FEEDBACK_HISTORY_PREFIX + userId
