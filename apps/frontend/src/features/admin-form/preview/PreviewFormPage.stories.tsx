@@ -534,10 +534,10 @@ const selectPreviewStep = async (
   stepLabel: string,
 ) => {
   const canvas = within(canvasElement)
-  await userEvent.click(canvas.getByRole('combobox', { name: 'Preview step' }))
-  await userEvent.click(
-    await within(document.body).findByRole('option', { name: stepLabel }),
-  )
+  await userEvent.click(canvas.getByRole('button', { name: /Choose preview/ }))
+  const body = within(document.body)
+  await userEvent.click(await body.findByRole('menuitem', { name: 'Form' }))
+  await userEvent.click(await body.findByRole('menuitem', { name: stepLabel }))
 }
 
 export const MultistepWorkflow = Template.bind({})

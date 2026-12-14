@@ -12,6 +12,21 @@ export interface Fields {
       workflow: string
       settingsAction: string
       workflowAction: string
+      manualSetup: string
+      manualSetupAction: string
+      pickerTitle: string
+      selectStep: string
+      selectionRequired: string
+      stepOption: string
+      addStep: string
+      newStepAction: string
+      saveStep: string
+      finishDraft: string
+      webhookBlocked: string
+      refreshFailed: string
+      setupUnavailable: string
+      workflowAlreadyExists: string
+      deletedStep: string
     }
     // Keyed by login, since Singpass adds one field and Corppass two.
     convertedToast: {
@@ -65,7 +80,6 @@ export interface Fields {
     dropFieldHere: string
   }
   emptyFormPlaceholder: {
-    or: string
     dropFieldHere: string
     tapToAddField: string
     dragFromBuilderToStart: string
@@ -239,11 +253,22 @@ export interface Fields {
     restrictFileTypes: {
       title: string
       inputLabel: string
-      placeholder: string
+      selectPlaceholder: string
+      all: string
+      categoriesHeading: string
+      extensionsHeading: string
+      noResults: string
+      categories: {
+        audio: string
+        document: string
+        image: string
+        pdf: string
+        presentation: string
+        spreadsheet: string
+        video: string
+      }
       error: {
-        duplicate: string
         empty: string
-        invalid: string
       }
     }
     error: {

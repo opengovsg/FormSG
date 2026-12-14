@@ -11,6 +11,7 @@ import {
 
 import {
   getAffectedAuthFieldRules,
+  getAuthFieldDeletionEffects,
   getAuthSwitchConsequences,
   getRemovedStepAuthFields,
   getWorkflowAuthOptions,
@@ -121,5 +122,38 @@ describe('authentication removal consequences', () => {
   it('names affected logic rules without changing form definitions', () => {
     expect(getAffectedAuthFieldRules(form, ['uen'])).toEqual(['Logic rule 1'])
     expect(form.form_fields).toHaveLength(4)
+  })
+  it('says what else deleting fields changes, as the API applies it', () => {
+    const routed = {
+      ...form,
+      workflow: [
+        ...form.workflow,
+        {
+          _id: 'three',
+          workflow_type: WorkflowType.Conditional,
+          edit: [],
+          conditional_field: 'uen',
+        },
+        {
+          _id: 'four',
+          workflow_type: WorkflowType.Hybrid,
+          edit: [],
+          emails: ['test@example.com'],
+          email_fields: [],
+          dropdown_fields: ['uen'],
+        },
+      ],
+    } as unknown as AdminMultirespondentFormDto
+    expect(getAuthFieldDeletionEffects(routed, ['uen'])).toEqual({
+      affectsLogic: true,
+      respondentChanges: [
+        { stepNumber: 3, isCleared: true },
+        { stepNumber: 4, isCleared: false },
+      ],
+    })
+    expect(getAuthFieldDeletionEffects(routed, ['name'])).toEqual({
+      affectsLogic: false,
+      respondentChanges: [],
+    })
   })
 })

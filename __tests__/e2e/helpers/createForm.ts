@@ -544,7 +544,7 @@ const addBasicField = async (
         }
       }
       if (field.autoReplyOptions.hasAutoReply) {
-        await page.getByText('Email confirmation').click()
+        await page.getByText('Email acknowledgement', { exact: true }).click()
         await page
           .getByLabel('Subject')
           .fill(field.autoReplyOptions.autoReplySubject)

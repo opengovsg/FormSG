@@ -23,13 +23,13 @@ export const enSG = {
       makeTheSwitch: 'Make the switch',
       closeFormToConvert: 'Close your form to convert.',
       loginFieldsLockAuth:
-        'To change your Singpass authentication mode, remove the existing login-filled fields.',
+        'To change login settings, first delete the fields filled in by login.',
       removeIdentityFieldsFirst:
         'Your form already collects NRIC/FIN/UENs through form fields. To use this setting instead, remove those fields first.',
       autoConvertNotice:
         'Your form will automatically switch by end-June 2027.',
       otherFormsAutoConvertNotice:
-        'Forms that still collect these through settings will automatically switch to form fields by end-June 2027.',
+        'Forms will automatically switch to the fields by end-June 2027.',
       preview: {
         howYouCollect: 'Example',
         automationWarning:
@@ -49,7 +49,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN, you’ll need to add it as a field in your form.',
         movedToFields:
-          'NRIC/FIN collection has moved from settings to Singpass form fields.',
+          'NRIC/FIN collection has moved from settings to Singpass fields.',
         modalTitle: 'You’ll start collecting NRIC/FIN using form fields',
         outputTitle: 'NRIC/FIN will appear differently in new responses',
         collectionExplanation:
@@ -64,7 +64,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN and UEN, you’ll need to add them as fields in your form.',
         movedToFields:
-          'NRIC/FIN and UEN collection has moved from settings to Corppass form fields.',
+          'NRIC/FIN and UEN collection has moved from settings to Corppass fields.',
         modalTitle:
           'You’ll start collecting NRIC/FIN and UEN using form fields',
         outputTitle:
@@ -93,7 +93,7 @@ export const enSG = {
     ackLabel:
       'If I lose my key, I will not be able to activate my form and all my responses will be lost permanently',
     activation: {
-      modalTitle: 'Activate your form',
+      modalTitle: 'Enter your secret key to activate your form.',
       submitButton: 'Activate form',
     },
     whitelistCsv: {

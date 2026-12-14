@@ -119,6 +119,8 @@ export const SettingsPage = (): JSX.Element => {
     (tab) => tab.path === (settingsTab ?? 'general').toLowerCase(),
   )
 
+  const isEmailsTab = tabConfig[tabIndex]?.path === 'email-notifications'
+
   const handleTabChange = (index: number) => {
     navigate(`${ADMINFORM_ROUTE}/${formId}/settings/${tabConfig[index].path}`)
   }
@@ -192,8 +194,15 @@ export const SettingsPage = (): JSX.Element => {
           overflowY="auto"
           px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
           py={{ base: '2.5rem', lg: '3.125rem' }}
+          // Lets the Emails preview canvas size itself to the visible height.
+          sx={isEmailsTab ? { containerType: 'size' } : undefined}
         >
-          <TabPanels maxW="42.5rem" mx="auto" minW={0} mt={0}>
+          <TabPanels
+            maxW={isEmailsTab ? undefined : '42.5rem'}
+            mx="auto"
+            minW={0}
+            mt={0}
+          >
             {tabConfig.map((tab) => (
               <TabPanel key={tab.label}>
                 <tab.component />

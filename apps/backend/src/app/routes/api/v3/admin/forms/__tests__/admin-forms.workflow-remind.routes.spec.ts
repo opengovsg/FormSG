@@ -9,12 +9,15 @@ import {
   WorkflowEventType,
   WorkflowType,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentFormModel } from 'src/app/models/form.server.model'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import { MAX_REMINDERS_PER_STEP } from 'src/app/modules/submission/multirespondent-submission/multirespondent-submission.service'
+import MailService from 'src/app/services/mail/mail.service'
 import { IUserSchema } from 'src/types'
 
 import { AdminFormsRouter } from '../admin-forms.routes'
@@ -44,6 +47,7 @@ const app = setupApp('/admin/forms', routerWithGrowthbook, {
 
 const MultirespondentFormModel = getMultirespondentFormModel(mongoose)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
+const { publicKey, secretKey } = formsgSdk.crypto.generate()
 
 const step = (email: string) => ({
   _id: new ObjectId(),
@@ -82,7 +86,7 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/remind', () => {
       title: 'mrf form',
       admin: owner._id,
       responseMode: FormResponseMode.Multirespondent,
-      publicKey: 'mock-public-key',
+      publicKey,
       workflow: [step('one@example.com'), step('two@example.com')],
       permissionList:
         writeAccess === undefined
@@ -116,10 +120,18 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/remind', () => {
       ...overrides,
     })
 
-  const remind = (formId: unknown, submissionId: unknown) =>
+  const remind = (
+    formId: unknown,
+    submissionId: unknown,
+    body: Record<string, unknown> = {},
+  ) =>
     request
       .post(`/admin/forms/${formId}/submissions/${submissionId}/remind`)
-      .send({ submissionSecretKey: 'mock-key', stepToken: 'mock-token' })
+      .send({
+        submissionSecretKey: 'mock-key',
+        stepToken: 'mock-token',
+        ...body,
+      })
 
   it('records who sent the reminder and who it went to', async () => {
     const form = await createForm()
@@ -136,6 +148,42 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/remind', () => {
       stepNumber: 2,
       emails: ['two@example.com'],
     })
+  })
+
+  it('stores the remarks encrypted and emails them to the step', async () => {
+    const sendSpy = jest.spyOn(MailService, 'sendMRFWorkflowStepEmail')
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    const response = await remind(form._id, submission._id, {
+      remarks: 'Chasing before Friday',
+    })
+
+    expect(response.status).toEqual(200)
+    const stored = await MultirespondentSubmission.findById(submission._id)
+    expect(
+      decryptWithSecretKey(
+        secretKey,
+        stored?.workflowEvents?.[0]?.remarks as string,
+      ),
+    ).toBe('Chasing before Friday')
+    expect(sendSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adminAction: 'reminder',
+        remarks: 'Chasing before Friday',
+      }),
+    )
+  })
+
+  it('returns 400 when the remarks are too long', async () => {
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    const response = await remind(form._id, submission._id, {
+      remarks: 'x'.repeat(1001),
+    })
+
+    expect(response.status).toEqual(400)
   })
 
   it('reminds the step 1 address after a send back to step 1', async () => {

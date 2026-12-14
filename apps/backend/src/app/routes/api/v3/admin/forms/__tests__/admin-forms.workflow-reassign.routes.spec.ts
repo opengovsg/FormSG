@@ -12,6 +12,7 @@ import {
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
+import formsgSdk from 'src/app/config/formsg-sdk'
 import { getMultirespondentFormModel } from 'src/app/models/form.server.model'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import MailService from 'src/app/services/mail/mail.service'
@@ -77,7 +78,8 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
       title: 'mrf form',
       admin: defaultUser._id,
       responseMode: FormResponseMode.Multirespondent,
-      publicKey: 'mock-public-key',
+      // A real key, so remarks can be stored encrypted.
+      publicKey: formsgSdk.crypto.generate().publicKey,
       workflow: [step('one@example.com'), step('two@example.com')],
       ...overrides,
     })
@@ -108,6 +110,7 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
     submissionId: unknown,
     emails: unknown,
     expectedStepNumber = 2,
+    remarks?: string,
   ) =>
     request
       .post(`/admin/forms/${formId}/submissions/${submissionId}/assignees`)
@@ -116,6 +119,7 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
         submissionSecretKey: 'mock-key',
         stepToken: 'mock-token',
         expectedStepNumber,
+        remarks,
       })
 
   it('adds the people and emails them the step link without answers', async () => {
@@ -123,9 +127,13 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
     const form = await createForm()
     const submission = await createSubmission(form._id)
 
-    const response = await addAssignees(form._id, submission._id, [
-      'New@Example.com',
-    ])
+    const response = await addAssignees(
+      form._id,
+      submission._id,
+      ['New@Example.com'],
+      2,
+      'Jane is on leave',
+    )
 
     expect(response.status).toEqual(200)
     expect(response.body).toEqual({
@@ -142,10 +150,11 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/assignees', () => 
       expect.objectContaining({
         emails: ['new@example.com'],
         responseUrl: expect.stringContaining('key=mock-key'),
+        adminAction: 'assigned',
+        remarks: 'Jane is on leave',
       }),
     )
     expect(sendSpy.mock.calls[0][0]).not.toHaveProperty('formQuestionAnswers')
-    expect(sendSpy.mock.calls[0][0]).not.toHaveProperty('isReminder')
   })
 
   it('returns 400 for someone already on the step', async () => {

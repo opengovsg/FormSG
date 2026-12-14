@@ -9,14 +9,18 @@ import { useUnlockedResponses } from './UnlockedResponsesProvider'
 // each chunk and its horizontal scrollbar stays within reach of a mouse.
 export const ShowMoreRowsButton = (): JSX.Element | null => {
   const { t } = useTranslation()
-  const { isTableLoading, renderLimit, renderedRowCount, showMoreRows } =
+  const { isTableLoading, hasMoreRows, isLoadingMoreRows, showMoreRows } =
     useUnlockedResponses()
 
-  if (isTableLoading || renderedRowCount <= renderLimit) return null
+  if (isTableLoading || !hasMoreRows) return null
 
   return (
     <Flex justify="center" w="100%">
-      <Button variant="outline" onClick={showMoreRows}>
+      <Button
+        variant="outline"
+        onClick={showMoreRows}
+        isLoading={isLoadingMoreRows}
+      >
         {t(
           'features.adminForm.responses.responsesPage.storage.unlockedResponses.unlockedResponses.showMore',
         )}

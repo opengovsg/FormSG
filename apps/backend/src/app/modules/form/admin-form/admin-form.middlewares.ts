@@ -30,6 +30,7 @@ export const updateSettingsValidator = celebrate({
     ),
     stepsToNotify: Joi.array().items(Joi.string()),
     stepOneEmailNotificationFieldId: Joi.string().allow(''),
+    stepOneEmailNotificationFieldIds: Joi.array().items(Joi.string()),
     esrvcId: Joi.string().allow(''),
     isSaveDraftEnabled: Joi.boolean(),
     hasCaptcha: Joi.boolean(),

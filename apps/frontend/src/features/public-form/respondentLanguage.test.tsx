@@ -50,25 +50,25 @@ afterEach(() => {
 
 describe('respondent language on page load', () => {
   it.each<[PageLoad, string]>([
-    [{ saved: 'zh-SG' }, '中文'],
-    [{ query: '?lang=zh-SG' }, '中文'],
+    [{ saved: 'zh-SG' }, '华文'],
+    [{ query: '?lang=zh-SG' }, '华文'],
     [{ query: '?lng=zh-SG' }, 'English'],
-    [{ query: '?lang=zh' }, '中文'],
-    [{ query: '?lang=zh-CN' }, '中文'],
-    [{ query: '?lang=zh-Hans' }, '中文'],
-    [{ query: '?lang=zh-Hans-SG' }, '中文'],
+    [{ query: '?lang=zh' }, '华文'],
+    [{ query: '?lang=zh-CN' }, '华文'],
+    [{ query: '?lang=zh-Hans' }, '华文'],
+    [{ query: '?lang=zh-Hans-SG' }, '华文'],
     [{ query: '?lang=ms' }, 'Melayu'],
     [{ query: '?lang=ms-MY' }, 'Melayu'],
     [{ query: '?lang=ta' }, 'தமிழ்'],
     [{ query: '?lang=ta-IN' }, 'தமிழ்'],
-    [{ query: '?lang=ZH' }, '中文'],
-    [{ query: '?lang=zh-cn' }, '中文'],
-    [{ query: '?lang=zh_CN' }, '中文'],
+    [{ query: '?lang=ZH' }, '华文'],
+    [{ query: '?lang=zh-cn' }, '华文'],
+    [{ query: '?lang=zh_CN' }, '华文'],
     [{ query: '?lang=ms-my' }, 'Melayu'],
     [{ query: '?lang=zh-TW' }, 'English'],
     [{ query: '?lang=zh-Hant-SG' }, 'English'],
-    [{ device: ['zh-CN'] }, '中文'],
-    [{ device: ['zh-MY'] }, '中文'],
+    [{ device: ['zh-CN'] }, '华文'],
+    [{ device: ['zh-MY'] }, '华文'],
     [{ device: ['ta-MY'] }, 'தமிழ்'],
     [{ device: ['ms-MY'] }, 'Melayu'],
     [{ device: ['ta-IN'] }, 'தமிழ்'],
@@ -89,23 +89,23 @@ describe('respondent language on page load', () => {
 
   it('keeps the language the respondent picked after an English-only form', async () => {
     await openForm(MultiLanguage)
-    await pickLanguage('English', '中文')
+    await pickLanguage('English', '华文')
     await openForm(EnglishOnly)
     await findButton(/Submit now/)
 
     await openForm(MultiLanguage)
 
-    expect(await findButton('中文')).toBeInTheDocument()
+    expect(await findButton('华文')).toBeInTheDocument()
     expect(await findButton(/立即提交/)).toBeInTheDocument()
   })
 
   it('keeps the language from the link for the next form', async () => {
     await openForm(MultiLanguage, { query: '?lang=zh-SG' })
-    await findButton('中文')
+    await findButton('华文')
 
     await openForm(MultiLanguage)
 
-    expect(await findButton('中文')).toBeInTheDocument()
+    expect(await findButton('华文')).toBeInTheDocument()
   })
 
   it("doesn't keep a language from the link that FormSG doesn't offer", async () => {
@@ -114,12 +114,12 @@ describe('respondent language on page load', () => {
 
     await openForm(MultiLanguage)
 
-    expect(await findButton('中文')).toBeInTheDocument()
+    expect(await findButton('华文')).toBeInTheDocument()
   })
 
   it("doesn't keep the device language when the link's lang is empty", async () => {
     await openForm(MultiLanguage, { query: '?lang=', device: ['zh-SG'] })
-    await findButton('中文')
+    await findButton('华文')
 
     await openForm(MultiLanguage, { device: ['en-SG'] })
 
@@ -131,6 +131,6 @@ describe('respondent language on page load', () => {
 
     await openForm(MultiLanguage, { device: ['zh-SG'] })
 
-    expect(await findButton('中文')).toBeInTheDocument()
+    expect(await findButton('华文')).toBeInTheDocument()
   })
 })

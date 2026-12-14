@@ -24,6 +24,7 @@ import { convertUnicodeLocaleToLanguage } from '~utils/multiLanguage'
 import { formatOrdinal } from '~utils/stringFormat'
 
 import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
+import { workspaceKeys } from '~features/workspace/queries'
 
 import { updateFormPayments } from '../common/AdminFormPageService'
 import { adminFormKeys } from '../common/queries'
@@ -63,9 +64,10 @@ import {
   updateMrfStatusTracker,
 } from './SettingsService'
 
-export const useMutateFormSettings = () => {
+export const useMutateFormSettings = (explicitFormId?: string) => {
   const { t } = useTranslation()
-  const { formId } = useParams()
+  const { formId: routeFormId } = useParams()
+  const formId = explicitFormId ?? routeFormId
   const navigate = useNavigate()
   if (!formId) {
     throw new Error(t('features.adminForm.settings.mutations.missingFormId'))
@@ -145,6 +147,7 @@ export const useMutateFormSettings = () => {
   )
 
   const mutateFormStatus = useMutation(
+    adminFormSettingsKeys.status(formId),
     (nextStatus: FormStatus) => updateFormStatus(formId, nextStatus),
     {
       onSuccess: (newData) => {
@@ -164,6 +167,8 @@ export const useMutateFormSettings = () => {
           : toastStatusClosedMessage
 
         handleSuccess({ newData, toastDescription: toastStatusMessage })
+
+        void queryClient.invalidateQueries(workspaceKeys.dashboard)
 
         // Trigger admin feedback prompt when form goes public
         if (isNowPublic) {

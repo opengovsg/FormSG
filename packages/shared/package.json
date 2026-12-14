@@ -1,6 +1,6 @@
 {
   "name": "formsg-shared",
-  "version": "9.91.3",
+  "version": "9.99.0",
   "private": true,
   "description": "",
   "scripts": {
@@ -237,6 +237,10 @@
     "./utils/workflow-step-completion": {
       "require": "./dist/utils/workflow-step-completion.js",
       "default": "./utils/workflow-step-completion.ts"
+    },
+    "./utils/completion-email-fields": {
+      "require": "./dist/utils/completion-email-fields.js",
+      "default": "./utils/completion-email-fields.ts"
     },
     "./utils/version": {
       "require": "./dist/utils/version.js",

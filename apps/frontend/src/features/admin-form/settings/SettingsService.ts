@@ -29,6 +29,7 @@ export interface MrfEmailNotificationSettings {
   emails: string[]
   stepsToNotify: string[]
   stepOneEmailNotificationFieldId: string
+  stepOneEmailNotificationFieldIds?: string[]
 }
 
 type UpdateMultiRespondentFormFn<

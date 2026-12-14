@@ -220,22 +220,19 @@ export const getAnswerForAddress = (
  */
 export const getAnswerForSignature = (
   response: ProcessedSignatureResponse,
+  isImageRequired = false,
 ): ResponseFormattedForEmail => {
-  let signatureAnswer: string
+  const isAnswered =
+    response.answerArray[0] === 'draw' && response.answerArray[1].length > 0
 
-  switch (response.answerArray[0]) {
-    case 'draw':
-      if (response.answerArray[1].length > 0) {
-        signatureAnswer = convertToSignaturePngDataUri(
+  // Only PDFs use the PNG. Email and data collation use the caption.
+  const signatureAnswer =
+    isImageRequired && isAnswered && response.isVisible !== false
+      ? convertToSignaturePngDataUri(
           convertToSignatureVectorArray(response.answerArray[1]),
         )
-      } else {
-        signatureAnswer = ''
-      }
-      break
-    default:
-      signatureAnswer = ''
-  }
+      : ''
+
   return {
     _id: response._id,
     fieldType: response.fieldType,
@@ -244,7 +241,7 @@ export const getAnswerForSignature = (
     isVisible: response.isVisible,
     isUserVerified: response.isUserVerified,
     answer: signatureAnswer,
-    ...(signatureAnswer ? { answerTemplate: [SIGNATURE_CAPTURED_STRING] } : {}),
+    ...(isAnswered ? { answerTemplate: [SIGNATURE_CAPTURED_STRING] } : {}),
   }
 }
 
@@ -425,6 +422,7 @@ export const concatAttachmentsAndResponses = (
  * @param hashedFields Used if formatting function is getFormFormattedResponse to provide
  * [verified] field to admin
  * @param getFormattedFunction The formatting function to use
+ * @param isImageRequired Whether to render a signature image for the PDF
  * @returns EmailRespondentConfirmationField[], EmailDataCollationToolField[] or
  * EmailAdminDataField[] depending on which formatting function is used
  */
@@ -435,6 +433,7 @@ const createFormattedDataForOneField = <T extends EmailDataFields | undefined>(
     response: ResponseFormattedForEmail,
     hashedFields: Set<MyInfoKey>,
   ) => T,
+  isImageRequired = false,
 ): T[] => {
   if (isProcessedTableResponse(response)) {
     return getAnswerRowsForTable(response).map((row) =>
@@ -451,7 +450,7 @@ const createFormattedDataForOneField = <T extends EmailDataFields | undefined>(
     const address = getAnswerForAddress(response)
     return [getFormattedFunction(address, hashedFields)]
   } else if (isProcessedSignatureResponse(response)) {
-    const signature = getAnswerForSignature(response)
+    const signature = getAnswerForSignature(response, isImageRequired)
     return [getFormattedFunction(signature, hashedFields)]
   } else {
     return [getFormattedFunction(response, hashedFields)]
@@ -514,6 +513,8 @@ const getFormFormattedResponse = (
   }
 }
 
+type EmailFormattingOptions = { isPdfRequired?: boolean }
+
 export class SubmissionEmailObj {
   parsedResponses: ProcessedFieldResponse[]
   hashedFields: Set<MyInfoKey>
@@ -523,6 +524,7 @@ export class SubmissionEmailObj {
     parsedResponses: ProcessedFieldResponse[],
     hashedFields: Set<MyInfoKey> = new Set<MyInfoKey>(),
     authType: FormAuthType,
+    private readonly options: EmailFormattingOptions = {},
   ) {
     this.parsedResponses = parsedResponses
     this.hashedFields = hashedFields
@@ -557,6 +559,7 @@ export class SubmissionEmailObj {
           response,
           this.hashedFields,
           getFormFormattedResponse,
+          this.options.isPdfRequired,
         ),
       )
       .filter((field): field is EmailDataField => field !== undefined)

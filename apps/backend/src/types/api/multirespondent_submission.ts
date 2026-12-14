@@ -28,6 +28,7 @@ export type SnapshottedFormDef = Pick<
   IPopulatedMultirespondentForm,
   | 'emails'
   | 'stepOneEmailNotificationFieldId'
+  | 'stepOneEmailNotificationFieldIds'
   | 'stepsToNotify'
   | 'admin'
   | 'webhook'

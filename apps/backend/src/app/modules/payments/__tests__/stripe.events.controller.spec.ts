@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes'
 import { errAsync, okAsync } from 'neverthrow'
 import Stripe from 'stripe'
 
+import { paymentConfig } from 'src/app/config/features/payment.config'
 import { stripe } from 'src/app/loaders/stripe'
 
 import {
@@ -41,6 +42,69 @@ describe('stripe.events.controller', () => {
   })
 
   describe('_handleStripeEventUpdates', () => {
+    it.each(['sk_live_fixture', 'rk_live_fixture', 'sk_org_live_fixture'])(
+      'should return 202 ACCEPTED without processing a test refund when using %s',
+      async (key) => {
+        const originalKey = paymentConfig.stripeSecretKey
+        paymentConfig.stripeSecretKey = key
+        try {
+          jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce({
+            type: 'charge.refund.updated',
+            livemode: false,
+          } as Stripe.Event)
+          const mockRes = expressHandler.mockResponse()
+
+          await _handleStripeEventUpdatesForTest(
+            buildMockReq(),
+            mockRes,
+            jest.fn(),
+          )
+
+          expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
+            StatusCodes.ACCEPTED,
+          )
+          expect(MockStripeService.handleStripeEvent).not.toHaveBeenCalled()
+        } finally {
+          paymentConfig.stripeSecretKey = originalKey
+        }
+      },
+    )
+
+    it.each([
+      { mode: 'test', key: 'sk_test_fixture', livemode: false },
+      { mode: 'live', key: 'sk_live_fixture', livemode: true },
+    ])(
+      'should process a $mode refund and return 200 OK when using a $mode Stripe key',
+      async ({ key, livemode }) => {
+        const originalKey = paymentConfig.stripeSecretKey
+        paymentConfig.stripeSecretKey = key
+        try {
+          const event = {
+            type: 'charge.refund.updated',
+            livemode,
+          } as Stripe.Event
+          jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce(event)
+          MockStripeService.handleStripeEvent.mockReturnValueOnce(
+            okAsync(undefined),
+          )
+          const mockRes = expressHandler.mockResponse()
+
+          await _handleStripeEventUpdatesForTest(
+            buildMockReq(),
+            mockRes,
+            jest.fn(),
+          )
+
+          expect(MockStripeService.handleStripeEvent).toHaveBeenCalledTimes(1)
+          expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
+            StatusCodes.OK,
+          )
+        } finally {
+          paymentConfig.stripeSecretKey = originalKey
+        }
+      },
+    )
+
     it('should return 400 BAD_REQUEST when the stripe-signature header is missing', async () => {
       // Arrange
       const mockReq = expressHandler.mockRequest({

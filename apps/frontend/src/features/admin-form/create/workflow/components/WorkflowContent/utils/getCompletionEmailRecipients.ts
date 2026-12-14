@@ -6,8 +6,7 @@
 
 export interface CompletionEmailRecipientsInput {
   emails: string[]
-  /** '' when unset. */
-  stepOneEmailNotificationFieldId: string
+  stepOneEmailNotificationFieldIds: string[]
   stepsToNotify: string[]
   workflowSteps: readonly { _id: string; step_name?: string }[]
   emailFormFields: readonly {
@@ -19,7 +18,7 @@ export interface CompletionEmailRecipientsInput {
 
 export interface CompletionEmailRecipients {
   otherParties: string[]
-  stepOneField: { questionNumber?: number; title: string } | null
+  stepOneFields: CompletionEmailRecipientsInput['emailFormFields'][number][]
   /** 1-based step numbers, as admins see them, in workflow order. */
   notifiedSteps: { stepNumber: number; stepName?: string }[]
   /** True when nothing is configured, which is where every new form starts. */
@@ -28,7 +27,7 @@ export interface CompletionEmailRecipients {
 
 export const getCompletionEmailRecipients = ({
   emails,
-  stepOneEmailNotificationFieldId,
+  stepOneEmailNotificationFieldIds,
   stepsToNotify,
   workflowSteps,
   emailFormFields,
@@ -40,14 +39,9 @@ export const getCompletionEmailRecipients = ({
 
   // A field or step since deleted resolves away rather than showing a dangling
   // id. Settings drops them from its options for the same reason.
-  const matchedField = stepOneEmailNotificationFieldId
-    ? emailFormFields.find(
-        (field) => field._id === stepOneEmailNotificationFieldId,
-      )
-    : undefined
-  const stepOneField = matchedField
-    ? { questionNumber: matchedField.questionNumber, title: matchedField.title }
-    : null
+  const stepOneFields = emailFormFields.filter(({ _id }) =>
+    stepOneEmailNotificationFieldIds.includes(_id),
+  )
 
   // Walk the workflow, not stepsToNotify, so the summary reads in the same
   // order as the steps above it.
@@ -59,11 +53,11 @@ export const getCompletionEmailRecipients = ({
 
   return {
     otherParties,
-    stepOneField,
+    stepOneFields,
     notifiedSteps,
     isEmpty:
       otherParties.length === 0 &&
-      stepOneField === null &&
+      stepOneFields.length === 0 &&
       notifiedSteps.length === 0,
   }
 }

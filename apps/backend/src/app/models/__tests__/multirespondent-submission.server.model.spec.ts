@@ -74,9 +74,9 @@ describe('Multirespondent Submission Model', () => {
       // Act
       const { data } = await submission.getWebhookView()
 
-      // Assert: the public metadata contains only the final question label.
+      // Assert: the public metadata contains only the final question label and field type.
       expect(data.formFields).toEqual({
-        [fieldId]: { question: expectedQuestion },
+        [fieldId]: { question: expectedQuestion, fieldType: 'dropdown' },
       })
     },
   )
@@ -116,7 +116,7 @@ describe('Multirespondent Submission Model', () => {
     // Assert: metadata is an additive V4 contract, not a change to V3.
     expect(data.formFields).toEqual(
       includesMetadata
-        ? { [fieldId]: { question: 'Saved question' } }
+        ? { [fieldId]: { question: 'Saved question', fieldType: 'textfield' } }
         : undefined,
     )
     expect(Object.hasOwn(data, 'formFields')).toBe(includesMetadata)

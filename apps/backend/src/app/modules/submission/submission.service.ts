@@ -648,7 +648,7 @@ export const getSubmissionMetadataList = (
   formId: string,
   page?: number,
   pageSize?: number,
-  dateRange: { startDate?: string; endDate?: string } = {},
+  dateRange: { startDate?: string; endDate?: string; before?: string } = {},
 ): ResultAsync<SubmissionMetadataList, ResponseModeError | DatabaseError> =>
   getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(() =>
     ResultAsync.fromPromise(
@@ -746,6 +746,7 @@ export const getSubmissionCursor = (
   dateRange: {
     startDate?: string
     endDate?: string
+    before?: string
   } = {},
   isSortByLatest?: boolean,
   limit?: number,

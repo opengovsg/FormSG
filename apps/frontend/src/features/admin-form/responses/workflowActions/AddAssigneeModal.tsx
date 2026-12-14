@@ -16,6 +16,7 @@ import { LogicBadge } from '~features/admin-form/create/logic/components/LogicCo
 
 import { formatEmailList } from './formatEmailList'
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
+import { isRemarksTooLong, RemarksField } from './RemarksField'
 import { WorkflowActionModal } from './WorkflowActionModal'
 
 const I18N_PREFIX = `${WORKFLOW_ACTIONS_I18N}.addAssigneeModal` as const
@@ -23,7 +24,7 @@ const I18N_PREFIX = `${WORKFLOW_ACTIONS_I18N}.addAssigneeModal` as const
 export interface AddAssigneeModalProps {
   isOpen: boolean
   onClose: () => void
-  onConfirm: (emails: string[]) => void
+  onConfirm: (emails: string[], remarks?: string) => void
   isLoading?: boolean
   currentAssignees: string[]
   stepName: string
@@ -39,11 +40,13 @@ export const AddAssigneeModal = ({
 }: AddAssigneeModalProps): JSX.Element => {
   const { t } = useTranslation()
   const [emails, setEmails] = useState<string[]>([])
+  const [remarks, setRemarks] = useState('')
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
 
   useEffect(() => {
     if (isOpen) {
       setEmails([])
+      setRemarks('')
       setHasAttemptedSubmit(false)
     }
   }, [isOpen])
@@ -73,8 +76,9 @@ export const AddAssigneeModal = ({
   const handleConfirm = () => {
     if (isLoading) return
     setHasAttemptedSubmit(true)
-    if (toAdd.length === 0 || validationError) return
-    onConfirm(toAdd)
+    if (toAdd.length === 0 || validationError || isRemarksTooLong(remarks))
+      return
+    onConfirm(toAdd, remarks.trim() || undefined)
   }
 
   return (
@@ -85,7 +89,7 @@ export const AddAssigneeModal = ({
       description={t(`${I18N_PREFIX}.description`)}
       isBeta
       confirmLabel={t(`${I18N_PREFIX}.confirm`)}
-      isConfirmDisabled={!!validationError}
+      isConfirmDisabled={!!validationError || isRemarksTooLong(remarks)}
       isConfirmLoading={isLoading}
       onConfirm={handleConfirm}
     >
@@ -127,6 +131,7 @@ export const AddAssigneeModal = ({
             </FormLabel.Description>
           )}
         </FormControl>
+        <RemarksField value={remarks} onChange={setRemarks} />
       </Stack>
     </WorkflowActionModal>
   )

@@ -40,6 +40,8 @@ export interface SecretKeyFormModalProps extends Pick<
   modalActionText: string
   submitButtonText: string
   onSubmit: (secretKeyFormInputs: SecretKeyFormInputs) => void
+  activationSource?: 'Settings' | 'Share'
+  activationFormId?: string
   hasAck?: boolean
   /** Shown above the title, e.g. the progress indicator. */
   header?: React.ReactNode
@@ -58,6 +60,8 @@ export const SecretKeyFormModal = ({
   modalActionText,
   submitButtonText,
   onSubmit,
+  activationSource,
+  activationFormId,
   hasAck = false,
   header,
   slideIn = false,
@@ -182,6 +186,8 @@ export const SecretKeyFormModal = ({
                 <Button
                   rightIcon={<BiRightArrowAlt fontSize="1.5rem" />}
                   type="submit"
+                  data-form-status-source={activationSource}
+                  data-form-status-form-id={activationFormId}
                   isFullWidth
                   hidden={!isSecretKeyUploaded}
                   isDisabled={!isSecretKeyFormCompleted}

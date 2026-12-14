@@ -26,8 +26,9 @@ import {
   MOCK_MYINFO_NAME_FIELD,
   patchAdminFormSettings,
 } from '~/mocks/msw/handlers/admin-form'
-import { getUser } from '~/mocks/msw/handlers/user'
+import { getUser, MOCK_USER } from '~/mocks/msw/handlers/user'
 
+import { GUIDED_WORKFLOW_MODE_KEY_PREFIX } from '~constants/localStorage'
 import { StoryRouter, viewportModes } from '~utils/storybook'
 
 import { CreatePageSidebarProvider } from '~features/admin-form/create/common'
@@ -45,6 +46,8 @@ const buildMswRoutes = (
   overrides?: Partial<AdminFormDto>,
   delay: number | 'infinite' = 0,
 ) => createFormBuilderMocks(overrides, delay)
+
+const GUIDED_SETUP_KEY = `${GUIDED_WORKFLOW_MODE_KEY_PREFIX}${MOCK_USER._id}`
 
 export default {
   title: 'Pages/AdminFormPage/Create/WorkflowTab',
@@ -287,6 +290,20 @@ NoWorkflow.parameters = {
   },
 }
 
+const guidedModeFlag = new GrowthBook({
+  features: { [featureFlags.mrfGuidedMode]: { defaultValue: true } },
+})
+
+export const NoWorkflowGuidedModeOffered = Template.bind({})
+NoWorkflowGuidedModeOffered.decorators = [
+  (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={guidedModeFlag}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+NoWorkflowGuidedModeOffered.parameters = NoWorkflow.parameters
+
 export const NoWorkflowFormOpen = Template.bind({})
 NoWorkflowFormOpen.parameters = {
   msw: {
@@ -301,7 +318,7 @@ NoWorkflowFormOpen.parameters = {
 }
 NoWorkflowFormOpen.play = async () => {
   await userEvent.click(
-    await screen.findByRole('button', { name: /start with guided setup/i }),
+    await screen.findByRole('button', { name: /create workflow/i }),
   )
   await screen.findByText(/you can only edit your workflow/i)
 }
@@ -519,6 +536,30 @@ WithWorkflowClosedForm.parameters = {
   },
 }
 
+export const WithWorkflowOpenForm = Template.bind({})
+WithWorkflowOpenForm.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...buildMswRoutes({
+          ...FORM_WITH_WORKFLOW,
+          status: FormStatus.Public,
+        }),
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Public,
+            emails: ['admin@example.gov.sg'],
+            stepsToNotify: [workflow_step_2._id],
+            stepOneEmailNotificationFieldId: form_field_5._id,
+          } satisfies Partial<MultirespondentFormSettings>,
+        }),
+        patchAdminFormSettings({ mode: FormResponseMode.Multirespondent }),
+      ],
+    },
+  },
+}
+
 export const NoCompletionEmail = Template.bind({})
 NoCompletionEmail.parameters = {
   msw: {
@@ -703,10 +744,17 @@ StepLoginMixedProviders.parameters = {
 export const GuidedFieldsAccordion = Template.bind({})
 GuidedFieldsAccordion.decorators = StepLoginMixedProviders.decorators
 GuidedFieldsAccordion.parameters = StepLoginMixedProviders.parameters
+GuidedFieldsAccordion.beforeEach = () => {
+  window.localStorage.setItem(GUIDED_SETUP_KEY, 'true')
+  useAdminWorkflowStore.getState().setGuidedSetup(true)
+  return () => {
+    window.localStorage.removeItem(GUIDED_SETUP_KEY)
+    useAdminWorkflowStore.getState().reset()
+  }
+}
 GuidedFieldsAccordion.play = async ({ canvasElement }) => {
   const canvas = within(canvasElement)
   await canvas.findByRole('button', { name: /add step/i })
-  useAdminWorkflowStore.getState().setGuidedSetup(true)
   useAdminWorkflowStore.getState().setToCreating()
   await canvas.findByRole('textbox', { name: /step name/i })
   await userEvent.click(canvas.getByRole('button', { name: /^continue$/i }))
@@ -719,6 +767,7 @@ GuidedFieldsAccordion.play = async ({ canvasElement }) => {
 export const GuidedLoginAccordion = Template.bind({})
 GuidedLoginAccordion.decorators = GuidedFieldsAccordion.decorators
 GuidedLoginAccordion.parameters = GuidedFieldsAccordion.parameters
+GuidedLoginAccordion.beforeEach = GuidedFieldsAccordion.beforeEach
 GuidedLoginAccordion.play = async (context) => {
   await GuidedFieldsAccordion.play?.(context)
   const canvas = within(context.canvasElement)

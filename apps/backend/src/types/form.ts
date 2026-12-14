@@ -383,6 +383,7 @@ export interface IMultirespondentForm extends IForm {
   workflow: FormWorkflowDto
   stepsToNotify: string[]
   stepOneEmailNotificationFieldId: string
+  stepOneEmailNotificationFieldIds?: string[]
   hasStatusTracker: boolean
   hasUsedGuidedMode?: boolean
   whitelistedSubmitterIds?: WhitelistedSubmitterIds

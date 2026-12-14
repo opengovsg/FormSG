@@ -17,9 +17,18 @@ export enum AdminEditWorkflowState {
   EditingEmailCard,
 }
 
+export type FieldLoginHandoff =
+  | { kind: 'manualSetup' }
+  | { kind: 'newStep' }
+  | { kind: 'existingStep'; stepId: string }
+
 export type CreateOrEditData =
-  | { state: AdminEditWorkflowState.CreatingStep }
-  | { state: AdminEditWorkflowState.EditingStep; stepNumber: number }
+  | { state: AdminEditWorkflowState.CreatingStep; openLogin?: boolean }
+  | {
+      state: AdminEditWorkflowState.EditingStep
+      stepNumber: number
+      openLogin?: boolean
+    }
   | { state: AdminEditWorkflowState.EditingEmailCard }
 
 export enum GuidedWrapUp {

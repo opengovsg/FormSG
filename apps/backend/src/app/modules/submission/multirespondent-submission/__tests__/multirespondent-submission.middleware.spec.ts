@@ -14,11 +14,12 @@ import {
   MyInfoChildAttributes,
 } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
-import { errAsync, ok, okAsync } from 'neverthrow'
+import { err, errAsync, ok, okAsync } from 'neverthrow'
 import nacl from 'tweetnacl'
 import { decodeBase64, encodeBase64, encodeUTF8 } from 'tweetnacl-util'
 
 import formsgSdk from 'src/app/config/formsg-sdk'
+import { createLoggerWithLabel } from 'src/app/config/logger'
 import {
   MyInfoHashDidNotMatchError,
   MyInfoMissingHashError,
@@ -32,7 +33,10 @@ import * as LogicAdaptor from 'src/app/utils/logic-adaptor'
 
 import * as FeatureFlagService from '../../../feature-flags/feature-flags.service'
 import * as FormService from '../../../form/form.service'
-import { SubmissionNotFoundError } from '../../submission.errors'
+import {
+  SubmissionNotFoundError,
+  ValidateFieldErrorV4,
+} from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
 import {
   generateHashedSubmitterId,
@@ -58,6 +62,13 @@ import {
 import * as MrfUtils from '../multirespondent-submission.utils'
 import * as stepToken from '../step-token'
 
+jest.mock('src/app/config/logger', () => {
+  const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+  return {
+    ...jest.requireActual('src/app/config/logger'),
+    createLoggerWithLabel: () => logger,
+  }
+})
 jest.mock('../../../feature-flags/feature-flags.service')
 jest.mock('../../../form/form.service')
 jest.mock('../multirespondent-submission.service')
@@ -248,6 +259,7 @@ describe('Multirespondent Submission Middleware', () => {
       hasRespondentCopy: true,
       emails: ['test@example.com'],
       stepOneEmailNotificationFieldId: 'field1',
+      stepOneEmailNotificationFieldIds: ['field1', 'field2'],
       stepsToNotify: [new ObjectId().toHexString()],
       toObject: jest.fn().mockReturnValue({
         _id: MOCK_FORM_ID,
@@ -375,6 +387,8 @@ describe('Multirespondent Submission Middleware', () => {
         emails: MOCK_FORM.emails, // Should use current form data
         stepOneEmailNotificationFieldId:
           MOCK_FORM.stepOneEmailNotificationFieldId, // Should use current form data
+        stepOneEmailNotificationFieldIds:
+          MOCK_FORM.stepOneEmailNotificationFieldIds, // Should use current form data
         stepsToNotify: MOCK_FORM.stepsToNotify, // Should use current form data
       })
 
@@ -2188,14 +2202,44 @@ describe('Multirespondent Submission Middleware', () => {
         }
         const mockNext = jest.fn()
 
+        const mockRes = createMockRes()
         await validateMultirespondentSubmission(
           mockReq,
-          createMockRes() as any,
+          mockRes as any,
           mockNext,
         )
 
-        return { responses: mockReq.body.responses, mockNext }
+        return { responses: mockReq.body.responses, mockNext, mockRes }
       }
+
+      it('logs field identifiers without returning them to the respondent', async () => {
+        const error = new ValidateFieldErrorV4(
+          'Invalid answer submitted',
+        ).withField({
+          _id: EDITABLE_FIELD_ID,
+          fieldType: BasicField.ShortText,
+        })
+        jest
+          .mocked(MrfUtils.validateMrfFieldResponses)
+          .mockReturnValueOnce(err(error))
+
+        const { mockRes } = await submitEditableFieldOnly(ALL_VISIBLE_FIELD_IDS)
+
+        expect(createLoggerWithLabel(module).error).toHaveBeenCalledWith({
+          message: 'Validation failed on incoming multirespondent submission',
+          meta: expect.objectContaining({
+            formId: MOCK_FORM_ID,
+            fieldId: EDITABLE_FIELD_ID,
+            fieldType: BasicField.ShortText,
+          }),
+          error,
+        })
+        expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST)
+        expect(mockRes.json).toHaveBeenCalledTimes(1)
+        expect(JSON.stringify(mockRes.json.mock.calls[0])).not.toMatch(
+          /fieldId|fieldType|field1/,
+        )
+      })
 
       it('puts back a non-editable answer that is still visible', async () => {
         const { responses, mockNext } = await submitEditableFieldOnly(

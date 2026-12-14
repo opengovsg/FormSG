@@ -226,8 +226,18 @@ export const MultiSelectProvider = ({
       switch (type) {
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.ItemClick: {
-          const { selectedItem } = changes
-          if (selectedItem) {
+          let { selectedItem } = changes
+          // Enter can beat the list's update after typing, so take the item
+          // from the search text rather than the list on screen.
+          if (
+            type === useCombobox.stateChangeTypes.InputKeyDownEnter &&
+            selectedItem
+          ) {
+            selectedItem = getFilteredItems(state.inputValue)[
+              state.highlightedIndex
+            ]
+          }
+          if (selectedItem && !isItemDisabled(selectedItem)) {
             if (selectedItems.includes(selectedItem)) {
               removeSelectedItem(selectedItem)
             } else {

@@ -10,6 +10,8 @@ import {
 } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
+import { formatResponseForCell } from '~features/admin-form/responses/common/utils/formatResponseForCell'
+
 export const getIsPaymentsForm = (form: AdminFormDto | undefined): boolean => {
   if (
     form?.responseMode === FormResponseMode.Encrypt ||
@@ -106,3 +108,32 @@ export const getFieldColumnSources = ({
 
   return [...current, ...deleted.values()]
 }
+
+const cellsByResponses = new WeakMap<FormField[], Map<string, string>>()
+
+export const getResponseCells = (
+  responses: FormField[],
+): Map<string, string> => {
+  const cached = cellsByResponses.get(responses)
+  if (cached) return cached
+  const cells = new Map<string, string>()
+  for (const response of responses) {
+    if (!cells.has(response._id)) {
+      cells.set(response._id, formatResponseForCell(response))
+    }
+  }
+  cellsByResponses.set(responses, cells)
+  return cells
+}
+
+export const isSameFieldColumnSources = (
+  a: FieldColumnSource[],
+  b: FieldColumnSource[],
+): boolean =>
+  a.length === b.length &&
+  a.every(
+    (source, index) =>
+      source.id === b[index].id &&
+      source.title === b[index].title &&
+      source.fieldType === b[index].fieldType,
+  )

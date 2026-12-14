@@ -7,7 +7,10 @@ import {
 import { celebrate, Joi, Segments } from 'celebrate'
 import crypto from 'crypto'
 import { NextFunction } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  MAX_WORKFLOW_REMARKS_LENGTH,
+} from 'formsg-shared/constants'
 import {
   BasicField,
   FieldResponsesV3,
@@ -81,6 +84,7 @@ import {
   StepTokenVerificationError,
   SubmissionEncryptionVerificationError,
   SubmissionNotFoundError,
+  ValidateFieldErrorV4,
 } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
@@ -186,7 +190,13 @@ export const validateUpdateMultirespondentSubmissionParams = celebrate({
 })
 
 export const validateMultirespondentRemindBody = celebrate({
-  [Segments.BODY]: multirespondentSubmissionKeySchema,
+  [Segments.BODY]: multirespondentSubmissionKeySchema.keys({
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
+  }),
 })
 
 const retrieveMultirespondentSubmissionIfExists = (
@@ -215,6 +225,8 @@ const getSnapshottedFormDef = (
   emails: currentFormDef.emails,
   stepOneEmailNotificationFieldId:
     currentFormDef.stepOneEmailNotificationFieldId,
+  stepOneEmailNotificationFieldIds:
+    currentFormDef.stepOneEmailNotificationFieldIds,
   stepsToNotify: currentFormDef.stepsToNotify,
   hasStatusTracker: currentFormDef.hasStatusTracker,
 })
@@ -974,7 +986,10 @@ export const validateMultirespondentSubmission = async (
       .mapErr((error) => {
         logger.error({
           message: 'Validation failed on incoming multirespondent submission',
-          meta: logMeta,
+          meta: {
+            ...logMeta,
+            ...(error instanceof ValidateFieldErrorV4 && error.fieldMeta),
+          },
           error,
         })
 

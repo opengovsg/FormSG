@@ -37,8 +37,9 @@ export const MovedToFieldsMessage = ({
   return (
     <InlineMessage>
       <Stack spacing="0.75rem" align="flex-start">
-        <Text>{t(`${login}.movedToFields`)}</Text>
-        <Text>{t('otherFormsAutoConvertNotice')}</Text>
+        <Text>
+          {t(`${login}.movedToFields`)} {t('otherFormsAutoConvertNotice')}
+        </Text>
         <Button
           as={ReactLink}
           ref={actionRef}

@@ -45,5 +45,4 @@ export const StorageMode = Template.bind({})
 StorageMode.args = {
   isDraggingOver: false,
   onClick: () => console.log('Placeholder clicked'),
-  onMagicFormButtonClick: () => console.log('Magic form button clicked'),
 }

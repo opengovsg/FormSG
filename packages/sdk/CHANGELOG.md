@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.6.1](https://github.com/opengovsg/formsg/compare/sdk-v8.6.0...sdk-v8.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from webhook payloads (#10805) ([#10805](https://github.com/opengovsg/formsg/commit/db412cba46257521c2ad84fd6be695af473bdcdb))
+
+## [8.6.0](https://github.com/opengovsg/formsg/compare/sdk-v8.5.3...sdk-v8.6.0) (2026-12-11)
+
+
+### Features
+
+* **webhook:** include fieldType in V4 webhook formFields (#10740) ([#10740](https://github.com/opengovsg/formsg/commit/52dae63515218a05e61e1549f26a8f624dda7a34))
+
+## [8.5.3](https://github.com/opengovsg/formsg/compare/sdk-v8.5.2...sdk-v8.5.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **sdk:** validate table and children answers in adaptV3ToV4 (#10729) ([#10729](https://github.com/opengovsg/formsg/commit/a996353267db4907694a4f89c8292dddfe5b4f11))
+
 ## [8.5.2](https://github.com/opengovsg/formsg/compare/sdk-v8.5.1...sdk-v8.5.2) (2026-12-04)
 
 

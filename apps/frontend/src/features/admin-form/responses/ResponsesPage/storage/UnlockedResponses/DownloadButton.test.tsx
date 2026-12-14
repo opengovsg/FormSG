@@ -1,10 +1,13 @@
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ChakraProvider } from '@chakra-ui/react'
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
   AnalyticsEventType,
+  BasicField,
   DateString,
   FormSavedView,
   Language,
@@ -16,6 +19,8 @@ import i18n from '~/i18n/i18n'
 import { theme } from '~theme/index'
 
 import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
+
+import { DownloadOptions } from '../types'
 
 import { DownloadButton } from './DownloadButton'
 import { ResponsesViewState } from './savedViews'
@@ -80,11 +85,29 @@ vi.mock('./DownloadWithAttachmentModal', () => ({
   DownloadWithAttachmentModal: ({
     isOpen,
     onDownload,
+    downloadOptions,
+    onDownloadOptionsChange,
   }: {
     isOpen: boolean
     onDownload: () => void
+    downloadOptions: DownloadOptions
+    onDownloadOptionsChange: (options: DownloadOptions) => void
   }) =>
-    isOpen ? <button onClick={onDownload}>Confirm download</button> : null,
+    isOpen ? (
+      <>
+        <button
+          onClick={() =>
+            onDownloadOptionsChange({
+              ...downloadOptions,
+              folderNameField: { _id: 'email', fieldType: BasicField.Email },
+            })
+          }
+        >
+          Choose email
+        </button>
+        <button onClick={onDownload}>Confirm download</button>
+      </>
+    ) : null,
 }))
 
 const COLUMN_OPTIONS = [
@@ -132,18 +155,22 @@ const renderButton = ({
     selectedViewId,
     currentViewState,
   }
+  const growthbook = new GrowthBook()
   render(
-    <ChakraProvider theme={theme}>
-      <MemoryRouter initialEntries={[`/admin/form/${FORM_ID}/results`]}>
-        <Routes>
-          <Route
-            path="/admin/form/:formId/results"
-            element={<DownloadButton />}
-          />
-        </Routes>
-      </MemoryRouter>
-    </ChakraProvider>,
+    <GrowthBookProvider growthbook={growthbook}>
+      <ChakraProvider theme={theme}>
+        <MemoryRouter initialEntries={[`/admin/form/${FORM_ID}/results`]}>
+          <Routes>
+            <Route
+              path="/admin/form/:formId/results"
+              element={<DownloadButton />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </ChakraProvider>
+    </GrowthBookProvider>,
   )
+  return { growthbook }
 }
 
 const startDownload = async (formatLabel: RegExp) => {
@@ -158,6 +185,29 @@ const startDownload = async (formatLabel: RegExp) => {
 describe('DownloadButton analytics events', () => {
   beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
   beforeEach(() => vi.clearAllMocks())
+
+  it('ignores a selected naming field when the picker flag turns off before confirmation', async () => {
+    const { growthbook } = renderButton({ isOneZip: true })
+    const setPickerFlag = (enabled: boolean) =>
+      act(() =>
+        growthbook.setFeatures({
+          [featureFlags.attachmentsFolderNamePicker]: { defaultValue: enabled },
+        }),
+      )
+    setPickerFlag(true)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /download/i }))
+    await user.click(await screen.findByRole('checkbox', { name: /pdf/i }))
+    await user.click(screen.getByRole('button', { name: /next/i }))
+    await user.click(screen.getByRole('button', { name: 'Choose email' }))
+    setPickerFlag(false)
+    await user.click(screen.getByRole('button', { name: 'Confirm download' }))
+
+    expect(mockMutate.mock.calls[0][0].folderNameFieldId).toBeUndefined()
+    expect(mockLogAnalyticsEvent.mock.calls[0][1].content).not.toHaveProperty(
+      'folderNameFieldType',
+    )
+  })
 
   it('logs a v1 CSV download with no saved view', async () => {
     renderButton({ isDelightful: false, selectedViewId: VIEW._id })
@@ -349,5 +399,48 @@ describe('DownloadButton CSAT trigger', () => {
     finishDownload(0)
 
     expect(useAdminFeedbackStore.getState().isEligible).toBe(false)
+  })
+})
+
+describe('DownloadButton All checkbox', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+
+  const openMenu = async () => {
+    renderButton()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /download/i }))
+    return { user, all: await screen.findByRole('checkbox', { name: 'All' }) }
+  }
+  const options = () =>
+    [/csv/i, /attachments/i, /pdf/i].map((name) =>
+      screen.getByRole('checkbox', { name }),
+    )
+
+  it('ticks every option', async () => {
+    const { user, all } = await openMenu()
+
+    await user.click(all)
+
+    expect(all).toBeChecked()
+    options().forEach((option) => expect(option).toBeChecked())
+  })
+
+  it('clears every option when unticked', async () => {
+    const { user, all } = await openMenu()
+    await user.click(all)
+
+    await user.click(all)
+
+    expect(all).not.toBeChecked()
+    options().forEach((option) => expect(option).not.toBeChecked())
+  })
+
+  it('shows partly ticked once one option is cleared', async () => {
+    const { user, all } = await openMenu()
+    await user.click(all)
+
+    await user.click(screen.getByRole('checkbox', { name: /pdf/i }))
+
+    expect(all).toBePartiallyChecked()
   })
 })

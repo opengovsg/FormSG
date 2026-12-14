@@ -58,6 +58,7 @@ const FIELD_KEYS_AFFECTING_RENDER = [
 ] as const
 
 const PROP_KEYS_AFFECTING_RENDER = [
+  'prefill',
   'isHighContrast',
   'disableRequiredValidation',
 ] as const

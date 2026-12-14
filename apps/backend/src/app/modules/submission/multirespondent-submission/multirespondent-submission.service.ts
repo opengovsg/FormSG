@@ -16,9 +16,10 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
-import { omit } from 'lodash'
+import { omit, uniqBy } from 'lodash'
 import moment from 'moment'
 import mongoose from 'mongoose'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -485,6 +486,7 @@ interface SendNextStepReminderEmailProps {
   responseUrl: string
   formId: string
   reminderStepNumber: number
+  remarks?: string
 }
 
 export const sendNextStepReminderEmail = ({
@@ -495,6 +497,7 @@ export const sendNextStepReminderEmail = ({
   formId,
   formTitle,
   reminderStepNumber,
+  remarks,
 }: SendNextStepReminderEmailProps) => {
   const logMeta = {
     action: 'sendNextStepReminderEmail',
@@ -516,7 +519,8 @@ export const sendNextStepReminderEmail = ({
     formTitle,
     responseId: submissionId,
     responseUrl,
-    isReminder: true,
+    adminAction: 'reminder',
+    remarks,
   }).orElse((error) => {
     logger.error({
       message: 'Failed to send reminder workflow email',
@@ -539,6 +543,7 @@ const getEmailsToNotifyAboutMrfOutcome = ({
     | '_id'
     | 'emails'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -560,14 +565,12 @@ const getEmailsToNotifyAboutMrfOutcome = ({
     form.emails && Array.isArray(form.emails) ? form.emails : []
 
   // Emails to notify under the 'An email address collected from an email field' setting
-  const stepOneEmailNotificationFieldId = form.stepOneEmailNotificationFieldId
-  const respondentInStepOneToNotify = stepOneEmailNotificationFieldId
-    ? getEmailFromResponses(stepOneEmailNotificationFieldId, responses)
-    : null
-
-  const respondentInStepOneEmailToNotify = respondentInStepOneToNotify
-    ? [respondentInStepOneToNotify]
-    : []
+  const respondentInStepOneEmailToNotify = uniqBy(
+    getCompletionEmailFieldIds(form).flatMap(
+      (fieldId) => getEmailFromResponses(fieldId, responses) || [],
+    ),
+    (email) => email.toLowerCase(),
+  )
 
   // Emails to notify under the 'People who are filling up a workflow step' setting
   const stepsToNotifyUpToCurrentStep = form.workflow.slice(
@@ -661,6 +664,7 @@ const sendMrfOutcomeEmails = ({
     | 'emails'
     | 'metadata'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
     | 'stepsToNotify'
     | 'workflow'
   > & {
@@ -1427,6 +1431,7 @@ interface CheckIsWorkflowCompletionEmailPdfRequiredArgs {
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }
@@ -1501,6 +1506,7 @@ const generatePdfAttachmentIfRequired = ({
     | 'emails'
     | 'stepsToNotify'
     | 'stepOneEmailNotificationFieldId'
+    | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
   }
@@ -2496,15 +2502,19 @@ export const getMultirespondentSubmission = (
 
 export const stopMultirespondentSubmission = ({
   formId,
+  formPublicKey,
   submissionId,
   actor,
   emails,
+  remarks,
 }: {
   formId: string
+  formPublicKey: string
   submissionId: string
   actor: { _id?: unknown; email: string }
   /** People emailed about the stop, recorded on the stopped event. */
   emails: string[]
+  remarks?: string
 }): ResultAsync<
   IMultirespondentSubmissionSchema,
   DatabaseError | SubmissionNotFoundError | MrfWorkflowNotPendingError
@@ -2540,6 +2550,7 @@ export const stopMultirespondentSubmission = ({
                 actor,
                 stepNumber: (submission.submittedSteps?.length ?? 0) + 1,
                 emails,
+                remarks: { text: remarks, formPublicKey },
               }),
             },
             $inc: { __v: 1 },
@@ -2748,7 +2759,7 @@ export const sendBackMultirespondentSubmission = ({
                     stepNumber: targetStepNumber,
                     fromStepNumber: pendingStepNumber,
                     emails,
-                    remarks,
+                    remarks: { text: remarks, formPublicKey },
                   }),
                 ],
               },
@@ -2994,7 +3005,7 @@ export const startFixingStep = ({
                     stepNumber: targetStepNumber,
                     fromStepNumber: pendingStepNumber,
                     emails,
-                    remarks,
+                    remarks: { text: remarks, formPublicKey },
                   }),
                 ],
               },
@@ -3024,14 +3035,18 @@ export const startFixingStep = ({
 
 export const addAssigneesToPendingStep = ({
   formId,
+  formPublicKey,
   submissionId,
   emails,
   expectedStepNumber,
   actor,
+  remarks,
 }: {
   formId: string
+  formPublicKey: string
   submissionId: string
   emails: string[]
+  remarks?: string
   /** The pending step the admin saw, so a stale page cannot add to a later step. */
   expectedStepNumber: number
   actor: { _id?: unknown; email: string }
@@ -3107,6 +3122,7 @@ export const addAssigneesToPendingStep = ({
                 actor,
                 stepNumber,
                 emails,
+                remarks: { text: remarks, formPublicKey },
               }),
             },
           },

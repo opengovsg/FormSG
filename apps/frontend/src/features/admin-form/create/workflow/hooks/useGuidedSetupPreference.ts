@@ -22,6 +22,9 @@ export interface GuidedSetupPreference {
 export const useGuidedSetupPreference = (): GuidedSetupPreference => {
   const { user } = useUser()
   const isGuidedSetup = useAdminWorkflowStore(isGuidedSetupSelector)
+  const isManualSetupOverride = useAdminWorkflowStore(
+    (s) => s.isManualSetupOverride,
+  )
   const setGuidedSetupInStore = useAdminWorkflowStore(setGuidedSetupSelector)
 
   const storageKey = user?._id
@@ -33,10 +36,15 @@ export const useGuidedSetupPreference = (): GuidedSetupPreference => {
   )
 
   useEffect(() => {
-    if (storedPreference === undefined) return
+    if (storedPreference === undefined || isManualSetupOverride) return
     if (storedPreference === isGuidedSetup) return
     setGuidedSetupInStore(storedPreference)
-  }, [storedPreference, isGuidedSetup, setGuidedSetupInStore])
+  }, [
+    storedPreference,
+    isGuidedSetup,
+    isManualSetupOverride,
+    setGuidedSetupInStore,
+  ])
 
   const recordHasUsedGuidedMode = useRecordHasUsedGuidedMode()
 

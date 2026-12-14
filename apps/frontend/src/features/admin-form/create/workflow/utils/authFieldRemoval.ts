@@ -82,6 +82,50 @@ export const getWorkflowAuthOptions = (form: AdminMultirespondentFormDto) => {
   return options
 }
 
+type FormLogic = NonNullable<AdminMultirespondentFormDto['form_logics']>[number]
+
+const logicUsesFields = (logic: FormLogic, removed: ReadonlySet<string>) =>
+  logic.conditions.some((condition) => removed.has(condition.field)) ||
+  (logic.logicType === LogicType.ShowFields &&
+    logic.show.some((id) => removed.has(id)))
+
+/**
+ * What else deleting these fields changes, as the API applies it: logic that
+ * uses them is deleted or updated, and a step whose respondent comes from one
+ * of them loses it, unless the step keeps other emails or fields.
+ */
+export const getAuthFieldDeletionEffects = (
+  form: AdminMultirespondentFormDto,
+  fieldIds: readonly string[],
+) => {
+  const removed = new Set(fieldIds)
+  const respondentChanges: { stepNumber: number; isCleared: boolean }[] = []
+  form.workflow.forEach((step, index) => {
+    const stepNumber = index + 1
+    if (step.workflow_type === WorkflowType.Hybrid) {
+      const fields = [...step.email_fields, ...step.dropdown_fields]
+      if (!fields.some((id) => removed.has(id))) return
+      respondentChanges.push({
+        stepNumber,
+        isCleared: !step.emails.length && fields.every((id) => removed.has(id)),
+      })
+    } else if (
+      (step.workflow_type === WorkflowType.Dynamic &&
+        removed.has(step.field)) ||
+      (step.workflow_type === WorkflowType.Conditional &&
+        removed.has(step.conditional_field))
+    ) {
+      respondentChanges.push({ stepNumber, isCleared: true })
+    }
+  })
+  return {
+    affectsLogic: !!form.form_logics?.some((logic) =>
+      logicUsesFields(logic, removed),
+    ),
+    respondentChanges,
+  }
+}
+
 /** Human-readable references affected by removal. Historical responses are excluded. */
 export const getAffectedAuthFieldRules = (
   form: AdminMultirespondentFormDto,
@@ -90,12 +134,7 @@ export const getAffectedAuthFieldRules = (
   const removed = new Set(fieldIds)
   const rules: string[] = []
   form.form_logics?.forEach((logic, index) => {
-    if (
-      logic.conditions.some((condition) => removed.has(condition.field)) ||
-      (logic.logicType === LogicType.ShowFields &&
-        logic.show.some((id) => removed.has(id)))
-    )
-      rules.push(`Logic rule ${index + 1}`)
+    if (logicUsesFields(logic, removed)) rules.push(`Logic rule ${index + 1}`)
   })
   form.workflow.forEach((step, index) => {
     if (

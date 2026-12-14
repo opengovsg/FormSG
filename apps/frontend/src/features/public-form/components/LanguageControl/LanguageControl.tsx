@@ -26,7 +26,7 @@ type LanguageListType = {
 
 const LANGUAGES: LanguageListType[] = [
   { language: Language.ENGLISH, title: 'English' },
-  { language: Language.CHINESE, title: '中文' },
+  { language: Language.CHINESE, title: '华文' },
   { language: Language.MALAY, title: 'Melayu' },
   { language: Language.TAMIL, title: 'தமிழ்' },
 ]
@@ -110,6 +110,10 @@ export const LanguageControl = (): JSX.Element | null => {
                   px={4}
                   h={12}
                   w="140px"
+                  _focusVisible={{
+                    boxShadow:
+                      'inset 0 0 0 2px var(--chakra-colors-primary-500)',
+                  }}
                   id={language.language}
                 >
                   {language.title}

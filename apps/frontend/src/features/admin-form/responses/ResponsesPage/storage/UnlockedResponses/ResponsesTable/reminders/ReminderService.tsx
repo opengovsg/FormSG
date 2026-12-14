@@ -12,17 +12,20 @@ export const sendReminderForPendingMrfResponse = async ({
   submissionId,
   submissionSecretKey,
   stepToken,
+  remarks,
 }: {
   formId: string
   submissionId: string
   submissionSecretKey: string
   stepToken?: string
+  remarks?: string
 }): Promise<void> => {
   return ApiService.post<void>(
     `${ADMIN_FORM_ENDPOINT}/${formId}/submissions/${submissionId}/remind`,
     {
       submissionSecretKey,
       ...(stepToken ? { stepToken } : {}),
+      ...(remarks ? { remarks } : {}),
     },
   ).then(() => {})
 }

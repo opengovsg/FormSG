@@ -1,6 +1,17 @@
 export * from './en-sg'
 
 export interface Common {
+  previewMenu: {
+    title: string
+    controls: string
+    choose: string
+    form: string
+    email: string
+    back: string
+    editEmail: string
+    on: string
+    off: string
+  }
   entities: {
     form: string
     template: string

@@ -1,7 +1,7 @@
 import type { Opaque, RequireAtLeastOne } from 'type-fest'
 import { z } from 'zod'
 
-import { ErrorDto } from './core'
+import { ErrorDto, SuccessMessageDto } from './core'
 import { FormFieldDto, MyInfoAttribute, PaymentFieldsDto } from './field'
 import { FormAuthType, StrippedFormFieldDto } from './form/form'
 import { DateString } from './generic'
@@ -170,7 +170,7 @@ export const SUBMITTED_STEP_VISIBILITY = {
     public: false,
     admin: true,
   },
-  submitterId: { webhook: true, public: true, admin: false },
+  submitterId: { webhook: false, public: false, admin: false },
   snapshotTokens: { webhook: false, public: false, admin: false },
 } as const satisfies Record<
   SubmittedStepField,
@@ -397,10 +397,11 @@ export type SubmissionMetadata = {
 export type SubmissionMetadataList = {
   metadata: SubmissionMetadata[]
   count: number
+  /** The newest-first page's last `created`, to pass as the next `before` */
+  nextCursor?: string
 }
 
-export type SubmissionResponseDto = {
-  message: string
+export type SubmissionResponseDto = SuccessMessageDto & {
   submissionId: string
   // Timestamp is given as ms from epoch
   timestamp: number
@@ -432,7 +433,12 @@ export type FormSubmissionMetadataQueryDto = RequireAtLeastOne<
     submissionId: string
   },
   'page' | 'submissionId'
-> & { pageSize?: number; startDate?: string; endDate?: string }
+> & {
+  pageSize?: number
+  startDate?: string
+  endDate?: string
+  before?: string
+}
 
 /**
  * Shape of email form submissions

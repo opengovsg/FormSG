@@ -1755,6 +1755,7 @@ describe('mail.service', () => {
         responseId: MOCK_RESPONSE_ID,
         submissionId: MOCK_RESPONSE_ID,
         timestamp: 'Wed, 7 Oct 2026, 08:17:08 AM',
+        remarks: 'Duplicate application',
       })
 
       expect(actualResult).toEqual(ok(true))
@@ -1769,6 +1770,12 @@ describe('mail.service', () => {
       )
       expect(sendMailSpy.mock.calls[0][0].html).toContain(
         'This workflow has been stopped',
+      )
+      expect(sendMailSpy.mock.calls[0][0].html).toContain(
+        'The admin stopped this workflow.',
+      )
+      expect(sendMailSpy.mock.calls[0][0].html).toContain(
+        'Duplicate application',
       )
       expect(sendMailSpy.mock.calls[0][0].html).not.toContain('Start of JSON')
     })
@@ -1789,7 +1796,7 @@ describe('mail.service', () => {
     it('should send the amendment request with the new link and escaped remarks', async () => {
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
 
-      const actualResult = await send('Fix the <b>dates</b>')
+      const actualResult = await send('Fix the <b>dates</b>\nand the venue')
 
       expect(actualResult).toEqual(ok(true))
       expect(sendMailSpy).toHaveBeenCalledWith(
@@ -1803,8 +1810,13 @@ describe('mail.service', () => {
       )
       const { html } = sendMailSpy.mock.calls[0][0]
       expect(html).toContain('https://form.gov.sg/mock-link')
-      expect(html).toContain('Remarks from the form admin:')
-      expect(html).toContain('Fix the &lt;b&gt;dates&lt;/b&gt;')
+      expect(html).toContain(
+        'The admin sent this back to you. Your responses are still filled in.',
+      )
+      expect(html).toMatch(/font-weight:700[^>]*>Remarks from admin:</)
+      expect(html).toMatch(
+        /Fix the &lt;b&gt;dates&lt;\/b&gt;<br\/?>and the venue/,
+      )
     })
 
     it('should leave the remarks section out when there are none', async () => {
@@ -1812,9 +1824,7 @@ describe('mail.service', () => {
 
       await send()
 
-      expect(sendMailSpy.mock.calls[0][0].html).not.toContain(
-        'Remarks from the form admin',
-      )
+      expect(sendMailSpy.mock.calls[0][0].html).not.toContain('Remarks from')
     })
   })
 
@@ -1875,7 +1885,7 @@ describe('mail.service', () => {
     })
   })
 
-  it('should include reminder in email subject when isReminder is true', async () => {
+  it('should mark a reminder in the subject and show the remarks', async () => {
     // Arrange
     const responseUrl = 'responseUrl'
     const emails = [MOCK_VALID_EMAIL]
@@ -1887,7 +1897,8 @@ describe('mail.service', () => {
       formTitle: 'mockFormTitle',
       responseId,
       responseUrl,
-      isReminder: true,
+      adminAction: 'reminder',
+      remarks: 'Due on Friday',
     })
 
     // Assert
@@ -1904,9 +1915,13 @@ describe('mail.service', () => {
         },
       }),
     )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain(
+      'The admin sent you a reminder.',
+    )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain('Due on Friday')
   })
 
-  it('should not include reminder in email subject when isReminder is false', async () => {
+  it('should tell added people they were assigned, without the reminder mark', async () => {
     // Arrange
     const responseUrl = 'responseUrl'
     const emails = [MOCK_VALID_EMAIL]
@@ -1918,7 +1933,7 @@ describe('mail.service', () => {
       formTitle: 'mockFormTitle',
       responseId,
       responseUrl,
-      isReminder: false,
+      adminAction: 'assigned',
     })
 
     // Assert
@@ -1934,6 +1949,9 @@ describe('mail.service', () => {
           'X-Formsg-Email-Type': expect.any(String),
         },
       }),
+    )
+    expect(sendMailSpy.mock.calls[0][0].html).toContain(
+      'The admin assigned this to you.',
     )
   })
 })

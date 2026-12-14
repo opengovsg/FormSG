@@ -215,6 +215,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         }),
       )
 
@@ -234,6 +235,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: form.inactiveMessage,
+          messageKey: 'features.publicForm.backendErrors.private',
           formTitle: form.title,
           isPageFound: true,
         }),
@@ -255,6 +257,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'This form is no longer active',
+          messageKey: 'features.publicForm.backendErrors.deleted',
         }),
       )
 
@@ -335,6 +338,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         }),
       )
 
@@ -356,6 +360,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: form.inactiveMessage,
+          messageKey: 'features.publicForm.backendErrors.private',
           formTitle: form.title,
           isPageFound: true,
         }),
@@ -379,6 +384,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'This form is no longer active',
+          messageKey: 'features.publicForm.backendErrors.deleted',
         }),
       )
 

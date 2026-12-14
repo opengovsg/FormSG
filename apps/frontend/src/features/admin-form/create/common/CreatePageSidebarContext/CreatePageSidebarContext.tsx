@@ -26,6 +26,7 @@ import {
   useFieldBuilderStore,
 } from '../../builder-and-design/useFieldBuilderStore'
 import { useUsesStepLoginRules } from '../../workflow/hooks/useUsesStepLoginRules'
+import type { FieldLoginHandoff } from '../../workflow/types'
 
 export enum DrawerTabs {
   Builder,
@@ -45,7 +46,12 @@ export type CreatePageSidebarContextProps = {
   handleDesignClick: (shouldBePending: boolean) => void
   handleLogicClick: (shouldBePending: boolean) => void
   handleEndpageClick: (shouldBePending: boolean) => void
-  handleWorkflowClick: (shouldBePending: boolean) => void
+  handleWorkflowClick: (
+    shouldBePending: boolean,
+    handoff?: FieldLoginHandoff,
+  ) => void
+  fieldLoginHandoff?: FieldLoginHandoff
+  clearFieldLoginHandoff: () => void
   handleIntegrationClick: (shouldBePending: boolean) => void
   handleClose: (shouldBePending: boolean) => void
   isDrawerOpen: boolean
@@ -150,7 +156,14 @@ export const useCreatePageSidebarContext =
       [activeTab, applyTab, isStepLoginEnabled],
     )
 
+    const [fieldLoginHandoff, setFieldLoginHandoff] =
+      useState<FieldLoginHandoff>()
+    const clearFieldLoginHandoff = useCallback(
+      () => setFieldLoginHandoff(undefined),
+      [],
+    )
     const clearPendingTab = useCallback(() => {
+      setFieldLoginHandoff(undefined)
       setPendingTab(undefined)
     }, [])
 
@@ -179,8 +192,10 @@ export const useCreatePageSidebarContext =
     )
 
     const handleWorkflowClick = useCallback(
-      (shouldBePending: boolean) =>
-        setActiveOrPendingTab(DrawerTabs.Workflow, shouldBePending),
+      (shouldBePending: boolean, handoff?: FieldLoginHandoff) => {
+        setFieldLoginHandoff(handoff)
+        setActiveOrPendingTab(DrawerTabs.Workflow, shouldBePending)
+      },
       [setActiveOrPendingTab],
     )
 
@@ -219,6 +234,8 @@ export const useCreatePageSidebarContext =
       handleLogicClick,
       handleEndpageClick,
       handleWorkflowClick,
+      fieldLoginHandoff,
+      clearFieldLoginHandoff,
       handleIntegrationClick,
       handleClose,
       fieldListTabIndex,

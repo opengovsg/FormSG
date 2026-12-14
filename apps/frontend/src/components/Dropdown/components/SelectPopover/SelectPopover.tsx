@@ -65,7 +65,9 @@ export const SelectPopoverProvider: FCC = ({ children }): JSX.Element => {
 
   useOutsideClick({
     ref: wrapperRef,
-    handler: () => setIsFocused(false),
+    // The menu is portalled outside the wrapper.
+    handler: (event) =>
+      !floating.current?.contains(event.target as Node) && setIsFocused(false),
   })
 
   return (

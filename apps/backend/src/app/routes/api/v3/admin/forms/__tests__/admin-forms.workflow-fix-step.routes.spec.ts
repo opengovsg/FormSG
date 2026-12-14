@@ -88,13 +88,16 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/fix-step', () => {
     step('four@example.com'),
   ]
 
-  const createSubmission = async () => {
+  const createSubmission = async (
+    formOverrides: Record<string, unknown> = {},
+  ) => {
     const form = await MultirespondentFormModel.create({
       title: 'mrf form',
       admin: defaultUser._id,
       responseMode: FormResponseMode.Multirespondent,
       publicKey,
       workflow,
+      ...formOverrides,
     })
     const submission = await MultirespondentSubmission.create({
       form: form._id,
@@ -149,6 +152,18 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/fix-step', () => {
   ])('returns 403 with %s', async (value) => {
     sendBackMisc = value
     const ids = await createSubmission()
+
+    const response = await fixStep(ids)
+
+    expect(response.status).toEqual(403)
+    const stored = await MultirespondentSubmission.findById(ids.submissionId)
+    expect(stored?.workflowEvents ?? []).toHaveLength(0)
+  })
+
+  it('returns 403 for a form with a Plumber webhook', async () => {
+    const ids = await createSubmission({
+      webhook: { url: 'https://plumber.gov.sg/webhooks/abc' },
+    })
 
     const response = await fixStep(ids)
 

@@ -9,19 +9,18 @@ export interface Share {
     template: string
     embed: string
   }
-  formActivation: {
-    message: string
-  }
   formLink: {
     label: string
     copyAriaLabel: string
     openAriaLabel: string
   }
   template: {
+    closed: string
     label: string
     copyAriaLabel: string
   }
   embed: {
+    closed: string
     label: string
     copyAriaLabel: string
     fallbackText: string

@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 import { FormAuthType, FormSettings } from 'formsg-shared/types'
 
+import { GUIDE_SPCP_ESRVCID } from '~constants/links'
 import Toggle from '~components/Toggle'
 
 import { useMutateFormSettings } from '../../mutations'
@@ -38,7 +39,7 @@ export const FormSingpassAuthToggle = ({
       isLoading={!settings || mutateFormAuthType.isLoading}
       isChecked={isSingpassAuthEnabled}
       label="Enable Singpass authentication"
-      description="Respondents must log in with Singpass before filling in your form"
+      description={`Respondents must log in with Singpass before filling in your form. [Learn more](${GUIDE_SPCP_ESRVCID})`}
       onChange={handleToggleSingpassAuth}
     />
   )

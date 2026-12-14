@@ -36,7 +36,12 @@ import { CreateRedirectUrlError } from '../../spcp/spcp.errors'
 import * as FormErrors from '../form.errors'
 import { isFormMultirespondent } from '../form.utils'
 
+import { publicFormErrorKey } from './public-form.i18n'
+
 const logger = createLoggerWithLabel(module)
+
+const DEFAULT_AUTH_ERROR_MESSAGE =
+  'Sorry, something went wrong. Please try again.'
 
 /**
  * Whether each workflow step's Myinfo fields belong to that step. Only forms
@@ -94,27 +99,66 @@ export const mapRouteError = (
   error: ApplicationError,
   coreErrorMessage?: string,
 ): ErrorResponseData => {
+  const errorResponse = _mapRouteError(error, coreErrorMessage)
+  // Only forward the error's metadata when its original message is returned.
+  return errorResponse.errorMessage !== error.message
+    ? errorResponse
+    : {
+        ...errorResponse,
+        errorMessageKey: errorResponse.errorMessageKey ?? error.messageKey,
+        errorMessageParams:
+          errorResponse.errorMessageParams ?? error.messageParams,
+      }
+}
+
+const _mapRouteError = (
+  error: ApplicationError,
+  coreErrorMessage?: string,
+): ErrorResponseData => {
   switch (error.constructor) {
     case FormErrors.FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message === 'Form not found'
+            ? publicFormErrorKey('notFound')
+            : undefined),
       }
     case FormErrors.FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message === 'This form is no longer active'
+            ? publicFormErrorKey('deleted')
+            : undefined),
       }
     case FormErrors.PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
+        errorMessageKey:
+          error.messageKey ??
+          (error.message ===
+          'If you require further assistance, please contact the agency that gave you the form link.'
+            ? publicFormErrorKey('private')
+            : undefined),
       }
-    case DatabaseError:
+    case DatabaseError: {
+      const errorMessage = coreErrorMessage ?? error.message
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        errorMessage,
+        errorMessageKey:
+          (errorMessage === error.message ? error.messageKey : undefined) ??
+          (errorMessage === 'Something went wrong. Please try again.'
+            ? publicFormErrorKey('unknown')
+            : undefined),
       }
+    }
     default:
       logger.error({
         message: 'Unknown route error observed in PublicFormController',
@@ -127,6 +171,7 @@ export const mapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please try again.',
+        errorMessageKey: publicFormErrorKey('unknown'),
       }
   }
 }
@@ -138,7 +183,7 @@ export const mapRouteError = (
  */
 export const mapFormAuthError: MapRouteError = (
   error,
-  coreErrorMessage = 'Sorry, something went wrong. Please try again.',
+  coreErrorMessage = DEFAULT_AUTH_ERROR_MESSAGE,
 ) => {
   switch (error.constructor) {
     case FormErrors.FormNotFoundError:
@@ -146,18 +191,21 @@ export const mapFormAuthError: MapRouteError = (
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'Could not find the form requested. Please refresh and try again.',
+        errorMessageKey: publicFormErrorKey('auth.notFound'),
       }
     case FormErrors.FormAuthNoEsrvcIdError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'This form does not have a valid eServiceId. Please refresh and try again.',
+        errorMessageKey: publicFormErrorKey('auth.noEsrvcId'),
       }
     case FormErrors.AuthTypeMismatchError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Please ensure that the form has authentication enabled. Please refresh and try again.',
+        errorMessageKey: publicFormErrorKey('auth.authTypeMismatch'),
       }
     case DatabaseError:
     case CreateRedirectUrlError:
@@ -166,6 +214,10 @@ export const mapFormAuthError: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: coreErrorMessage,
+        errorMessageKey:
+          coreErrorMessage === DEFAULT_AUTH_ERROR_MESSAGE
+            ? publicFormErrorKey('auth.unknown')
+            : undefined,
       }
     default:
       logger.error({
@@ -177,7 +229,8 @@ export const mapFormAuthError: MapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Sorry, something went wrong. Please try again.',
+        errorMessage: DEFAULT_AUTH_ERROR_MESSAGE,
+        errorMessageKey: publicFormErrorKey('auth.unknown'),
       }
   }
 }

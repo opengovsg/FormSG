@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Divider, Skeleton } from '@chakra-ui/react'
+import { Divider, Skeleton, Text } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import {
@@ -11,7 +11,6 @@ import { FormResponseMode } from 'formsg-shared/types/form'
 import { PlumberTile } from '~features/admin-form/create/integration/CreatePageIntegrationTab'
 
 import { CategoryHeader } from './components/CategoryHeader'
-import { EmailJsonToggle } from './components/EmailJsonToggle'
 import { WebhooksSection } from './components/WebhooksSection'
 import { WebhooksErrorMsg } from './components/WebhooksSection/WebhooksErrorMsg'
 import { WebhooksPlumberConnectedMsg } from './components/WebhooksSection/WebhooksPlumberConnectedMsg'
@@ -30,8 +29,7 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   } = useAdminFormSettings()
 
   const enableMrfWebhooks = useFeatureIsOn(featureFlags.enableMrfWebhooks)
-  const { isPlumberInSettings, isEmailJsonToggleOn, isIntegrationsTab } =
-    useIntegrationsFlags()
+  const { isPlumberInSettings, isIntegrationsTab } = useIntegrationsFlags()
 
   if (isError) {
     return <WebhooksErrorMsg onRetry={refetch} isRetrying={isRefetching} />
@@ -50,8 +48,16 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   const otherIntegrations = !isEmailMode ? (
     <>
       {isPlumberInSettings ? (
+        <>
+          <Divider my="2.5rem" />
+          <Text as="h3" textStyle="subhead-1" color="secondary.700">
+            {t('features.adminForm.settings.webhooks.otherTools')}
+          </Text>
+        </>
+      ) : null}
+      {isPlumberInSettings ? (
         <PlumberTile
-          mt="2.5rem"
+          mt="0.75rem"
           target="_blank"
           rel="noopener noreferrer"
           hasArrow={false}
@@ -62,12 +68,6 @@ export const SettingsWebhooksPage = (): JSX.Element => {
             boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
           }}
         />
-      ) : null}
-      {isEmailJsonToggleOn ? (
-        <>
-          <Divider my="2.5rem" />
-          <EmailJsonToggle />
-        </>
       ) : null}
     </>
   ) : null

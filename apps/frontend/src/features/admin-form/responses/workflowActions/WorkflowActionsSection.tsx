@@ -4,6 +4,7 @@ import { BiStopCircle, BiUndo, BiUser } from 'react-icons/bi'
 import { useParams } from 'react-router'
 import { Flex, Text, useDisclosure } from '@chakra-ui/react'
 
+import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
 import {
   FormAuthType,
   SubmissionMrfMetadata,
@@ -11,6 +12,7 @@ import {
 } from 'formsg-shared/types'
 
 import Button from '~components/Button'
+import Tooltip from '~components/Tooltip'
 
 import {
   useAdminForm,
@@ -104,6 +106,9 @@ export const WorkflowActionsSection = ({
   const canActOnWorkflow = isWorkflowActionsOn && hasEditAccess
   const canReassign = canActOnWorkflow && !isFixing && pendingStepNumber > 1
   const canSendBackToStepOne = form?.authType === FormAuthType.NIL
+  const isPlumberConnected = PLUMBER_WEBHOOK_URL_REGEX.test(
+    form?.webhook?.url ?? '',
+  )
   const canSendBack =
     isSendBackOn &&
     hasEditAccess &&
@@ -113,12 +118,13 @@ export const WorkflowActionsSection = ({
   if (!canRemind && !canActOnWorkflow && !canSendBack)
     return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
 
-  const handleAddAssignees = (emails: string[]) => {
+  const handleAddAssignees = (emails: string[], remarks?: string) => {
     if (!submissionSecretKey) return
     addAssigneesMutation.mutate(
       {
         submissionId,
         emails,
+        remarks,
         submissionSecretKey,
         stepToken,
         expectedStepNumber: pendingStepNumber,
@@ -148,9 +154,9 @@ export const WorkflowActionsSection = ({
     else sendBackMutation.mutate(variables, options)
   }
 
-  const handleStop = (emails: string[]) =>
+  const handleStop = (emails: string[], remarks?: string) =>
     stopMutation.mutate(
-      { submissionId, emails },
+      { submissionId, emails, remarks },
       { onSettled: stopModal.onClose },
     )
 
@@ -186,16 +192,22 @@ export const WorkflowActionsSection = ({
         </Button>
       ) : null}
       {canSendBack ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="secondary"
-          leftIcon={<BiUndo fontSize="1.25rem" />}
-          isDisabled={isLoading || !submissionSecretKey}
-          onClick={sendBackModal.onOpen}
+        <Tooltip
+          label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackPlumberUnsupported`)}
+          isDisabled={!isPlumberConnected}
+          shouldWrapChildren
         >
-          {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
-        </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            colorScheme="secondary"
+            leftIcon={<BiUndo fontSize="1.25rem" />}
+            isDisabled={isLoading || !submissionSecretKey || isPlumberConnected}
+            onClick={sendBackModal.onOpen}
+          >
+            {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
+          </Button>
+        </Tooltip>
       ) : null}
       {canActOnWorkflow ? (
         <Button

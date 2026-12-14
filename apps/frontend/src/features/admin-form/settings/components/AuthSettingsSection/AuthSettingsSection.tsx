@@ -97,7 +97,10 @@ export const AuthSettingsSection = ({
           isMrf && !isLaterStepLoginAvailable(form, isStepLoginFlagOn)
         }
       />
-      {!showStepCards ? <AuthSettingsDescriptionText /> : null}
+      {/* The toggle's description carries the guide link when it shows. */}
+      {usesStepLoginRules && !showStepCards ? (
+        <AuthSettingsDescriptionText />
+      ) : null}
       {showStepCards &&
       form &&
       settings.responseMode === FormResponseMode.Multirespondent ? (

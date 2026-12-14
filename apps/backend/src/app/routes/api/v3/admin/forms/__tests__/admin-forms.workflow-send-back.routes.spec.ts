@@ -14,6 +14,7 @@ import {
   WorkflowEventType,
   WorkflowType,
 } from 'formsg-shared/types'
+import { decryptWithSecretKey } from 'formsg-shared/utils/crypto'
 import mongoose from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
@@ -58,7 +59,7 @@ const app = setupApp('/admin/forms', routerWithGrowthbook, {
 
 const MultirespondentFormModel = getMultirespondentFormModel(mongoose)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
-const { publicKey } = formsgSdk.crypto.generate()
+const { publicKey, secretKey } = formsgSdk.crypto.generate()
 
 const step = (email: string) => ({
   _id: new ObjectId(),
@@ -157,8 +158,13 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
       actorEmail: defaultUser.email,
       stepNumber: 2,
       fromStepNumber: 4,
-      remarks: 'Please fix the dates',
     })
+    expect(
+      decryptWithSecretKey(
+        secretKey,
+        stored?.workflowEvents?.at(-1)?.remarks as string,
+      ),
+    ).toBe('Please fix the dates')
     expect(sendSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         emails: ['two@example.com'],
@@ -251,6 +257,34 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     const submission = await createSubmission(form._id)
 
     expect((await sendBack(form._id, submission._id)).status).toEqual(200)
+  })
+
+  it.each([
+    'https://plumber.gov.sg/webhooks/abc',
+    'https://staging.plumber.gov.sg/webhooks/abc',
+  ])('returns 403 for a form with a Plumber webhook: %s', async (url) => {
+    const form = await createForm({ webhook: { url } })
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id)
+
+    expect(response.status).toEqual(403)
+    expect(response.body.message).toEqual(
+      'Send back is not supported for forms with Plumber webhooks.',
+    )
+    const stored = await MultirespondentSubmission.findById(submission._id)
+    expect(stored?.submittedSteps).toHaveLength(3)
+  })
+
+  it('sends back a form with a non-Plumber webhook', async () => {
+    const form = await createForm({
+      webhook: { url: 'https://example.com/webhooks/abc' },
+    })
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id)
+
+    expect(response.status).toEqual(200)
   })
 
   it('returns 403 with only the workflow actions flag on', async () => {

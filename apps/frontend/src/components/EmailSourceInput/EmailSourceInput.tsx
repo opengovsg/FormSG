@@ -1,6 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BiCaretDownSquare, BiEnvelope, BiMailSend } from 'react-icons/bi'
+import {
+  BiCaretDownSquare,
+  BiEnvelope,
+  BiGitBranch,
+  BiMailSend,
+} from 'react-icons/bi'
 import { As } from '@chakra-ui/react'
 import { useCombobox, UseComboboxStateChange } from 'downshift'
 import { uniq } from 'lodash'
@@ -44,7 +49,11 @@ export interface EmailSourceInputProps {
   value: EmailSources
   onChange: (value: EmailSources) => void
   onBlur?: () => void
+  /** The complete selection, including any address still being typed when focus leaves. */
+  onCommit?: (value: EmailSources) => void
   fields: EmailSourceField[]
+  panelKinds?: EmailSourceFieldKind[]
+  ariaLabel?: string
   addFieldActions?: Partial<Record<EmailSourceFieldKind, EmailSourceAction>>
   placeholder?: string
   isDisabled?: boolean
@@ -60,8 +69,11 @@ export const EmailSourceInput = ({
   value,
   onChange,
   onBlur,
+  onCommit,
   fields,
   addFieldActions = {},
+  panelKinds = PANEL_KINDS,
+  ariaLabel,
   placeholder,
   isDisabled,
   isInvalid,
@@ -83,13 +95,18 @@ export const EmailSourceInput = ({
         emptyLabel: t('components.emailSourceInput.noEmailFields'),
         icon: BiMailSend,
       },
+      workflowStep: {
+        label: 'Workflow step',
+        emptyLabel: 'No workflow steps available',
+        icon: BiGitBranch,
+      },
       dropdownField: {
         label: t('components.emailSourceInput.dropdownField'),
         emptyLabel: t('components.emailSourceInput.noDropdownFields'),
         icon: BiCaretDownSquare,
       },
     }
-    return PANEL_KINDS.map((kind) => {
+    return panelKinds.map((kind) => {
       const addField = addFieldActions[kind]
       return {
         kind,
@@ -120,7 +137,7 @@ export const EmailSourceInput = ({
         ],
       }
     })
-  }, [addFieldActions, fields, t])
+  }, [addFieldActions, fields, panelKinds, t])
 
   const items = useMemo<SourceItem[]>(() => {
     const emailItems = emails.map((email) => ({
@@ -128,7 +145,11 @@ export const EmailSourceInput = ({
       label: email,
       isInvalid: !isEmail(email),
     }))
-    const missingFieldItems = [...value.emailFields, ...value.dropdownFields]
+    const missingFieldItems = [
+      ...value.emailFields,
+      ...value.dropdownFields,
+      ...(value.workflowSteps ?? []),
+    ]
       .filter((fieldId) => !fieldKinds.has(fieldId))
       .map((fieldId) => ({
         value: fieldValue(fieldId),
@@ -166,14 +187,12 @@ export const EmailSourceInput = ({
       const added = next.filter((v) => !values.includes(v))
       const action = added.find((v) => v.startsWith(ACTION_VALUE_PREFIX))
       if (action) {
-        const panelKind = PANEL_KINDS.find(
-          (kind) => action === panelValue(kind),
-        )
+        const panelKind = panelKinds.find((kind) => action === panelValue(kind))
         if (panelKind) {
           setOpenPanel(panelKind)
           return
         }
-        const addKind = PANEL_KINDS.find(
+        const addKind = panelKinds.find(
           (kind) => action === addFieldValue(kind),
         )
         if (addKind) addFieldActions[addKind]?.onSelect()
@@ -181,10 +200,19 @@ export const EmailSourceInput = ({
       }
       onChange(valuesToEmailSources({ previous: value, next, fieldKinds }))
     },
-    [addFieldActions, fieldKinds, onChange, value, values],
+    [addFieldActions, fieldKinds, onChange, panelKinds, value, values],
   )
 
   const queryRef = useRef('')
+  const commitSelection = () => {
+    const typed = queryRef.current.trim()
+    onCommit?.(
+      typed
+        ? { ...value, emails: uniq([...emails, ...splitEmails(typed)]) }
+        : value,
+    )
+    onBlur?.()
+  }
   const handleInputValueChange = useCallback(
     ({ inputValue = '', type }: UseComboboxStateChange<ComboboxItem>) => {
       const typed = queryRef.current
@@ -204,12 +232,12 @@ export const EmailSourceInput = ({
       items={items}
       values={values}
       onChange={handleChange}
-      onBlur={onBlur ?? (() => undefined)}
+      onBlur={commitSelection}
       filter={filter}
       placeholder={placeholder ?? t('components.emailSourceInput.placeholder')}
       inputAria={{
         id: `${name}-aria`,
-        label: t('components.emailSourceInput.ariaLabel'),
+        label: ariaLabel ?? t('components.emailSourceInput.ariaLabel'),
       }}
       isDisabled={isDisabled}
       isInvalid={isInvalid}

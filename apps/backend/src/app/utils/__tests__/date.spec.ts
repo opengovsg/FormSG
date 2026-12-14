@@ -2,6 +2,7 @@ import moment from 'moment-timezone'
 
 import {
   createQueryWithDateParam,
+  createQueryWithDateParamBefore,
   getStartOfDay,
   isMalformedDate,
 } from 'src/app/utils/date'
@@ -34,6 +35,52 @@ describe('Date Util', () => {
       const result = isMalformedDate('000000')
       // Assert
       expect(result).toEqual(true)
+    })
+  })
+
+  describe('createQueryWithDateParamBefore', () => {
+    const before = '2019-09-05T10:00:00.000Z'
+
+    it('should return the date range alone without a cursor', () => {
+      expect(
+        createQueryWithDateParamBefore('2019-09-01', '2019-09-10'),
+      ).toEqual(createQueryWithDateParam('2019-09-01', '2019-09-10'))
+    })
+
+    it('should cap the range at the cursor when the cursor is earlier', () => {
+      const result = createQueryWithDateParamBefore(
+        '2019-09-01',
+        '2019-09-10',
+        before,
+      )
+
+      expect(result).toEqual({
+        created: {
+          $gte: moment
+            .tz('2019-09-01', 'Asia/Singapore')
+            .startOf('day')
+            .toDate(),
+          $lte: new Date(before),
+        },
+      })
+    })
+
+    it('should keep the end of the range when it is earlier than the cursor', () => {
+      const result = createQueryWithDateParamBefore(
+        '2019-09-01',
+        '2019-09-02',
+        before,
+      )
+
+      expect(result.created?.$lte).toEqual(
+        moment.tz('2019-09-02', 'Asia/Singapore').endOf('day').toDate(),
+      )
+    })
+
+    it('should filter by the cursor alone without a range', () => {
+      expect(
+        createQueryWithDateParamBefore(undefined, undefined, before),
+      ).toEqual({ created: { $lte: new Date(before) } })
     })
   })
 

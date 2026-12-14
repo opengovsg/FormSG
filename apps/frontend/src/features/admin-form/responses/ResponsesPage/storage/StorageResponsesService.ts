@@ -1,4 +1,4 @@
-import { mapValues } from 'lodash'
+import { isUndefined, mapValues, omitBy } from 'lodash'
 
 import { API_BASE_URL, getClientVersionHeader } from '~services/ApiService'
 
@@ -12,6 +12,7 @@ export type EncryptedResponsesStreamParams = {
   downloadAttachments: boolean
   isSortByLatest?: boolean
   limit?: number
+  before?: string
 }
 
 const generateDownloadUrl = (
@@ -24,7 +25,9 @@ const generateDownloadUrl = (
   }
 
   // Stringify all values in params.
-  const uriEncodedParams = new URLSearchParams(mapValues(params, String))
+  const uriEncodedParams = new URLSearchParams(
+    mapValues(omitBy(params, isUndefined), String),
+  )
   return `${API_BASE_URL}${ADMIN_FORM_ENDPOINT}/${formId}/submissions/download?${uriEncodedParams}`
 }
 

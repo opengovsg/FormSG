@@ -39,7 +39,10 @@ export interface WebhookData {
   paymentContent?: PaymentWebhookEventObject | object
   workflowContent?: WorkflowWebhookEventObject
   encryptedSubmissionSecretKey?: string
-  formFields?: Record<string, Pick<FormFieldMeta, 'question' | 'subFields'>>
+  formFields?: Record<
+    string,
+    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
+  >
 }
 
 export interface WebhookView {
@@ -178,6 +181,7 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
     dateRange: {
       startDate?: string
       endDate?: string
+      before?: string
     },
     isSortByLatest?: boolean,
     limit?: number,
@@ -210,10 +214,12 @@ export interface ISubmissionModel extends Model<ISubmissionSchema> {
       pageSize?: number
       startDate?: string
       endDate?: string
+      before?: string
     },
   ): Promise<{
     metadata: SubmissionMetadata[]
     count: number
+    nextCursor?: string
   }>
 }
 

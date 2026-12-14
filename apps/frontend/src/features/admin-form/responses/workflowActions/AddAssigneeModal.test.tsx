@@ -22,7 +22,13 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-const showModal = (onConfirm: (emails: string[]) => void) =>
+const emailInput = () =>
+  screen.getByRole('textbox', { name: /addAssigneeModal\.label/ })
+
+const remarksInput = () =>
+  screen.getByRole('textbox', { name: /remarks\.label/ })
+
+const showModal = (onConfirm: (emails: string[], remarks?: string) => void) =>
   render(
     <AddAssigneeModal
       isOpen
@@ -34,7 +40,7 @@ const showModal = (onConfirm: (emails: string[]) => void) =>
   )
 
 const typeEmails = async (text: string) => {
-  await userEvent.type(screen.getByRole('textbox'), text)
+  await userEvent.type(emailInput(), text)
 }
 
 describe('AddAssigneeModal', () => {
@@ -50,10 +56,7 @@ describe('AddAssigneeModal', () => {
       await userEvent.click(confirm)
 
       expect(screen.getByText(REQUIRED)).toBeInTheDocument()
-      expect(screen.getByRole('textbox')).toHaveAttribute(
-        'aria-invalid',
-        'true',
-      )
+      expect(emailInput()).toHaveAttribute('aria-invalid', 'true')
       expect(onConfirm).not.toHaveBeenCalled()
     },
   )
@@ -70,7 +73,7 @@ describe('AddAssigneeModal', () => {
 
     expect(screen.queryByText(REQUIRED)).not.toBeInTheDocument()
     expect(onConfirm).toHaveBeenCalledTimes(1)
-    expect(onConfirm).toHaveBeenCalledWith(['new@agency.gov.sg'])
+    expect(onConfirm).toHaveBeenCalledWith(['new@agency.gov.sg'], undefined)
   })
 
   it('clears the empty-field error when the modal is reopened', async () => {
@@ -113,7 +116,7 @@ describe('AddAssigneeModal', () => {
       lead.compareDocumentPosition(deputy) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(
-      deputy.compareDocumentPosition(screen.getByRole('textbox')) &
+      deputy.compareDocumentPosition(emailInput()) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(
@@ -151,7 +154,7 @@ describe('AddAssigneeModal', () => {
     await typeEmails('New@agency.gov.sg,')
     await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
 
-    expect(onConfirm).toHaveBeenCalledWith(['new@agency.gov.sg'])
+    expect(onConfirm).toHaveBeenCalledWith(['new@agency.gov.sg'], undefined)
   })
 
   it('blocks someone already on the step', async () => {
@@ -172,10 +175,23 @@ describe('AddAssigneeModal', () => {
     await typeEmails('a@agency.gov.sg,b@agency.gov.sg,c@agency.gov.sg,')
     await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
 
-    expect(onConfirm).toHaveBeenCalledWith([
-      'a@agency.gov.sg',
-      'b@agency.gov.sg',
-      'c@agency.gov.sg',
-    ])
+    expect(onConfirm).toHaveBeenCalledWith(
+      ['a@agency.gov.sg', 'b@agency.gov.sg', 'c@agency.gov.sg'],
+      undefined,
+    )
+  })
+
+  it('sends trimmed remarks with the new people', async () => {
+    const onConfirm = vi.fn()
+    showModal(onConfirm)
+
+    await typeEmails('new@agency.gov.sg,')
+    await userEvent.type(remarksInput(), '  Lead is on leave  ')
+    await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      ['new@agency.gov.sg'],
+      'Lead is on leave',
+    )
   })
 })

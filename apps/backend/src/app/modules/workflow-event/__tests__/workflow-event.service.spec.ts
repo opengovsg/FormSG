@@ -174,6 +174,22 @@ describe('workflow-event.service', () => {
       ])
     })
 
+    it('sends the remarks on other admin actions too', () => {
+      expect(
+        WorkflowEventService.toWorkflowEventDtos([
+          {
+            ...reminder('2026-10-10T00:00:00.000Z'),
+            remarks: 'Chasing before Friday',
+          },
+        ]),
+      ).toEqual([
+        expect.objectContaining({
+          type: WorkflowEventType.ReminderSent,
+          remarks: 'Chasing before Friday',
+        }),
+      ])
+    })
+
     it('counts only events after the latest send back', () => {
       const before = reminder('2026-10-08T00:00:00.000Z')
       const after = reminder('2026-10-10T00:00:00.000Z')

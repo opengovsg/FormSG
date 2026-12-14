@@ -12,9 +12,30 @@ export const enSG: Fields = {
       chooseField: 'These fields require {loginName} login.',
       settings: 'Enable {loginName} in Login Settings to use this field.',
       workflow:
-        'At least one of your Workflow steps must be using {loginName} logins. Go to your Workflow to set it up.',
+        'To use this field, turn on {loginName} login for at least one workflow step.',
       settingsAction: 'Go to Login Settings',
-      workflowAction: 'Go to Workflow',
+      workflowAction: 'Open step in Workflow',
+      manualSetup:
+        'To use both Singpass and Corppass on this form, first set up a workflow.',
+      manualSetupAction: 'Set up workflow',
+      pickerTitle: 'Choose a step to edit',
+      selectStep: 'Select a step',
+      selectionRequired: 'Select a step to continue.',
+      stepOption: '{step} · {login}',
+      addStep: 'Add a new step',
+      newStepAction: 'Set up new step',
+      saveStep: 'Save step',
+      finishDraft: 'Save or cancel this new step before leaving.',
+      webhookBlocked:
+        'This webhook supports only one workflow step. Update your webhook settings to add another step.',
+      refreshFailed:
+        'The workflow could not be loaded. Refresh the page and try again.',
+      setupUnavailable:
+        'Step login setup is no longer available for this form.',
+      workflowAlreadyExists:
+        'This form now has a workflow. Choose a step to edit or add a new one.',
+      deletedStep:
+        'This step was deleted. Choose another step or add a new one.',
     },
     convertedToast: {
       singpass: 'The field "NRIC/FIN" was created.',
@@ -70,7 +91,6 @@ export const enSG: Fields = {
     dropFieldHere: 'Drop your field here',
   },
   emptyFormPlaceholder: {
-    or: 'OR',
     dropFieldHere: 'Drop your field here',
     tapToAddField: 'Tap here to add a field',
     dragFromBuilderToStart: 'Drag a field from the left to start',
@@ -142,7 +162,7 @@ export const enSG: Fields = {
       },
     },
     emailConfirmation: {
-      title: 'Email confirmation',
+      title: 'Email acknowledgement',
       description: 'Customise an email acknowledgement to respondents',
       subject: {
         title: 'Subject',
@@ -253,12 +273,22 @@ export const enSG: Fields = {
     restrictFileTypes: {
       title: 'Restrict file types',
       inputLabel: 'File types allowed',
-      placeholder: '.pdf\n.docx\n.jpg',
+      selectPlaceholder: 'Select file types',
+      all: 'All',
+      categoriesHeading: 'Categories',
+      extensionsHeading: 'File extensions',
+      noResults: 'No file types found',
+      categories: {
+        audio: 'Audio',
+        document: 'Document',
+        image: 'Image',
+        pdf: 'PDF',
+        presentation: 'Presentation',
+        spreadsheet: 'Spreadsheet',
+        video: 'Video',
+      },
       error: {
-        duplicate: 'Please remove duplicate file types',
-        empty: 'Please enter at least one file type',
-        invalid:
-          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+        empty: 'Please select at least one file type',
       },
     },
     error: {

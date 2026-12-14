@@ -21,8 +21,8 @@ export const useStopWorkflowMutation = (formId: string) => {
   const toast = useToast({ isClosable: true })
 
   return useMutation(
-    ({ submissionId, emails }: { submissionId: string; emails: string[] }) =>
-      stopWorkflow({ formId, submissionId, emails }),
+    (params: { submissionId: string; emails: string[]; remarks?: string }) =>
+      stopWorkflow({ formId, ...params }),
     {
       onSuccess: () => {
         toast({
@@ -52,6 +52,7 @@ export const useAddAssigneesMutation = (formId: string) => {
       submissionSecretKey: string
       stepToken?: string
       expectedStepNumber: number
+      remarks?: string
     }) => addAssignees({ formId, ...params }),
     {
       onSuccess: ({ emails }) => {

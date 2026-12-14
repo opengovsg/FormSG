@@ -9,6 +9,10 @@ import i18n from '~/i18n/i18n'
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
 import { AdminEditWorkflowState } from '../../../types'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../../utils/preferGuidedSetup.test-utils'
 import { STEP_CONNECTOR_TEST_ID } from '../WorkflowContent'
 
 const { WithWorkflow } = composeStories(pageStories)
@@ -42,7 +46,11 @@ describe('completion peek card after a step is built', () => {
       .scrollIntoView
   })
 
-  afterEach(() => useAdminWorkflowStore.getState().reset())
+  beforeEach(preferGuidedSetup)
+  afterEach(() => {
+    clearGuidedSetupPreference()
+    useAdminWorkflowStore.getState().reset()
+  })
 
   it('reports step 1 in its own words, since its respondents are not chosen', async () => {
     await renderWorkflow(WithWorkflow)

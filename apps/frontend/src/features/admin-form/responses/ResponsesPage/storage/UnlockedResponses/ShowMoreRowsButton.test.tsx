@@ -14,8 +14,8 @@ const mockUseUnlockedResponses = vi.fn()
 const mockProvider = (overrides: Record<string, unknown> = {}) =>
   mockUseUnlockedResponses.mockReturnValue({
     isTableLoading: false,
-    renderLimit: 50,
-    renderedRowCount: 120,
+    hasMoreRows: true,
+    isLoadingMoreRows: false,
     showMoreRows: vi.fn(),
     ...overrides,
   })
@@ -45,10 +45,15 @@ describe('the show more rows button', () => {
     expect(showMoreRows).toHaveBeenCalledTimes(1)
   })
 
+  it('shows the next chunk is loading', () => {
+    mockProvider({ isLoadingMoreRows: true })
+    renderButton()
+
+    expect(screen.getByRole('button', { name: /show more/i })).toBeDisabled()
+  })
+
   it.each([
-    ['every row is rendered', { renderedRowCount: 120, renderLimit: 150 }],
-    ['the rows exactly fill the limit', { renderedRowCount: 50 }],
-    ['a search matches no rows', { renderedRowCount: 0 }],
+    ['there are no more rows', { hasMoreRows: false }],
     ['the table is still loading', { isTableLoading: true }],
   ])('is hidden when %s', (_, overrides) => {
     mockProvider(overrides)

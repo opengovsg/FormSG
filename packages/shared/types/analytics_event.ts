@@ -2,6 +2,7 @@ import type {
   AdminFeedbackQuestionType,
   AdminFeedbackTriggerSource,
 } from './admin_feedback'
+import { BasicField } from './field'
 
 export type AdminFeedbackDisplayedContent = {
   questionType: AdminFeedbackQuestionType | 'paired'
@@ -52,6 +53,7 @@ export type ResultsDownloadContent = {
   dateRange?: { startDate: string; endDate: string }
   columnFilters?: ResultsDownloadColumnFilter[]
   downloadVersion?: ResultsDownloadVersion
+  folderNameFieldType?: BasicField
 }
 
 export type ResultsDownloadFinishedContent = {

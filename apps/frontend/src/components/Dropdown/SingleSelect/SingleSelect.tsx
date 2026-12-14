@@ -9,15 +9,18 @@ import {
   SingleSelectProviderProps,
 } from './SingleSelectProvider'
 
-export type SingleSelectProps = Omit<SingleSelectProviderProps, 'children'>
+export type SingleSelectProps = Omit<SingleSelectProviderProps, 'children'> & {
+  /** Keep the options in the active dialog's accessibility and focus boundary. */
+  portalMenu?: boolean
+}
 
 export const SingleSelect = forwardRef<HTMLInputElement, SingleSelectProps>(
-  (props, ref): JSX.Element => {
+  ({ portalMenu, ...props }, ref): JSX.Element => {
     return (
       <SingleSelectProvider {...props}>
         <SelectPopoverProvider>
           <SelectCombobox ref={ref} />
-          <SelectMenu />
+          <SelectMenu portalMenu={portalMenu} />
         </SelectPopoverProvider>
       </SingleSelectProvider>
     )

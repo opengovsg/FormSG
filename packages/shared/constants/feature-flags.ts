@@ -23,11 +23,14 @@ export const featureFlags = {
   workflowBuilderRedesignAccordion:
     'workflow-builder-redesign-accordion' as const,
   delightfulDashboardToggle: 'delightful-dashboard-toggle' as const,
+  delightfulDashboardPagination: 'delightful-dashboard-pagination' as const,
+  delightfulDashboardSort: 'delightful-dashboard-sort' as const,
   disableBouncedSubmissionSms: 'disable-bounced-submission-sms' as const,
   keepV4ResponseFormat: 'keep-v4-response-format' as const,
   paymentInfoFormat: 'payment-info-format' as const,
   paymentEmailLookup: 'payment-email-lookup' as const,
   paymentServerConfirmation: 'payment-server-confirmation' as const,
+  paymentFormMcc: 'payment-form-mcc' as const,
   settingsIntegrations: 'settings-integrations' as const,
   settingsIntegrationsJson: 'settings-integrations-json' as const,
   attachmentsMultiUploadAndOneZip:
@@ -35,6 +38,8 @@ export const featureFlags = {
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
+  attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
+  mrfGuidedMode: 'mrf-guided-mode' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {

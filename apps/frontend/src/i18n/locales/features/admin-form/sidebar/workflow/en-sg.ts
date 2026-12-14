@@ -53,29 +53,31 @@ export const enSG: Workflow = {
         confirm: 'Yes, delete step',
         cancel: "No, don't delete",
         closeFormFirst:
-          'Close your form before deleting a step that removes authentication fields.',
+          'Close your form before deleting this step. It has fields that depend on its login settings.',
         deletedFieldsIntro:
-          'This is the last step using its authentication provider. These fields will be deleted from your form:',
+          'No other step has the same login settings, so these fields will be deleted from your form:',
         failed: 'The step could not be deleted.',
       },
       guidedDeleteWorkflow: {
-        pickerTitle: 'Choose authentication to keep',
+        pickerTitle: 'Choose a login to keep',
         pickerDescription:
-          'Your form will have one respondent after deleting the workflow. Choose which authentication it should keep.',
-        keepCorppass: 'Keep Corppass authentication.',
-        chooseEsrvcId: 'Choose the Corppass e-service ID to keep.',
-        noEsrvcId: 'No e-service ID configured',
-        deletesWorkflow: 'Deleting Step 1 deletes the entire workflow.',
+          'A form without a workflow can only use one login. Choose which to keep.',
+        keepCorppass: 'Your steps use Corppass with different e-service IDs.',
+        chooseEsrvcId: 'Corppass e-service ID',
+        noEsrvcId: 'No e-service ID',
         keepProvider:
-          'All workflow steps, approvals and workflow routing will be removed. The form will keep {provider} authentication.',
+          'This removes all workflow steps and approvals. Respondents will log in with {provider}.',
         keepNone:
-          'All workflow steps, approvals and workflow routing will be removed. The form will keep no authentication.',
-        deletedFieldsIntro: 'These fields will be deleted from your form:',
-        keepAllFields: 'All form fields will be kept.',
-        resetRestrictions:
-          'The original Step 1 eligibility list and one-response limit will be reset because its authentication provider is changing.',
-        failed:
-          'The workflow could not be deleted. Your changes have not been applied.',
+          'This removes all workflow steps and approvals. Anyone with the form link can fill in every field.',
+        switchingAlso: 'Switching to {provider} will also:',
+        thisWillAlso: 'This will also:',
+        deleteProviderFields: 'delete these {provider} fields from your form:',
+        deleteFields: 'delete these fields from your form:',
+        updateLogic: 'delete or update logic that uses these fields',
+        turnOffSingleSubmission:
+          'turn off "Limit each unique NRIC/FIN/UEN to one response"',
+        turnOffWhitelist:
+          'turn off "Restrict form to eligible NRIC/FIN/UENs only" and remove your CSV',
       },
       deleteWorkflow: {
         title: 'Delete entire workflow',
@@ -87,7 +89,7 @@ export const enSG: Workflow = {
         cancel: 'Cancel',
       },
       deleteFirstStep: {
-        title: 'Deleting the first step removes the entire workflow',
+        title: 'Deleting Step 1 removes the entire workflow',
         description: [
           'Responses already started will continue using the current workflow.',
           'If the form does not have a workflow, anyone with the link will be able to fill in every field.',
@@ -196,7 +198,7 @@ export const enSG: Workflow = {
     placeholder: 'Select fields from your form',
     autoAddHelperText: 'The approval field is added here automatically.',
     stepOneOnlyHelperText:
-      'Your form only has MyInfo fields, which can only be used in the first step.',
+      'Your form only has Myinfo fields, which can only be used in the first step.',
     loginFieldsHelperText:
       'Your form only has Myinfo fields, which need a step whose login can fill them.',
   },
@@ -208,8 +210,8 @@ export const enSG: Workflow = {
     workflowQuestion: 'Choose how this person logs in',
     formQuestion: 'Select form login method',
     noLogin: 'No login required',
-    singpassOption: 'Singpass (allows Singpass Myinfo fields)',
-    corppassOption: 'Corppass (allows Corppass Myinfo fields)',
+    singpassOption: 'Singpass',
+    corppassOption: 'Corppass',
     esrvcIdPlaceholder: 'Enter Corppass e-service ID',
     esrvcIdWhitespace: 'e-service ID must not contain whitespace',
     closeFormToEdit: 'To change the login, close your form to new responses.',
@@ -218,22 +220,23 @@ export const enSG: Workflow = {
       fields:
         '{count, plural, =0 {No fields assigned} one {# field assigned} other {# fields assigned}}',
     },
-    historicalResponsesKept: 'Historical responses will not be deleted.',
+    historicalResponsesKept: 'Past responses will be kept.',
     publishErrors: {
-      title: 'Finish authentication setup before opening your form',
+      title: 'Finish your login settings before opening your form',
     },
     settings: {
       description: 'Manage logins for each step in your workflow.',
       editWorkflow: 'Edit your full workflow ↗',
       addStep: 'Go to workflows to add a new step',
-      closeFormToEdit: 'Close your form to change authentication settings.',
-      saved: 'Authentication settings saved.',
+      closeFormToEdit:
+        'To change login settings, close your form to new responses.',
+      saved: 'Login settings saved.',
       saveFailed: 'Unable to save settings.',
       confirmSwitchFirst:
-        'Confirm or cancel the authentication change before leaving this card.',
+        'Save or cancel your changes to login settings before you leave.',
     },
     unassignedNotice:
-      'Incompatible fields are unassigned in this draft. Confirmed field deletions apply only when you save or navigate away.',
+      'Fields that need another login are now unassigned from this step. Changes apply when you save or leave the step.',
     fieldTags: {
       assignedToStep: 'Assigned to Step {stepNumber}',
       providerOnly: '{provider} only',
@@ -257,30 +260,28 @@ export const enSG: Workflow = {
       checkingCsv: 'Checking CSV…',
     },
     switchConfirmation: {
-      noAuthentication: 'no authentication',
-      titleTurnOff: 'Turn off logins',
+      noAuthentication: 'no login',
+      titleTurnOff: 'Turn off {current} login',
       titleSwitch: 'Switch to {provider}',
-      titleDeleteSwitch: 'Switch to {provider} and delete {current} fields',
       assignedField:
-        '"{field}" needs {provider}. Switching this step to {provider} assigns it to this step.',
-      deleteBodyTurnOff:
-        'This is your only step using {current}. If you turn off logins, FormSG will automatically delete these fields from your form:',
-      deleteBodySwitch:
-        'This is your only step using {current}. If you switch to {provider}, FormSG will automatically delete these fields from your form:',
-      unassignBodyTurnOff:
-        'These fields need {current}, so they cannot be filled in on a step without authentication:',
-      unassignBodySwitch:
-        'These fields need {current}, so they cannot be filled in on a step using {provider}:',
+        'This field needs {provider}. Switch this step to {provider} to assign it.',
+      unassignBody:
+        'These fields need {current}, so they will be unassigned from this step:',
+      unassignNote:
+        'To use these fields, assign them to another step using {current}.',
+      onlyStep: 'This is your only step using {current}.',
+      switchingAlso: 'Switching to {provider} will also:',
+      turningOffAlso: 'Turning off {current} login will also:',
+      deleteFields: 'delete these {current} fields from your form:',
+      updateLogic: 'delete or update logic that uses these fields',
+      clearRespondent: 'clear who fills in Step {stepNumber}',
+      updateRespondent: 'update who fills in Step {stepNumber}',
       affectedRules: 'References to these fields will also be removed from:',
       deleteNote: 'Past responses will be kept.',
-      unassignNote:
-        'These fields will be unassigned from this step when you save or navigate away. They will stay in your form.',
       cancel: 'Cancel',
-      confirmAssign: 'Switch to {provider} and assign field',
-      confirmDeleteTurnOff: 'Delete fields',
-      confirmUnassignTurnOff: 'Unassign fields and turn off',
-      confirmDeleteSwitch: 'Delete {current} fields',
-      confirmUnassignSwitch: 'Unassign fields and switch to {provider}',
+      confirmSwitch: 'Switch to {provider}',
+      confirmTurnOff: 'Turn off login',
+      confirmDelete: 'Delete {current} fields',
     },
   },
   addField: {
@@ -358,6 +359,7 @@ export const enSG: Workflow = {
     header: 'Start creating a workflow for your form',
     subheader:
       'Split your form into steps and send each one to a different person in sequence. Everyone only fills in their own part.',
+    cta: 'Create workflow',
     guided: 'Start with guided setup',
     manual: 'Set up manually',
   },

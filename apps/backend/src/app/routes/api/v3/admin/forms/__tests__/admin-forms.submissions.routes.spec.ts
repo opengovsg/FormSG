@@ -1273,6 +1273,7 @@ describe('admin-form.submissions.routes', () => {
       expect(response.body).toEqual({
         count: 3,
         metadata: expected,
+        nextCursor: expect.any(String),
       })
     })
 
@@ -1311,6 +1312,7 @@ describe('admin-form.submissions.routes', () => {
       expect(response.body).toEqual({
         count: 11,
         metadata: expected,
+        nextCursor: expect.any(String),
       })
     })
 
@@ -1377,6 +1379,7 @@ describe('admin-form.submissions.routes', () => {
             submissionTime: expect.any(String),
           },
         ],
+        nextCursor: submissionInRange.created?.toISOString(),
       })
     })
 

@@ -93,7 +93,16 @@ const Template: StoryFn = () => {
   )
   return <RouterProvider router={router} />
 }
+const expectResponseCount: StoryFn['play'] = async ({ canvasElement }) => {
+  await within(canvasElement).findByRole(
+    'heading',
+    { name: /20 responses to date/i },
+    { timeout: 5000 },
+  )
+}
+
 export const EmailForm = Template.bind({})
+EmailForm.play = expectResponseCount
 EmailForm.parameters = { argos: { modes: viewportModes('tablet', 'mobile') } }
 
 export const EmailFormLoading = Template.bind({})
@@ -111,6 +120,13 @@ EmailFormLoading.parameters = {
 }
 
 export const EmptyEmailForm = Template.bind({})
+EmptyEmailForm.play = async ({ canvasElement }) => {
+  await within(canvasElement).findByText(
+    "You don't have any responses yet.",
+    {},
+    { timeout: 5000 },
+  )
+}
 EmptyEmailForm.parameters = {
   msw: {
     handlers: {
@@ -159,6 +175,7 @@ const chooseV1Dashboard = () => {
 }
 
 export const StorageForm = Template.bind({})
+StorageForm.play = expectResponseCount
 StorageForm.parameters = {
   argos: { modes: viewportModes('tablet', 'mobile') },
   msw: { handlers: { default: storageFormHandlers } },
@@ -223,6 +240,11 @@ StorageFormUnlockedV2.play = async ({ canvasElement }) => {
   await expectUnlocked(canvasElement)
   const canvas = within(canvasElement)
   await canvas.findByRole('button', { name: /columns/i })
+  await canvas.findByRole(
+    'button',
+    { name: /All responses\s*\([\d,]+\)/ },
+    { timeout: 30000 },
+  )
   await expect(
     canvas.queryByRole('checkbox', DASHBOARD_TOGGLE),
   ).not.toBeInTheDocument()
@@ -286,11 +308,6 @@ StorageFormCountFilteredZero.parameters = StorageFormUnlockedV2.parameters
 StorageFormCountFilteredZero.play = async (context) => {
   await StorageFormUnlockedV2.play?.(context)
   const canvas = within(context.canvasElement)
-  await canvas.findByRole(
-    'button',
-    { name: /All responses\s*\(\d+\)/ },
-    { timeout: 30000 },
-  )
   await userEvent.click(canvas.getByRole('button', { name: /filter/i }))
   await userEvent.click(
     await screen.findByRole('button', { name: 'Response ID' }),
@@ -440,6 +457,7 @@ Loading.parameters = {
 }
 
 export const LabelledNavigation = Template.bind({})
+LabelledNavigation.play = expectResponseCount
 LabelledNavigation.parameters = {
   ...StorageForm.parameters,
   argos: { modes: viewportModes('tablet', 'mobile') },
