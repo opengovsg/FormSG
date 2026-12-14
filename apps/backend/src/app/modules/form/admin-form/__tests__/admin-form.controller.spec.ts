@@ -1,3 +1,5 @@
+/// <reference types="jest" />
+
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import {
   generateDefaultField,
@@ -3159,6 +3161,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).not.toHaveBeenCalled()
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Form has been archived',
+        messageKey: 'features.adminForm.backendSuccess.archived',
       })
     })
 
@@ -6399,6 +6402,7 @@ describe('admin-form.controller', () => {
 
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Form submission successful.',
+        messageKey: 'features.adminForm.backendSuccess.submission',
         submissionId: expect.stringMatching(/^[0-9a-fA-F]{24}$/), // to validate that fake submission ID generated is a hexstring
       })
     })
