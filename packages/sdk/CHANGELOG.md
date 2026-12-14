@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.6.1](https://github.com/opengovsg/formsg/compare/sdk-v8.6.0...sdk-v8.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from webhook payloads (#10805) ([#10805](https://github.com/opengovsg/formsg/commit/db412cba46257521c2ad84fd6be695af473bdcdb))
+
 ## [8.6.0](https://github.com/opengovsg/formsg/compare/sdk-v8.5.3...sdk-v8.6.0) (2026-12-11)
 
 
