@@ -1,6 +1,5 @@
 import JSZip from 'jszip'
 
-import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 
@@ -225,12 +224,13 @@ describe('File validation utils', () => {
     })
 
     it('should accept a 20MB upload nested as deep as allowed', async () => {
+      // STORE keeps each nested zip near 20 MB so all three count toward the limit.
       let file = await new JSZip()
-        .file('photo.jpg', crypto.randomBytes(20 * 1024 * 1024))
+        .file('photo.jpg', Buffer.alloc(20 * 1024 * 1024))
         .generateAsync({ type: 'nodebuffer' })
       for (let i = 0; i < MAX_ZIP_NESTING_DEPTH; i++) {
         file = await new JSZip()
-          .file(`level-${i}.zip`, file, { compression: 'DEFLATE' })
+          .file(`level-${i}.zip`, file, { compression: 'STORE' })
           .generateAsync({ type: 'nodebuffer' })
       }
 
