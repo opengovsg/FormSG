@@ -36,6 +36,13 @@ import {
   StrippedFormWorkflowStepDto,
 } from 'formsg-shared/types/form'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
+import {
+  attachmentFileId,
+  getAttachmentFilenames,
+  hasAttachmentFiles,
+  isAttachmentFileId,
+  isMultiAttachmentField,
+} from 'formsg-shared/utils/multi-attachment'
 import { centsToDollars, dollarsToCents } from 'formsg-shared/utils/payments'
 import { hasLaterStepLogin } from 'formsg-shared/utils/step-login'
 
@@ -44,6 +51,7 @@ import { useBrowserStm } from '~hooks/payments'
 import { useIndexedDb } from '~hooks/useIndexedDb'
 import { useTimeout } from '~hooks/useTimeout'
 import { useToast } from '~hooks/useToast'
+import bufferToFile from '~utils/bufferToFile'
 import { isKeypairValid } from '~utils/secretKeyValidation'
 import {
   HttpError,
@@ -89,6 +97,7 @@ import {
   REDIRECTED_QUERY_KEY,
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
+import type { PreviousMultiAttachments } from './utils/attachmentUploads'
 import { decryptAttachment, decryptSubmission } from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
 import {
@@ -281,6 +290,7 @@ export const getInitialFormValues = ({
   formResponseMode,
   previousSubmission,
   previousAttachments,
+  previousMultiAttachments,
   currentStepNumberWorkflowStep,
   augmentedFormFields,
   fieldPrefillMap,
@@ -291,6 +301,7 @@ export const getInitialFormValues = ({
   formResponseMode: FormResponseMode
   previousSubmission?: ReturnType<typeof decryptSubmission>
   previousAttachments?: Record<string, Uint8Array<ArrayBuffer>>
+  previousMultiAttachments?: PreviousMultiAttachments
   currentStepNumberWorkflowStep?: StrippedFormWorkflowStepDto
   augmentedFormFields: FormFieldDto[]
   fieldPrefillMap: PrefillMap
@@ -313,7 +324,8 @@ export const getInitialFormValues = ({
           const value = extractMrfPreviousStepResponseValue(
             field,
             previousSubmission?.responses[field._id],
-            previousAttachments?.[field._id],
+            previousMultiAttachments?.[field._id] ??
+              previousAttachments?.[field._id],
           )
           if (value) acc[field._id] = value
           if (isEditable) {
@@ -629,6 +641,8 @@ export const PublicFormProvider = ({
   const [previousAttachments, setPreviousAttachments] = useState<
     Record<string, Uint8Array<ArrayBuffer>>
   >({})
+  const [previousMultiAttachments, setPreviousMultiAttachments] =
+    useState<PreviousMultiAttachments>({})
 
   useEffect(() => {
     // Function to decrypt attachments retrieved from S3 using the submission secret key
@@ -640,11 +654,18 @@ export const PublicFormProvider = ({
         submissionSecretKey,
       )
       if (!isValid) return
+      const multiAttachmentFieldIds = new Set(
+        encryptedPreviousSubmission.form_fields
+          .filter(isMultiAttachmentField)
+          .map((field) => field._id),
+      )
+      const multiAttachments: PreviousMultiAttachments = {}
 
-      const decryptionTasks = Object.keys(
-        encryptedPreviousSubmission.encryptedAttachments,
-      ).map(async (id) => {
-        const attachment = encryptedPreviousSubmission.encryptedAttachments[id]
+      if (!previousSubmission) return
+      const encrypted = encryptedPreviousSubmission.encryptedAttachments
+      const decryptionTasks = Object.keys(encrypted).map(async (id) => {
+        if (isAttachmentFileId(id)) return
+        const attachment = encrypted[id]
         let decryptedContent
         try {
           decryptedContent = await decryptAttachment(
@@ -659,8 +680,46 @@ export const PublicFormProvider = ({
 
         decryptedAttachments[id] = decryptedContent
       })
-      await Promise.all(decryptionTasks)
+      const decryptMultiAttachment = async (id: string) => {
+        const filenames = getAttachmentFilenames(
+          previousSubmission.responses[id]?.answer,
+        )
+        if (!filenames?.length) throw new Error('Missing attachment names')
+        return Promise.all(
+          filenames.map(async (name, i) => {
+            const bytes = await decryptAttachment(
+              encrypted[attachmentFileId(id, i)],
+              submissionSecretKey,
+            )
+            if (!bytes) throw new Error('Unable to decrypt attachment')
+            return bufferToFile(bytes, name)
+          }),
+        )
+      }
+      const multiAttachmentTasks = Array.from(multiAttachmentFieldIds)
+        .filter((id) => hasAttachmentFiles(encrypted, id))
+        .map(async (id) => {
+          try {
+            multiAttachments[id] = await decryptMultiAttachment(id)
+          } catch (error) {
+            datadogLogs.logger.error(
+              'Could not decrypt earlier multi-file answer',
+              {
+                meta: {
+                  action: 'decryptAttachments',
+                  formId,
+                  submissionId: previousSubmissionId,
+                  fieldId: id,
+                  error: error instanceof Error ? error.message : String(error),
+                },
+              },
+            )
+            setHasPreviousSubmissionDecryptionError(true)
+          }
+        })
+      await Promise.all([...decryptionTasks, ...multiAttachmentTasks])
       setPreviousAttachments(decryptedAttachments)
+      setPreviousMultiAttachments(multiAttachments)
     }
 
     if (encryptedPreviousSubmission?.mrfVersion != null) {
@@ -674,7 +733,13 @@ export const PublicFormProvider = ({
         setPreviousAttachments(previousSubmission.legacyAttachmentContents)
       }
     }
-  }, [encryptedPreviousSubmission, previousSubmission, submissionSecretKey])
+  }, [
+    encryptedPreviousSubmission,
+    previousSubmission,
+    submissionSecretKey,
+    formId,
+    previousSubmissionId,
+  ])
 
   if (
     previousSubmissionId &&
@@ -1009,6 +1074,7 @@ export const PublicFormProvider = ({
       formResponseMode: form?.responseMode,
       previousSubmission,
       previousAttachments,
+      previousMultiAttachments,
       augmentedFormFields,
       currentStepNumberWorkflowStep,
       fieldPrefillMap,
@@ -1020,6 +1086,7 @@ export const PublicFormProvider = ({
     form?.responseMode,
     previousSubmission,
     previousAttachments,
+    previousMultiAttachments,
     augmentedFormFields,
     currentStepNumberWorkflowStep,
     fieldPrefillMap,
