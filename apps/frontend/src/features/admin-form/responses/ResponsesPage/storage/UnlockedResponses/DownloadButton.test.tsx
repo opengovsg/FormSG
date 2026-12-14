@@ -176,7 +176,8 @@ const renderButton = ({
 const startDownload = async (formatLabel: RegExp) => {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /download/i }))
-  await user.click(await screen.findByRole('checkbox', { name: formatLabel }))
+  await user.click(await screen.findByRole('checkbox', { name: 'All' }))
+  await user.click(screen.getByRole('checkbox', { name: formatLabel }))
   await user.click(screen.getByRole('button', { name: /start download|next/i }))
   const confirm = screen.queryByRole('button', { name: 'Confirm download' })
   if (confirm) await user.click(confirm)
@@ -416,10 +417,8 @@ describe('DownloadButton All checkbox', () => {
       screen.getByRole('checkbox', { name }),
     )
 
-  it('ticks every option', async () => {
-    const { user, all } = await openMenu()
-
-    await user.click(all)
+  it('starts with every option ticked', async () => {
+    const { all } = await openMenu()
 
     expect(all).toBeChecked()
     options().forEach((option) => expect(option).toBeChecked())
@@ -427,7 +426,6 @@ describe('DownloadButton All checkbox', () => {
 
   it('clears every option when unticked', async () => {
     const { user, all } = await openMenu()
-    await user.click(all)
 
     await user.click(all)
 
@@ -435,9 +433,18 @@ describe('DownloadButton All checkbox', () => {
     options().forEach((option) => expect(option).not.toBeChecked())
   })
 
+  it('ticks every option from partly ticked', async () => {
+    const { user, all } = await openMenu()
+    await user.click(screen.getByRole('checkbox', { name: /pdf/i }))
+
+    await user.click(all)
+
+    expect(all).toBeChecked()
+    options().forEach((option) => expect(option).toBeChecked())
+  })
+
   it('shows partly ticked once one option is cleared', async () => {
     const { user, all } = await openMenu()
-    await user.click(all)
 
     await user.click(screen.getByRole('checkbox', { name: /pdf/i }))
 
