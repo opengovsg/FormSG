@@ -84,3 +84,21 @@ it.each([
     expect(screen.queryByRole('button')).toBeNull()
   },
 )
+
+it('records a background prompt only once it becomes visible', async () => {
+  const visibility = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('hidden')
+  try {
+    render(<AdminFeedbackContainer userId={userId} />)
+    act(() => useAdminFeedbackStore.getState().setEligible('publish', 'form-a'))
+    await screen.findByRole('button', { name: 'paired publish' })
+    expect(logAnalyticsEvent).not.toHaveBeenCalled()
+    visibility.mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    fireEvent(document, new Event('visibilitychange'))
+    expect(logAnalyticsEvent).toHaveBeenCalledTimes(1)
+  } finally {
+    visibility.mockRestore()
+  }
+})

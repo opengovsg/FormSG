@@ -43,6 +43,7 @@ function show(question: 'paired' | 'csat') {
         question={question}
         triggerSource="publish"
         formId="form"
+        displayId={question === 'paired' ? 'display-id' : undefined}
         onClose={onClose}
       />
     </ChakraProvider>,
@@ -63,7 +64,11 @@ it('shows ease first, allows satisfaction first and retains the shared draft thr
   fireEvent.click(within(satisfaction).getByRole('radio', { name: '5 stars' }))
   await waitFor(() => expect(update).toHaveBeenCalledTimes(2))
   expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({ csat: 4, surveyVersion: 'paired' }),
+    expect.objectContaining({
+      csat: 4,
+      surveyVersion: 'paired',
+      displayId: 'display-id',
+    }),
   )
   update.mockRejectedValueOnce(new Error('offline'))
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
