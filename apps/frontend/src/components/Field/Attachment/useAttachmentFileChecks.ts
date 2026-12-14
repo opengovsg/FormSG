@@ -90,14 +90,14 @@ export const useAttachmentFileChecks = ({
   )
 
   const prepareFile = useCallback(
-    async (file: File): Promise<PreparedFile> => {
+    async (file: File, compressTo = maxSize): Promise<PreparedFile> => {
       if (
         IMAGE_UPLOAD_TYPES_TO_COMPRESS.includes(file.type) &&
-        maxSize &&
-        file.size > maxSize
+        compressTo &&
+        file.size > compressTo
       ) {
         const blob = await imageCompression(file, {
-          maxSizeMB: maxSize / MB,
+          maxSizeMB: compressTo / MB,
           maxWidthOrHeight: 1440,
           initialQuality: 0.8,
           useWebWorker: false,
