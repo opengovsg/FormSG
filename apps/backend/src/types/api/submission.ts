@@ -58,7 +58,13 @@ type AttachmentResponseV4 = Extract<
 export type ParsedClearAttachmentAnswerV4 = AttachmentAnswerV4 & {
   filename: string
   content: Buffer
+  filenames?: string[]
 }
+
+export type MultiAttachmentFiles = Map<
+  string,
+  { filename: string; content: Buffer }[]
+>
 
 export type ParsedClearAttachmentFieldResponseV4 = Omit<
   AttachmentResponseV4,

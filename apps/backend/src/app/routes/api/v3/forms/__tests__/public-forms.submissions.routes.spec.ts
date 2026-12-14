@@ -631,7 +631,7 @@ describe('public-form.submissions.routes', () => {
           body: expect.objectContaining({
             keys: ['0.id'],
             message:
-              '"[0].id" with value "invalidObjectId" fails to match the required pattern: /^[0-9a-fA-F]{24}$/',
+              '"[0].id" with value "invalidObjectId" fails to match the required pattern: /^[0-9a-fA-F]{24}(?::[0-9]+)?$/',
             source: 'body',
           }),
         },

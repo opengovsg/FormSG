@@ -221,6 +221,22 @@ describe('webhook.service', () => {
   })
 
   describe('sendWebhook', () => {
+    it('signs only the archive for a multi-file field', async () => {
+      MockWebhookValidationModule.validateWebhookUrl.mockResolvedValueOnce()
+      MockAxios.post.mockResolvedValueOnce(MOCK_AXIOS_SUCCESS_RESPONSE)
+      const view = {
+        data: {
+          ...MOCK_WEBHOOK_VIEW.data,
+          attachmentDownloadUrls: {
+            field: 'zip',
+            'field:0': 'jan',
+            'field:1': 'feb',
+          },
+        },
+      }
+      await WebhookService.sendWebhook(view, MOCK_WEBHOOK_URL)
+      expect(Object.keys(view.data.attachmentDownloadUrls)).toEqual(['field'])
+    })
     it('should return webhook url validation error if webhook url is not valid', async () => {
       // Arrange
       MockWebhookValidationModule.validateWebhookUrl.mockRejectedValueOnce(

@@ -15,6 +15,11 @@ import {
   SubmissionPaymentDto,
   SubmissionType,
 } from 'formsg-shared/types'
+import {
+  getAttachmentFieldId,
+  hasAttachmentFiles,
+  isMultiAttachmentAnswer,
+} from 'formsg-shared/utils/multi-attachment'
 import { applyMyInfoPrefixToFormFields } from 'formsg-shared/utils/myinfo-prefix'
 import { StatusCodes } from 'http-status-codes'
 import omit from 'lodash/omit'
@@ -846,7 +851,12 @@ export const transformAttachmentMetaStream = ({
   return new Transform({
     objectMode: true,
     transform: (data: StorageModeSubmissionCursorData, _encoding, callback) => {
-      const unprocessedMetadata = data.attachmentMetadata ?? {}
+      const metadata = data.attachmentMetadata ?? {}
+      const unprocessedMetadata = Object.fromEntries(
+        Object.entries(metadata).filter(
+          ([id]) => !hasAttachmentFiles(metadata, id),
+        ),
+      )
 
       const totalCount = Object.keys(unprocessedMetadata).length
       // Early return if pipe is disabled or nothing to transform.
@@ -1130,7 +1140,13 @@ export const validateAttachments = (
     return errAsync(new AttachmentTooLargeError())
   }
   return ResultAsync.fromPromise(
-    getInvalidFileExtensions(attachments),
+    getInvalidFileExtensions(
+      mapAttachmentsFromResponses(
+        parsedResponses.filter(
+          (response) => !isMultiAttachmentAnswer(response),
+        ),
+      ),
+    ),
     (error) => {
       logger.error({
         message: 'Error while validating attachment file extensions',
@@ -1177,7 +1193,7 @@ export const getQuarantinePresignedPostData = (
   const guarddutyQuarantineBucketPost = ResultAsync.combine(
     attachmentSizes.map(({ id, size }, index) => {
       // Check if id is a valid ObjectId
-      if (!mongoose.isValidObjectId(id))
+      if (!mongoose.isValidObjectId(getAttachmentFieldId(id)))
         return errAsync(new InvalidFieldIdError())
 
       return createPresignedPostDataPromise({
@@ -1212,6 +1228,7 @@ export const transformAttachmentMetasToSignedUrls = (
   const keyToSignedUrlPromises: Record<string, Promise<string>> = {}
 
   for (const [key, objectPath] of attachmentMetadata) {
+    if (hasAttachmentFiles(attachmentMetadata, key)) continue
     keyToSignedUrlPromises[key] = getSignedS3Url(
       {
         Bucket: AwsConfig.attachmentS3Bucket,
@@ -1268,7 +1285,7 @@ export const triggerGuardDutyScanning = (
   if (!validate(quarantineFileKey)) {
     logger.error({
       message: 'GUARDDUTY Invalid quarantine file key - not a valid uuid',
-      meta,
+      meta: omit(meta, 'quarantineFileKey'),
     })
 
     return errAsync(new GuardDutyInvalidFileKeyError())

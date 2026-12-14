@@ -2,6 +2,7 @@ import axios from 'axios'
 import Bluebird from 'bluebird'
 import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
 import { WebhookResponse } from 'formsg-shared/types'
+import { isAttachmentFileId } from 'formsg-shared/utils/multi-attachment'
 import { get } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
@@ -109,6 +110,7 @@ const createWebhookSubmissionView = (
   // Generate S3 signed urls
   const signedUrlPromises: Record<string, Promise<string>> = {}
   for (const fieldId in submissionWebhookView.data.attachmentDownloadUrls) {
+    if (isAttachmentFileId(fieldId)) continue
     const key = submissionWebhookView.data.attachmentDownloadUrls[fieldId]
     signedUrlPromises[fieldId] = getSignedS3Url(
       { Bucket: attachmentBucketForKey(key, contentFormat), Key: key },

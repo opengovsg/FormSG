@@ -1,5 +1,6 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { NextFunction } from 'express'
+import { UNNAMED_MULTI_ATTACHMENT_ZIP } from 'formsg-shared/constants'
 import {
   BasicField,
   FormAuthType,
@@ -8,16 +9,16 @@ import {
 } from 'formsg-shared/types'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
-import { ok, okAsync, Result, ResultAsync } from 'neverthrow'
+import { ok, okAsync, ResultAsync } from 'neverthrow'
 
 import { IPopulatedForm } from '../../../../types'
 import {
   EncryptAttachmentResponse,
   EncryptFormFieldResponse,
   EncryptFormLoadedDto,
+  MultiAttachmentFiles,
   ParsedClearFormFieldResponse,
 } from '../../../../types/api'
-import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
@@ -34,8 +35,18 @@ import {
   getLoginIdentityValuesFromCookies,
   prefixLoginIdentityQuestions,
 } from '../login-identity-answers'
+import {
+  addAttachmentFiles,
+  getMultiAttachmentFieldIds,
+  nameMultiAttachmentResponses,
+  readMultiAttachmentResponses,
+  scanAttachments,
+  scanMultiAttachment,
+  storesMultiAttachmentZip,
+} from '../multi-attachment'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import { sharedSubmissionParams } from '../submission.constants'
+import { InvalidMultiAttachmentError } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
   getEncryptedAttachmentsMapFromAttachmentsMap,
@@ -166,66 +177,6 @@ export const validateStorageSubmissionParams = celebrate({
 })
 
 /**
- * Asynchronous virus scanning for storage submissions v2.1+. This is used for non-dev environments.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const asyncVirusScanning = (
-  responses: ParsedClearFormFieldResponse[],
-  formId: string,
-): ResultAsync<
-  ParsedClearFormFieldResponse,
-  SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
->[] => {
-  return responses.map((response) => {
-    if (isQuarantinedAttachmentResponse(response)) {
-      return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
-        response,
-        formId,
-      )
-    }
-    // If field is not an attachment, return original response.
-    return okAsync(response)
-  })
-}
-
-/**
- * Synchronous virus scanning for storage submissions v2.1+. This is used for dev environment.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const devModeSyncVirusScanning = async (
-  responses: ParsedClearFormFieldResponse[],
-  formId: string,
-): Promise<
-  Result<
-    ParsedClearFormFieldResponse,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[]
-> => {
-  const results: Result<
-    ParsedClearFormFieldResponse,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[] = []
-  for (const response of responses) {
-    if (isQuarantinedAttachmentResponse(response)) {
-      // await to pause for...of loop until the virus scanning and downloading of clean file is completed.
-      const attachmentResponse =
-        await SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
-          response,
-          formId,
-        )
-      results.push(attachmentResponse)
-      if (attachmentResponse.isErr()) break
-    } else {
-      // If field is not an attachment, return original response.
-      results.push(ok(response))
-    }
-  }
-  return results
-}
-
-/**
  * Scan attachments on quarantine bucket and retrieve attachments from the clean bucket.
  */
 export const scanAndRetrieveAttachments = async (
@@ -238,30 +189,43 @@ export const scanAndRetrieveAttachments = async (
     ...createReqMeta(req),
   }
 
-  // For each attachment, trigger lambda to scan and if it succeeds, retrieve attachment from clean bucket. Do this asynchronously.
-  const scanAndRetrieveFilesResult: Result<
-    ParsedClearFormFieldResponse[], // true for attachment fields, false for non-attachment fields.
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  > =
-    // On the local development environment, there is only 1 lambda and the virus scanning service WILL CRASH if multiple lambda invocations are
-    // attempted at the same time. Reference: https://www.notion.so/opengov/Encryption-Boundary-Shift-the-journey-so-far-dfc6e15fc65f45eba3dd6a9af48eebea?pvs=4#d0944ba61aad45ce988ed0474f131e59
-    // As such, in dev mode, we want to run the virus scanning synchronously. In non-dev mode, as we'll be using the lambdas on AWS, we should
-    // run the virus scanning asynchronously for better performance (lower latency).
-    // Note on .combine: if any scans or downloads error out, it will short circuit and return the first error.
-    isDev
-      ? Result.combine(
-          await devModeSyncVirusScanning(
-            req.body.responses,
-            req.formsg.formDef._id.toString(),
-          ),
+  const form = req.formsg.formDef
+  const formId = String(form._id)
+  const multi = getMultiAttachmentFieldIds(form)
+  const files: MultiAttachmentFiles = new Map()
+  req.formsg.multiAttachmentFiles = files
+  const scanAndRetrieveFilesResult = await scanAttachments(
+    req.body.responses,
+    (
+      response,
+    ): ResultAsync<
+      ParsedClearFormFieldResponse,
+      | SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
+      | InvalidMultiAttachmentError
+    > => {
+      if (!isQuarantinedAttachmentResponse(response)) return okAsync(response)
+      if (!multi.has(response._id))
+        return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
+          response,
+          formId,
         )
-      : await ResultAsync.combine(
-          asyncVirusScanning(
-            req.body.responses,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
-
+      return scanMultiAttachment({
+        id: response._id,
+        manifest: response.answer,
+        files,
+        scan: ({ name, key }) =>
+          SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
+            { ...response, filename: name, answer: key },
+            formId,
+          ).map((file) => file.content),
+      }).map((content) => ({
+        ...response,
+        answer: UNNAMED_MULTI_ATTACHMENT_ZIP,
+        filename: UNNAMED_MULTI_ATTACHMENT_ZIP,
+        content,
+      }))
+    },
+  )
   if (scanAndRetrieveFilesResult.isErr()) {
     logger.error({
       message: 'Error scanning and downloading clean attachments',
@@ -356,10 +320,18 @@ export const validateStorageSubmission = async (
   }
 
   // Validate submission
-  return await SubmissionService.validateAttachments(
+  return await readMultiAttachmentResponses(
+    formDef,
     req.body.responses,
-    formDef.responseMode,
+    req.formsg.multiAttachmentFiles,
   )
+    .asyncAndThen((responses) => {
+      req.body.responses = responses
+      return SubmissionService.validateAttachments(
+        responses,
+        formDef.responseMode,
+      )
+    })
     .andThen(() =>
       ParsedResponsesObject.parseResponses(formDef, req.body.responses),
     )
@@ -458,7 +430,10 @@ export const validateStorageSubmission = async (
         parsedResponses.getAllResponses(),
         hashedFields,
       )
-      req.body.responses = storageFormData
+      req.body.responses = nameMultiAttachmentResponses(
+        formDef,
+        storageFormData,
+      )
       return next()
     })
     .mapErr((error) => {
@@ -489,7 +464,13 @@ export const encryptSubmission = async (
   // Populate attachment map
   req.body.responses.filter(isAttachmentResponse).forEach((response) => {
     const fieldId = response._id
-    attachmentsMap[fieldId] = response.content
+    addAttachmentFiles({
+      target: attachmentsMap,
+      id: fieldId,
+      content: response.content,
+      files: req.formsg.multiAttachmentFiles,
+      includeZip: storesMultiAttachmentZip(req.formsg.formDef),
+    })
   })
 
   const encryptedAttachments =

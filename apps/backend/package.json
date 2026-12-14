@@ -73,6 +73,7 @@
     "jose": "^5.9.6",
     "jsdom": "^25.0.1",
     "jsonwebtoken": "^9.0.2",
+    "jszip": "^3.10.1",
     "libphonenumber-js": "1.12.31",
     "lodash": "^4.17.21",
     "logform": "^2.6.0",

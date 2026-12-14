@@ -518,7 +518,7 @@ export const handleGetS3PresignedPostData = [
       .items(
         Joi.object().keys({
           id: Joi.string()
-            .regex(/^[0-9a-fA-F]{24}$/) // IDs should be MongoDB ObjectIDs
+            .regex(/^[0-9a-fA-F]{24}(?::[0-9]+)?$/)
             .required(),
           size: Joi.number()
             .max(fileSizeLimitBytes(FormResponseMode.Encrypt)) // Max attachment size is 20MB
