@@ -17,6 +17,8 @@ export const taSG: PartialDeep<Fields> = {
   attachment: {
     attachmentSizeCounter:
       'கோப்பின் அளவு: {usedSize, number, ::@##}/{readableMaxSize}',
+    maxAttachmentSize:
+      'கோப்புகளின் மொத்த அளவு: {usedSize, number, ::@##}/{readableMaxSize}\nகோப்புகளின் எண்ணிக்கை: {fileCount}/{maxFiles}',
   },
   email: {
     validation: {
