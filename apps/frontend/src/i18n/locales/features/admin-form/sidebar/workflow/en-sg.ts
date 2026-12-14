@@ -53,9 +53,9 @@ export const enSG: Workflow = {
         confirm: 'Yes, delete step',
         cancel: "No, don't delete",
         closeFormFirst:
-          'Close your form before deleting a step that removes authentication fields.',
+          'Close your form before deleting this step. It has fields that depend on its login settings.',
         deletedFieldsIntro:
-          'This is the last step using its authentication provider. These fields will be deleted from your form:',
+          'No other step has the same login settings, so these fields will be deleted from your form:',
         failed: 'The step could not be deleted.',
       },
       guidedDeleteWorkflow: {
@@ -222,17 +222,18 @@ export const enSG: Workflow = {
     },
     historicalResponsesKept: 'Past responses will be kept.',
     publishErrors: {
-      title: 'Finish authentication setup before opening your form',
+      title: 'Finish your login settings before opening your form',
     },
     settings: {
       description: 'Manage logins for each step in your workflow.',
       editWorkflow: 'Edit your full workflow ↗',
       addStep: 'Go to workflows to add a new step',
-      closeFormToEdit: 'Close your form to change authentication settings.',
-      saved: 'Authentication settings saved.',
+      closeFormToEdit:
+        'To change login settings, close your form to new responses.',
+      saved: 'Login settings saved.',
       saveFailed: 'Unable to save settings.',
       confirmSwitchFirst:
-        'Confirm or cancel the authentication change before leaving this card.',
+        'Save or cancel your changes to login settings before you leave.',
     },
     unassignedNotice:
       'Fields that need another login are now unassigned from this step. Changes apply when you save or leave the step.',
@@ -259,7 +260,7 @@ export const enSG: Workflow = {
       checkingCsv: 'Checking CSV…',
     },
     switchConfirmation: {
-      noAuthentication: 'no authentication',
+      noAuthentication: 'no login',
       titleTurnOff: 'Turn off {current} login',
       titleSwitch: 'Switch to {provider}',
       assignedField:

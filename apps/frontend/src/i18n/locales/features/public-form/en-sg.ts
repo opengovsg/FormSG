@@ -96,7 +96,7 @@ export const enSG: PublicForm = {
     notFound: 'Form not found',
     deleted: 'This form is no longer active',
     authFormMismatch:
-      'This form does not match the form you authenticated for. Please log in again.',
+      'You logged in for a different form. Log in again to continue.',
     private:
       'If you require further assistance, please contact the agency that gave you the form link.',
     takenDown:
