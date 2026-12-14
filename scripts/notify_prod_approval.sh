@@ -1,5 +1,7 @@
 #!/bin/bash
-# Usage: notify_prod_approval.sh <watch|cancelled>
+# Usage: notify_prod_approval.sh <start|watch|cancelled|result>
+#   start     - post the release and export its thread timestamp
+#   result    - summarize build, staging and production results
 #   watch     - wait for the run to request review for $ENVIRONMENT, post to
 #               Slack, keep the wait time updated, remind in the thread, and
 #               mark the message approved or rejected once someone reviews it
@@ -27,6 +29,11 @@ MAX_MINUTES="${MAX_MINUTES:-345}"
 STATE_FILE="${STATE_FILE:-${RUNNER_TEMP:-/tmp}/notify-prod-approval.json}"
 DETECT_TIMEOUT_SECONDS="${DETECT_TIMEOUT_SECONDS:-900}"
 
+if [[ -z "${SLACK_BOT_TOKEN:-}" || -z "${SLACK_CHANNEL_ID:-}" ]]; then
+  echo "Slack release notifications are not configured."
+  exit 0
+fi
+
 mention=""
 if [[ -n "${SLACK_MENTION_GROUP_ID:-}" ]]; then
   mention="<!subteam^${SLACK_MENTION_GROUP_ID}> "
@@ -34,9 +41,29 @@ fi
 
 release_link="<${RUN_URL}|${VERSION}>"
 
+notes=$(bash "$(dirname "$0")/release_notes.sh" || true)
+heading=":thread: *Release $release_link* · by \`$RELEASER\`"
+if [[ "${REUSED:-}" == true ]]; then
+  heading+=" · reused tag"
+fi
+if (( ${GITHUB_RUN_ATTEMPT:-1} > 1 )); then
+  heading+=" · attempt $GITHUB_RUN_ATTEMPT"
+fi
+
+# Keep the notes and release link on the parent through every status update.
+message() {
+  jq --arg heading "$heading" --arg notes "$notes" \
+    --arg link "<https://github.com/$GITHUB_REPOSITORY/releases/tag/$VERSION|Full release notes>" '
+    .blocks = [{type:"section", text:{type:"mrkdwn", text:$heading}}] + .blocks +
+      [{type:"section", text:{type:"mrkdwn", text:(
+        if ($notes | length) > 2800 then ($notes[:2800] | split("\n") | .[:-1] | join("\n")) + "…"
+        else $notes end + "\n" + $link
+      )}}]'
+}
+
 slack() {
   local method="$1" payload="$2" response
-  response=$(curl -sS -X POST "https://slack.com/api/${method}" \
+  response=$(curl --max-time 20 -sS -X POST "https://slack.com/api/${method}" \
     -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
     -H "Content-Type: application/json; charset=utf-8" \
     --data "${payload}")
@@ -71,7 +98,7 @@ format_duration() {
 
 waiting_payload() {
   local minutes="$1" note="${2:-}" status
-  status="Cut by \`${RELEASER}\` · Waiting for $(format_duration "${minutes}")"
+  status="Waiting for $(format_duration "${minutes}")"
   if [[ -n "${note}" ]]; then
     status+=$'\n'"${note}"
   fi
@@ -103,7 +130,7 @@ final_payload() {
 
 update_message() {
   local ts="$1" payload="$2"
-  slack chat.update "$(jq --arg ts "${ts}" '. + { ts: $ts }' <<<"${payload}")" >/dev/null || true
+  slack chat.update "$(message <<<"$payload" | jq --arg ts "$ts" '.ts = $ts')" >/dev/null
 }
 
 reply_in_thread() {
@@ -150,8 +177,15 @@ watch() {
 
   local started ts response
   started=$(date +%s)
-  response=$(slack chat.postMessage "$(waiting_payload 0)")
-  ts=$(jq -r '.ts' <<<"${response}")
+  ts=${SLACK_THREAD_TS:-}
+  if [[ -n "$ts" ]]; then
+    update_message "$ts" "$(waiting_payload 0)"
+    reply_in_thread "$ts" "${mention}:eyes: $release_link passed smoke tests and is ready for production review."
+  else
+    response=$(slack chat.postMessage "$(waiting_payload 0 | message)")
+    ts=$(jq -er '.ts' <<<"$response")
+  fi
+  echo "ts=$ts" >> "$GITHUB_OUTPUT"
   jq -n --arg ts "${ts}" --argjson started "${started}" '{ ts: $ts, started: $started }' >"${STATE_FILE}"
   echo "Posted the approval request to Slack."
 
@@ -167,7 +201,10 @@ watch() {
       sleep 20
       count=$(pending_count)
       if [[ "${count}" == "0" ]]; then
-        update_message "${ts}" "$(final_payload "$(outcome_text "$(minutes_since "${started}")")")"
+        local decision
+        decision=$(outcome_text "$(minutes_since "$started")")
+        update_message "$ts" "$(final_payload "$decision")"
+        reply_in_thread "$ts" "$decision"
         rm -f "${STATE_FILE}"
         echo "Review finished; updated the Slack message."
         return 0
@@ -209,11 +246,36 @@ cancelled() {
   rm -f "${STATE_FILE}"
 }
 
+start() {
+  local response ts
+  response=$(slack chat.postMessage "$(final_payload ":hourglass_flowing_sand: $release_link is building for staging" | message)")
+  ts=$(jq -er '.ts' <<<"$response")
+  echo "ts=$ts" >> "$GITHUB_OUTPUT"
+}
+
+result() {
+  local jobs failed incomplete status
+  jobs=$(jq 'to_entries | map(select(.key | test("^(build$|deploy-|smoke-)")))' <<<"$RESULTS")
+  failed=$(jq -r 'map(select(.value.result == "failure") | .key) | join(", ")' <<<"$jobs")
+  incomplete=$(jq -r 'map(select(.value.result != "success") | .key) | join(", ")' <<<"$jobs")
+  if [[ -n "$failed" ]]; then
+    status=":warning: $release_link failed at $failed"
+  elif [[ -n "$incomplete" ]]; then
+    status=":white_circle: $release_link cancelled or skipped jobs ($incomplete)"
+  else
+    status=":rocket: $release_link is live in production"
+  fi
+  update_message "$SLACK_THREAD_TS" "$(final_payload "$status")"
+  reply_in_thread "$SLACK_THREAD_TS" "$status"
+}
+
 case "${1:-}" in
+  start) start ;;
+  result) result ;;
   watch) watch ;;
   cancelled) cancelled ;;
   *)
-    echo "Usage: $0 <watch|cancelled>" >&2
+    echo "Usage: $0 <start|watch|cancelled|result>" >&2
     exit 1
     ;;
 esac
