@@ -41,12 +41,16 @@ export const enSG: ResponsesResponsesPage = {
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
           startDownload: 'Start download',
           folderNameLabel: 'Name folders by',
-          folderNameDescription:
-            'Folders and PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
+          folderNameDescription: 'Blank answers use the Response ID only.',
           folderNamePlaceholder: 'Response ID only',
+          fileNamePreview: {
+            formTitle: 'Form title',
+            formId: 'Form ID',
+            responseId: 'Response ID',
+            questionNumber: 'Number',
+            fileName: 'File name',
+          },
           pdfNameLabel: 'Name PDFs by',
-          pdfNameDescription:
-            'PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
         },
         modal: {
           progressMessage:
