@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.97.5](https://github.com/opengovsg/formsg/compare/v9.97.4...v9.97.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from public status updates (#10798) ([#10798](https://github.com/opengovsg/formsg/commit/550942c2f4436f5b1f9b87fc1e573562cf9a18b5))
+
 ## [9.97.4](https://github.com/opengovsg/formsg/compare/v9.97.3...v9.97.4) (2026-12-14)
 
 
