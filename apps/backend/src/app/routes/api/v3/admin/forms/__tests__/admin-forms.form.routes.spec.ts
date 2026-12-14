@@ -1115,7 +1115,10 @@ describe('admin-form.form.routes', () => {
       // Assert
       const form = await EmailFormModel.findById(formToArchive._id)
       expect(response.status).toEqual(200)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({
+        message: 'Form has been archived',
+        messageKey: 'features.adminForm.backendSuccess.archived',
+      })
       expect(form?.status).toEqual(FormStatus.Archived)
     })
 
