@@ -2,7 +2,6 @@ import {
   AdminFeedbackDto,
   AdminFeedbackRatingValue,
   AdminFeedbackScore,
-  AdminFeedbackTriggerSource,
   AdminUseEmailModeFeedbackDto,
   ErrorDto,
 } from 'formsg-shared/types'
@@ -236,17 +235,15 @@ export const deleteAdminForm = async (formId: string): Promise<void> => {
 }
 
 export const createAdminFeedback = async (
-  score: AdminFeedbackScore,
-  triggerSource?: AdminFeedbackTriggerSource,
-  formId?: string,
-  comment?: string,
+  feedback: AdminFeedbackScore &
+    Pick<
+      AdminFeedbackDto,
+      'triggerSource' | 'formId' | 'comment' | 'surveyVersion'
+    >,
 ): Promise<AdminFeedbackDto> => {
-  return ApiService.post(`${ADMIN_FORM_ENDPOINT}/feedback`, {
-    ...score,
-    ...(triggerSource ? { triggerSource } : {}),
-    ...(formId ? { formId } : {}),
-    ...(comment ? { comment } : {}),
-  }).then(({ data }) => data.feedback)
+  return ApiService.post(`${ADMIN_FORM_ENDPOINT}/feedback`, feedback).then(
+    ({ data }) => data.feedback,
+  )
 }
 
 export const updateAdminFeedback = async (

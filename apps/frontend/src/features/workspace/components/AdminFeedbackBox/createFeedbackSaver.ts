@@ -1,38 +1,39 @@
-import type { AdminFeedbackRatingValue } from 'formsg-shared/types'
+import type {
+  AdminFeedbackQuestionType,
+  AdminFeedbackRatingValue,
+  AdminFeedbackScore,
+} from 'formsg-shared/types'
 
+export type Ratings = Partial<
+  Record<AdminFeedbackQuestionType, AdminFeedbackRatingValue>
+>
 type SaveOperations = {
-  create: (
-    rating: AdminFeedbackRatingValue,
-    comment?: string,
-  ) => Promise<string>
-  update: (
-    id: string,
-    rating: AdminFeedbackRatingValue,
-    comment?: string,
-  ) => Promise<void>
+  create: (score: AdminFeedbackScore) => Promise<string>
+  update: (id: string, score: Ratings, comment?: string) => Promise<void>
 }
 
-/** Serialise changes within one displayed prompt so a slow edit cannot overwrite Submit. */
+/** Queue writes for a single prompt, including Submit retries. */
 export function createFeedbackSaver({ create, update }: SaveOperations) {
   let id: string | undefined
-  let confirmedRating: AdminFeedbackRatingValue | undefined
+  const confirmed: Ratings = {}
   let pending: Promise<void> = Promise.resolve()
 
-  return (
-    rating: AdminFeedbackRatingValue,
-    comment?: string,
-  ): Promise<void> => {
+  return (ratings: Ratings, comment?: string): Promise<void> => {
     const write = pending.then(async () => {
-      if (!id) {
-        id = await create(rating, comment)
-      } else if (rating !== confirmedRating || comment) {
-        // Reconfirm the visible score alongside any submitted comment.
-        confirmedRating = undefined
-        await update(id, rating, comment)
+      for (const key of ['easeOfUse', 'csat'] as const) {
+        const rating = ratings[key]
+        if (!rating || rating === confirmed[key]) continue
+        const score =
+          key === 'easeOfUse' ? { easeOfUse: rating } : { csat: rating }
+        // A failed reply leaves the server's value uncertain. Retry even if
+        // the next edit restores the last successfully confirmed score.
+        delete confirmed[key]
+        if (id) await update(id, score)
+        else id = await create(score)
+        confirmed[key] = rating
       }
-      confirmedRating = rating
+      if (comment && id) await update(id, {}, comment)
     })
-    // A failed write still lets the next edit or explicit submission run.
     pending = write.catch(() => undefined)
     return write
   }

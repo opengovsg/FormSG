@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Flex, Stack, Text } from '@chakra-ui/react'
 
 import {
+  AdminFeedbackQuestionType,
   AdminFeedbackRatingValue,
-  AdminFeedbackScore,
   AdminFeedbackTriggerSource,
 } from 'formsg-shared/types'
 
@@ -22,7 +22,7 @@ import { useAdminFeedbackMutation } from '~features/workspace/mutations'
 
 import { easeTask } from '../AdminFeedbackContainer/feedbackQuestion'
 
-import { createFeedbackSaver } from './createFeedbackSaver'
+import { createFeedbackSaver, Ratings } from './createFeedbackSaver'
 
 type AdminFeedbackCommentForm = {
   comment: string
@@ -39,7 +39,7 @@ const getCommentLabel = (
 
 type AdminFeedbackBoxProps = { onClose: () => void; formId?: string } & (
   | { question?: 'csat'; triggerSource?: AdminFeedbackTriggerSource }
-  | { question: 'easeOfUse'; triggerSource: AdminFeedbackTriggerSource }
+  | { question: 'paired'; triggerSource: AdminFeedbackTriggerSource }
 )
 
 export const AdminFeedbackBox = ({
@@ -51,7 +51,7 @@ export const AdminFeedbackBox = ({
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const toast = useToast({ isClosable: true })
-  const [ratingValue, setRatingValue] = useState(0)
+  const [ratings, setRatings] = useState<Ratings>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { createAdminFeedbackMutation, updateAdminFeedbackMutation } =
     useAdminFeedbackMutation()
@@ -60,17 +60,12 @@ export const AdminFeedbackBox = ({
   const satisfaction = t('features.workspace.feedback.rating', {
     returnObjects: true,
   })
-  const isEase = question === 'easeOfUse'
+  const isPaired = question === 'paired'
   const ease = t('features.workspace.feedback.ease', { returnObjects: true })
-  const prompt = isEase ? ease[easeTask[triggerSource]] : satisfaction.prompt
-  const fieldTitle = isEase ? prompt : satisfaction.fieldTitle
-  const scoreFor = useCallback(
-    (rating: AdminFeedbackRatingValue): AdminFeedbackScore =>
-      isEase ? { easeOfUse: rating } : { csat: rating },
-    [isEase],
-  )
+  const easePrompt = isPaired ? ease[easeTask[triggerSource]] : undefined
   const {
     label: commentLabels,
+    pairedLabel,
     placeholder,
     aria: { close: closeAriaLabel },
   } = t('features.workspace.feedback.comment', { returnObjects: true })
@@ -91,37 +86,40 @@ export const AdminFeedbackBox = ({
   // A box is mounted for one prompt, with a fixed question and trigger.
   const [save] = useState(() =>
     createFeedbackSaver({
-      create: async (rating, comment) => {
+      create: async (score) => {
         const answer = await createAdminFeedbackMutation.mutateAsync({
-          ...scoreFor(rating),
+          ...score,
           triggerSource,
           formId,
-          comment,
+          ...(isPaired && { surveyVersion: 'paired' as const }),
         })
         return answer._id
       },
-      update: async (feedbackId, rating, comment) => {
+      update: async (feedbackId, score, comment) => {
         await updateAdminFeedbackMutation.mutateAsync({
           feedbackId,
-          ...scoreFor(rating),
+          ...score,
           comment,
         })
       },
     }),
   )
 
-  const handleRatingChange = (newRating: number | undefined) => {
+  const handleRatingChange = (
+    key: AdminFeedbackQuestionType,
+    newRating: number | undefined,
+  ) => {
     if (!newRating || isSubmitting) return
-    setRatingValue(newRating)
-    // Preserve the existing silent autosave. Submit retries a failed write.
-    void save(newRating as AdminFeedbackRatingValue).catch(() => undefined)
+    const score = { [key]: newRating as AdminFeedbackRatingValue }
+    setRatings((previous) => ({ ...previous, ...score }))
+    void save(score).catch(() => undefined)
   }
 
   const handleCommentSubmit = async ({ comment }: AdminFeedbackCommentForm) => {
     if (isSubmitting) return
     setIsSubmitting(true)
     try {
-      await save(ratingValue as AdminFeedbackRatingValue, comment || undefined)
+      await save(ratings, comment || undefined)
     } catch {
       showSubmitError()
       setIsSubmitting(false)
@@ -131,11 +129,30 @@ export const AdminFeedbackBox = ({
     onClose()
   }
 
+  const renderRating = (key: AdminFeedbackQuestionType, fieldTitle: string) => (
+    <Rating
+      name={isPaired ? `admin-feedback-${key}` : 'admin-feedback-rating'}
+      numberOfRatings={5}
+      value={ratings[key] ?? 0}
+      onChange={(value) => handleRatingChange(key, value)}
+      variant="star"
+      isDisabled={isSubmitting}
+      isRequired={false}
+      fieldTitle={fieldTitle}
+    />
+  )
+
   return (
     <BottomHugBox>
-      <Stack w={isMobile ? undefined : '28.5rem'}>
+      <Stack
+        w={isMobile ? undefined : '28.5rem'}
+        minW={isPaired && isMobile ? 'calc(100vw - 4rem)' : undefined}
+        maxW={isPaired ? 'calc(100vw - 4rem)' : undefined}
+        maxH={isPaired ? 'calc(100dvh - 5rem)' : undefined}
+        overflowY={isPaired ? 'auto' : undefined}
+      >
         <Flex justifyContent="space-between" alignItems="center">
-          <Text textStyle="h6">{prompt}</Text>
+          <Text textStyle="h6">{easePrompt ?? satisfaction.prompt}</Text>
           <IconButton
             aria-label={closeAriaLabel}
             icon={<BxX />}
@@ -144,25 +161,26 @@ export const AdminFeedbackBox = ({
             onClick={onClose}
           />
         </Flex>
-
-        <Rating
-          name="admin-feedback-rating"
-          numberOfRatings={5}
-          value={ratingValue}
-          onChange={handleRatingChange}
-          variant="star"
-          isDisabled={isSubmitting}
-          isRequired={false}
-          fieldTitle={fieldTitle}
-        />
-
-        {isEase && <Text textStyle="body-2">{ease.scale}</Text>}
-        {ratingValue > 0 && (
+        {easePrompt && (
+          <>
+            {renderRating('easeOfUse', easePrompt)}
+            <Text textStyle="h6">{satisfaction.prompt}</Text>
+          </>
+        )}
+        {renderRating('csat', satisfaction.fieldTitle)}
+        {(ratings.csat || ratings.easeOfUse) && (
           <Stack mt="0.5rem">
-            <Text textStyle="subhead-2">
-              {getCommentLabel(ratingValue, commentLabels)}
+            <Text
+              as="label"
+              htmlFor="admin-feedback-comment"
+              textStyle="subhead-2"
+            >
+              {isPaired
+                ? pairedLabel
+                : getCommentLabel(ratings.csat ?? 0, commentLabels)}
             </Text>
             <Textarea
+              id="admin-feedback-comment"
               {...register('comment')}
               placeholder={placeholder}
               isReadOnly={isSubmitting}

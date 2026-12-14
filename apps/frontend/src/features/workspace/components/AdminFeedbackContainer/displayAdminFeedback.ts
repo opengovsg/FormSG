@@ -1,12 +1,7 @@
-import type { AdminFeedbackQuestionType } from 'formsg-shared/types'
-
 import { ADMIN_FEEDBACK_HISTORY_PREFIX } from '~constants/localStorage'
 
-import { chooseQuestion, singaporeQuarter } from './feedbackQuestion'
-
 type Selection = {
-  questionType: AdminFeedbackQuestionType
-  promptPosition?: 'first' | 'later'
+  questionType: 'csat' | 'paired'
 }
 
 type DisplayOptions = {
@@ -45,7 +40,6 @@ export async function displayAdminFeedback(
     onDisplayed,
   } = options
   const historyKey = ADMIN_FEEDBACK_HISTORY_PREFIX + userId
-  const quarterKey = historyKey + '-question-quarter'
   const canDisplay = () =>
     !signal.aborted && document.visibilityState === 'visible'
   if (!canDisplay()) return
@@ -58,17 +52,11 @@ export async function displayAdminFeedback(
       (!frequency || triggeredAt - lastShown < frequency)
     )
       return
-    const quarter = singaporeQuarter(triggeredAt)
-    const lastQuarter = easeEnabled ? readNumber(quarterKey) : undefined
-    const selection: Selection = easeEnabled
-      ? {
-          questionType: chooseQuestion(userId, quarter, lastQuarter),
-          promptPosition: quarter === lastQuarter ? 'later' : 'first',
-        }
-      : { questionType: 'csat' }
+    const selection: Selection = {
+      questionType: easeEnabled ? 'paired' : 'csat',
+    }
 
-    // show commits React synchronously under the lock. An unmounted or hidden
-    // prompt consumes neither the cooldown nor the quarterly opportunity.
+    // Commit the visible prompt before consuming the shared cooldown.
     if (!show(selection)) return
     if (!canDisplay()) {
       dismiss()
@@ -77,15 +65,6 @@ export async function displayAdminFeedback(
     const now = Date.now()
     try {
       localStorage.setItem(historyKey, JSON.stringify(now))
-      if (easeEnabled && lastQuarter !== quarter) {
-        try {
-          localStorage.setItem(quarterKey, JSON.stringify(quarter))
-        } catch (error) {
-          if (lastShown === undefined) localStorage.removeItem(historyKey)
-          else localStorage.setItem(historyKey, JSON.stringify(lastShown))
-          throw error
-        }
-      }
     } catch {
       dismiss()
       return

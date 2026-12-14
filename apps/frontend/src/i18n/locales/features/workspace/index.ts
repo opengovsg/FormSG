@@ -49,13 +49,13 @@ export interface Workspace {
       publishing: string
       workflow: string
       responses: string
-      scale: string
     }
     rating: {
       prompt: string
       fieldTitle: string
     }
     comment: {
+      pairedLabel: string
       label: {
         low: string
         mid: string

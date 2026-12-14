@@ -4,7 +4,6 @@ import { ADMIN_FEEDBACK_HISTORY_PREFIX } from '~constants/localStorage'
 
 import { useAdminFeedbackStore } from './adminFeedbackStore'
 import { displayAdminFeedback } from './displayAdminFeedback'
-import { singaporeQuarter } from './feedbackQuestion'
 
 const userId = 'review-admin'
 const historyKey = ADMIN_FEEDBACK_HISTORY_PREFIX + userId
@@ -52,15 +51,10 @@ describe('admin feedback display', () => {
     await Promise.all([displayAdminFeedback(a), displayAdminFeedback(b)])
     expect(a.show).toHaveBeenCalledOnce()
     expect(b.show).not.toHaveBeenCalled()
-    expect(a.onDisplayed).toHaveBeenCalledWith(
-      expect.objectContaining({ promptPosition: 'first' }),
-      time,
-    )
+    expect(a.onDisplayed).toHaveBeenCalledWith({ questionType: 'paired' }, time)
     expect(b.onDisplayed).not.toHaveBeenCalled()
     expect(Number(localStorage.getItem(historyKey))).toBe(time)
-    expect(Number(localStorage.getItem(quarterKey))).toBe(
-      singaporeQuarter(time),
-    )
+    expect(localStorage.getItem(quarterKey)).toBeNull()
   })
 
   it('leaves history available to another tab if the first prompt never mounts', async () => {
@@ -70,9 +64,7 @@ describe('admin feedback display', () => {
     await Promise.all([displayAdminFeedback(a), displayAdminFeedback(b)])
     expect(a.onDisplayed).not.toHaveBeenCalled()
     expect(b.onDisplayed).toHaveBeenCalledOnce()
-    expect(b.show).toHaveBeenCalledWith(
-      expect.objectContaining({ promptPosition: 'first' }),
-    )
+    expect(b.show).toHaveBeenCalledWith({ questionType: 'paired' })
   })
 
   it('reads legacy cooldown and measures eligibility against the actual trigger time', async () => {
@@ -95,41 +87,14 @@ describe('admin feedback display', () => {
     expect(a.show).toHaveBeenCalledOnce()
   })
 
-  it('uses trigger quarter even when the lock is granted in the next quarter', async () => {
-    const a = { ...options(), triggeredAt: time - 1 }
-    await displayAdminFeedback(a)
-    expect(Number(localStorage.getItem(quarterKey))).toBe(
-      singaporeQuarter(time - 1),
-    )
-    vi.setSystemTime(time + 101)
-    const b = options()
-    await displayAdminFeedback(b)
-    expect(b.show).toHaveBeenCalledWith(
-      expect.objectContaining({ promptPosition: 'first' }),
-    )
-  })
-
-  it('remembers the active quarter through rollout toggles', async () => {
-    const a = options()
-    a.easeEnabled = false
-    await displayAdminFeedback(a)
-    expect(a.show).toHaveBeenCalledWith({ questionType: 'csat' })
-    expect(localStorage.getItem(quarterKey)).toBeNull()
-    vi.setSystemTime(time + 101)
-    const b = options()
-    await displayAdminFeedback(b)
-    expect(b.show).toHaveBeenCalledWith(
-      expect.objectContaining({ promptPosition: 'first' }),
-    )
-    vi.setSystemTime(time + 202)
-    await displayAdminFeedback({ ...options(), easeEnabled: false })
-    vi.setSystemTime(time + 303)
-    const c = options()
-    await displayAdminFeedback(c)
-    expect(c.show).toHaveBeenCalledWith({
-      questionType: 'easeOfUse',
-      promptPosition: 'later',
-    })
+  it('shows the paired survey at every eligible prompt regardless of old quarterly history', async () => {
+    localStorage.setItem(quarterKey, 'invalid legacy value')
+    for (const offset of [0, 101]) {
+      vi.setSystemTime(time + offset)
+      const prompt = options()
+      await displayAdminFeedback(prompt)
+      expect(prompt.show).toHaveBeenCalledWith({ questionType: 'paired' })
+    }
   })
 
   it('keeps history intact when hidden, aborted or storage is unavailable', async () => {
@@ -157,23 +122,6 @@ describe('admin feedback display', () => {
     expect(localStorage.getItem(historyKey)).toBeNull()
     await displayAdminFeedback(a)
     expect(a.onDisplayed).toHaveBeenCalledOnce()
-  })
-
-  it('rolls back the cooldown if the quarterly write fails', async () => {
-    const original = Storage.prototype.setItem
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
-      this: Storage,
-      key,
-      value,
-    ) {
-      if (key === quarterKey) throw Error('out of space')
-      return original.call(this, key, value)
-    })
-    const a = options()
-    await displayAdminFeedback(a)
-    expect(a.dismiss).toHaveBeenCalledOnce()
-    expect(a.onDisplayed).not.toHaveBeenCalled()
-    expect(localStorage.getItem(historyKey)).toBeNull()
   })
 
   it('rechecks visibility after mounting and retains a confirmed display if telemetry fails', async () => {

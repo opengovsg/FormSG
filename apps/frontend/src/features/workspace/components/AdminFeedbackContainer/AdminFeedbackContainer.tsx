@@ -3,10 +3,7 @@ import { flushSync } from 'react-dom'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
-import type {
-  AdminFeedbackQuestionType,
-  AdminFeedbackTriggerSource,
-} from 'formsg-shared/types'
+import type { AdminFeedbackTriggerSource } from 'formsg-shared/types'
 
 import { logFeedbackDisplay } from '~features/analytics/AnalyticsEventService'
 import { useEnv } from '~features/env/queries'
@@ -17,7 +14,7 @@ import { useAdminFeedbackStore } from './adminFeedbackStore'
 import { displayAdminFeedback } from './displayAdminFeedback'
 
 type Prompt = {
-  question: AdminFeedbackQuestionType
+  question: 'csat' | 'paired'
   triggerSource: AdminFeedbackTriggerSource
   formId?: string
 }

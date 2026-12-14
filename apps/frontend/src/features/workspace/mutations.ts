@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router'
 
 import {
   AdminFeedbackRatingValue,
-  AdminFeedbackScore,
-  AdminFeedbackTriggerSource,
   AdminUseEmailModeFeedbackDto,
 } from 'formsg-shared/types'
 import {
@@ -226,18 +224,7 @@ export const useDeleteFormMutation = () => {
   return { deleteFormMutation }
 }
 export const useAdminFeedbackMutation = () => {
-  const createAdminFeedbackMutation = useMutation(
-    ({
-      triggerSource,
-      formId,
-      comment,
-      ...score
-    }: AdminFeedbackScore & {
-      triggerSource?: AdminFeedbackTriggerSource
-      formId?: string
-      comment?: string
-    }) => createAdminFeedback(score, triggerSource, formId, comment),
-  )
+  const createAdminFeedbackMutation = useMutation(createAdminFeedback)
   const updateAdminFeedbackMutation = useMutation(
     ({
       feedbackId,

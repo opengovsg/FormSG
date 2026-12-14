@@ -6,7 +6,6 @@ import { logFeedbackDisplay } from '~features/analytics/AnalyticsEventService'
 
 import { AdminFeedbackContainer } from './AdminFeedbackContainer'
 import { useAdminFeedbackStore } from './adminFeedbackStore'
-import { singaporeQuarter } from './feedbackQuestion'
 
 const config = vi.hoisted(() => ({
   easeEnabled: true,
@@ -41,7 +40,6 @@ vi.mock('../AdminFeedbackBox', () => ({
 
 const userId = 'test-admin'
 const historyKey = ADMIN_FEEDBACK_HISTORY_PREFIX + userId
-const quarterKey = historyKey + '-question-quarter'
 
 beforeEach(() => {
   config.easeEnabled = true
@@ -61,24 +59,22 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'locks')
 })
 
-it('keeps the visible ease question and logs only once when rollout switches off', async () => {
-  localStorage.setItem(quarterKey, String(singaporeQuarter(Date.now())))
+it('keeps the visible paired survey and logs only once when rollout switches off', async () => {
   const view = render(<AdminFeedbackContainer userId={userId} />)
   act(() => useAdminFeedbackStore.getState().setEligible('publish', 'form-a'))
   const prompt = await screen.findByRole('button', {
-    name: 'easeOfUse publish',
+    name: 'paired publish',
   })
   expect(logFeedbackDisplay).toHaveBeenCalledWith(
     'form-a',
     expect.objectContaining({
-      questionType: 'easeOfUse',
+      questionType: 'paired',
       triggerSource: 'publish',
-      promptPosition: 'later',
     }),
   )
   config.easeEnabled = false
   view.rerender(<AdminFeedbackContainer userId={userId} />)
-  expect(screen.getByRole('button', { name: 'easeOfUse publish' })).toBe(prompt)
+  expect(screen.getByRole('button', { name: 'paired publish' })).toBe(prompt)
   fireEvent.click(prompt)
   act(() => useAdminFeedbackStore.getState().setEligible('workflow', 'form-b'))
   await waitFor(() =>
@@ -88,13 +84,12 @@ it('keeps the visible ease question and logs only once when rollout switches off
   expect(logFeedbackDisplay).toHaveBeenCalledTimes(1)
 })
 
-it('an off-path display starts cooldown but leaves the quarterly opportunity available', async () => {
+it('an off-path display shares its cooldown with the paired survey', async () => {
   config.easeEnabled = false
   const view = render(<AdminFeedbackContainer userId={userId} />)
   act(() => useAdminFeedbackStore.getState().setEligible('publish', 'form-a'))
   fireEvent.click(await screen.findByRole('button', { name: 'csat publish' }))
   expect(localStorage.getItem(historyKey)).toBeTruthy()
-  expect(localStorage.getItem(quarterKey)).toBeNull()
   expect(vi.mocked(logFeedbackDisplay).mock.calls[0][1]).not.toHaveProperty(
     'promptPosition',
   )
@@ -110,7 +105,7 @@ it('an off-path display starts cooldown but leaves the quarterly opportunity ava
     'form-b',
     expect.objectContaining({
       triggerSource: 'workflow',
-      promptPosition: 'first',
+      questionType: 'paired',
     }),
   )
 })

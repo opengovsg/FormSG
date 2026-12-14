@@ -47,13 +47,13 @@ export const enSG: Workspace = {
       publishing: 'How easy was it to publish your form?',
       workflow: 'How easy was it to set up your workflow?',
       responses: 'How easy was it to access your form’s responses?',
-      scale: '1 = Very difficult, 5 = Very easy',
     },
     rating: {
       prompt: 'How is your experience using FormSG?',
       fieldTitle: 'Rate your experience',
     },
     comment: {
+      pairedLabel: 'Tell us more',
       label: {
         low: 'What went wrong?',
         mid: 'What could we improve?',
