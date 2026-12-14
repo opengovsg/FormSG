@@ -23,6 +23,7 @@ import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
 import { useAttachmentDropzone } from './useAttachmentDropzone'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
+import { getFileSizeInUnitOf } from './utils'
 
 export interface MultiAttachmentProps extends UseFormControlProps<HTMLElement> {
   onChange: (files: File[]) => void | Promise<void>
@@ -203,11 +204,20 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
               mt="0.5rem"
               color="secondary.400"
               textStyle="body-2"
-              aria-hidden
+              whiteSpace="pre-line"
+              aria-live="polite"
             >
               {t(
                 'features.publicForm.components.fields.attachment.maxAttachmentSize',
-                { readableMaxSize },
+                {
+                  usedSize: getFileSizeInUnitOf(
+                    totalFileSize(files),
+                    maxTotalSize ?? 0,
+                  ),
+                  readableMaxSize,
+                  fileCount: files.length,
+                  maxFiles,
+                },
               )}
             </Text>
           ) : null}
