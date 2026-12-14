@@ -530,6 +530,39 @@ describe('multirespondent-submission.utils', () => {
       })
     })
 
+    it.each([
+      { required: false, omitted: true, accepted: true },
+      { required: true, omitted: true, accepted: false },
+      { required: false, omitted: false, accepted: false },
+      { required: true, omitted: false, accepted: false },
+    ])(
+      'handles a blank V4 signature (required: $required, omitted: $omitted, accepted: $accepted)',
+      ({ required, omitted, accepted }) => {
+        const id = new ObjectId().toHexString()
+        const result = validateMrfFieldResponses({
+          ...CHILDREN_GATE_CLOSED,
+          formId: 'form',
+          formFields: [
+            generateDefaultField(BasicField.Signature, { _id: id, required }),
+          ] as FormFieldDto[],
+          visibleFieldIds: new Set([id]),
+          stepFieldIds: new Set([id]),
+          responses: omitted
+            ? {}
+            : ({
+                [id]: {
+                  fieldType: BasicField.Signature,
+                  question: 'Sign',
+                  answer: { type: 'draw', value: [] },
+                  provenance: {},
+                },
+              } as unknown as ParsedClearFormFieldResponsesV4),
+        })
+
+        expect(result.isOk()).toBe(accepted)
+      },
+    )
+
     describe('Children gate', () => {
       const mockFormId = 'mockFormId'
       const childrenFieldId = new ObjectId().toHexString()
