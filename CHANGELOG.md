@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.98.0](https://github.com/opengovsg/formsg/compare/v9.97.5...v9.98.0) (2026-12-14)
+
+
+### Features
+
+* **settings:** show Enable JSON only once completion emails have a recipient (#10791) ([#10791](https://github.com/opengovsg/formsg/commit/edea1faecbb4075ad3efb9fc7cec1a349cdb55b6))
+* **workflow:** offer guided setup on the intro behind mrf-guided-mode (#10799) ([#10799](https://github.com/opengovsg/formsg/commit/6adcd98af7d46bb30a4f5fe4339cce848dd1b9c8))
+
+
+### Bug Fixes
+
+* **mrf:** log field ID and type for V4 validation failures (#10801) ([#10801](https://github.com/opengovsg/formsg/commit/b7e8c5a5907b956f1966a937f19798278b2b16ad))
+
 ## [9.97.5](https://github.com/opengovsg/formsg/compare/v9.97.4...v9.97.5) (2026-12-14)
 
 
