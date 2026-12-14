@@ -1,4 +1,4 @@
-import { FormResponseMode } from 'formsg-shared/types'
+import { FormFieldDto, FormResponseMode } from 'formsg-shared/types'
 
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
@@ -144,6 +144,13 @@ export class ValidateFieldErrorV4 extends ApplicationError {
     status = 400,
   ) {
     super(message, status, ErrorCodes.SUBMISSION_VALIDATE_FIELD_V4)
+  }
+
+  fieldMeta?: { fieldId: string; fieldType: FormFieldDto['fieldType'] }
+
+  withField(field: Pick<FormFieldDto, '_id' | 'fieldType'>): this {
+    this.fieldMeta = { fieldId: String(field._id), fieldType: field.fieldType }
+    return this
   }
 }
 

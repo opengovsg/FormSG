@@ -337,7 +337,7 @@ export const validateMrfFieldResponses = ({
     return acc
   }, {})
 
-  const isMissingRequiredField = formFields.some((field) => {
+  const missingRequiredField = formFields.find((field) => {
     const fieldId = String(field._id)
     return (
       stepFieldIds.has(fieldId) &&
@@ -346,8 +346,12 @@ export const validateMrfFieldResponses = ({
       isFieldRequired(field)
     )
   })
-  if (isMissingRequiredField) {
-    return err(new ValidateFieldErrorV4('Required field is missing'))
+  if (missingRequiredField) {
+    return err(
+      new ValidateFieldErrorV4('Required field is missing').withField(
+        missingRequiredField,
+      ),
+    )
   }
 
   for (const [responseId, response] of Object.entries(responses)) {
@@ -379,7 +383,7 @@ export const validateMrfFieldResponses = ({
         return err(
           new ValidateFieldErrorV4(
             'Children field type is not supported for this MRF submission',
-          ),
+          ).withField(formField),
         )
       }
     }
@@ -392,7 +396,7 @@ export const validateMrfFieldResponses = ({
       isVisible: visibleFieldIds.has(responseId),
     })
     if (validateFieldV4Result.isErr()) {
-      return err(validateFieldV4Result.error)
+      return err(validateFieldV4Result.error.withField(formField))
     }
   }
 
