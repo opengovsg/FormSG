@@ -38,6 +38,7 @@ import {
 } from 'src/types'
 
 import {
+  MultiAttachmentFiles,
   ParsedClearAttachmentFieldResponseV4,
   ParsedClearFormFieldResponseV4,
 } from '../../../../types/api'
@@ -45,7 +46,6 @@ import {
   MultirespondentFormLoadedDto,
   SnapshottedFormDef,
 } from '../../../../types/api/multirespondent_submission'
-import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
@@ -75,6 +75,15 @@ import {
   getLoginIdentityValuesFromCookies,
 } from '../login-identity-answers'
 import {
+  addAttachmentFiles,
+  getMultiAttachmentFieldIds,
+  nameMultiAttachmentAnswersV4,
+  scanAttachments,
+  scanMultiAttachment,
+  storesMultiAttachmentZip,
+} from '../multi-attachment'
+import {
+  InvalidMultiAttachmentError,
   InvalidSubmissionTypeError,
   MissingSubmitterIdError,
   MrfStepLoginSuspendedError,
@@ -488,74 +497,6 @@ type IdTaggedParsedClearAttachmentResponseV4 =
   ParsedClearAttachmentFieldResponseV4 & { id: string }
 
 /**
- * Asynchronous virus scanning for storage submissions v2.1+. This is used for non-dev environments.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const asyncVirusScanning = (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): ResultAsync<
-  IdTaggedParsedClearAttachmentResponseV4,
-  SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
->[] => {
-  return responses.map((response) => {
-    // we'll invoke both lambdas and one of them will be in-shadow in order
-    // for us to compare the reliability of the services
-
-    // use guardduty scan results
-    const { id, ...attachmentResponse } = response
-    return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-      attachmentResponse,
-      formId,
-    ).map(
-      (scannedResponse) =>
-        ({
-          ...scannedResponse,
-          id,
-        }) as IdTaggedParsedClearAttachmentResponseV4,
-    )
-  })
-}
-
-/**
- * Synchronous virus scanning for storage submissions v2.1+. This is used for dev environment.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const devModeSyncVirusScanning = async (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): Promise<
-  Result<
-    IdTaggedParsedClearAttachmentResponseV4,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[]
-> => {
-  const results = []
-  for (const response of responses) {
-    // await to pause for...of loop until the virus scanning and downloading of clean file is completed.
-    const { id, ...attachmentResponse } = response
-    const scannedResult =
-      await SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-        attachmentResponse,
-        formId,
-      )
-    if (scannedResult.isErr()) {
-      results.push(err(scannedResult.error))
-      break
-    }
-    results.push(
-      ok({
-        ...scannedResult.value,
-        id,
-      } as IdTaggedParsedClearAttachmentResponseV4),
-    )
-  }
-  return results
-}
-
-/**
  * Scan attachments on quarantine bucket and retrieve attachments from the clean bucket.
  */
 export const scanAndRetrieveAttachments = async (
@@ -590,26 +531,51 @@ export const scanAndRetrieveAttachments = async (
           value !== null,
       )
 
-  // Step 2: For each attachment, trigger lambda to scan and if it succeeds, retrieve attachment from clean bucket. Do this asynchronously.
-  const scanAndRetrieveFilesResult =
-    // On the local development environment, there is only 1 lambda and the virus scanning service WILL CRASH if multiple lambda invocations are
-    // attempted at the same time. Reference: https://www.notion.so/opengov/Encryption-Boundary-Shift-the-journey-so-far-dfc6e15fc65f45eba3dd6a9af48eebea?pvs=4#d0944ba61aad45ce988ed0474f131e59
-    // As such, in dev mode, we want to run the virus scanning synchronously. In non-dev mode, as we'll be using the lambdas on AWS, we should
-    // run the virus scanning asynchronously for better performance (lower latency).
-    // Note on .combine: if any scans or downloads error out, it will short circuit and return the first error.
-    isDev
-      ? Result.combine(
-          await devModeSyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
-          ),
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
+  const multi = getMultiAttachmentFieldIds(respondentFormDef)
+  const formId = String(req.formsg.formDef._id)
+  const files: MultiAttachmentFiles = new Map()
+  req.formsg.multiAttachmentFiles = files
+  const scanAndRetrieveFilesResult = await scanAttachments(
+    attachmentResponsesToRetrieve,
+    ({
+      id,
+      ...response
+    }): ResultAsync<
+      IdTaggedParsedClearAttachmentResponseV4,
+      | SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
+      | InvalidMultiAttachmentError
+    > => {
+      if (!multi.has(id))
+        return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
+          response,
+          formId,
+        ).map(
+          (scanned) =>
+            ({ ...scanned, id }) as IdTaggedParsedClearAttachmentResponseV4,
         )
-      : await ResultAsync.combine(
-          asyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
+      return scanMultiAttachment({
+        id,
+        manifest: response.answer.value,
+        files,
+        scan: ({ name, key }) =>
+          SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
+            {
+              ...response,
+              answer: { ...response.answer, filename: name, value: key },
+            } as ParsedClearAttachmentFieldResponseV4,
+            formId,
+          ).map((file) => file.answer.content),
+      }).map(
+        (content) =>
+          ({
+            ...response,
+            id,
+            answer: { ...response.answer, content },
+          }) as IdTaggedParsedClearAttachmentResponseV4,
+      )
+    },
+  )
 
   if (scanAndRetrieveFilesResult.isErr()) {
     logger.error({
@@ -626,8 +592,17 @@ export const scanAndRetrieveAttachments = async (
     meta: logMeta,
   })
 
+  const namedResult = nameMultiAttachmentAnswersV4(
+    respondentFormDef,
+    scanAndRetrieveFilesResult.value,
+    files,
+  )
+  if (namedResult.isErr()) {
+    return sendRouteError(res, mapRouteError(namedResult.error))
+  }
+
   // Step 3: Update responses with new values.
-  for (const idTaggedAttachmentResponse of scanAndRetrieveFilesResult.value) {
+  for (const idTaggedAttachmentResponse of namedResult.value) {
     const { id, ...attachmentResponseRaw } = idTaggedAttachmentResponse
     const attachmentResponse =
       attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
@@ -1360,6 +1335,7 @@ export const encryptSubmission = async (
   > = {}
 
   const unencryptedAttachments: IAttachmentInfo[] = []
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? formDef
 
   // Populate attachment map
   for (const id of Object.keys(responses)) {
@@ -1368,7 +1344,16 @@ export const encryptSubmission = async (
       strippedAttachmentResponses[id] = response
       continue
     }
-    attachmentsMap[id] = response.answer.content
+    addAttachmentFiles({
+      target: attachmentsMap,
+      id,
+      content: response.answer.content,
+      files: req.formsg.multiAttachmentFiles,
+      includeZip: storesMultiAttachmentZip({
+        webhook: respondentFormDef.webhook,
+        payments_field: formDef.payments_field,
+      }),
+    })
     const attachmentRes = response as ParsedClearAttachmentFieldResponseV4
     const strippedAttachment = {
       ...attachmentRes,
@@ -1376,6 +1361,7 @@ export const encryptSubmission = async (
         value: attachmentRes.answer.value,
         hasBeenScanned: attachmentRes.answer.hasBeenScanned,
         md5Hash: attachmentRes.answer.md5Hash,
+        filenames: attachmentRes.answer.filenames,
         filename: undefined,
         content: undefined,
       },

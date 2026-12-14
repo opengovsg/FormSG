@@ -18,6 +18,10 @@ import {
 } from 'formsg-shared/types'
 import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
+import {
+  getAttachmentFieldId,
+  isAttachmentFileId,
+} from 'formsg-shared/utils/multi-attachment'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
 import { omit, uniqBy } from 'lodash'
 import moment from 'moment'
@@ -2625,7 +2629,14 @@ const clearSentBackResponses = ({
       ),
     },
     $unset: Object.fromEntries(
-      clearedFieldIds.map((fieldId) => [`attachmentMetadata.${fieldId}`, '']),
+      [
+        ...clearedFieldIds,
+        ...Array.from(submission.attachmentMetadata?.keys() ?? []).filter(
+          (key) =>
+            isAttachmentFileId(key) &&
+            clearedFieldIds.includes(getAttachmentFieldId(key)),
+        ),
+      ].map((fieldId) => ['attachmentMetadata.' + fieldId, '']),
     ),
   })
 }

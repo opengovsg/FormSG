@@ -13,6 +13,8 @@ import type { ResolvedMrfStepAuth } from '../../app/modules/submission/multiresp
 import { IPopulatedMultirespondentForm } from '../form'
 import { IMultirespondentSubmissionSchema } from '../submission'
 
+import { MultiAttachmentFiles } from './submission'
+
 export type ParsedMultirespondentSubmissionBody = {
   responses: FieldResponsesV4
   responseMetadata?: ResponseMetadata
@@ -42,6 +44,7 @@ export type SnapshottedFormDef = Pick<
 }
 
 export type MultirespondentFormLoadedDto = {
+  multiAttachmentFiles?: MultiAttachmentFiles
   responseMode: FormResponseMode.Multirespondent
   formDef: IPopulatedMultirespondentForm
   snapshottedFormDef?: SnapshottedFormDef
