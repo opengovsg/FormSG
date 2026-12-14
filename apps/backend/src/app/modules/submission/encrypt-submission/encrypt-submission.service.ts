@@ -33,6 +33,7 @@ import {
   SendEmailConfirmationError,
   UnsupportedSettingsError,
 } from '../submission.errors'
+import { submissionErrorKey } from '../submission.i18n'
 import { sendEmailConfirmations } from '../submission.service'
 import { ProcessedFieldResponse } from '../submission.types'
 import {
@@ -62,6 +63,7 @@ export const assertFormIsSingleSubmissionDisabled = (
     : err(
         new UnsupportedSettingsError(
           'isSingleSubmission cannot be enabled for payment forms as it is not currently supported',
+          submissionErrorKey('payment.singleSubmissionUnsupported'),
         ),
       )
 }

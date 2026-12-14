@@ -68,6 +68,7 @@ export interface PublicForm {
         noLongerPending: string
       }
       payment: {
+        singleSubmissionUnsupported: string
         invalidSettings: string
         pendingSubmissionSaveFailed: string
         intentCreateFailed: string

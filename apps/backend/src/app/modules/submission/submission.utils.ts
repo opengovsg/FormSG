@@ -376,6 +376,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
+        errorMessageKey: error.messageKey,
       }
     case SubmissionNotFoundError:
       return {

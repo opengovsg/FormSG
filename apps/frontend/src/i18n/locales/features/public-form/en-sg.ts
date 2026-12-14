@@ -96,6 +96,8 @@ export const enSG: PublicForm = {
           'This workflow is no longer pending. Refresh to see its latest status.',
       },
       payment: {
+        singleSubmissionUnsupported:
+          'Single submission cannot be enabled for forms that accept payments.',
         invalidSettings:
           "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
         pendingSubmissionSaveFailed:
