@@ -19,7 +19,7 @@ const RESOURCES = path.join(__dirname, '../../../../__tests__/resources')
 describe('File validation utils', () => {
   describe('getFileExtension', () => {
     it('should handle file name with extension', () => {
-      const actual = getFileExtension('image.jpg')
+      const actual = getFileExtension('image.JPG')
       expect(actual).toEqual('.jpg')
     })
 
@@ -131,7 +131,7 @@ describe('File validation utils', () => {
         .generateAsync({ type: 'nodebuffer' })
       for (let i = 0; i < depth; i++) {
         inner = await new JSZip()
-          .file(`level-${i}.zip`, inner)
+          .file(`level-${i}.ZiP`, inner)
           .generateAsync({ type: 'nodebuffer' })
       }
       return inner

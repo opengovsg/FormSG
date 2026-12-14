@@ -93,14 +93,14 @@ export const VALID_WHITELIST_FILE_EXTENSIONS = ['.csv']
  * Extracts the file extension of a given filename.
  *
  * @param filename name of the file to check the extension for
- * @return the file extension if it exists, otherwise an empty string.
+ * @return the lowercase file extension if it exists, otherwise an empty string.
  */
 export const getFileExtension = (filename: string): string => {
   const splits = filename.split('.')
   if (splits.length < 2) {
     return ''
   }
-  return `.${splits[splits.length - 1]}`
+  return `.${splits[splits.length - 1].toLowerCase()}`
 }
 
 /**
@@ -130,7 +130,7 @@ export const isAllowedFileType = (
 ): boolean =>
   allowsEveryFileType(allowedFileTypes) ||
   (!hasControlCharacters(filename) &&
-    allowedFileTypes.includes(getFileExtension(filename).toLowerCase()))
+    allowedFileTypes.includes(getFileExtension(filename)))
 
 /**
  * Dives into a zip file and recursively checks if it contains

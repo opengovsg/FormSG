@@ -15,7 +15,10 @@ import imageCompression from 'browser-image-compression'
 import omit from 'lodash/omit'
 
 import { MB } from 'formsg-shared/constants/file'
-import { VALID_EXTENSIONS } from 'formsg-shared/utils/file-validation'
+import {
+  getFileExtension,
+  VALID_EXTENSIONS,
+} from 'formsg-shared/utils/file-validation'
 
 import { ATTACHMENT_THEME_KEY } from '~theme/components/Field/Attachment'
 import { ThemeColorScheme } from '~theme/foundations/colours'
@@ -26,11 +29,7 @@ import { downloadFile } from './utils/downloadFile'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
-import {
-  getFileExtension,
-  getInvalidFileExtensionsInZip,
-  getReadableFileSize,
-} from './utils'
+import { getInvalidFileExtensionsInZip, getReadableFileSize } from './utils'
 
 const IMAGE_UPLOAD_TYPES_TO_COMPRESS = ['image/jpeg', 'image/png']
 
