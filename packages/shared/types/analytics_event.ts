@@ -4,7 +4,7 @@ import type {
 } from './admin_feedback'
 
 export type AdminFeedbackDisplayedContent = {
-  questionType: AdminFeedbackQuestionType
+  questionType: AdminFeedbackQuestionType | 'paired'
   triggerSource: AdminFeedbackTriggerSource
   displayedAt: string
   promptPosition?: 'first' | 'later'

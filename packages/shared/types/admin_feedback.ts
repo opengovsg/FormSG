@@ -17,6 +17,7 @@ export type AdminFeedbackScore =
 export type AdminFeedbackQuestionType = keyof AdminFeedbackScore
 
 export type AdminFeedbackBase = {
+  surveyVersion?: 'paired'
   /** @deprecated Legacy thumbs (0/1) key. Kept for historical rows; new rows use `csat`. */
   rating?: number
   /** CSAT: the 1-5 star satisfaction score. Own key so it never mixes with legacy `rating`. */

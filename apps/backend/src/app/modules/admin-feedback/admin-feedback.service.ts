@@ -24,9 +24,8 @@ export type Feedback = {
 
 /**
  * Inserts given admin feedback to the database.
- * Exactly one of `rating` or `csat` is expected; the caller's Joi schema
- * enforces that. The two scales are stored under separate keys and are never
- * translated into each other.
+ * The first rating creates the record. Only paired surveys can add the other
+ * star rating to this same record later.
  * @param userId the userId of the admin that provided the feedback
  * @param rating the legacy thumbs score (0 for down, 1 for up)
  * @param csat the 1-5 star satisfaction score to insert
@@ -41,6 +40,7 @@ export const insertAdminFeedback = ({
   csat,
   comment,
   triggerSource,
+  surveyVersion,
   formId,
 }: {
   userId: string
@@ -49,6 +49,7 @@ export const insertAdminFeedback = ({
   csat?: AdminFeedbackRatingValue
   comment?: string
   triggerSource?: string
+  surveyVersion?: 'paired'
   formId?: string
 }) => {
   return ResultAsync.fromPromise(
@@ -59,6 +60,7 @@ export const insertAdminFeedback = ({
       easeOfUse,
       comment,
       triggerSource,
+      surveyVersion,
       formId,
     }),
     (error) => {
@@ -109,26 +111,32 @@ export const updateAdminFeedback = ({
     ...(easeOfUse !== undefined && { easeOfUse }),
     ...(csat !== undefined && { csat }),
   }
-  // Any post-creation edit (score or comment) marks the feedback as changed.
-  if (!isEmpty(updateObj)) updateObj.feedbackChanged = true
+  if (isEmpty(updateObj)) return okAsync(null)
+  updateObj.feedbackChanged = true
 
-  // if no update to be done, return ok
-  if (isEmpty(updateObj)) return okAsync(true)
+  // A historical single-question record may only change its existing score.
+  const starField = easeOfUse !== undefined ? 'easeOfUse' : 'csat'
+  const updatingStar = easeOfUse !== undefined || csat !== undefined
 
   return ResultAsync.fromPromise(
-    AdminFeedbackModel.updateOne(
+    AdminFeedbackModel.findOneAndUpdate(
       {
         _id: feedbackId,
         userId,
-        ...(easeOfUse !== undefined && { easeOfUse: { $exists: true } }),
-        ...(csat !== undefined && { csat: { $exists: true } }),
+        ...(updatingStar && {
+          $or: [
+            { surveyVersion: 'paired' },
+            { [starField]: { $exists: true } },
+          ],
+        }),
         ...(rating !== undefined && { rating: { $exists: true } }),
       },
       { $set: updateObj },
-    ),
+      { returnDocument: 'before', projection: { csat: 1, triggerSource: 1 } },
+    ).exec(),
     (error) => {
       logger.error({
-        message: 'Database error when creating admin feedback document',
+        message: 'Database error when updating admin feedback document',
         meta: {
           action: 'updateAdminFeedback',
           feedbackId,
@@ -137,10 +145,10 @@ export const updateAdminFeedback = ({
         error,
       })
 
-      return new DatabaseError('Admin feedback could not be created')
+      return new DatabaseError('Admin feedback could not be updated')
     },
-  ).andThen((mongoResult) => {
-    if (!mongoResult.matchedCount) {
+  ).andThen((previousFeedback) => {
+    if (!previousFeedback) {
       logger.error({
         message: 'Unable to retrieve feedback document',
         meta: {
@@ -151,6 +159,6 @@ export const updateAdminFeedback = ({
       })
       return errAsync(new MissingAdminFeedbackError())
     }
-    return okAsync(true)
+    return okAsync(previousFeedback)
   })
 }

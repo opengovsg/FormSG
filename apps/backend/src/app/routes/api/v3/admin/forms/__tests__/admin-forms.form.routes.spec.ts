@@ -3240,6 +3240,59 @@ describe('admin-form.form.routes', () => {
     const MOCK_COMMENT = 'mock comment'
     const MOCK_CSAT = 3
 
+    it.each([
+      ['easeOfUse', 'csat'],
+      ['csat', 'easeOfUse'],
+    ])(
+      'adds and edits both paired scores when %s arrives first',
+      async (first, second) => {
+        const metric = jest.spyOn(statsdClient, 'distribution')
+        const created = await request.post('/admin/forms/feedback').send({
+          [first]: 2,
+          surveyVersion: 'paired',
+          triggerSource: 'publish',
+        })
+        expect(created.status).toBe(200)
+        expect(created.body.feedback[second]).toBeUndefined()
+        const path = '/admin/forms/feedback/' + created.body.feedback._id
+        expect((await request.patch(path).send({ [second]: 3 })).status).toBe(
+          200,
+        )
+        expect((await request.patch(path).send({ [first]: 5 })).status).toBe(
+          200,
+        )
+        expect(
+          (await request.patch(path).send({ comment: 'Shared comment' }))
+            .status,
+        ).toBe(200)
+        expect((await request.patch(path).send({ rating: 1 })).status).toBe(404)
+        expect(
+          await AdminFeedbackModel.findById(created.body.feedback._id),
+        ).toMatchObject({
+          [first]: 5,
+          [second]: 3,
+          surveyVersion: 'paired',
+          triggerSource: 'publish',
+          comment: 'Shared comment',
+        })
+        const csatCalls = metric.mock.calls.filter(
+          ([name]) => name === 'formsg.users.feedback.csat',
+        )
+        expect(csatCalls).toEqual([
+          [
+            'formsg.users.feedback.csat',
+            first === 'csat' ? 2 : 3,
+            1,
+            {
+              triggerSource: 'publish',
+              csat: first === 'csat' ? '2' : '3',
+            },
+          ],
+        ])
+        metric.mockRestore()
+      },
+    )
+
     it('keeps task ease separate through creation and subsequent edits', async () => {
       const resp = await request
         .post('/admin/forms/feedback')
@@ -3260,6 +3313,9 @@ describe('admin-form.form.routes', () => {
 
     it.each([
       { easeOfUse: 4 },
+      { surveyVersion: 'paired', csat: 3 },
+      { surveyVersion: 'paired', rating: 1, triggerSource: 'publish' },
+      { surveyVersion: 'other', csat: 3, triggerSource: 'publish' },
       { easeOfUse: 6, triggerSource: 'publish' },
       { easeOfUse: 4, csat: 4, triggerSource: 'publish' },
     ])('rejects invalid ease feedback %o', async (body) => {

@@ -244,7 +244,7 @@ describe('feedback.service', () => {
 
     it('should return ok if there are no changes to be made', async () => {
       // Arrange
-      const updateSpy = jest.spyOn(AdminFeedbackModel, 'updateOne')
+      const updateSpy = jest.spyOn(AdminFeedbackModel, 'findOneAndUpdate')
 
       // Act
       const actualResult = await AdminFeedbackService.updateAdminFeedback({
@@ -287,11 +287,13 @@ describe('feedback.service', () => {
       )
     })
 
-    it('should return DatabaseError if database error occurs in updateOne', async () => {
+    it('should return DatabaseError if database error occurs in findOneAndUpdate', async () => {
       // Arrange
       jest
-        .spyOn(AdminFeedbackModel, 'updateOne')
-        .mockRejectedValueOnce(new DatabaseError())
+        .spyOn(AdminFeedbackModel, 'findOneAndUpdate')
+        .mockReturnValueOnce({
+          exec: () => Promise.reject(new DatabaseError()),
+        } as ReturnType<typeof AdminFeedbackModel.findOneAndUpdate>)
 
       // Act
       const actualResult = await AdminFeedbackService.updateAdminFeedback({

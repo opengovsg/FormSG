@@ -43,7 +43,9 @@ const joiAnalyticsEventBody = Joi.alternatives().try(
   joiEvent(
     [AnalyticsEventType.AdminFeedbackDisplayed],
     Joi.object({
-      questionType: Joi.string().valid('csat', 'easeOfUse').required(),
+      questionType: Joi.string()
+        .valid('csat', 'easeOfUse', 'paired')
+        .required(),
       triggerSource: Joi.string()
         .valid(
           'field-edit',
