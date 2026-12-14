@@ -15,7 +15,8 @@ export const zhSG: PartialDeep<Fields> = {
     nothingFound: '没有匹配结果',
   },
   attachment: {
-    maxFileSize: '文件限制：不超过 {readableMaxSize}',
+    attachmentSizeCounter:
+      '文件大小：{usedSize, number, ::@##}/{readableMaxSize}',
   },
   email: {
     validation: {
