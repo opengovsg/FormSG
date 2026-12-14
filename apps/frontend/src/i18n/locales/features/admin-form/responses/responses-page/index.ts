@@ -128,6 +128,7 @@ export interface ResponsesResponsesPage {
         }
         progressModalContent: string
         menuItem: {
+          all: string
           csv: string
           attachments: string
           pdfs: string
