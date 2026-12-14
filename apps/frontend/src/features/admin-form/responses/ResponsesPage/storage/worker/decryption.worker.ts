@@ -19,6 +19,7 @@ import {
   MaterializedCsvRecord,
   SubmissionDataForDecryption,
 } from '../types'
+import { getAttachmentFiles } from '../utils/augmentDecryptedResponses'
 import { CsvRecord } from '../utils/CsvRecord.class'
 import {
   downloadAndDecryptAttachmentFiles,
@@ -268,7 +269,10 @@ async function _downloadAndDecryptSubmissionAttachments(
       ++questionCount
     }
     // Populate S3 presigned URL for attachments
-    if (attachmentMetadata[field._id]) {
+    const files = getAttachmentFiles(field, attachmentMetadata)
+    if (files) {
+      attachmentDownloadUrls.set(questionCount, { files })
+    } else if (attachmentMetadata[field._id]) {
       attachmentDownloadUrls.set(questionCount, {
         url: attachmentMetadata[field._id],
         filename: field.answer,

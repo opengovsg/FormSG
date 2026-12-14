@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AttachmentsDownloadMap, DecryptionCtx } from '../types'
 
+import { getAttachmentFiles } from './augmentDecryptedResponses'
 import { downloadAndDecryptAttachmentFiles } from './downloadAndDecryptAttachment'
 
 vi.mock('@datadog/browser-logs', () => ({
@@ -35,6 +36,34 @@ describe('downloadAndDecryptAttachmentFiles', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     fetchMock.mockReset()
+  })
+
+  it('downloads the individual objects in answer order, ignoring a webhook copy', async () => {
+    const files = getAttachmentFiles(
+      {
+        _id: 'id',
+        question: 'Docs',
+        fieldType: 'attachment',
+        answerArray: ['b.pdf', 'a.pdf'],
+      },
+      { 'id:1': 'second', id: 'zip', 'id:0': 'first' },
+    )
+    if (!files) throw new Error('Missing files')
+    fetchMock.mockImplementation(async () => okResponse())
+    const result = await downloadAndDecryptAttachmentFiles(
+      makeCtx().ctx,
+      new Map([[2, { files }]]),
+      'key',
+      NO_WAIT,
+    )
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'first',
+      'second',
+    ])
+    expect(result.files.map((file) => file.filename)).toEqual([
+      'Question 2 - b.pdf',
+      'Question 2 - a.pdf',
+    ])
   })
 
   it('retries a failed download until it succeeds', async () => {

@@ -2,6 +2,8 @@ import { datadogLogs } from '@datadog/browser-logs'
 import { decode as decodeBase64 } from '@stablelib/base64'
 import JSZip from 'jszip'
 
+import { getAttachmentDownloadPrefix } from 'formsg-shared/utils/multi-attachment'
+
 import { waitForMs } from '~utils/waitForMs'
 
 import {
@@ -61,12 +63,14 @@ export const downloadAndDecryptAttachment = async (
 ) => decryptAttachment(ctx, await downloadEncryptedAttachment(url), secretKey)
 
 const toNamedAttachments = (attachmentDownloadUrls: AttachmentsDownloadMap) =>
-  Array.from(attachmentDownloadUrls).map(
-    ([questionNum, { url, filename }]) => ({
+  Array.from(attachmentDownloadUrls).flatMap(([questionNum, entry]) => {
+    const prefix = getAttachmentDownloadPrefix(questionNum)
+    const files = 'files' in entry ? entry.files : [entry]
+    return files.map(({ url, filename }) => ({
       url,
-      filename: `Question ${questionNum} - ${filename}`,
-    }),
-  )
+      filename: `${prefix}${filename}`,
+    }))
+  })
 
 const downloadAndDecryptAttachments = async (
   ctx: DecryptionCtx,
