@@ -113,11 +113,6 @@ export const getFileExtension = (filename: string): string => {
 export const isInvalidFileExtension = (ext: string): boolean =>
   !VALID_EXTENSIONS.includes(ext.toLowerCase())
 
-export const normaliseFileType = (fileType: string): string => {
-  const lowerCased = fileType.trim().toLowerCase()
-  return lowerCased.startsWith('.') ? lowerCased : `.${lowerCased}`
-}
-
 export const allowsEveryFileType = (allowedFileTypes: string[] = []) =>
   allowedFileTypes.length === 0
 

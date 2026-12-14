@@ -253,11 +253,22 @@ export interface Fields {
     restrictFileTypes: {
       title: string
       inputLabel: string
-      placeholder: string
+      selectPlaceholder: string
+      all: string
+      categoriesHeading: string
+      extensionsHeading: string
+      noResults: string
+      categories: {
+        audio: string
+        document: string
+        image: string
+        pdf: string
+        presentation: string
+        spreadsheet: string
+        video: string
+      }
       error: {
-        duplicate: string
         empty: string
-        invalid: string
       }
     }
     error: {

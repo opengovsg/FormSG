@@ -1,3 +1,4 @@
+import { BiMinus } from 'react-icons/bi'
 import { Box, Icon, useMultiStyleConfig } from '@chakra-ui/react'
 
 import { BxCheckAnimated } from '~assets/icons'
@@ -7,10 +8,13 @@ export const ITEM_CHECKBOX_TEST_ID = 'dropdown-item-checkbox'
 
 interface ItemCheckboxIconProps {
   isChecked?: boolean
+  /** Shows a dash, as the Checkbox component does, for a partly ticked group. */
+  isIndeterminate?: boolean
 }
 
 export const ItemCheckboxIcon = ({
   isChecked,
+  isIndeterminate,
 }: ItemCheckboxIconProps): JSX.Element => {
   const styles = useMultiStyleConfig(CHECKBOX_THEME_KEY, {})
 
@@ -26,8 +30,13 @@ export const ItemCheckboxIcon = ({
       bg="white"
       __css={styles.control}
       data-checked={isChecked || undefined}
+      data-indeterminate={isIndeterminate || undefined}
     >
-      <Icon as={BxCheckAnimated} __css={styles.icon} isChecked={isChecked} />
+      {isIndeterminate ? (
+        <Icon as={BiMinus} __css={styles.icon} aria-hidden />
+      ) : (
+        <Icon as={BxCheckAnimated} __css={styles.icon} isChecked={isChecked} />
+      )}
     </Box>
   )
 }

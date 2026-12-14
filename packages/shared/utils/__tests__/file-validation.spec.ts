@@ -11,7 +11,6 @@ import {
   MAX_ZIP_ENTRY_COUNT,
   MAX_ZIP_UNZIPPED_BYTES,
   MAX_ZIP_NESTING_DEPTH,
-  normaliseFileType,
   validateAllowedFileTypes,
 } from '../file-validation'
 
@@ -59,13 +58,6 @@ describe('File validation utils', () => {
     it('should return true when given invalid extension that is mixed case', () => {
       const actual = isInvalidFileExtension('.sPoNgEbOb')
       expect(actual).toEqual(true)
-    })
-  })
-
-  describe('normaliseFileType', () => {
-    it('should lower-case and add a leading dot', () => {
-      expect(normaliseFileType(' PDF ')).toEqual('.pdf')
-      expect(normaliseFileType('.Docx')).toEqual('.docx')
     })
   })
 
