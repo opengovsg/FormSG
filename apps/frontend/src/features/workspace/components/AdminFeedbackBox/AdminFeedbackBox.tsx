@@ -143,7 +143,7 @@ export const AdminFeedbackBox = ({
   )
 
   return (
-    <BottomHugBox>
+    <BottomHugBox alignRight={isPaired && !isMobile}>
       <Stack
         w={isMobile ? undefined : '28.5rem'}
         minW={isPaired && isMobile ? 'calc(100vw - 4rem)' : undefined}
@@ -151,9 +151,14 @@ export const AdminFeedbackBox = ({
         maxH={isPaired ? 'calc(100dvh - 5rem)' : undefined}
         overflowY={isPaired ? 'auto' : undefined}
       >
-        <Flex justifyContent="space-between" alignItems="center">
+        <Flex
+          direction={isPaired ? 'column-reverse' : 'row'}
+          justifyContent="space-between"
+          alignItems={isPaired ? 'stretch' : 'center'}
+        >
           <Text textStyle="h6">{easePrompt ?? satisfaction.prompt}</Text>
           <IconButton
+            alignSelf={isPaired ? 'flex-end' : undefined}
             aria-label={closeAriaLabel}
             icon={<BxX />}
             variant="clear"
