@@ -7180,6 +7180,58 @@ describe('admin-form.controller', () => {
     )
   })
 
+  describe('multiple attachments flag', () => {
+    it.each([
+      ['creates', false, undefined, 403],
+      ['creates', true, undefined, 200],
+      ['updates', false, false, 403],
+      ['updates', false, true, 200],
+    ])(
+      '%s a multi-file field with flag=%s, saved multi-file=%s',
+      async (action, enabled, wasMultiple, status) => {
+        const user = { _id: new ObjectId(), email: 'a@example.com' }
+        const field = generateDefaultField(BasicField.Attachment, {
+          allowMultiple: true,
+        })
+        const form = {
+          _id: new ObjectId(),
+          form_fields: [{ ...field, allowMultiple: wasMultiple }],
+        } as unknown as IPopulatedForm
+        MockUserService.getPopulatedUserById.mockReturnValue(
+          okAsync(user as IPopulatedUser),
+        )
+        MockAuthService.getFormAfterPermissionChecks.mockReturnValue(
+          okAsync(form),
+        )
+        MockAdminFormService.createFormField.mockReturnValue(okAsync(field))
+        MockAdminFormService.updateFormField.mockReturnValue(okAsync(field))
+        const req = expressHandler.mockRequest({
+          session: { user: { _id: user._id } },
+          params: { formId: String(form._id), fieldId: String(field._id) },
+          body: field,
+          others: {
+            growthbook: new GrowthBook({
+              features: {
+                [featureFlags.attachmentsMultiUpload]: {
+                  defaultValue: enabled,
+                },
+              },
+            }),
+          },
+        })
+        const res = expressHandler.mockResponse()
+
+        await (
+          action === 'creates'
+            ? AdminFormController._handleCreateFormField
+            : AdminFormController._handleUpdateFormField
+        )(req as never, res, jest.fn())
+
+        expect(res.status).toHaveBeenCalledWith(status)
+      },
+    )
+  })
+
   describe('_handleCreateFormField', () => {
     const MOCK_FORM_ID = new ObjectId()
     const MOCK_USER_ID = new ObjectId()
