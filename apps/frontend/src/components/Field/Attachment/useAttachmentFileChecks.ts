@@ -7,11 +7,13 @@ import imageCompression from 'browser-image-compression'
 import { MB } from 'formsg-shared/constants/file'
 import {
   getFileExtension,
-  getInvalidFileExtensionsInZip,
+  MAX_ZIP_ENTRY_COUNT,
+  MAX_ZIP_UNZIPPED_BYTES,
 } from 'formsg-shared/utils/file-validation'
 
 import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
+import { validateAttachmentZips } from './utils/validateAttachmentZips'
 import { getReadableFileSize } from './utils'
 
 const IMAGE_UPLOAD_TYPES_TO_COMPRESS = ['image/jpeg', 'image/png']
@@ -23,8 +25,10 @@ type PreparedFile =
 export const useAttachmentFileChecks = ({
   allowedFileTypes,
   maxSize,
+  tooLargeErrorKey = 'fileTooLarge',
 }: Pick<DropzoneProps, 'maxSize'> & {
   allowedFileTypes?: string[]
+  tooLargeErrorKey?: 'fileTooLarge' | 'totalSizeTooLarge'
 }) => {
   const { t } = useTranslation()
   const publicFormId = useContext(PublicFormContext)?.formId
@@ -62,30 +66,31 @@ export const useAttachmentFileChecks = ({
     [allowedFileTypes, t],
   )
 
+  const getZipError = useCallback(
+    async (files: File[]) => {
+      const result = await validateAttachmentZips(files)
+      if (!result) return
+      if (result.error === 'zipFileInvalidType') {
+        return t(
+          'features.publicForm.components.fields.attachment.error.zipFileInvalidType',
+          {
+            stringOfInvalidExtensions: result.extensions.join(', '),
+          },
+        )
+      }
+      return t(
+        `features.publicForm.components.fields.attachment.error.${result.error}`,
+        {
+          maxEntries: MAX_ZIP_ENTRY_COUNT,
+          maxSize: getReadableFileSize(MAX_ZIP_UNZIPPED_BYTES),
+        },
+      )
+    },
+    [t],
+  )
+
   const prepareFile = useCallback(
     async (file: File): Promise<PreparedFile> => {
-      if (getFileExtension(file.name) === '.zip') {
-        try {
-          const invalidFilesInZip = await getInvalidFileExtensionsInZip(file)
-          if (invalidFilesInZip.length !== 0) {
-            return {
-              kind: 'error',
-              errorMessage: t(
-                'features.publicForm.components.fields.attachment.error.zipFileInvalidType',
-                { stringOfInvalidExtensions: invalidFilesInZip.join(', ') },
-              ),
-            }
-          }
-        } catch {
-          return {
-            kind: 'error',
-            errorMessage: t(
-              'features.publicForm.components.fields.attachment.error.zipParsing',
-            ),
-          }
-        }
-      }
-
       if (
         IMAGE_UPLOAD_TYPES_TO_COMPRESS.includes(file.type) &&
         maxSize &&
@@ -142,20 +147,21 @@ export const useAttachmentFileChecks = ({
         return {
           code: 'file-too-large',
           message: t(
-            'features.publicForm.components.fields.attachment.error.fileTooLarge',
+            `features.publicForm.components.fields.attachment.error.${tooLargeErrorKey}`,
             { readableMaxSize },
           ),
         }
       }
       return null
     },
-    [maxSize, readableMaxSize, t],
+    [maxSize, readableMaxSize, t, tooLargeErrorKey],
   )
 
   return {
     readableMaxSize,
     getRejectionErrorMessage,
     prepareFile,
+    getZipError,
     fileValidator,
   }
 }
