@@ -1,10 +1,15 @@
 import { createCanvas, Image } from 'canvas'
-import { BasicField, SignatureVectorArray } from 'formsg-shared/types'
+import {
+  BasicField,
+  FormAuthType,
+  SignatureVectorArray,
+} from 'formsg-shared/types'
 import {
   SIGNATURE_MAX_POINTS,
   SIGNATURE_MAX_STROKES,
 } from 'formsg-shared/utils/signature'
 
+import { SubmissionEmailObj } from '../../../modules/submission/email-submission/email-submission.util'
 import { getResponsesDataFromMrfResponses } from '../../../modules/submission/multirespondent-submission/multirespondent-submission.utils'
 import { mapRouteError } from '../../../modules/submission/submission.utils'
 import * as png from '../../convert-vector-array-to-png'
@@ -221,5 +226,22 @@ describe('signature submission limits', () => {
       expect(buffer.readUInt32BE(16)).toBeLessThanOrEqual(1024)
       expect(buffer.readUInt32BE(20)).toBeLessThanOrEqual(512)
     }
+  })
+
+  it('renders once for PDF and skips both plain email and JSON collation', () => {
+    const render = jest.spyOn(png, 'convertToSignaturePngDataUri')
+    const responses = [v3Response(['draw', '[[[1,1,0.5]]]'])]
+    for (const isPdfRequired of [false, true]) {
+      const email = new SubmissionEmailObj(
+        responses,
+        new Set(),
+        FormAuthType.NIL,
+        { isPdfRequired },
+      )
+      expect(email.dataCollationData[0].answer).toBe('Signature captured')
+      expect(email.formData[0].answerTemplate).toEqual(['Signature captured'])
+      expect(render).toHaveBeenCalledTimes(isPdfRequired ? 1 : 0)
+    }
+    render.mockRestore()
   })
 })

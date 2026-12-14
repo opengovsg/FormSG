@@ -121,29 +121,18 @@ const checkIfRespondentFormSummaryIsRequired = ({
 }
 
 const generatePdfAttachmentIfRequired = ({
-  isPaymentEnabled,
-  autoReplyMailDatas,
+  isAdminPdfRequired,
+  isRespondentCopyPdfRequired,
   submission,
   form,
   responsesData,
-  growthbook,
 }: {
-  isPaymentEnabled: boolean
-  autoReplyMailDatas: AutoReplyMailData[]
+  isAdminPdfRequired: boolean
+  isRespondentCopyPdfRequired: boolean
   submission: IEncryptedSubmissionSchema
   form: IPopulatedEncryptedForm
   responsesData: EmailDataField[]
-  growthbook?: GrowthBook
 }): ResultAsync<Mail.Attachment | undefined, AutoreplyPdfGenerationError> => {
-  const isAdminPdfRequired = checkIfAdminPdfIsRequired(
-    isPaymentEnabled,
-    form.form_fields,
-    growthbook,
-  )
-  const isRespondentCopyPdfRequired = checkIfRespondentFormSummaryIsRequired({
-    isPaymentEnabled,
-    autoReplyMailDatas,
-  })
   if (!isAdminPdfRequired && !isRespondentCopyPdfRequired) {
     return okAsync(undefined)
   }
@@ -260,20 +249,6 @@ export const performEncryptPostSubmissionActions = ({
           })
         : []
 
-      const { formData, dataCollationData } = new SubmissionEmailObj(
-        emailFields,
-        new Set(), // the MyInfo prefixes are already inserted in middleware
-        form.authType,
-      )
-      // Since we insert the [Myinfo] prefix in
-      // `encrypt-submission.middleware.ts`, we want to remove it for the
-      // dataCollationData
-      const formattedDataCollationData = dataCollationData.map((item) => ({
-        question: item.question.startsWith(MYINFO_PREFIX)
-          ? item.question.slice(MYINFO_PREFIX.length)
-          : item.question,
-        answer: item.answer,
-      }))
       const recipientEmailDatas = [
         ...extractEmailConfirmationData(responses, form.form_fields),
         ...respondentCopyEmailData,
@@ -284,13 +259,40 @@ export const performEncryptPostSubmissionActions = ({
         form.payments_channel.channel !== PaymentChannel.Unconnected &&
         form.payments_field.enabled === true
 
-      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+      const isAdminPdfRequired = checkIfAdminPdfIsRequired(
         isPaymentEnabled,
-        autoReplyMailDatas: recipientEmailDatas,
+        form.form_fields,
+        growthbook,
+      )
+      const isRespondentCopyPdfRequired =
+        checkIfRespondentFormSummaryIsRequired({
+          isPaymentEnabled,
+          autoReplyMailDatas: recipientEmailDatas,
+        })
+      const isPdfRequired = isAdminPdfRequired || isRespondentCopyPdfRequired
+
+      const { formData, dataCollationData } = new SubmissionEmailObj(
+        emailFields,
+        new Set(), // the MyInfo prefixes are already inserted in middleware
+        form.authType,
+        { isPdfRequired },
+      )
+      // Since we insert the [Myinfo] prefix in
+      // `encrypt-submission.middleware.ts`, we want to remove it for the
+      // dataCollationData
+      const formattedDataCollationData = dataCollationData.map((item) => ({
+        question: item.question.startsWith(MYINFO_PREFIX)
+          ? item.question.slice(MYINFO_PREFIX.length)
+          : item.question,
+        answer: item.answer,
+      }))
+
+      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+        isAdminPdfRequired,
+        isRespondentCopyPdfRequired,
         submission,
         form,
         responsesData: formData,
-        growthbook,
       }).orElse(() => okAsync(undefined))
 
       // TODO (email-standardisation): remove when email standardisation is GA
@@ -324,13 +326,7 @@ export const performEncryptPostSubmissionActions = ({
             dataCollationData: includeResponseJson
               ? formattedDataCollationData
               : undefined,
-            pdfAttachment: checkIfAdminPdfIsRequired(
-              isPaymentEnabled,
-              form.form_fields,
-              growthbook,
-            )
-              ? pdfAttachment
-              : undefined,
+            pdfAttachment: isAdminPdfRequired ? pdfAttachment : undefined,
             useStandardisedEmailTemplate,
             includeFormIdInResponseJson,
           }).mapErr((error) => {
@@ -348,10 +344,7 @@ export const performEncryptPostSubmissionActions = ({
             submissionAttachments,
             recipientData: recipientEmailDatas,
             responsesData: formData,
-            pdfAttachment: checkIfRespondentFormSummaryIsRequired({
-              isPaymentEnabled,
-              autoReplyMailDatas: recipientEmailDatas,
-            })
+            pdfAttachment: isRespondentCopyPdfRequired
               ? pdfAttachment
               : undefined,
             isPaymentEnabled,
