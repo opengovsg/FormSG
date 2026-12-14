@@ -7,6 +7,9 @@
       "comment": {
         "$type": "string",
         "$ne": ""
+      },
+      "surveyVersion": {
+        "$ne": "paired"
       }
     }
   },

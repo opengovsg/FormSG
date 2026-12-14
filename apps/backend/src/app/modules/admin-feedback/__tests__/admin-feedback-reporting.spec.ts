@@ -19,10 +19,10 @@ const reports = resolve(
   '../../../../../../../docs/admin-feedback-reporting',
 )
 
-async function runReport(name: string, collection = 'adminFeedback') {
+async function runReport(name: string) {
   const query = readFileSync(resolve(reports, name + '.json'), 'utf8')
   return mongoose.connection.db
-    .collection(collection)
+    .collection('adminFeedback')
     .aggregate(EJSON.parse(query))
     .toArray()
 }
@@ -179,14 +179,10 @@ describe('admin feedback reporting on local MongoDB', () => {
         promptsDisplayed: 1,
         ratingsReceived: 1,
         average: 2,
-        firstPrompts: 1,
-        laterPrompts: 0,
       },
       {
         task: 'Workflow creation',
         promptsDisplayed: 1,
-        firstPrompts: 0,
-        laterPrompts: 1,
         ...zero,
       },
     ])
@@ -203,15 +199,6 @@ describe('admin feedback reporting on local MongoDB', () => {
         average: 5,
       },
     ])
-    expect(await runReport('first-prompt-split', 'analyticsEvents')).toEqual([
-      {
-        quarter: q4,
-        firstPrompts: 2,
-        satisfactionDisplays: 1,
-        easeDisplays: 1,
-        satisfactionShare: 0.5,
-      },
-    ])
 
     creationTime('2027-01-02T00:00:00+08:00')
     ;(await updateAdminFeedback({ ...edit, easeOfUse: 4 }))._unsafeUnwrap()
@@ -224,6 +211,99 @@ describe('admin feedback reporting on local MongoDB', () => {
     expect(await runReport('overall-csat')).toEqual([
       { overallCsat: 5, responses: 1 },
     ])
+  })
+
+  it('counts paired displays once per question and attributes both scores and the shared comment to the first save quarter', async () => {
+    const { formId, firstAdmin, secondAdmin, display } = await fixture()
+    const december = '2026-12-31T23:59:00+08:00'
+    creationTime(december)
+    for (const admin of [firstAdmin, secondAdmin]) {
+      await display(admin, {
+        questionType: 'paired',
+        triggerSource: 'publish',
+        displayedAt: december,
+      })
+    }
+    const answer = (
+      await insertAdminFeedback({
+        userId: firstAdmin,
+        formId,
+        surveyVersion: 'paired',
+        triggerSource: 'publish',
+        easeOfUse: 2,
+      })
+    )._unsafeUnwrap()
+    ;(
+      await insertAdminFeedback({
+        userId: secondAdmin,
+        formId,
+        surveyVersion: 'paired',
+        triggerSource: 'publish',
+        csat: 3,
+        comment: 'I only rated satisfaction.',
+      })
+    )._unsafeUnwrap()
+    creationTime('2027-01-01T00:01:00+08:00')
+    const edit = { userId: firstAdmin, feedbackId: answer._id.toString() }
+    ;(await updateAdminFeedback({ ...edit, csat: 5 }))._unsafeUnwrap()
+    ;(
+      await updateAdminFeedback({
+        ...edit,
+        easeOfUse: 4,
+        comment: 'I found publishing eventually.',
+      })
+    )._unsafeUnwrap()
+
+    const answered = (await runReport('quarterly-by-task')).filter(
+      (row) => row.ratingsReceived || row.promptsDisplayed,
+    )
+    expect(answered).toMatchObject([
+      {
+        quarter: q4,
+        task: 'Publishing',
+        questionType: 'csat',
+        promptsDisplayed: 2,
+        ratingsReceived: 2,
+        average: 4,
+        responseRate: 1,
+      },
+      {
+        quarter: q4,
+        task: 'Publishing',
+        questionType: 'easeOfUse',
+        promptsDisplayed: 2,
+        ratingsReceived: 1,
+        average: 4,
+        responseRate: 0.5,
+      },
+    ])
+    expect(await runReport('quarterly-csat')).toEqual([
+      { quarter: q4, overallCsat: 4, responses: 2 },
+    ])
+    expect(await runReport('paired-comments')).toHaveLength(2)
+    expect(await runReport('paired-comments')).toEqual(
+      expect.arrayContaining([
+        {
+          quarter: q4,
+          task: 'Publishing',
+          formId: expect.anything(),
+          created: new Date(december),
+          csat: 5,
+          easeOfUse: 4,
+          comment: 'I found publishing eventually.',
+        },
+        {
+          quarter: q4,
+          task: 'Publishing',
+          formId: expect.anything(),
+          created: new Date(december),
+          csat: 3,
+          comment: 'I only rated satisfaction.',
+        },
+      ]),
+    )
+    expect(await runReport('satisfaction-comments')).toEqual([])
+    expect(await runReport('ease-comments')).toEqual([])
   })
 
   it('keeps rollout CSAT at 5 from one answer when workflow ease is 2', async () => {
@@ -265,7 +345,7 @@ describe('admin feedback reporting on local MongoDB', () => {
     ])
   })
 
-  it('combines both download sources and separates event time, first save and the first-prompt denominator', async () => {
+  it('combines both download sources and separates display and first-save quarters', async () => {
     const { formId, firstAdmin, secondAdmin, display } = await fixture()
     const shown = '2026-12-31T23:59:59+08:00'
     const saved = '2027-01-01T00:00:01+08:00'
@@ -301,17 +381,8 @@ describe('admin feedback reporting on local MongoDB', () => {
         (r.ratingsReceived || r.promptsDisplayed),
     )
     expect(rows).toMatchObject([
-      { quarter: q4, promptsDisplayed: 2, ratingsReceived: 0, firstPrompts: 2 },
+      { quarter: q4, promptsDisplayed: 2, ratingsReceived: 0 },
       { quarter: q1, promptsDisplayed: 0, ratingsReceived: 2, average: 3 },
-    ])
-    expect(await runReport('first-prompt-split', 'analyticsEvents')).toEqual([
-      {
-        quarter: q4,
-        firstPrompts: 2,
-        satisfactionDisplays: 0,
-        easeDisplays: 2,
-        satisfactionShare: 0,
-      },
     ])
     expect(
       (await runReport('quarterly-by-task')).find(
@@ -321,8 +392,6 @@ describe('admin feedback reporting on local MongoDB', () => {
       quarter: q4,
       task: 'Workflow creation',
       promptsDisplayed: 1,
-      firstPrompts: 0,
-      laterPrompts: 0,
     })
   })
 })

@@ -2,17 +2,17 @@
 
 ## PM walkthrough
 
-Use the branch frontend and backend together with a local FormSG test account. Follow the [local setup](../quickstart.md). For the normal local development stack, run `VITE_ADMIN_EASE_OF_USE=true pnpm dev`. This enables the new question selection in the development frontend. A deployed build uses the GrowthBook flag `admin-feedback-ease-of-use`.
+Use the branch frontend and backend together with a local FormSG test account. Follow the [local setup](../quickstart.md). For the normal local development stack, run `VITE_ADMIN_EASE_OF_USE=true pnpm dev`. This enables the two-question survey in the development frontend. A deployed build uses the GrowthBook flag `admin-feedback-ease-of-use`.
 
-1. Open a private test form in a visible tab and publish it. An admin outside the existing 28-day cooldown sees one question. On their first eligible prompt of the Singapore quarter, about one in five admins see “How is your experience using FormSG?” and the others see “How easy was it to publish your form?” The assignment stays consistent for the same admin and quarter.
-2. Select a star rating, optionally change it and add a comment, then click Submit. Check that the question describes the task just completed or FormSG overall. A successful answer updates one record with the visible score and comment. Dismissing the prompt also starts the cooldown.
-3. Use the sample results below to review the four task scores without waiting 28 days or changing real survey history. The other existing triggers are an eligible field save, workflow setup and a successful response download. Both download versions count under accessing responses.
+1. Publish a private test form in a visible tab. An admin outside the existing 28-day cooldown sees both five-star questions: “How easy was it to publish your form?” followed by “How is your experience using FormSG?”.
+2. Select either score. Check that “Tell us more” opens automatically and the other question remains available. Type a comment, change the first score and answer the other question. The draft stays visible until Submit. The admin can also leave either question blank.
+3. The first saved rating creates one feedback record. Edits and the second rating update it. A dismissible prompt starts the shared cooldown as soon as it appears. Other triggers are an eligible field save, workflow setup and a successful response download. Both download versions count under accessing responses.
 
 ## Tech lead walkthrough
 
-Run the local acceptance test below, then inspect the frontend tests for quarter boundaries, hidden tabs, cross-tab claims, rollback, account switching and ordered saves. The rollout switch controls future prompts. The server continues to accept an ease answer already on screen. The enabled flow uses browser Web Locks for cross-tab claims and skips a trigger if locks or writable history are unavailable. Browser history can reset or differ across devices.
+Run the local acceptance test below, then inspect the frontend tests for cooldowns, hidden tabs, cross-tab claims, rollback, account switching and ordered saves. The rollout switch controls future prompts. The server continues to accept a paired answer already on screen. The enabled flow uses browser Web Locks for cross-tab claims and skips a trigger if locks or writable history are unavailable. Browser history can reset or differ across devices.
 
-Before rollout, verify the division report-card reader with its owner, apply the reviewed Metabase filters, and annotate the CSAT trend with the rollout date. After rollout, confirm genuine display events and ratings appear in the reports. Use the first full quarter to review 20/80.
+Before rollout, verify the division report-card reader with its owner, apply the reviewed Metabase filters, and annotate the CSAT trend with the rollout date. After rollout, confirm genuine display events and ratings appear in the reports.
 
 ## Local acceptance test and reporting queries
 
@@ -26,25 +26,20 @@ The test starts an isolated MongoDB 6.0.19 process using the backend test harnes
 
 ## Expected local results
 
-These are **sample data** from Q4 2026, Singapore time. The preceding quarter's thumbs comment remains in the satisfaction comments view.
+The paired-survey fixture has two publishing prompts in December. One admin rates ease 2, adds a satisfaction score of 5 in January and changes ease to 4. The other rates only satisfaction, at 3. Both leave one comment. The report attributes all scores to the quarter when each record was created.
 
-| Question | Task | Displays | Ratings | Average |
-| --- | --- | ---: | ---: | --- |
-| Overall satisfaction | Form building | 1 | 1 | 5 |
-| Ease | Form building | 0 | 0 | No ratings this quarter |
-| Ease | Publishing | 1 | 1 | 2 |
-| Ease | Workflow creation | 1 | 0 | No ratings this quarter |
-| Ease | Accessing responses | 0 | 0 | No ratings this quarter |
+| Question | Eligible displays | Ratings | Response rate | Average |
+| --- | ---: | ---: | ---: | ---: |
+| Task ease | 2 | 1 | 50% | 4 |
+| Overall satisfaction | 2 | 2 | 100% | 4 |
 
-There are three display events and two new feedback records. The workflow display contributes zero answers. A January edit changes the publishing average from 2 to 4 in Q4. CSAT stays at 5 from one rating. The publishing comment appears only in ease comments. The fixture has two synthetic first displays and one later display. Those counts test the denominator; a fixture of two first displays cannot establish how the 20/80 assignment behaves at scale.
+The two display events contribute to both denominators. Adding the display counts across questions would double-count paired prompts. To count survey appearances, count the original `admin.feedback.displayed` events once each. The shared comments appear once each in the paired comments report with their available scores.
 
-The rollout regression case adds one CSAT rating of 5 and one workflow ease rating of 2 without recorded displays. Both scores and counts remain independent.
-
-A third case tests both download triggers and the midnight quarter boundary. Both December displays count under accessing responses in Q4. The two January answers count in Q1. A separate display with the feature switched off counts toward overall displays and has no first/later marker.
+Additional cases cover historical single-question displays, edits and comments, ratings without a display, a dismissed prompt, both download triggers and Singapore quarter boundaries.
 
 ## Native Mongo queries for review
 
-Each JSON file is a complete aggregation pipeline. Use `adminFeedback` as the source collection for every query except the first-prompt split, which starts from `analyticsEvents`. The quarterly task query also requires read access to `analyticsEvents`. The local suite executes these exact files with BSON dates decoded from MongoDB Extended JSON.
+Each JSON file is a complete aggregation pipeline. Use `adminFeedback` as the source collection for every query. The quarterly task query also requires read access to `analyticsEvents`. The local suite executes these exact files with BSON dates decoded from MongoDB Extended JSON.
 
 | Report | Query | Behaviour |
 | --- | --- | --- |
@@ -52,11 +47,11 @@ Each JSON file is a complete aggregation pipeline. Use `adminFeedback` as the so
 | [Weekly CSAT, card 6933](https://formsg.metabaseapp.com/question/6933) | [weekly-csat.json](weekly-csat.json) | Numeric CSAT in each Singapore week, from 6 August 2026. |
 | [CSAT by trigger, card 6935](https://formsg.metabaseapp.com/question/6935) | [csat-by-trigger.json](csat-by-trigger.json) | Filters both per-trigger and All counts. Preserves the existing cutoffs of 7 August for triggers and 17 August for All. The All pipeline reads the application's case-sensitive collection name, `adminFeedback`. |
 | [Weekly CSAT by trigger, card 7888](https://formsg.metabaseapp.com/question/7888) | [weekly-csat-by-trigger.json](weekly-csat-by-trigger.json) | Numeric CSAT only, from 17 August 2026. |
-| [Satisfaction comments, card 6934](https://formsg.metabaseapp.com/question/6934) | [satisfaction-comments.json](satisfaction-comments.json) | Preserves legacy comments from 3 September 2025. Excludes ease records. |
+| [Satisfaction comments, card 6934](https://formsg.metabaseapp.com/question/6934) | [satisfaction-comments.json](satisfaction-comments.json) | Preserves legacy comments from 3 September 2025. Includes only historical and single-question satisfaction comments. |
 | Quarterly overall CSAT | [quarterly-csat.json](quarterly-csat.json) | Averages every numeric satisfaction rating once and counts ratings by original creation quarter. |
-| Quarterly displays and answers | [quarterly-by-task.json](quarterly-by-task.json) | One row per quarter, question type and task. Both download versions count under accessing responses. Columns include display and rating counts, first and later displays, numeric average and zero-rating status. |
-| Quarterly assignment check | [first-prompt-split.json](first-prompt-split.json) | Includes first displays only. `satisfactionShare` is a proportion; format as a percentage in Metabase. |
-| Ease comments | [ease-comments.json](ease-comments.json) | Shows task, quarter, latest score and comment with the original creation date. |
+| Quarterly displays and answers | [quarterly-by-task.json](quarterly-by-task.json) | One row per quarter, question type and task. Both download versions count under accessing responses. Includes eligible displays, ratings, average and response rate for each question. Format response rates as percentages. A zero display count gives a blank rate. |
+| Ease comments | [ease-comments.json](ease-comments.json) | Retains historical single-question ease comments. |
+| Paired survey comments | [paired-comments.json](paired-comments.json) | One row per shared comment, with the task, creation quarter and available scores. |
 
 The quarterly task report fills in empty task rows from Q3 2026, the first quarter with historical star ratings, through the current Singapore quarter. Use its rollout annotation to interpret earlier empty ease rows. The display quarter uses `content.displayedAt`, and the answer quarter uses `adminFeedback.created`. Group the two counts independently. Records missing a task retain the label “Unattributed”. A blank average with zero ratings carries the status “No ratings this quarter”.
 

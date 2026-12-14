@@ -12,6 +12,9 @@
       },
       "easeOfUse": {
         "$exists": false
+      },
+      "surveyVersion": {
+        "$ne": "paired"
       }
     }
   },

@@ -16,6 +16,30 @@
     }
   },
   {
+    "$set": {
+      "answers": [
+        {
+          "questionType": "csat",
+          "score": "$csat"
+        },
+        {
+          "questionType": "easeOfUse",
+          "score": "$easeOfUse"
+        }
+      ]
+    }
+  },
+  {
+    "$unwind": "$answers"
+  },
+  {
+    "$match": {
+      "answers.score": {
+        "$type": "number"
+      }
+    }
+  },
+  {
     "$group": {
       "_id": {
         "quarter": {
@@ -25,15 +49,7 @@
             "timezone": "Asia/Singapore"
           }
         },
-        "questionType": {
-          "$cond": [
-            {
-              "$isNumber": "$csat"
-            },
-            "csat",
-            "easeOfUse"
-          ]
-        },
+        "questionType": "$answers.questionType",
         "task": {
           "$switch": {
             "branches": [
@@ -70,9 +86,7 @@
         "$sum": 1
       },
       "scoreTotal": {
-        "$sum": {
-          "$ifNull": ["$csat", "$easeOfUse"]
-        }
+        "$sum": "$answers.score"
       }
     }
   },
@@ -86,6 +100,22 @@
           }
         },
         {
+          "$set": {
+            "questionTypes": {
+              "$cond": [
+                {
+                  "$eq": ["$content.questionType", "paired"]
+                },
+                ["csat", "easeOfUse"],
+                ["$content.questionType"]
+              ]
+            }
+          }
+        },
+        {
+          "$unwind": "$questionTypes"
+        },
+        {
           "$group": {
             "_id": {
               "quarter": {
@@ -97,7 +127,7 @@
                   "timezone": "Asia/Singapore"
                 }
               },
-              "questionType": "$content.questionType",
+              "questionType": "$questionTypes",
               "task": {
                 "$switch": {
                   "branches": [
@@ -135,28 +165,6 @@
             },
             "promptsDisplayed": {
               "$sum": 1
-            },
-            "firstPrompts": {
-              "$sum": {
-                "$cond": [
-                  {
-                    "$eq": ["$content.promptPosition", "first"]
-                  },
-                  1,
-                  0
-                ]
-              }
-            },
-            "laterPrompts": {
-              "$sum": {
-                "$cond": [
-                  {
-                    "$eq": ["$content.promptPosition", "later"]
-                  },
-                  1,
-                  0
-                ]
-              }
             }
           }
         }
@@ -247,12 +255,6 @@
       },
       "promptsDisplayed": {
         "$sum": "$promptsDisplayed"
-      },
-      "firstPrompts": {
-        "$sum": "$firstPrompts"
-      },
-      "laterPrompts": {
-        "$sum": "$laterPrompts"
       }
     }
   },
@@ -264,8 +266,6 @@
       "task": "$_id.task",
       "ratingsReceived": 1,
       "promptsDisplayed": 1,
-      "firstPrompts": 1,
-      "laterPrompts": 1,
       "average": {
         "$cond": [
           {
@@ -283,6 +283,17 @@
             "$eq": ["$ratingsReceived", 0]
           },
           "No ratings this quarter",
+          null
+        ]
+      },
+      "responseRate": {
+        "$cond": [
+          {
+            "$gt": ["$promptsDisplayed", 0]
+          },
+          {
+            "$divide": ["$ratingsReceived", "$promptsDisplayed"]
+          },
           null
         ]
       }
