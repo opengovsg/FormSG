@@ -20,6 +20,7 @@ import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
+import { getFileSizeInUnitOf } from './utils'
 
 export interface AttachmentProps extends UseFormControlProps<HTMLElement> {
   /**
@@ -150,10 +151,9 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       fileValidator,
     } = useAttachmentFileChecks({ allowedFileTypes, maxSize })
 
-    const showMaxSize = useMemo(
-      () => !value && showFileSize && readableMaxSize,
-      [value, readableMaxSize, showFileSize],
-    )
+    // The whitelist settings field holds a stand-in file with no size
+    const showCounters =
+      showFileSize && readableMaxSize && (!value || Number.isFinite(value.size))
 
     const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
       async ([acceptedFile], rejectedFiles) => {
@@ -263,7 +263,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
             )}
           </Box>
           <Box
-            mt={fileConstraintsText || showMaxSize ? '0.5rem' : 0}
+            mt={fileConstraintsText || showCounters ? '0.5rem' : 0}
             gap="0.25rem"
           >
             {fileConstraintsText ? (
@@ -281,16 +281,21 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
                 )}
               </Text>
             ) : null}
-            {showMaxSize ? (
+            {showCounters ? (
               <Text
                 id={maxSizeTextId}
                 color="secondary.400"
                 textStyle="body-2"
-                aria-hidden
+                whiteSpace="pre-line"
+                aria-live="polite"
               >
                 {t(
-                  'features.publicForm.components.fields.attachment.maxFileSize',
+                  'features.publicForm.components.fields.attachment.attachmentSizeCounter',
                   {
+                    usedSize: getFileSizeInUnitOf(
+                      value?.size ?? 0,
+                      maxSize ?? 0,
+                    ),
                     readableMaxSize,
                   },
                 )}
