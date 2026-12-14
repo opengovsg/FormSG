@@ -34,8 +34,14 @@ export interface ResponsesResponsesPage {
           folderNameLabel: string
           folderNameDescription: string
           folderNamePlaceholder: string
+          fileNamePreview: {
+            formTitle: string
+            formId: string
+            responseId: string
+            questionNumber: string
+            fileName: string
+          }
           pdfNameLabel: string
-          pdfNameDescription: string
         }
         modal: {
           progressMessage: string

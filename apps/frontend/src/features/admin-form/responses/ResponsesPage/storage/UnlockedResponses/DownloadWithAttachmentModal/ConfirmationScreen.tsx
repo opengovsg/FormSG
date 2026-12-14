@@ -35,6 +35,8 @@ import {
 import { DownloadOptions, isCsvOnlyDownload } from '../../types'
 import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
+import { FileNamePreview } from './FileNamePreview'
+
 type FolderNameField = DownloadOptions['folderNameField']
 
 interface FolderNamePickerProps {
@@ -61,9 +63,7 @@ const FolderNamePicker = ({
       <FormLabel
         color="secondary.700"
         isRequired={false}
-        description={t(
-          isPdfOnly ? 'pdfNameDescription' : 'folderNameDescription',
-        )}
+        description={t('folderNameDescription')}
       >
         {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
@@ -194,7 +194,7 @@ export const ConfirmationScreen = ({
                 {responsesCount.toLocaleString()}
               </Text>
             )}
-            {howFilesAreSavedKeys.length > 0 ? (
+            {howFilesAreSavedKeys.length > 0 && !isFolderNamePickerShown ? (
               <Text>
                 <b>{confirmationScreenTranslation('howFilesAreSaved')}:</b>{' '}
                 {howFilesAreSavedKeys
@@ -214,6 +214,9 @@ export const ConfirmationScreen = ({
                 })
               }
             />
+          ) : null}
+          {isFolderNamePickerShown ? (
+            <FileNamePreview downloadOptions={downloadOptions} />
           ) : null}
           <InlineMessage>
             {confirmationScreenTranslation('intensiveOperationWarning')}
