@@ -234,7 +234,14 @@ export const EmailSourceInput = ({
       onChange={handleChange}
       onBlur={commitSelection}
       filter={filter}
-      placeholder={placeholder ?? t('components.emailSourceInput.placeholder')}
+      placeholder={
+        placeholder ??
+        t(
+          panelKinds.length
+            ? 'components.emailSourceInput.placeholder'
+            : 'components.emailSourceInput.emailOnlyPlaceholder',
+        )
+      }
       inputAria={{
         id: `${name}-aria`,
         label: ariaLabel ?? t('components.emailSourceInput.ariaLabel'),

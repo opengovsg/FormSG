@@ -1,5 +1,6 @@
 export interface EmailSourceInput {
   placeholder: string
+  emailOnlyPlaceholder: string
   ariaLabel: string
   typedEmailHint: string
   pressEnterToAdd: string
