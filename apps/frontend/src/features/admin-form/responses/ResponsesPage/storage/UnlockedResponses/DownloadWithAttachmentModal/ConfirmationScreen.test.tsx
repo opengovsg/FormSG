@@ -24,8 +24,10 @@ vi.mock('~features/admin-form/common/queries', () => ({
   }),
 }))
 
+const mocks = vi.hoisted(() => ({ isOneZip: true }))
+
 vi.mock('~features/admin-form/responses/hooks', () => ({
-  useIsOneZipDownload: () => true,
+  useIsOneZipDownload: () => mocks.isOneZip,
   useResponsesDownloadVersion: () => ['v2', vi.fn()],
 }))
 
@@ -144,5 +146,27 @@ describe('ConfirmationScreen file name preview', () => {
       'Name - RefNo Response ID 2.pdf',
       '…',
     ])
+  })
+})
+
+describe('ConfirmationScreen in v1', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+  beforeEach(() => {
+    mocks.isOneZip = false
+  })
+  afterEach(() => {
+    mocks.isOneZip = true
+  })
+
+  it('keeps the sentence and shows no preview', () => {
+    renderScreen({
+      isDownloadCsv: true,
+      isDownloadAttachments: true,
+      isDownloadPdf: true,
+    })
+    expect(screen.getByText(/separate \.zip file/)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('group', { name: 'How files are saved' }),
+    ).not.toBeInTheDocument()
   })
 })

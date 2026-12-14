@@ -24,6 +24,12 @@ import {
 import { useAdminForm } from '~features/admin-form/common/queries'
 
 import { DownloadOptions } from '../../types'
+import {
+  getAttachmentFileName,
+  getCsvFileName,
+  getOneZipFileName,
+} from '../../utils/downloadFileNames'
+import { getResponseFolderName } from '../../utils/responseFolderName'
 
 const ROW_HEIGHT = '2rem'
 const ROW_GAP = '0.25rem'
@@ -35,6 +41,22 @@ const Variable = ({ children }: { children: string }): JSX.Element => (
   <Badge colorScheme="primary" variant="subtle" color="secondary.500">
     {children}
   </Badge>
+)
+
+interface FileNameProps {
+  name: string
+  labels: Record<string, string>
+}
+
+// Shows each {placeholder} in a file name as a bubble
+const FileName = ({ name, labels }: FileNameProps): JSX.Element => (
+  <>
+    {name
+      .split(/\{(\w+)\}/)
+      .map((part, index) =>
+        index % 2 ? <Variable key={index}>{labels[part]}</Variable> : part,
+      )}
+  </>
 )
 
 interface RowNameProps {
@@ -152,7 +174,8 @@ interface FileNamePreviewProps {
 
 /**
  * Shows admins how downloaded files are named and arranged, with variable
- * bubbles in place of real values. Keep in step with useDecryptionWorkers.
+ * bubbles in place of real values. Names come from the same functions the
+ * download uses. The arrangement mirrors useDecryptionWorkers.
  */
 export const FileNamePreview = ({
   downloadOptions,
@@ -169,36 +192,29 @@ export const FileNamePreview = ({
   const questionTitle = adminForm?.form_fields.find(
     ({ _id }) => _id === downloadOptions.folderNameField?._id,
   )?.title
-  const formTitle = <Variable>{t('fileNamePreview.formTitle')}</Variable>
-  const formId = <Variable>{t('fileNamePreview.formId')}</Variable>
-  const csvName = (
-    <>
-      {formTitle}-{formId}.csv
-    </>
+  const labels: Record<string, string> = {
+    formTitle: t('fileNamePreview.formTitle'),
+    formId: t('fileNamePreview.formId'),
+    responseId1: `${t('fileNamePreview.responseId')} 1`,
+    responseId2: `${t('fileNamePreview.responseId')} 2`,
+    questionNumber: t('fileNamePreview.questionNumber'),
+    fileName: t('fileNamePreview.fileName'),
+    answer: questionTitle ?? '',
+  }
+  const name = (fileName: string) => (
+    <FileName name={fileName} labels={labels} />
   )
-  const refNo = (number: number) => (
-    <>
-      RefNo{' '}
-      <Variable>{`${t('fileNamePreview.responseId')} ${number}`}</Variable>
-    </>
-  )
-  const responseName = (number: number) => (
-    <>
-      {questionTitle ? (
-        <>
-          <Variable>{questionTitle}</Variable> -{' '}
-        </>
-      ) : null}
-      {refNo(number)}
-    </>
-  )
-  const pdfRow = (name: ReactNode) => (
-    <FileRow icon={BiSolidFilePdf}>{name}.pdf</FileRow>
+  const responseName = (number: number) =>
+    getResponseFolderName({
+      refNo: `{responseId${number}}`,
+      answer: questionTitle ? '{answer}' : '',
+    })
+  const pdfRow = (fileName: string) => (
+    <FileRow icon={BiSolidFilePdf}>{name(fileName)}</FileRow>
   )
   const attachmentRow = (
     <FileRow icon={BiPaperclip}>
-      Question <Variable>{t('fileNamePreview.questionNumber')}</Variable> -{' '}
-      <Variable>{t('fileNamePreview.fileName')}</Variable>
+      {name(getAttachmentFileName('{questionNumber}', '{fileName}'))}
     </FileRow>
   )
   const moreRow = <FileRow>…</FileRow>
@@ -206,25 +222,23 @@ export const FileNamePreview = ({
   const responseFolder = (number: number) =>
     isDownloadAttachments ? (
       <TreeItem>
-        <ExpandableRow icon={BiSolidFolder} name={responseName(number)}>
-          {isDownloadPdf ? pdfRow(responseName(number)) : null}
+        <ExpandableRow icon={BiSolidFolder} name={name(responseName(number))}>
+          {isDownloadPdf ? pdfRow(`${responseName(number)}.pdf`) : null}
           {attachmentRow}
         </ExpandableRow>
       </TreeItem>
     ) : (
-      pdfRow(responseName(number))
+      pdfRow(`${responseName(number)}.pdf`)
     )
   const oneZipTree = (
     <ExpandableRow
       icon={MdFolderZip}
-      name={
-        <>
-          {formTitle}-{formId}.zip
-        </>
-      }
+      name={name(getOneZipFileName('{formTitle}', '{formId}'))}
     >
       {isDownloadCsv ? (
-        <FileRow icon={BiSolidSpreadsheet}>{csvName}</FileRow>
+        <FileRow icon={BiSolidSpreadsheet}>
+          {name(getCsvFileName('{formTitle}', '{formId}'))}
+        </FileRow>
       ) : null}
       {responseFolder(1)}
       {responseFolder(2)}
