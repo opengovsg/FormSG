@@ -143,12 +143,7 @@ reply_in_thread() {
 # that a rerun has passed review. The ECS base image job is not gated.
 production_started_or_finished() {
   gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
-    jq -es '
-      [.[].jobs[] | select(.name | test("^Deploy .* to production / "))
-        | select(.name | contains(" / Ensure base images / ") | not)] as $jobs
-      | ($jobs | map(.name | split(" / ")[0]) | unique | length) == 4
-        and all($jobs[]; .status == "in_progress" or .status == "completed")
-    ' >/dev/null
+    jq -esf "$(dirname "$0")/production_started.jq" >/dev/null
 }
 
 outcome_text() {
