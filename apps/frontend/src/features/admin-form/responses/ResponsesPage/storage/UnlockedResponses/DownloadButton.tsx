@@ -119,7 +119,7 @@ const DownloadSelector = ({
   return (
     <Stack>
       <CheckboxGroup value={['csv', 'attachments']}>
-        <Stack direction="column">
+        <Stack direction="column" spacing={0}>
           <Checkbox
             px="1rem"
             py="0.75rem"
