@@ -259,6 +259,7 @@ const useDecryptionWorkers = ({
         releaseZipSlotOnCancel,
       )
       const csvFilename = `${adminForm.title}-${adminForm._id}.csv`
+      const oneZipBaseName = `${adminForm.title} - ${adminForm._id}`
 
       const failedDownloads: FailedDownload[] = []
 
@@ -413,14 +414,14 @@ const useDecryptionWorkers = ({
         if (csvBlob) {
           await workerApi.add([
             {
-              name: sanitizeFilename(csvFilename),
+              name: sanitizeFilename(`${oneZipBaseName}.csv`),
               content: csvBlob,
             },
           ])
         }
         const { zip, bytesWritten, fileCount } = await workerApi.finish()
         if (freshAbortController.signal.aborted) return
-        saveAs(zip, `${adminForm.title}-${adminForm._id}.zip`)
+        saveAs(zip, `${oneZipBaseName}.zip`)
         return { zipBytes: bytesWritten, zipFileCount: fileCount }
       }
 
