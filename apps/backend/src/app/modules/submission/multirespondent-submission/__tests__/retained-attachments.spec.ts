@@ -1,3 +1,4 @@
+import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import { ObjectId } from 'bson'
 import { randomUUID } from 'crypto'
 import { BasicField } from 'formsg-shared/types'
@@ -5,6 +6,7 @@ import { okAsync, ResultAsync } from 'neverthrow'
 
 import formsgSdk from 'src/app/config/formsg-sdk'
 import * as AwsS3 from 'src/app/utils/aws-s3'
+import { MultirespondentSubmissionDto } from 'src/types/api'
 
 import { attachmentHash } from '../../attachment-content'
 import {
@@ -18,6 +20,10 @@ import {
 } from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
 import { getEncryptedAttachmentsMapFromAttachmentsMap } from '../../submission.utils'
+import {
+  encryptSubmission,
+  scanAndRetrieveAttachments,
+} from '../multirespondent-submission.middleware'
 import { createRetainedAttachmentReader } from '../retained-attachments'
 import * as stepToken from '../step-token'
 import { FakeS3 } from '../webhook/__tests__/helpers/fake-s3'
@@ -177,5 +183,88 @@ it('fails with a server error when a kept file cannot be downloaded', async () =
 
   expect((await result)._unsafeUnwrapErr()).toBeInstanceOf(
     DownloadCleanFileFailedError,
+  )
+})
+
+it('rejects an expired token, then scans only a replacement and re-encrypts both files under the next key', async () => {
+  const { previous, submissionSecretKey } = await setup()
+  const scan = jest
+    .spyOn(
+      SubmissionService,
+      'triggerGuardDutyScanThenDownloadCleanFileChainV4',
+    )
+    .mockImplementation((file) =>
+      okAsync({
+        ...file,
+        answer: { ...file.answer, content: Buffer.from('replacement') },
+      }),
+    )
+  const value = JSON.stringify([
+    { name: names[1], retainedIndex: 1 },
+    { name: names[0], key: randomUUID() },
+  ])
+  const req = {
+    get: jest.fn(),
+    headers: {},
+    params: { formId: String(form) },
+    body: {
+      responses: {
+        [id]: {
+          fieldType,
+          answer: {
+            value,
+            filename: id,
+            content: Buffer.alloc(0),
+          },
+          provenance: {},
+        },
+      },
+      submissionSecretKey,
+      stepToken: 'expired',
+      version: 4,
+    },
+    formsg: {
+      formDef: {
+        _id: form,
+        publicKey,
+        form_fields: [{ _id: id, fieldType, allowMultiple: true }],
+        webhook: { url: 'https://example.gov.sg' },
+      },
+      mrfSubmission: previous,
+      encryptedPayload: undefined as MultirespondentSubmissionDto | undefined,
+    },
+  }
+  const res = expressHandler.mockResponse()
+  const next = jest.fn()
+  await scanAndRetrieveAttachments(req as never, res, next)
+  expect(res.status).toHaveBeenCalledWith(403)
+  expect(scan).not.toHaveBeenCalled()
+  req.body.stepToken = token
+  await scanAndRetrieveAttachments(req as never, res, next)
+  expect(scan).toHaveBeenCalledTimes(1)
+  expect(next).toHaveBeenCalledTimes(1)
+  await encryptSubmission(req as never, res, next)
+  expect(next).toHaveBeenCalledTimes(2)
+  const payload = req.formsg.encryptedPayload
+  if (!payload?.attachments) throw new Error('Missing encrypted files')
+  expect(payload.submissionSecretKey).not.toBe(submissionSecretKey)
+  const attachmentMetadata = (
+    await SubmissionService.uploadAttachments(String(form), payload.attachments)
+  )._unsafeUnwrap()
+  expect([...attachmentMetadata.keys()]).toEqual([id + ':0', id + ':1'])
+  const read = createRetainedAttachmentReader({
+    previous: {
+      ...previous,
+      encryptedContent: payload.encryptedContent,
+      attachmentMetadata,
+    },
+    formId: String(form),
+    secretKey: payload.submissionSecretKey,
+  })
+  expect((await read(id, 0, names[1]))._unsafeUnwrap()).toEqual(
+    Buffer.from(names[1]),
+  )
+  expect((await read(id, 1, names[0]))._unsafeUnwrap()).toEqual(
+    Buffer.from('replacement'),
   )
 })
