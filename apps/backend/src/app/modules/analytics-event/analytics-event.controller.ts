@@ -42,6 +42,21 @@ const joiEvent = (types: AnalyticsEventType[], content: BaseJoi.ObjectSchema) =>
 
 const joiAnalyticsEventBody = Joi.alternatives().try(
   joiEvent(
+    [AnalyticsEventType.PairedFeedbackDisplayed],
+    Joi.object({
+      displayId: Joi.string().guid({ version: 'uuidv4' }).required(),
+      triggerSource: Joi.string()
+        .valid(
+          'field-edit',
+          'workflow',
+          'publish',
+          'download-v1',
+          'download-v2',
+        )
+        .required(),
+    }),
+  ),
+  joiEvent(
     [AnalyticsEventType.ResultsDownload],
     Joi.object({
       dashboardVersion: dashboardVersion.required(),

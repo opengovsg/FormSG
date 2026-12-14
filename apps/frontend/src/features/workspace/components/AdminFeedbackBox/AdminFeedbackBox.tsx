@@ -37,7 +37,11 @@ const getCommentLabel = (
   return labels.mid
 }
 
-type AdminFeedbackBoxProps = { onClose: () => void; formId?: string } & (
+type AdminFeedbackBoxProps = {
+  onClose: () => void
+  formId?: string
+  displayId?: string
+} & (
   | { question?: 'csat'; triggerSource?: AdminFeedbackTriggerSource }
   | { question: 'paired'; triggerSource: AdminFeedbackTriggerSource }
 )
@@ -45,6 +49,7 @@ type AdminFeedbackBoxProps = { onClose: () => void; formId?: string } & (
 export const AdminFeedbackBox = ({
   question,
   onClose,
+  displayId,
   triggerSource,
   formId,
 }: AdminFeedbackBoxProps) => {
@@ -92,7 +97,7 @@ export const AdminFeedbackBox = ({
           ...score,
           triggerSource,
           formId,
-          ...(isPaired && { surveyVersion: 'paired' as const }),
+          ...(isPaired && { surveyVersion: 'paired' as const, displayId }),
         })
         return answer._id
       },
