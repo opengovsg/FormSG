@@ -248,9 +248,9 @@ export const DownloadButton = ({
 
   const DEFAULT_DOWNLOAD_OPTIONS: DownloadOptions = useMemo(
     () => ({
-      isDownloadAttachments: true,
-      isDownloadCsv: true,
-      isDownloadPdf: true,
+      isDownloadAttachments: false,
+      isDownloadCsv: false,
+      isDownloadPdf: false,
     }),
     [],
   )
