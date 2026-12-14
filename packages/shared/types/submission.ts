@@ -170,7 +170,7 @@ export const SUBMITTED_STEP_VISIBILITY = {
     public: false,
     admin: true,
   },
-  submitterId: { webhook: true, public: false, admin: false },
+  submitterId: { webhook: false, public: false, admin: false },
   snapshotTokens: { webhook: false, public: false, admin: false },
 } as const satisfies Record<
   SubmittedStepField,

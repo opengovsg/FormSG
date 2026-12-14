@@ -1572,7 +1572,7 @@ describe('Submission Model', () => {
           },
         })
       })
-      it('should project submittedSteps for multirespondent submissions, omitting the internal snapshotTokens', async () => {
+      it('should project submittedSteps for multirespondent submissions, omitting submitterId and snapshotTokens', async () => {
         // Arrange
         const formId = new ObjectId()
         const submission = await MultirespondentSubmission.create({
@@ -1610,9 +1610,11 @@ describe('Submission Model', () => {
             submittedAt: '2026-07-22T00:00:00.000Z',
             status: WorkflowStatus.APPROVED,
             nextStepRecipientEmails: ['next@example.com'],
-            submitterId: 'SUBMITTER_ID_HASH',
           },
         ])
+        expect(JSON.stringify(actualWebhookView)).not.toContain(
+          'SUBMITTER_ID_HASH',
+        )
         expect(JSON.stringify(actualWebhookView)).not.toContain(
           'SNAPSHOT_TOKEN_LEAF_VALUE',
         )
