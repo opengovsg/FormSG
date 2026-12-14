@@ -33,7 +33,7 @@ import {
   CATEGORY_EXTENSIONS,
   FILE_TYPE_CATEGORIES,
   toggleExtensions,
-} from './fileTypeCategories'
+} from './constants'
 
 const I18N_PREFIX =
   'features.adminForm.sidebar.fields.attachment.restrictFileTypes'
