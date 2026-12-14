@@ -7,12 +7,12 @@ import imageCompression from 'browser-image-compression'
 import { MB } from 'formsg-shared/constants/file'
 import {
   getFileExtension,
-  VALID_EXTENSIONS,
+  getInvalidFileExtensionsInZip,
 } from 'formsg-shared/utils/file-validation'
 
 import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
-import { getInvalidFileExtensionsInZip, getReadableFileSize } from './utils'
+import { getReadableFileSize } from './utils'
 
 const IMAGE_UPLOAD_TYPES_TO_COMPRESS = ['image/jpeg', 'image/png']
 
@@ -64,12 +64,9 @@ export const useAttachmentFileChecks = ({
 
   const prepareFile = useCallback(
     async (file: File): Promise<PreparedFile> => {
-      if (file.type === 'application/zip') {
+      if (getFileExtension(file.name) === '.zip') {
         try {
-          const invalidFilesInZip = await getInvalidFileExtensionsInZip(
-            file,
-            VALID_EXTENSIONS,
-          )
+          const invalidFilesInZip = await getInvalidFileExtensionsInZip(file)
           if (invalidFilesInZip.length !== 0) {
             return {
               kind: 'error',
