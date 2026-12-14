@@ -62,6 +62,10 @@ export const checkIsResponseChangedV4 = ({
       return (
         JSON.stringify(response.answer) !== JSON.stringify(prevResponse.answer)
       )
+    // RATIONALE: For backwards compatibility, an unchanged signature from a
+    // stored MRF step must not block a later respondent who cannot edit it.
+    // New or changed answers still have to meet the current signature limits.
+    case BasicField.Signature:
     case BasicField.Children:
       return !isEqual(response.answer, prevResponse.answer)
     case BasicField.Attachment: {

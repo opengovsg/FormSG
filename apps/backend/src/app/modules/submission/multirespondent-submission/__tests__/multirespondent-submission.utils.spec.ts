@@ -563,6 +563,70 @@ describe('multirespondent-submission.utils', () => {
       },
     )
 
+    describe('signatures from earlier steps', () => {
+      const id = new ObjectId().toHexString()
+      const signature = (y: number) =>
+        ({
+          [id]: {
+            fieldType: BasicField.Signature,
+            question: 'Sign',
+            answer: {
+              type: 'draw',
+              value: [
+                [
+                  [10, 20, 0.5],
+                  [40, y, 0.5],
+                ],
+              ],
+            },
+            provenance: {},
+          },
+        }) as unknown as ParsedClearFormFieldResponsesV4
+
+      const step = {
+        ...CHILDREN_GATE_CLOSED,
+        workflowStep: 1,
+        formId: 'form',
+        formFields: [
+          generateDefaultField(BasicField.Signature, { _id: id }),
+        ] as FormFieldDto[],
+        visibleFieldIds: new Set([id]),
+        previousResponses: signature(513),
+        responses: signature(513),
+      }
+
+      it('accepts an unchanged signature outside the coordinate limits', () => {
+        expect(validateMrfFieldResponses(step).isOk()).toBe(true)
+      })
+
+      it('still validates a changed signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            responses: signature(514),
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still validates a newly supplied signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            previousResponses: undefined,
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still rejects an unchanged signature on a hidden field', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            visibleFieldIds: new Set(),
+          }).isErr(),
+        ).toBe(true)
+      })
+    })
+
     describe('Children gate', () => {
       const mockFormId = 'mockFormId'
       const childrenFieldId = new ObjectId().toHexString()
