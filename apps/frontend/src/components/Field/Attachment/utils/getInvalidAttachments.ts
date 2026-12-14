@@ -2,13 +2,12 @@ import JSZip from 'jszip'
 import { flattenDeep, uniq } from 'lodash'
 
 import {
+  getFileExtension,
   MAX_ZIP_ENTRY_COUNT,
   MAX_ZIP_NESTING_DEPTH,
 } from 'formsg-shared/utils/file-validation'
 
 import { AttachmentProps } from '../Attachment'
-
-import { getFileExtension } from './getFileExtension'
 
 /**
  * Checks whether the given file extension is valid against the list of valid
