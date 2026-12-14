@@ -10,11 +10,11 @@ import {
 import { useToast } from '~hooks/useToast'
 
 import { useStorePrefillQuery } from './hooks/useStorePrefillQuery'
+import { prepareAttachmentUploads } from './utils/attachmentUploads'
 import { setExpectedAuthFormId } from './utils/authRedirectStorage'
 import {
   FieldIdToQuarantineKeyType,
   getAttachmentPresignedPostData,
-  getAttachmentSizes,
   getMrfStepAuthRedirectUrl,
   getPublicFormAuthRedirectUrl,
   logoutMrfStep,
@@ -124,72 +124,43 @@ export const usePublicFormMutations = (
     ) => Promise<SubmissionResponseDto>,
   ) =>
     useMutation(async (args: Omit<SubmitStorageFormClearArgs, 'formId'>) => {
-      const attachmentSizes = await getAttachmentSizes(args)
-      // If there are no attachments, submit form without virus scanning by passing in empty list
-      if (attachmentSizes.length === 0) {
-        return f({
-          ...args,
-          fieldIdToQuarantineKeyMap: [],
-          formId,
-          submissionId,
-        })
-      }
-      // Step 1: Get presigned post data for all attachment fields
-      return (
-        getAttachmentPresignedPostData({ ...args, formId, attachmentSizes })
-          .then(
-            // Step 2: Upload attachments to quarantine bucket asynchronously
-            (fieldToPresignedPostDataMap) =>
-              Promise.all(
-                fieldToPresignedPostDataMap.map(
-                  async (fieldToPresignedPostData) => {
-                    const attachmentFile =
-                      args.formInputs[fieldToPresignedPostData.id]
-
-                    // Check if response is a File object (from an attachment field)
-                    if (!(attachmentFile instanceof File))
-                      throw new Error('Field is not attachment')
-
-                    const uploadResponse = await uploadAttachmentToQuarantine(
-                      fieldToPresignedPostData.presignedPostData,
-                      attachmentFile,
-                    )
-
-                    // If status code is not 200-299, throw error
-                    if (
-                      uploadResponse.status < 200 ||
-                      uploadResponse.status > 299
-                    )
-                      throw new Error(
-                        `Attachment upload failed - ${uploadResponse.statusText}`,
-                      )
-
-                    const quarantineBucketKey =
-                      fieldToPresignedPostData.presignedPostData.fields.key
-
-                    if (!quarantineBucketKey)
-                      throw new Error(
-                        'key is not defined in presigned post data',
-                      )
-
-                    return {
-                      fieldId: fieldToPresignedPostData.id,
-                      quarantineBucketKey,
-                    } as FieldIdToQuarantineKeyType
-                  },
-                ),
-              ),
-          )
-          // Step 3: Submit form with keys to quarantine bucket attachments
-          .then((fieldIdToQuarantineKeyMap) => {
-            return f({
-              ...args,
-              fieldIdToQuarantineKeyMap,
-              formId,
-              submissionId,
-            })
-          })
+      const { formInputs, uploads, answers } = prepareAttachmentUploads(
+        args.formFields,
+        args.formInputs,
       )
+      const keys = new Map<string, string>()
+      if (uploads.size) {
+        const posts = await getAttachmentPresignedPostData({
+          formId,
+          attachmentSizes: Array.from(uploads, ([id, file]) => ({
+            id,
+            size: file.size,
+          })),
+        })
+        await Promise.all(
+          posts.map(async ({ id, presignedPostData }) => {
+            const file = uploads.get(id)
+            if (!file) throw new Error('Field is not attachment')
+            const result = await uploadAttachmentToQuarantine(
+              presignedPostData,
+              file,
+            )
+            if (result.status < 200 || result.status > 299)
+              throw new Error(`Attachment upload failed - ${result.statusText}`)
+            const key = presignedPostData.fields.key
+            if (!key)
+              throw new Error('key is not defined in presigned post data')
+            keys.set(id, key)
+          }),
+        )
+      }
+      return f({
+        ...args,
+        formInputs,
+        formId,
+        submissionId,
+        fieldIdToQuarantineKeyMap: answers(keys),
+      })
     })
 
   const submitStorageModeFormMutation =
