@@ -899,6 +899,7 @@ export const PublicFormProvider = ({
     // Empty (tokenless / flag-off link) → undefined so JSON.stringify drops
     // `stepToken` from the PUT body, keeping it byte-identical to today.
     stepToken || undefined,
+    previousMultiAttachments,
   )
 
   const form = data?.form
