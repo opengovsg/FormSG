@@ -21,6 +21,13 @@ import { mapRouteError } from './stripe.utils'
 
 const logger = createLoggerWithLabel(module)
 
+// https://docs.stripe.com/keys
+const STRIPE_LIVE_SECRET_KEY_PREFIXES = [
+  'sk_live_',
+  'rk_live_',
+  'sk_org_live_',
+] as const
+
 /**
  * Middleware which validates that a request came from Stripe webhook by
  * checking the presence of Stripe-Signature in request header
@@ -88,10 +95,14 @@ const _handleStripeEventUpdates: ControllerHandler<
     meta: logMeta,
   })
 
-  // Connect can deliver test events to a live webhook endpoint.
+  // rationale: Stripe Connect sends both live and test events to production
+  // webhook URLs. Skip test events only when FormSG uses a live API key.
+  // https://docs.stripe.com/connect/webhooks?accounts-namespace=v1
   if (
     event.livemode === false &&
-    /^(sk|rk)_live_/.test(paymentConfig.stripeSecretKey)
+    STRIPE_LIVE_SECRET_KEY_PREFIXES.some((prefix) =>
+      paymentConfig.stripeSecretKey.startsWith(prefix),
+    )
   ) {
     return res.sendStatus(StatusCodes.ACCEPTED)
   }

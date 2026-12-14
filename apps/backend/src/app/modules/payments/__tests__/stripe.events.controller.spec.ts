@@ -42,14 +42,46 @@ describe('stripe.events.controller', () => {
   })
 
   describe('_handleStripeEventUpdates', () => {
-    it('acknowledges a test refund on a live endpoint before processing it', async () => {
+    it.each(['sk_live_fixture', 'rk_live_fixture', 'sk_org_live_fixture'])(
+      'should return 202 ACCEPTED without processing a test refund when using %s',
+      async (key) => {
+        const originalKey = paymentConfig.stripeSecretKey
+        paymentConfig.stripeSecretKey = key
+        try {
+          jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce({
+            type: 'charge.refund.updated',
+            livemode: false,
+          } as Stripe.Event)
+          const mockRes = expressHandler.mockResponse()
+
+          await _handleStripeEventUpdatesForTest(
+            buildMockReq(),
+            mockRes,
+            jest.fn(),
+          )
+
+          expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
+            StatusCodes.ACCEPTED,
+          )
+          expect(MockStripeService.handleStripeEvent).not.toHaveBeenCalled()
+        } finally {
+          paymentConfig.stripeSecretKey = originalKey
+        }
+      },
+    )
+
+    it('should process a test refund and return 200 OK when using a Stripe test key', async () => {
       const originalKey = paymentConfig.stripeSecretKey
-      paymentConfig.stripeSecretKey = 'sk_live_fixture'
+      paymentConfig.stripeSecretKey = 'sk_test_fixture'
       try {
-        jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce({
+        const event = {
           type: 'charge.refund.updated',
           livemode: false,
-        } as Stripe.Event)
+        } as Stripe.Event
+        jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce(event)
+        MockStripeService.handleStripeEvent.mockReturnValueOnce(
+          okAsync(undefined),
+        )
         const mockRes = expressHandler.mockResponse()
 
         await _handleStripeEventUpdatesForTest(
@@ -58,10 +90,10 @@ describe('stripe.events.controller', () => {
           jest.fn(),
         )
 
+        expect(MockStripeService.handleStripeEvent).toHaveBeenCalledTimes(1)
         expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
-          StatusCodes.ACCEPTED,
+          StatusCodes.OK,
         )
-        expect(MockStripeService.handleStripeEvent).not.toHaveBeenCalled()
       } finally {
         paymentConfig.stripeSecretKey = originalKey
       }
