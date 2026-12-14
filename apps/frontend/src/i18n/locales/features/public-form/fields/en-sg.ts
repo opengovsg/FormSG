@@ -19,7 +19,8 @@ export const enSG: Fields = {
     dragActive: 'Drop the file here',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
-    maxAttachmentSize: 'Maximum total size: {readableMaxSize}',
+    maxAttachmentSize:
+      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nNumber of files: {fileCount}/{maxFiles}',
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
@@ -39,7 +40,7 @@ export const enSG: Fields = {
       invalidFilename:
         'A file name is too long or has characters we cannot accept. Rename the file to attach it.',
       totalSizeTooLarge:
-        'Your files can add up to {readableMaxSize} in total. Remove a file or attach smaller ones.',
+        'You can only add up to {readableMaxSize} of attachments in total. Remove an attachment or use a smaller one.',
       zipFileInvalidType:
         'The following file extensions in your zip file are not valid: {stringOfInvalidExtensions}',
       zipLimitExceeded:

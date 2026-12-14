@@ -17,6 +17,8 @@ export const msSG: PartialDeep<Fields> = {
   attachment: {
     attachmentSizeCounter:
       'Saiz fail: {usedSize, number, ::@##}/{readableMaxSize}',
+    maxAttachmentSize:
+      'Jumlah saiz fail: {usedSize, number, ::@##}/{readableMaxSize}\nBilangan fail: {fileCount}/{maxFiles}',
   },
   email: {
     validation: {
