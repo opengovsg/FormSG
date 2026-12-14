@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.99.0](https://github.com/opengovsg/formsg/compare/v9.98.1...v9.99.0) (2026-12-14)
+
+
+### Features
+
+* **builder:** pick allowed file types from a dropdown (#10788) ([#10788](https://github.com/opengovsg/formsg/commit/1ac7ca823f37c3a715bb838e3df4d14a357a6f71))
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from webhook payloads (#10805) ([#10805](https://github.com/opengovsg/formsg/commit/db412cba46257521c2ad84fd6be695af473bdcdb))
+* **submission:** validate signatures and bound PDF rendering (#10800) ([#10800](https://github.com/opengovsg/formsg/commit/f506235cafceaa38725cfcac716f0d2034bb32e6))
+
 ## [9.98.1](https://github.com/opengovsg/formsg/compare/v9.98.0...v9.98.1) (2026-12-14)
 
 ## [9.98.0](https://github.com/opengovsg/formsg/compare/v9.97.5...v9.98.0) (2026-12-14)
