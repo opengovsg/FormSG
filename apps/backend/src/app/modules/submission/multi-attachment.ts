@@ -160,12 +160,19 @@ export const nameMultiAttachmentAnswersV4 = <
 
 const uploadList = z
   .array(
-    z
-      .object({
-        name: z.string().min(1),
-        key: z.string().uuid(),
-      })
-      .strict(),
+    z.union([
+      z.object({ name: z.string().min(1), key: z.string().uuid() }).strict(),
+      z
+        .object({
+          name: z.string().min(1),
+          retainedIndex: z
+            .number()
+            .int()
+            .min(0)
+            .max(MAX_ATTACHMENTS_PER_FIELD - 1),
+        })
+        .strict(),
+    ]),
   )
   .min(1)
   .max(MAX_ATTACHMENTS_PER_FIELD)
@@ -198,10 +205,12 @@ export const scanMultiAttachment = <E>({
   id,
   manifest,
   scan,
+  retained,
 }: {
   id: string
   manifest: string
   scan: (file: { name: string; key: string }) => ResultAsync<Buffer, E>
+  retained?: (index: number, name: string) => Promise<Buffer>
 }): ResultAsync<MultiAttachmentFiles, E | InvalidMultiAttachmentError> => {
   const reject = (reason: string) => {
     logger.error({
@@ -222,19 +231,52 @@ export const scanMultiAttachment = <E>({
     (names.some((name) => name.includes('/')) && 'filename_has_folder') ||
     findInvalidFileNameReason(names) ||
     findFileNameClash(names)?.reason ||
-    (new Set(entries.map((entry) => entry.key)).size !== entries.length &&
+    (!retained &&
+      entries.some((entry) => 'retainedIndex' in entry) &&
+      'retained_without_previous_step') ||
+    (new Set(
+      entries.map((entry) =>
+        'key' in entry ? entry.key : entry.retainedIndex,
+      ),
+    ).size !== entries.length &&
       'duplicate_key')
   if (invalidNameReason) return errAsync(reject(invalidNameReason))
 
   const sizeLimit = fileSizeLimitBytes(FormResponseMode.Encrypt)
   let totalBytes = 0
-  const scanWithinSizeLimit = (entry: (typeof entries)[number]) =>
-    scan(entry).andThen((content) => {
-      totalBytes += content.length
+  const readRetained = (
+    read: NonNullable<typeof retained>,
+    index: number,
+    name: string,
+  ) =>
+    ResultAsync.fromPromise(read(index, name), (error) => {
+      logger.error({
+        message: 'Could not read a file kept from the previous step',
+        meta: {
+          action: 'scanMultiAttachment',
+          fieldId: id,
+          retainedIndex: index,
+          errorName: error instanceof Error ? error.name : typeof error,
+        },
+      })
+      return new InvalidMultiAttachmentError()
+    })
+  const scanWithinSizeLimit = (
+    entry: (typeof entries)[number],
+  ): ResultAsync<Buffer, E | InvalidMultiAttachmentError> => {
+    const content: ResultAsync<Buffer, E | InvalidMultiAttachmentError> =
+      'key' in entry
+        ? scan(entry)
+        : retained
+          ? readRetained(retained, entry.retainedIndex, entry.name)
+          : errAsync(reject('retained_without_previous_step'))
+    return content.andThen((bytes) => {
+      totalBytes += bytes.length
       return totalBytes > sizeLimit
         ? err(reject('total_size_exceeded'))
-        : ok(content)
+        : ok(bytes)
     })
+  }
 
   return ResultAsync.fromPromise(
     scanInBatches(entries, scanWithinSizeLimit, scansAtOnce(4)),
