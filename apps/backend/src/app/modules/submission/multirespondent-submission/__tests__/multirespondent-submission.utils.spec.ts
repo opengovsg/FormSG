@@ -506,6 +506,30 @@ describe('multirespondent-submission.utils', () => {
       isMrfChildrenEnabled: false,
     }
 
+    it('identifies the configured field when the submitted type differs', () => {
+      const fieldId = new ObjectId().toHexString()
+      const result = validateMrfFieldResponses({
+        ...CHILDREN_GATE_CLOSED,
+        formId: 'mockFormId',
+        visibleFieldIds: new Set([fieldId]),
+        formFields: [
+          generateDefaultField(BasicField.ShortText, { _id: fieldId }),
+        ] as FormFieldDto[],
+        responses: {
+          [fieldId]: {
+            fieldType: BasicField.LongText,
+            answer: { value: 'text' },
+            question: 'Question',
+            provenance: {},
+          },
+        } as ParsedClearFormFieldResponsesV4,
+      })
+
+      expect(result._unsafeUnwrapErr()).toMatchObject({
+        fieldMeta: { fieldId, fieldType: BasicField.ShortText },
+      })
+    })
+
     describe('Children gate', () => {
       const mockFormId = 'mockFormId'
       const childrenFieldId = new ObjectId().toHexString()
@@ -557,6 +581,12 @@ describe('multirespondent-submission.utils', () => {
 
         expect(result.isErr()).toBe(true)
         expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidateFieldErrorV4)
+        expect(result._unsafeUnwrapErr()).toMatchObject({
+          fieldMeta: {
+            fieldId: childrenFieldId,
+            fieldType: BasicField.Children,
+          },
+        })
         expect(result._unsafeUnwrapErr().message).toBe(
           'Children field type is not supported for this MRF submission',
         )
@@ -876,6 +906,12 @@ describe('multirespondent-submission.utils', () => {
         const result = act()
 
         expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidateFieldErrorV4)
+        expect(result._unsafeUnwrapErr()).toMatchObject({
+          fieldMeta: {
+            fieldId: requiredFieldId,
+            fieldType: BasicField.ShortText,
+          },
+        })
       })
 
       it('should accept when the missing required field is hidden by logic', () => {

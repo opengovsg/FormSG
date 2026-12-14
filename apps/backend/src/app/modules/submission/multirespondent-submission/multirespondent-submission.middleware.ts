@@ -84,6 +84,7 @@ import {
   StepTokenVerificationError,
   SubmissionEncryptionVerificationError,
   SubmissionNotFoundError,
+  ValidateFieldErrorV4,
 } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
@@ -985,7 +986,10 @@ export const validateMultirespondentSubmission = async (
       .mapErr((error) => {
         logger.error({
           message: 'Validation failed on incoming multirespondent submission',
-          meta: logMeta,
+          meta: {
+            ...logMeta,
+            ...(error instanceof ValidateFieldErrorV4 && error.fieldMeta),
+          },
           error,
         })
 
