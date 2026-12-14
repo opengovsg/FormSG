@@ -396,7 +396,6 @@ Each entry in `submittedSteps` describes one completed step:
 | `submittedAt`             | ISO 8601 time when the step was submitted.                            |
 | `status`                  | `APPROVED` or `REJECTED`, present on approval steps.                  |
 | `nextStepRecipientEmails` | Optional list of recipients resolved for the next step.               |
-| `submitterId`             | Optional hashed submitter identifier, not a plaintext identity value. |
 
 To process each step once, store the pair `(submissionId, workflowStep)` and skip a delivery you have already seen.
 
