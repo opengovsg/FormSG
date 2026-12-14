@@ -139,8 +139,27 @@ reply_in_thread() {
     '{ channel: $channel, thread_ts: $ts, text: $text }')" >/dev/null || true
 }
 
+# Approval history spans attempts. Only current-attempt jobs can establish
+# that a rerun has passed review. The ECS base image job is not gated.
+production_started_or_finished() {
+  gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
+    jq -es '
+      [.[].jobs[] | select(.name | test("^Deploy .* to production / "))
+        | select(.name | contains(" / Ensure base images / ") | not)] as $jobs
+      | ($jobs | map(.name | split(" / ")[0]) | unique | length) == 4
+        and all($jobs[]; .status == "in_progress" or .status == "completed")
+    ' >/dev/null
+}
+
 outcome_text() {
-  local minutes="$1" approvals rejected approved
+  local duration="" approvals rejected approved
+  if [[ -n "${1:-}" ]]; then
+    duration=" after $(format_duration "$1")"
+  fi
+  if ((GITHUB_RUN_ATTEMPT > 1)); then
+    echo ":white_circle: ${release_link} is no longer waiting for approval"
+    return
+  fi
   approvals=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/approvals" 2>/dev/null || echo "[]")
   rejected=$(jq -r --arg env "${ENVIRONMENT}" \
     '[.[] | select(.state == "rejected" and any(.environments[]; .name == $env)) | .user.login] | unique | join(", ")' \
@@ -149,11 +168,23 @@ outcome_text() {
     '[.[] | select(.state == "approved" and any(.environments[]; .name == $env)) | .user.login] | unique | join(", ")' \
     <<<"${approvals}")
   if [[ -n "${rejected}" ]]; then
-    echo ":x: ${release_link} was rejected by \`${rejected}\` after $(format_duration "${minutes}")"
+    echo ":x: ${release_link} was rejected by \`${rejected}\`${duration}"
   elif [[ -n "${approved}" ]]; then
-    echo ":white_check_mark: ${release_link} was approved by \`${approved}\` after $(format_duration "${minutes}")"
+    echo ":white_check_mark: ${release_link} was approved by \`${approved}\`${duration}"
   else
     echo ":white_circle: ${release_link} is no longer waiting for approval"
+  fi
+}
+
+report_decision() {
+  local ts="$1" decision response
+  decision=$(outcome_text "${2:-}")
+  if [[ -n "$ts" ]]; then
+    update_message "$ts" "$(final_payload "$decision")"
+    reply_in_thread "$ts" "$decision"
+  else
+    response=$(slack chat.postMessage "$(final_payload "$decision" | message)")
+    echo "ts=$(jq -er '.ts' <<<"$response")" >> "$GITHUB_OUTPUT"
   fi
 }
 
@@ -167,6 +198,12 @@ watch() {
     count=$(pending_count)
     if [[ "${count}" != "error" ]] && ((count > 0)); then
       break
+    fi
+    # Review may have finished before the first poll. Never infer that
+    # from an empty pending list alone, or from a previous attempt.
+    if [[ "$count" == "0" ]] && production_started_or_finished; then
+      report_decision "${SLACK_THREAD_TS:-}"
+      return 0
     fi
     if (($(date +%s) >= detect_deadline)); then
       echo "The run never requested review for ${ENVIRONMENT}; nothing to post."
@@ -201,10 +238,7 @@ watch() {
       sleep 20
       count=$(pending_count)
       if [[ "${count}" == "0" ]]; then
-        local decision
-        decision=$(outcome_text "$(minutes_since "$started")")
-        update_message "$ts" "$(final_payload "$decision")"
-        reply_in_thread "$ts" "$decision"
+        report_decision "$ts" "$(minutes_since "$started")"
         rm -f "${STATE_FILE}"
         echo "Review finished; updated the Slack message."
         return 0

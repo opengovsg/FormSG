@@ -61,7 +61,18 @@ case "$*" in
       touch pending
       echo '[{"environment":{"name":"production"}}]'
     fi ;;
-  */approvals) echo '[{"state":"approved","environments":[{"name":"production"}],"user":{"login":"dev"}}]' ;;
+  */approvals)
+    jq -n --arg state "${REVIEW:-approved}" '[{state:$state,environments:[{name:"production"}],user:{login:"dev"}}]' ;;
+  */attempts/"$GITHUB_RUN_ATTEMPT"/jobs\?per_page=100)
+    jq -n --arg state "$JOB_STATE" '{
+      jobs: [
+        {name:"Deploy app to production / Deploy / Ensure base images / Build base images",status:"completed"},
+        {name:"Deploy app to production / Deploy / Deploy to ECS",status:$state},
+        {name:"Deploy PDF generator to production / Deploy / SAM",status:"completed"},
+        {name:"Deploy scheduled closure to production / Deploy / SAM",status:"completed"},
+        {name:"Deploy virus scanner to production / Deploy / GuardDuty",status:"completed"}
+      ]}' ;;
+
 esac
 MOCK
 cat > curl <<'MOCK'
@@ -76,7 +87,7 @@ notify="$scripts/notify_prod_approval.sh"
 bash "$notify" start
 grep -qx 'ts=123.4' "$GITHUB_OUTPUT"
 export SLACK_THREAD_TS=123.4
-bash "$notify" watch
+GITHUB_RUN_ATTEMPT=1 bash "$notify" watch
 RESULTS='{"deploy-prod":{"result":"success"}}' bash "$notify" result
 RESULTS='{"smoke-stg":{"result":"failure"},"deploy-prod":{"result":"skipped"}}' bash "$notify" result
 RESULTS='{"deploy-prod":{"result":"cancelled"}}' bash "$notify" result
@@ -90,4 +101,25 @@ jq -es '
   (.[1:] | all((.ts // .thread_ts) == "123.4")) and
   (map(select(.blocks)) | all(.blocks[-1].text.text | contains("Fix &lt;test&gt;")))
 ' messages >/dev/null
+# A review completed before the first poll. No sleeps, reminders or invented duration.
+printf '#!/bin/bash\nexit 1\n' > ./sleep
+export DETECT_TIMEOUT_SECONDS=0
+for review in approved rejected; do
+  : > messages
+  GITHUB_RUN_ATTEMPT=1 JOB_STATE=completed REVIEW="$review" bash "$notify" watch
+  jq -es --arg review "$review" '
+    length == 2 and .[0].ts == "123.4" and .[1].thread_ts == "123.4" and
+    (.[0].text | contains($review + " by `dev`") and (contains("after") | not))
+  ' messages >/dev/null
+done
+
+# An old approval and finished base images must not bypass a new ECS review.
+: > messages
+JOB_STATE=waiting bash "$notify" watch
+[[ ! -s messages ]]
+JOB_STATE=in_progress REVIEW=rejected bash "$notify" watch
+jq -es 'length == 2 and (.[0].text | contains("no longer waiting"))' messages >/dev/null
+: > messages
+SLACK_THREAD_TS="" JOB_STATE=completed bash "$notify" watch
+jq -es 'length == 1 and .[0].ts == null' messages >/dev/null
 echo "Release checks passed"
