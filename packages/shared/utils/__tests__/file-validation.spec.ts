@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+  createZipBudget,
   getFileExtension,
   getInvalidFileExtensionsInZip,
   isAllowedFileType,
@@ -200,6 +201,22 @@ describe('File validation utils', () => {
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
       await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
+        'Zip file is too large when unzipped',
+      )
+    })
+
+    it('should reject when zips sharing a budget together unzip past the size limit', async () => {
+      const file = await new JSZip()
+        .file('a.zip', await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES * 0.6), {
+          compression: 'DEFLATE',
+        })
+        .generateAsync({ type: 'nodebuffer' })
+      const budget = createZipBudget()
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, budget),
+      ).resolves.toEqual([])
+      await expect(getInvalidFileExtensionsInZip(file, budget)).rejects.toThrow(
         'Zip file is too large when unzipped',
       )
     })

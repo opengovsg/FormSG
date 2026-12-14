@@ -176,11 +176,16 @@ const buildEntry = (
         ...pickBase(field),
         ...computeYesNoAnswerValue((answer as StringAnswerV4)?.value),
       }
-    case BasicField.Attachment:
+    case BasicField.Attachment: {
+      const attachment = answer as AttachmentAnswerV4 | undefined
       return {
         ...pickBase(field),
-        ...computeAttachmentAnswerValue((answer as AttachmentAnswerV4)?.value),
+        ...computeAttachmentAnswerValue(
+          attachment?.value,
+          attachment?.filenames,
+        ),
       }
+    }
     case BasicField.Checkbox:
       return {
         ...pickBase(field),
