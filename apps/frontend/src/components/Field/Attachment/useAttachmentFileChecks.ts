@@ -23,8 +23,10 @@ type PreparedFile =
 export const useAttachmentFileChecks = ({
   allowedFileTypes,
   maxSize,
+  tooLargeErrorKey = 'fileTooLarge',
 }: Pick<DropzoneProps, 'maxSize'> & {
   allowedFileTypes?: string[]
+  tooLargeErrorKey?: 'fileTooLarge' | 'totalSizeTooLarge'
 }) => {
   const { t } = useTranslation()
   const publicFormId = useContext(PublicFormContext)?.formId
@@ -142,14 +144,14 @@ export const useAttachmentFileChecks = ({
         return {
           code: 'file-too-large',
           message: t(
-            'features.publicForm.components.fields.attachment.error.fileTooLarge',
+            `features.publicForm.components.fields.attachment.error.${tooLargeErrorKey}`,
             { readableMaxSize },
           ),
         }
       }
       return null
     },
-    [maxSize, readableMaxSize, t],
+    [maxSize, readableMaxSize, t, tooLargeErrorKey],
   )
 
   return {
