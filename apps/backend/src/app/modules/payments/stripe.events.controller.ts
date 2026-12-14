@@ -95,7 +95,7 @@ const _handleStripeEventUpdates: ControllerHandler<
   })
 
   // RATIONALE: Stripe Connect sends both live and test events to production
-  // webhook URLs. Skip test events only when FormSG uses a live API key.
+  // webhook URLs.
   if (
     event.livemode === false &&
     STRIPE_LIVE_SECRET_KEY_PREFIXES.some((prefix) =>
