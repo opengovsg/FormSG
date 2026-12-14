@@ -10,7 +10,10 @@ import {
 import { useToast } from '~hooks/useToast'
 
 import { useStorePrefillQuery } from './hooks/useStorePrefillQuery'
-import { prepareAttachmentUploads } from './utils/attachmentUploads'
+import {
+  prepareAttachmentUploads,
+  type PreviousMultiAttachments,
+} from './utils/attachmentUploads'
 import { setExpectedAuthFormId } from './utils/authRedirectStorage'
 import {
   FieldIdToQuarantineKeyType,
@@ -101,6 +104,7 @@ export const usePublicFormMutations = (
   submissionId?: string,
   submissionSecretKey?: string,
   stepToken?: string,
+  previousFiles?: PreviousMultiAttachments,
 ) => {
   const submitEmailModeFormMutation = useMutation(
     (args: Omit<SubmitEmailFormArgs, 'formId'>) => {
@@ -127,6 +131,7 @@ export const usePublicFormMutations = (
       const { formInputs, uploads, answers } = prepareAttachmentUploads(
         args.formFields,
         args.formInputs,
+        submissionId ? previousFiles : undefined,
       )
       const keys = new Map<string, string>()
       if (uploads.size) {

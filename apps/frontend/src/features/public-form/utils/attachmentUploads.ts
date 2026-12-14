@@ -14,9 +14,11 @@ const isFileArray = (value: unknown): value is File[] =>
 export const prepareAttachmentUploads = (
   fields: FormFieldDto[],
   inputs: FormFieldValues,
+  previous: PreviousMultiAttachments = {},
 ) => {
   const formInputs = { ...inputs }
   const uploads = new Map<string, File>()
+  const retained = new Map<string, number>()
   const fieldsWithFiles = new Map<string, File | File[]>()
   for (const field of fields) {
     if (field.fieldType !== BasicField.Attachment) continue
@@ -27,9 +29,12 @@ export const prepareAttachmentUploads = (
         delete formInputs[id]
         continue
       }
-      value.forEach((file, index) =>
-        uploads.set(attachmentFileId(id, index), file),
-      )
+      value.forEach((file, index) => {
+        const part = attachmentFileId(id, index)
+        const previousIndex = previous[id]?.indexOf(file) ?? -1
+        if (previousIndex < 0) uploads.set(part, file)
+        else retained.set(part, previousIndex)
+      })
       fieldsWithFiles.set(id, value)
       formInputs[id] = new File([], id)
     } else if (value instanceof File) {
@@ -48,10 +53,13 @@ export const prepareAttachmentUploads = (
       fieldId,
       quarantineBucketKey: Array.isArray(value)
         ? JSON.stringify(
-            value.map((file, index) => ({
-              name: file.name,
-              key: keyFor(attachmentFileId(fieldId, index)),
-            })),
+            value.map((file, index) => {
+              const part = attachmentFileId(fieldId, index)
+              const retainedIndex = retained.get(part)
+              return retainedIndex === undefined
+                ? { name: file.name, key: keyFor(part) }
+                : { name: file.name, retainedIndex }
+            }),
           )
         : keyFor(fieldId),
     }))

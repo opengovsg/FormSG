@@ -21,6 +21,8 @@ import { PublicFormContext } from '~features/public-form/PublicFormContext'
 import { BaseFieldProps, FieldContainer } from '../FieldContainer'
 import { AttachmentFieldInput, AttachmentFieldSchema } from '../types'
 
+import { cloneNewFilesPreservingExistingReferences } from './cloneNewFilesPreservingExistingReferences'
+
 export interface AttachmentFieldProps extends BaseFieldProps {
   schema: AttachmentFieldSchema
   disableRequiredValidation?: boolean
@@ -125,17 +127,18 @@ export const AttachmentField = ({
   )
 
   const handleFilesChange = useCallback(
-    (onChange: ControllerRenderProps['onChange']) => async (files: File[]) => {
-      if (schema.disabled) {
-        return
-      }
-      clearErrors(fieldName)
-      const clones = await Promise.all(
-        files.map((file) => ('__dirtyField' in file ? file : cloneFile(file))),
-      )
-      const readableClones = clones.filter((file) => file !== null)
-      return onChange(readableClones)
-    },
+    (onChange: ControllerRenderProps['onChange'], current: File[]) =>
+      async (files: File[]) => {
+        if (schema.disabled) return
+        clearErrors(fieldName)
+        return onChange(
+          await cloneNewFilesPreservingExistingReferences(
+            current,
+            files,
+            cloneFile,
+          ),
+        )
+      },
     [clearErrors, cloneFile, fieldName, schema.disabled],
   )
 
@@ -153,7 +156,10 @@ export const AttachmentField = ({
               maxFiles={MAX_ATTACHMENTS_PER_FIELD}
               accept={VALID_EXTENSIONS}
               allowedFileTypes={allowedFileTypes}
-              onChange={handleFilesChange(onChange)}
+              onChange={handleFilesChange(
+                onChange,
+                Array.isArray(value) ? value : [],
+              )}
               onError={setErrorMessage}
               title={`${schema.questionNumber}. ${schema.title}`}
               showDownload={showDownload}
