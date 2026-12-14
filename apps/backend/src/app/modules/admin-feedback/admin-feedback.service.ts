@@ -133,7 +133,7 @@ export const updateAdminFeedback = ({
       },
       { $set: updateObj },
       { returnDocument: 'before', projection: { csat: 1, triggerSource: 1 } },
-    ).exec(),
+    ),
     (error) => {
       logger.error({
         message: 'Database error when updating admin feedback document',

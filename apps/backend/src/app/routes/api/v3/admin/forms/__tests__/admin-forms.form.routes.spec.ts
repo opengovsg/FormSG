@@ -3642,9 +3642,8 @@ describe('admin-form.form.routes', () => {
 
     it('should return 500 when db error occurs', async () => {
       // Arrange
-      // Mock db error during updateOne
       jest
-        .spyOn(AdminFeedbackModel, 'updateOne')
+        .spyOn(AdminFeedbackModel, 'findOneAndUpdate')
         .mockRejectedValueOnce(new DatabaseError() as unknown as never)
 
       // Act

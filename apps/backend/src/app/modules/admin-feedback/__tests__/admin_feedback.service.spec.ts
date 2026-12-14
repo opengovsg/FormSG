@@ -291,9 +291,7 @@ describe('feedback.service', () => {
       // Arrange
       jest
         .spyOn(AdminFeedbackModel, 'findOneAndUpdate')
-        .mockReturnValueOnce({
-          exec: () => Promise.reject(new DatabaseError()),
-        } as ReturnType<typeof AdminFeedbackModel.findOneAndUpdate>)
+        .mockRejectedValueOnce(new DatabaseError())
 
       // Act
       const actualResult = await AdminFeedbackService.updateAdminFeedback({
