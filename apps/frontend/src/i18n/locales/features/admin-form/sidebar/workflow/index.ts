@@ -299,6 +299,8 @@ export interface Workflow {
     header: string
     subheader: string
     cta: string
+    guided: string
+    manual: string
   }
   guided: {
     continue: string

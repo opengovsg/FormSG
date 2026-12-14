@@ -290,6 +290,20 @@ NoWorkflow.parameters = {
   },
 }
 
+const guidedModeFlag = new GrowthBook({
+  features: { [featureFlags.mrfGuidedMode]: { defaultValue: true } },
+})
+
+export const NoWorkflowGuidedModeOffered = Template.bind({})
+NoWorkflowGuidedModeOffered.decorators = [
+  (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={guidedModeFlag}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
+NoWorkflowGuidedModeOffered.parameters = NoWorkflow.parameters
+
 export const NoWorkflowFormOpen = Template.bind({})
 NoWorkflowFormOpen.parameters = {
   msw: {
