@@ -148,12 +148,12 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       readableMaxSize,
       getRejectionErrorMessage,
       prepareFile,
+      getZipError,
       fileValidator,
     } = useAttachmentFileChecks({ allowedFileTypes, maxSize })
 
-    // The whitelist settings field holds a stand-in file with no size
-    const showCounters =
-      showFileSize && readableMaxSize && (!value || Number.isFinite(value.size))
+    const hasKnownFileSize = !value || Number.isFinite(value.size)
+    const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
     const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
       async ([acceptedFile], rejectedFiles) => {
@@ -161,11 +161,13 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
         if (firstRejection) {
           return onError?.(getRejectionErrorMessage(firstRejection))
         }
+        const zipError = await getZipError([acceptedFile])
+        if (zipError) return onError?.(zipError)
         const prepared = await prepareFile(acceptedFile)
         if (prepared.kind === 'error') return onError?.(prepared.errorMessage)
         onChange(prepared.file)
       },
-      [getRejectionErrorMessage, onChange, onError, prepareFile],
+      [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
     )
 
     const { getRootProps, getInputProps, isDragActive, rootRef } = useDropzone({
