@@ -153,9 +153,12 @@ export const handleStreamFormIssues: ControllerHandler<
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error writing issue to HTTP stream.',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error writing issue to HTTP stream.',
+          errorMessageKey: adminFormErrorKey('exports.issue.stream'),
+        }),
+      )
     })
     .on('close', () => {
       logger.info({

@@ -54,6 +54,7 @@ import {
   SmsCountsDto,
   StartPageUpdateDto,
   SubmissionCountQueryDto,
+  SuccessMessageDto,
   WebhookSettingsUpdateDto,
 } from 'formsg-shared/types'
 import {
@@ -105,7 +106,7 @@ import {
   EditFieldError,
   GoGovServerError,
 } from './admin-form.errors'
-import { adminFormErrorKey } from './admin-form.i18n'
+import { adminFormErrorKey, adminFormSuccessKey } from './admin-form.i18n'
 import {
   createWorkflowStepValidator,
   deleteWorkflowStepValidator,
@@ -825,9 +826,12 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error writing feedback to HTTP stream',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error writing feedback to HTTP stream',
+          errorMessageKey: adminFormErrorKey('exports.feedback.stream'),
+        }),
+      )
     })
     .on('close', () => {
       logger.info({
@@ -931,7 +935,12 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
           userId: sessionUserId,
         })
       })
-      .map(() => res.json({ message: 'Form has been archived' }))
+      .map(() =>
+        res.json({
+          message: 'Form has been archived',
+          messageKey: adminFormSuccessKey('archived'),
+        }),
+      )
       .mapErr((error) => {
         logger.warn({
           message: 'Error occurred when archiving form',
@@ -2495,7 +2504,7 @@ export const handleGetWebhookSettings = [
  */
 export const submitEncryptPreview: ControllerHandler<
   { formId: string },
-  { message: string; submissionId: string } | ErrorDto,
+  (SuccessMessageDto & { submissionId: string }) | ErrorDto,
   EncryptSubmissionDto
 > = async (req, res) => {
   const { formId } = req.params
@@ -2531,6 +2540,7 @@ export const submitEncryptPreview: ControllerHandler<
       // Return the reply early to the submitter
       return res.json({
         message: 'Form submission successful.',
+        messageKey: adminFormSuccessKey('submission'),
         submissionId: fakeSubmissionId,
       })
     })

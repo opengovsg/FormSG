@@ -22,6 +22,8 @@ export interface ErrorDto {
 
 export interface SuccessMessageDto {
   message: string
+  messageKey?: string
+  messageParams?: I18nMessageParams
 }
 
 export interface PrivateFormErrorDto extends ErrorDto {
