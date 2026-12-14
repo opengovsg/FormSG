@@ -70,9 +70,13 @@
               {
                 "case": { "$eq": ["$_id.trigger", "publish"] },
                 "then": "Publishing"
+              },
+              {
+                "case": { "$in": ["$_id.trigger", ["download-v1", "download-v2"]] },
+                "then": "Accessing responses"
               }
             ],
-            "default": "Accessing responses"
+            "default": "Unattributed"
           }
         }
       },
