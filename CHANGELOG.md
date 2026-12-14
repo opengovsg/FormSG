@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.97.3](https://github.com/opengovsg/formsg/compare/v9.97.2...v9.97.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **frontend:** upgrade PapaParse to 5.7.1 for CVE-2026-127056 (#10795) ([#10795](https://github.com/opengovsg/formsg/commit/14afdad9fb950f461735b3f8ea0142660444724c))
+* **payments:** acknowledge Stripe test events on live endpoints (#10789) ([#10789](https://github.com/opengovsg/formsg/commit/04c4f07b1e8f4e867d64e2ff199d056506c3bc94))
+
+
+### Tests
+
+* **frontend:** wait for ResponsesTab results before Storybook capture (#10794) ([#10794](https://github.com/opengovsg/formsg/commit/1d755d39c336b391624dcf189b0c3f31985bafe9))
+
+
+### Dependencies
+
+* **deps:** upgrade canvas to 3.2.5 to patch GIF decoder (#10793) ([#10793](https://github.com/opengovsg/formsg/commit/567e6c5cd4d4921c15be685db3a841259912c3ff))
+
 ## [9.97.2](https://github.com/opengovsg/formsg/compare/v9.97.1...v9.97.2) (2026-12-14)
 
 ## [9.97.1](https://github.com/opengovsg/formsg/compare/v9.97.0...v9.97.1) (2026-12-11)
