@@ -21,7 +21,6 @@ import { mapRouteError } from './stripe.utils'
 
 const logger = createLoggerWithLabel(module)
 
-// https://docs.stripe.com/keys
 const STRIPE_LIVE_SECRET_KEY_PREFIXES = [
   'sk_live_',
   'rk_live_',
@@ -95,9 +94,8 @@ const _handleStripeEventUpdates: ControllerHandler<
     meta: logMeta,
   })
 
-  // rationale: Stripe Connect sends both live and test events to production
+  // RATIONALE: Stripe Connect sends both live and test events to production
   // webhook URLs. Skip test events only when FormSG uses a live API key.
-  // https://docs.stripe.com/connect/webhooks?accounts-namespace=v1
   if (
     event.livemode === false &&
     STRIPE_LIVE_SECRET_KEY_PREFIXES.some((prefix) =>

@@ -70,34 +70,40 @@ describe('stripe.events.controller', () => {
       },
     )
 
-    it('should process a test refund and return 200 OK when using a Stripe test key', async () => {
-      const originalKey = paymentConfig.stripeSecretKey
-      paymentConfig.stripeSecretKey = 'sk_test_fixture'
-      try {
-        const event = {
-          type: 'charge.refund.updated',
-          livemode: false,
-        } as Stripe.Event
-        jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce(event)
-        MockStripeService.handleStripeEvent.mockReturnValueOnce(
-          okAsync(undefined),
-        )
-        const mockRes = expressHandler.mockResponse()
+    it.each([
+      { mode: 'test', key: 'sk_test_fixture', livemode: false },
+      { mode: 'live', key: 'sk_live_fixture', livemode: true },
+    ])(
+      'should process a $mode refund and return 200 OK when using a $mode Stripe key',
+      async ({ key, livemode }) => {
+        const originalKey = paymentConfig.stripeSecretKey
+        paymentConfig.stripeSecretKey = key
+        try {
+          const event = {
+            type: 'charge.refund.updated',
+            livemode,
+          } as Stripe.Event
+          jest.mocked(stripe.webhooks.constructEvent).mockReturnValueOnce(event)
+          MockStripeService.handleStripeEvent.mockReturnValueOnce(
+            okAsync(undefined),
+          )
+          const mockRes = expressHandler.mockResponse()
 
-        await _handleStripeEventUpdatesForTest(
-          buildMockReq(),
-          mockRes,
-          jest.fn(),
-        )
+          await _handleStripeEventUpdatesForTest(
+            buildMockReq(),
+            mockRes,
+            jest.fn(),
+          )
 
-        expect(MockStripeService.handleStripeEvent).toHaveBeenCalledTimes(1)
-        expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
-          StatusCodes.OK,
-        )
-      } finally {
-        paymentConfig.stripeSecretKey = originalKey
-      }
-    })
+          expect(MockStripeService.handleStripeEvent).toHaveBeenCalledTimes(1)
+          expect(mockRes.sendStatus).toHaveBeenCalledExactlyOnceWith(
+            StatusCodes.OK,
+          )
+        } finally {
+          paymentConfig.stripeSecretKey = originalKey
+        }
+      },
+    )
 
     it('should return 400 BAD_REQUEST when the stripe-signature header is missing', async () => {
       // Arrange
