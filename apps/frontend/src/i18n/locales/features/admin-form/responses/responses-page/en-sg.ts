@@ -151,6 +151,7 @@ export const enSG: ResponsesResponsesPage = {
         progressModalContent:
           'All responses are being processed. Navigating away from this page will stop the download.',
         menuItem: {
+          all: 'All',
           csv: 'Spreadsheet of responses (.csv)',
           attachments: 'Respondent-uploaded attachments',
           pdfs: 'PDF copies of responses (.pdf)',
