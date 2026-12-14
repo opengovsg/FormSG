@@ -129,6 +129,7 @@ import {
   validateMrfFieldResponses,
 } from './multirespondent-submission.utils'
 import { resolveMrfMyInfoReadOnlyFields } from './myinfo-read-only-fields'
+import { createRetainedAttachmentReader } from './retained-attachments'
 import {
   clearMrfStepAuthCookie,
   getLoginIdentityValue,
@@ -501,6 +502,9 @@ export const fillLoginIdentityResponses = (
 type IdTaggedParsedClearAttachmentResponseV4 =
   ParsedClearAttachmentFieldResponseV4 & { id: string }
 
+const isStepTokenValid = (hash?: string, token?: string) =>
+  !hash || (!!token && stepToken.verify(token, hash))
+
 /**
  * Scan attachments on quarantine bucket and retrieve attachments from the clean bucket.
  */
@@ -539,6 +543,18 @@ export const scanAndRetrieveAttachments = async (
   const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
   const multi = getMultiAttachmentFieldIds(respondentFormDef)
   const formId = String(req.formsg.formDef._id)
+  const previous = req.formsg.mrfSubmission
+  const { submissionSecretKey, stepToken: token } = req.body
+  if (multi.size && !isStepTokenValid(previous?.stepTokenHash, token))
+    return sendRouteError(res, mapRouteError(new StepTokenVerificationError()))
+  const readRetained =
+    previous && submissionSecretKey
+      ? createRetainedAttachmentReader({
+          previous,
+          formId,
+          secretKey: submissionSecretKey,
+        })
+      : undefined
   const scanAndRetrieveFilesResult = await scanAttachments(
     attachmentResponsesToRetrieve,
     ({ id, ...response }) =>
@@ -552,6 +568,8 @@ export const scanAndRetrieveAttachments = async (
             file,
             formId,
           ),
+        retained:
+          readRetained && ((index, name) => readRetained(id, index, name)),
       }).map((scanned) => ({ ...scanned, id })),
   )
 
@@ -653,15 +671,8 @@ export const validateMultirespondentSubmission = async (
     ok(mrfSubmission)
       // Step 0a: Verify write permissions by verifying step bearer token if exists
       .andThen((mrfSubmission) => {
-        if (mrfSubmission?.stepTokenHash) {
-          const presentedToken = req.body.stepToken
-          if (
-            !presentedToken ||
-            !stepToken.verify(presentedToken, mrfSubmission.stepTokenHash)
-          ) {
-            return err(new StepTokenVerificationError())
-          }
-        }
+        if (!isStepTokenValid(mrfSubmission?.stepTokenHash, req.body.stepToken))
+          return err(new StepTokenVerificationError())
         return ok(mrfSubmission)
       })
       .andThen((mrfSubmission) =>
