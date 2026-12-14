@@ -14,10 +14,12 @@ import {
   FormFieldDto,
 } from 'formsg-shared/types/field'
 import { allowsEveryFileType } from 'formsg-shared/utils/file-validation'
+import { isMultiAttachmentField } from 'formsg-shared/utils/multi-attachment'
 
 import {
   ACCEPTED_FILETYPES_SPREADSHEET,
   GUIDE_EMAIL_RELIABILITY,
+  GUIDE_SDK_ATTACHMENTS,
 } from '~constants/links'
 import { createBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
@@ -47,6 +49,7 @@ const EDIT_ATTACHMENT_FIELD_KEYS = [
   'description',
   'required',
   'attachmentSize',
+  'allowMultiple',
 ] as const
 
 type EditAttachmentKeys = (typeof EDIT_ATTACHMENT_FIELD_KEYS)[number]
@@ -103,6 +106,14 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
     },
   })
 
+  const isMultiUploadEnabled = useFeatureIsOn(
+    featureFlags.attachmentsMultiUpload,
+  )
+  const canTurnOnMultiple =
+    isMultiUploadEnabled &&
+    !!form &&
+    form.responseMode !== FormResponseMode.Email
+  const allowMultiple = watch('allowMultiple')
   const isRestrictFileTypesEnabled = useFeatureIsOn(
     featureFlags.attachmentsRestrictFileTypes,
   )
@@ -116,6 +127,10 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
       form.responseMode !== FormResponseMode.Email) ||
     wasSavedRestricted
   const hasAllowedFileTypes = watch('hasAllowedFileTypes')
+  const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
+  const canAllowMultiple = canTurnOnMultiple || wasSavedMultiple
+  const isTurningOnMultipleWithWebhook =
+    allowMultiple && !wasSavedMultiple && !!form?.webhook.url
 
   const requiredValidationRule = useMemo(
     () =>
@@ -261,13 +276,34 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
           ) : null}
         </Box>
       ) : null}
+      {canAllowMultiple ? (
+        <FormControl isReadOnly={isLoading}>
+          <Toggle
+            {...register('allowMultiple')}
+            label={t(
+              'features.adminForm.sidebar.fields.attachment.allowMultiple',
+            )}
+          />
+        </FormControl>
+      ) : null}
+      {isTurningOnMultipleWithWebhook ? (
+        <InlineMessage useMarkdown variant="warning">
+          {t('features.adminForm.sidebar.fields.attachment.webhookWarning', {
+            sdkGuide: GUIDE_SDK_ATTACHMENTS,
+          })}
+        </InlineMessage>
+      ) : null}
       <FormControl
         id="attachmentSize"
         isReadOnly={isLoading}
         isInvalid={!!errors.attachmentSize}
       >
         <FormLabel isRequired>
-          {t('features.adminForm.sidebar.fields.attachment.maximumSize')}
+          {allowMultiple
+            ? t(
+                'features.adminForm.sidebar.fields.attachment.maximumSizeMultiple',
+              )
+            : t('features.adminForm.sidebar.fields.attachment.maximumSize')}
         </FormLabel>
         <Skeleton isLoaded={!!form}>
           <Controller

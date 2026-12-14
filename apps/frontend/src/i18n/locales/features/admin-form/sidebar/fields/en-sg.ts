@@ -270,6 +270,10 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    maximumSizeMultiple: 'Total maximum size of all attachments',
+    allowMultiple: 'Allow respondent to add multiple attachments',
+    webhookWarning:
+      'Your webhook will receive a list of files for each multi-file question, even when someone uploads only one file. [Update your FormSG SDK]({sdkGuide}) and check that your integration can process every file.',
     restrictFileTypes: {
       title: 'Restrict file types',
       inputLabel: 'File types allowed',

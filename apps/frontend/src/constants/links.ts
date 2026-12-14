@@ -10,6 +10,8 @@ export const SINGPASS_FAQ = 'https://ask.gov.sg/singpass'
 // FormSG guide links
 export const FORM_GUIDE = 'https://go.gov.sg/formsg-guides'
 export const FORM_GUIDE_WHATS_NEW = 'https://go.gov.sg/formsg-guides-whats-new'
+export const GUIDE_SDK_ATTACHMENTS =
+  'https://github.com/opengovsg/FormSG/blob/develop/packages/sdk/README.md#download-attachments'
 export const GUIDE_WEBHOOKS = 'https://go.gov.sg/formsg-guide-webhooks'
 export const GUIDE_DATA_CLASSIFICATION =
   'https://go.gov.sg/formsg-data-classification'

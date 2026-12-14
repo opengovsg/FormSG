@@ -31,6 +31,7 @@ export const featureFlags = {
   paymentServerConfirmation: 'payment-server-confirmation' as const,
   settingsIntegrations: 'settings-integrations' as const,
   settingsIntegrationsJson: 'settings-integrations-json' as const,
+  attachmentsMultiUpload: 'attachments-multi-upload' as const,
   attachmentsMultiUploadAndOneZip:
     'attachments-multi-upload-and-one-zip' as const,
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
