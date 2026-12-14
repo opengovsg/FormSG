@@ -27,6 +27,12 @@ name: Release
 on:
   workflow_dispatch:
 
+# Keep one release active through approval and deployment. A new dispatch
+# waits for the active run to finish or be cancelled manually.
+concurrency:
+  group: release-cut
+  cancel-in-progress: false
+
 # Minimal by default; each job escalates to exactly what it needs.
 permissions:
   contents: read
@@ -43,9 +49,6 @@ jobs:
   release:
     name: Cut release
     runs-on: ubuntu-latest
-    concurrency:
-      group: release-cut
-      cancel-in-progress: false
     # `release` GitHub Environment gates who can cut a tag (required reviewers
     # configured in repo settings).
     environment: release
