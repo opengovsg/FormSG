@@ -1,18 +1,6 @@
-import type {
-  AdminFeedbackQuestionType,
-  AdminFeedbackTriggerSource,
-} from './admin_feedback'
 import { BasicField } from './field'
 
-export type AdminFeedbackDisplayedContent = {
-  questionType: AdminFeedbackQuestionType | 'paired'
-  triggerSource: AdminFeedbackTriggerSource
-  displayedAt: string
-  promptPosition?: 'first' | 'later'
-}
-
 export enum AnalyticsEventType {
-  AdminFeedbackDisplayed = 'admin.feedback.displayed',
   ResultsDownload = 'results.download',
   ResultsDownloadFinished = 'results.download.finished',
   ResultsSavedViewCreated = 'results.saved_view.created',
@@ -92,10 +80,6 @@ export type ResultsColumnToggledContent = {
 }
 
 export type AnalyticsEventInput =
-  | {
-      type: AnalyticsEventType.AdminFeedbackDisplayed
-      content: AdminFeedbackDisplayedContent
-    }
   | {
       type: AnalyticsEventType.ResultsDownload
       content: ResultsDownloadContent

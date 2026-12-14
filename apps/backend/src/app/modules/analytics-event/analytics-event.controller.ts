@@ -42,25 +42,6 @@ const joiEvent = (types: AnalyticsEventType[], content: BaseJoi.ObjectSchema) =>
 
 const joiAnalyticsEventBody = Joi.alternatives().try(
   joiEvent(
-    [AnalyticsEventType.AdminFeedbackDisplayed],
-    Joi.object({
-      questionType: Joi.string()
-        .valid('csat', 'easeOfUse', 'paired')
-        .required(),
-      triggerSource: Joi.string()
-        .valid(
-          'field-edit',
-          'publish',
-          'workflow',
-          'download-v1',
-          'download-v2',
-        )
-        .required(),
-      displayedAt: Joi.string().isoDate().required(),
-      promptPosition: Joi.string().valid('first', 'later').optional(),
-    }),
-  ),
-  joiEvent(
     [AnalyticsEventType.ResultsDownload],
     Joi.object({
       dashboardVersion: dashboardVersion.required(),
