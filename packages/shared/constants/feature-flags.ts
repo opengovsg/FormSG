@@ -29,6 +29,7 @@ export const featureFlags = {
   paymentInfoFormat: 'payment-info-format' as const,
   paymentEmailLookup: 'payment-email-lookup' as const,
   paymentServerConfirmation: 'payment-server-confirmation' as const,
+  paymentFormMcc: 'payment-form-mcc' as const,
   settingsIntegrations: 'settings-integrations' as const,
   settingsIntegrationsJson: 'settings-integrations-json' as const,
   attachmentsMultiUploadAndOneZip:
