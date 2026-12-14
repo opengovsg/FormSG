@@ -61,6 +61,7 @@ export const AdminFeedbackBox = ({
     returnObjects: true,
   })
   const isPaired = question === 'paired'
+  const showMobileCloseRow = isPaired && isMobile
   const ease = t('features.workspace.feedback.ease', { returnObjects: true })
   const easePrompt = isPaired ? ease[easeTask[triggerSource]] : undefined
   const {
@@ -143,7 +144,7 @@ export const AdminFeedbackBox = ({
   )
 
   return (
-    <BottomHugBox alignRight={isPaired && !isMobile}>
+    <BottomHugBox>
       <Stack
         w={isMobile ? undefined : '28.5rem'}
         minW={isPaired && isMobile ? 'calc(100vw - 4rem)' : undefined}
@@ -152,13 +153,13 @@ export const AdminFeedbackBox = ({
         overflowY={isPaired ? 'auto' : undefined}
       >
         <Flex
-          direction={isPaired ? 'column-reverse' : 'row'}
+          direction={showMobileCloseRow ? 'column-reverse' : 'row'}
           justifyContent="space-between"
-          alignItems={isPaired ? 'stretch' : 'center'}
+          alignItems={showMobileCloseRow ? 'stretch' : 'center'}
         >
           <Text textStyle="h6">{easePrompt ?? satisfaction.prompt}</Text>
           <IconButton
-            alignSelf={isPaired ? 'flex-end' : undefined}
+            alignSelf={showMobileCloseRow ? 'flex-end' : undefined}
             aria-label={closeAriaLabel}
             icon={<BxX />}
             variant="clear"
