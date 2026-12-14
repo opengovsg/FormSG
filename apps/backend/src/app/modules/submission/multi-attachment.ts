@@ -6,6 +6,7 @@ import {
   attachmentFileId,
   findFileNameClash,
   findInvalidFileNameReason,
+  getAttachmentDownloadPrefix,
   getMultiAttachmentZipName,
   isMultiAttachmentField,
 } from 'formsg-shared/utils/multi-attachment'
@@ -19,6 +20,7 @@ import {
   ParsedClearAttachmentAnswerV4,
   ParsedClearFormFieldResponse,
 } from '../../../types/api'
+import { IAttachmentInfo } from '../../../types/email_mode_data'
 import { isDev } from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 
@@ -45,7 +47,7 @@ export const getMultiAttachmentFieldIds = ({ form_fields }: FormWithFields) =>
     form_fields.filter(isMultiAttachmentField).map(({ _id }) => String(_id)),
   )
 
-const getMultiAttachmentQuestionNumbers = (
+export const getMultiAttachmentQuestionNumbers = (
   form: FormWithFields,
   items: { _id?: unknown; fieldType: BasicField }[],
 ): Map<string, number> => {
@@ -78,6 +80,24 @@ const getMultiAttachmentZipNames = (
       ],
     ),
   )
+}
+
+export const toEmailAttachments = ({
+  attachment,
+  files,
+  questionNumber,
+}: {
+  attachment: IAttachmentInfo
+  files?: { filename: string; content: Buffer }[]
+  questionNumber?: number
+}): IAttachmentInfo[] => {
+  if (!files || !questionNumber) return [attachment]
+  const prefix = getAttachmentDownloadPrefix(questionNumber)
+  return files.map(({ filename, content }) => ({
+    filename: prefix + filename,
+    content,
+    fieldId: attachment.fieldId,
+  }))
 }
 
 const notBuiltByServer = (fieldId: string) => {

@@ -77,10 +77,12 @@ import {
 import {
   addAttachmentFiles,
   getMultiAttachmentFieldIds,
+  getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentAnswersV4,
   scanAttachments,
   scanMultiAttachment,
   storesMultiAttachmentZip,
+  toEmailAttachments,
 } from '../multi-attachment'
 import {
   InvalidMultiAttachmentError,
@@ -1336,6 +1338,10 @@ export const encryptSubmission = async (
 
   const unencryptedAttachments: IAttachmentInfo[] = []
   const respondentFormDef = req.formsg.snapshottedFormDef ?? formDef
+  const questionNumbers = getMultiAttachmentQuestionNumbers(
+    respondentFormDef,
+    respondentFormDef.form_fields,
+  )
 
   // Populate attachment map
   for (const id of Object.keys(responses)) {
@@ -1369,11 +1375,17 @@ export const encryptSubmission = async (
     strippedAttachmentResponses[id] = strippedAttachment
 
     // collect unencrypted attachments to include in email notifications
-    unencryptedAttachments.push({
-      filename: response.answer.filename,
-      content: response.answer.content,
-      fieldId: id,
-    })
+    unencryptedAttachments.push(
+      ...toEmailAttachments({
+        attachment: {
+          filename: response.answer.filename,
+          content: response.answer.content,
+          fieldId: id,
+        },
+        files: req.formsg.multiAttachmentFiles?.get(id),
+        questionNumber: questionNumbers.get(id),
+      }),
+    )
   }
 
   if (req.formsg) {

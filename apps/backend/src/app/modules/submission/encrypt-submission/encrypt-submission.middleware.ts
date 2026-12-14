@@ -38,11 +38,13 @@ import {
 import {
   addAttachmentFiles,
   getMultiAttachmentFieldIds,
+  getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentResponses,
   readMultiAttachmentResponses,
   scanAttachments,
   scanMultiAttachment,
   storesMultiAttachmentZip,
+  toEmailAttachments,
 } from '../multi-attachment'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import { sharedSubmissionParams } from '../submission.constants'
@@ -484,15 +486,23 @@ export const encryptSubmission = async (
   // but attachments are stripped here. To ensure that users receive their
   // attachments in the autoreply we keep the attachments in req.formsg
   if (req.formsg) {
+    const questionNumbers = getMultiAttachmentQuestionNumbers(
+      req.formsg.formDef,
+      req.body.responses,
+    )
     req.formsg.unencryptedAttachments = req.body.responses
       .filter(isAttachmentResponse)
-      .map((response) => {
-        return {
-          filename: response.filename,
-          content: response.content,
-          fieldId: response._id,
-        }
-      })
+      .flatMap((response) =>
+        toEmailAttachments({
+          attachment: {
+            filename: response.filename,
+            content: response.content,
+            fieldId: response._id,
+          },
+          files: req.formsg.multiAttachmentFiles?.get(response._id),
+          questionNumber: questionNumbers.get(response._id),
+        }),
+      )
   }
 
   const strippedBodyResponses = req.body.responses.map((response) => {

@@ -13,10 +13,12 @@ import JSZip from 'jszip'
 import { okAsync } from 'neverthrow'
 
 import {
+  getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentAnswersV4,
   nameMultiAttachmentResponses,
   readMultiAttachmentResponses,
   scanMultiAttachment,
+  toEmailAttachments,
 } from 'src/app/modules/submission/multi-attachment'
 import { InvalidMultiAttachmentError } from 'src/app/modules/submission/submission.errors'
 import { IPopulatedForm } from 'src/types'
@@ -241,6 +243,47 @@ describe('multi-attachment', () => {
         answerArray: ['a.pdf'],
       })
       expect(result[3]).toMatchObject({ answer: 'c.pdf' })
+    })
+  })
+
+  describe('toEmailAttachments', () => {
+    it('attaches each file named by its question number, else the zip', () => {
+      const zip = {
+        filename: 'q.zip',
+        content: Buffer.from('zip'),
+        fieldId: 'f',
+      }
+      const questionNumber = getMultiAttachmentQuestionNumbers(form, [
+        section,
+        text,
+        multi,
+        single,
+      ]).get(String(multi._id))
+
+      expect(
+        toEmailAttachments({
+          attachment: zip,
+          files: [
+            { filename: 'a.pdf', content: Buffer.from('a') },
+            { filename: 'b.pdf', content: Buffer.from('b') },
+          ],
+          questionNumber,
+        }),
+      ).toEqual([
+        {
+          filename: 'Question 2 - a.pdf',
+          content: Buffer.from('a'),
+          fieldId: 'f',
+        },
+        {
+          filename: 'Question 2 - b.pdf',
+          content: Buffer.from('b'),
+          fieldId: 'f',
+        },
+      ])
+      expect(
+        toEmailAttachments({ attachment: zip, questionNumber: 2 }),
+      ).toEqual([zip])
     })
   })
 
