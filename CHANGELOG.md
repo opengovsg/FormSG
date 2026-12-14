@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.97.4](https://github.com/opengovsg/formsg/compare/v9.97.3...v9.97.4) (2026-12-14)
+
+
+### Tests
+
+* **attachments:** speed up the 20 MB nested ZIP test (#10797) ([#10797](https://github.com/opengovsg/formsg/commit/652ad0031f36d69c68303699df9e25b0ff137799))
+
+
+### Dependencies
+
+* **deps:** upgrade ws to 8.23.2 for GHSA-w7p6-25gg-jppr (#10796) ([#10796](https://github.com/opengovsg/formsg/commit/16d4f61b5c2a312c4037c1e0f557bb9c7db098a4))
+
 ## [9.97.3](https://github.com/opengovsg/formsg/compare/v9.97.2...v9.97.3) (2026-12-14)
 
 
