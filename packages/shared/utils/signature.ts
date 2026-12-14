@@ -13,6 +13,67 @@ export const BOX_WIDTH_DEFAULT = 1
 
 export const SIGNATURE_CAPTURED_STRING = 'Signature captured'
 
+// RATIONALE: Allow for larger browser font sizes and responsive
+// layouts while rejecting excessive coordinates.
+export const SIGNATURE_MAX_X = 2048
+export const SIGNATURE_MAX_Y = 512
+
+// RATIONALE: Bound synchronous stroke processing while allowing for
+// detailed signatures and high-frequency pointer events.
+export const SIGNATURE_MAX_STROKES = 500
+export const SIGNATURE_MAX_POINTS = 10000
+
+// RATIONALE: Stored signatures can predate the current coordinate limits.
+// Enforce the same structural and complexity limits on every render.
+export const isSafeToRenderSignature = (
+  value: unknown,
+): value is SignatureVectorArray => {
+  if (!Array.isArray(value) || value.length === 0) return false
+  if (value.length > SIGNATURE_MAX_STROKES) return false
+
+  let totalPoints = 0
+  for (const stroke of value) {
+    if (!Array.isArray(stroke) || stroke.length === 0) return false
+    totalPoints += stroke.length
+    if (totalPoints > SIGNATURE_MAX_POINTS) return false
+
+    for (const point of stroke) {
+      if (!Array.isArray(point) || point.length !== 3) return false
+      const [x, y, pressure] = point
+      if (
+        typeof x !== 'number' ||
+        typeof y !== 'number' ||
+        typeof pressure !== 'number' ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(pressure)
+      ) {
+        return false
+      }
+      // Keep subtractions and squared distances finite in the stroke library.
+      if (
+        Math.abs(x) > Number.MAX_SAFE_INTEGER ||
+        Math.abs(y) > Number.MAX_SAFE_INTEGER
+      ) {
+        return false
+      }
+      if (pressure < 0 || pressure > 1) return false
+    }
+  }
+  return true
+}
+
+export const isValidSignatureVectorArray = (
+  value: unknown,
+): value is SignatureVectorArray =>
+  isSafeToRenderSignature(value) &&
+  value.every((stroke) =>
+    stroke.every(
+      ([x, y]) =>
+        x >= 0 && x <= SIGNATURE_MAX_X && y >= 0 && y <= SIGNATURE_MAX_Y,
+    ),
+  )
+
 /**
  *  converts a vectorArray to a string output
  * @param input - signature vector array

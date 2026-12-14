@@ -530,6 +530,103 @@ describe('multirespondent-submission.utils', () => {
       })
     })
 
+    it.each([
+      { required: false, omitted: true, accepted: true },
+      { required: true, omitted: true, accepted: false },
+      { required: false, omitted: false, accepted: false },
+      { required: true, omitted: false, accepted: false },
+    ])(
+      'handles a blank V4 signature (required: $required, omitted: $omitted, accepted: $accepted)',
+      ({ required, omitted, accepted }) => {
+        const id = new ObjectId().toHexString()
+        const result = validateMrfFieldResponses({
+          ...CHILDREN_GATE_CLOSED,
+          formId: 'form',
+          formFields: [
+            generateDefaultField(BasicField.Signature, { _id: id, required }),
+          ] as FormFieldDto[],
+          visibleFieldIds: new Set([id]),
+          stepFieldIds: new Set([id]),
+          responses: omitted
+            ? {}
+            : ({
+                [id]: {
+                  fieldType: BasicField.Signature,
+                  question: 'Sign',
+                  answer: { type: 'draw', value: [] },
+                  provenance: {},
+                },
+              } as unknown as ParsedClearFormFieldResponsesV4),
+        })
+
+        expect(result.isOk()).toBe(accepted)
+      },
+    )
+
+    describe('signatures from earlier steps', () => {
+      const id = new ObjectId().toHexString()
+      const signature = (y: number) =>
+        ({
+          [id]: {
+            fieldType: BasicField.Signature,
+            question: 'Sign',
+            answer: {
+              type: 'draw',
+              value: [
+                [
+                  [10, 20, 0.5],
+                  [40, y, 0.5],
+                ],
+              ],
+            },
+            provenance: {},
+          },
+        }) as unknown as ParsedClearFormFieldResponsesV4
+
+      const step = {
+        ...CHILDREN_GATE_CLOSED,
+        workflowStep: 1,
+        formId: 'form',
+        formFields: [
+          generateDefaultField(BasicField.Signature, { _id: id }),
+        ] as FormFieldDto[],
+        visibleFieldIds: new Set([id]),
+        previousResponses: signature(513),
+        responses: signature(513),
+      }
+
+      it('accepts an unchanged signature outside the coordinate limits', () => {
+        expect(validateMrfFieldResponses(step).isOk()).toBe(true)
+      })
+
+      it('still validates a changed signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            responses: signature(514),
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still validates a newly supplied signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            previousResponses: undefined,
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still rejects an unchanged signature on a hidden field', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            visibleFieldIds: new Set(),
+          }).isErr(),
+        ).toBe(true)
+      })
+    })
+
     describe('Children gate', () => {
       const mockFormId = 'mockFormId'
       const childrenFieldId = new ObjectId().toHexString()
