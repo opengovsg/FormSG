@@ -63,8 +63,6 @@ const transformAttachmentFieldToEditForm = (
   return {
     ...pick(field, EDIT_ATTACHMENT_FIELD_KEYS),
     hasAllowedFileTypes,
-    // Start with nothing ticked when restriction is first switched on, so
-    // admins pick only the types they want.
     allowedFileTypes: field.allowedFileTypes ?? [],
   }
 }

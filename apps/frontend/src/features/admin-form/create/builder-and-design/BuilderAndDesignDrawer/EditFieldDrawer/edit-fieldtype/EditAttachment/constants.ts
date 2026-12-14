@@ -1,6 +1,5 @@
 import { VALID_EXTENSIONS } from 'formsg-shared/utils/file-validation'
 
-/** In the order shown. Every extension here must also be in VALID_EXTENSIONS. */
 export const CATEGORY_EXTENSIONS = {
   audio: ['.m4a', '.mp3', '.wav'],
   document: ['.doc', '.docx', '.dot', '.odt', '.rtf', '.sxw', '.txt'],
@@ -29,7 +28,6 @@ export const FILE_TYPE_CATEGORIES = Object.keys(
   CATEGORY_EXTENSIONS,
 ) as (keyof typeof CATEGORY_EXTENSIONS)[]
 
-/** Turns `extensions` on or off in `selected`, in VALID_EXTENSIONS order. */
 export const toggleExtensions = (
   selected: string[],
   extensions: string[],

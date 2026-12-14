@@ -117,7 +117,6 @@ const restrictFileTypesFlag = new GrowthBook({
   },
 })
 
-/** The file types menu, open, with Document partly ticked and PDF ticked. */
 export const RestrictedFileTypes = Template.bind({})
 RestrictedFileTypes.args = {
   field: {

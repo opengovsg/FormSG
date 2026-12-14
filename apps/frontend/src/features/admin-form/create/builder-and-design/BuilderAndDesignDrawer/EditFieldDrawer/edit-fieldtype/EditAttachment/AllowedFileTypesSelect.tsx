@@ -38,11 +38,9 @@ import {
 const I18N_PREFIX =
   'features.adminForm.sidebar.fields.attachment.restrictFileTypes'
 
-/** Tall enough to show All and every category. */
 const MENU_MAX_HEIGHT = 'min(29rem, 45vh)'
 
-// An option is 'all', a category such as 'image', or an extension such as
-// '.jpg'. A leading '-' marks a row that unticks All or a category.
+// A leading '-' marks a row that unticks All or a category.
 const ALL = 'all'
 const UNTICK = '-'
 
@@ -68,7 +66,6 @@ const headingOf = (option: string) => {
   return isCategory(name) ? 'categoriesHeading' : 'extensionsHeading'
 }
 
-/** MultiSelectMenu, with headings and part-ticked rows. */
 const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
   const { t } = useTranslation()
   const {
@@ -87,8 +84,7 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
 
   return (
     <FloatingPortal>
-      {/* The gap to the field is padding here, not the list's top margin, so
-      the menu doesn't cover the field when it opens upwards. */}
+      {/* Padding, not the list's margin, so an upward menu doesn't cover the field. */}
       <Box
         ref={floatingRef}
         style={floatingStyles}
@@ -184,8 +180,7 @@ export const AllowedFileTypesSelect = ({
   const field = useFormControlContext()
 
   const items = useMemo(() => {
-    // Downshift can repeat a change, so these rows say whether they tick or
-    // untick rather than toggle.
+    // Downshift can repeat a change, so rows say tick or untick instead of toggling.
     const groupRow = (name: string, label: string) => ({
       value: isTicked(value, name) ? `${UNTICK}${name}` : name,
       label,
@@ -215,8 +210,7 @@ export const AllowedFileTypesSelect = ({
     [onChange, value],
   )
 
-  // Categories match on their names only, so typing an extension and
-  // pressing Enter ticks just that extension.
+  // Categories match on their names only, so an extension + Enter ticks just that extension.
   const filter = useCallback((options: ComboboxItem[], text: string) => {
     const query = text.trim().toLowerCase()
     if (!query) return options
