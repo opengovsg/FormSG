@@ -170,7 +170,9 @@ export const AdminFeedbackBox = ({
         {easePrompt && (
           <>
             {renderRating('easeOfUse', easePrompt)}
-            <Text textStyle="h6">{satisfaction.prompt}</Text>
+            <Text textStyle="h6" pt="0.5rem">
+              {satisfaction.prompt}
+            </Text>
           </>
         )}
         {renderRating('csat', satisfaction.fieldTitle)}
