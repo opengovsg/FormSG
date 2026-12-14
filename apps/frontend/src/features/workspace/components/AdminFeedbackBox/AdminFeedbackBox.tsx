@@ -144,7 +144,7 @@ export const AdminFeedbackBox = ({
   )
 
   return (
-    <BottomHugBox>
+    <BottomHugBox alignRight={isPaired && !isMobile}>
       <Stack
         w={isMobile ? undefined : '28.5rem'}
         minW={isPaired && isMobile ? 'calc(100vw - 4rem)' : undefined}
