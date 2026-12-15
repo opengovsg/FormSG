@@ -34,6 +34,8 @@ const AdminFeedbackSchema = new Schema<
       max: 5,
       required: false,
     },
+    surveyVersion: { type: String, enum: ['paired'], immutable: true },
+    easeOfUse: { type: Number, min: 1, max: 5 },
     comment: {
       type: String,
       required: false,

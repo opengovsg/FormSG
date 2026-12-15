@@ -42,11 +42,18 @@ export const enSG: Workspace = {
     metadata: 'Also loading metadata...',
   },
   feedback: {
+    ease: {
+      building: 'How easy was it to build your form?',
+      publishing: 'How easy was it to publish your form?',
+      workflow: 'How easy was it to set up your workflow?',
+      responses: 'How easy was it to access your form’s responses?',
+    },
     rating: {
       prompt: 'How is your experience using FormSG?',
       fieldTitle: 'Rate your experience',
     },
     comment: {
+      pairedLabel: 'Tell us more',
       label: {
         low: 'What went wrong?',
         mid: 'What could we improve?',
