@@ -8,6 +8,7 @@ import {
   PLUMBER_WEBHOOK_URL_REGEX,
 } from 'formsg-shared/constants'
 import { FormId, FormResponseMode } from 'formsg-shared/types'
+import { isMultiAttachmentField } from 'formsg-shared/utils/multi-attachment'
 
 import { OGP_PLUMBER } from '~constants/links'
 import InlineMessage from '~components/InlineMessage'
@@ -32,7 +33,8 @@ export const WebhooksSection = (): JSX.Element => {
   const v4Enabled = useFeatureIsOn(featureFlags.mrfWebhooksV4)
   const { mutateWebhookFormat } = useMutateFormSettings()
   const isMrf = settings?.responseMode === FormResponseMode.Multirespondent
-  const isFormLoadRequired = isMrf
+  const isFormLoadRequired =
+    isMrf || settings?.responseMode === FormResponseMode.Encrypt
   const {
     data: form,
     isLoading,
@@ -95,6 +97,7 @@ export const WebhooksSection = (): JSX.Element => {
           </InlineMessage>
         )}
         <WebhookUrlInput
+          hasMultiAttachment={!!form?.form_fields.some(isMultiAttachmentField)}
           isDisabled={isMrf && (!form || isWorkflowUnsupported)}
           canRemove={hasMultipleSteps}
         />

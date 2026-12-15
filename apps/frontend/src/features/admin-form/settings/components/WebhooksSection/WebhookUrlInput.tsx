@@ -11,10 +11,11 @@ import {
 } from '@chakra-ui/react'
 import validator from 'validator'
 
-import { GUIDE_WEBHOOKS } from '~constants/links'
+import { GUIDE_SDK_ATTACHMENTS, GUIDE_WEBHOOKS } from '~constants/links'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import IconButton from '~components/IconButton'
+import InlineMessage from '~components/InlineMessage'
 import Input from '~components/Input'
 import Spinner from '~components/Spinner'
 import Tooltip from '~components/Tooltip'
@@ -59,9 +60,11 @@ const ClearWebhookRightButton = ({
 export const WebhookUrlInput = ({
   isDisabled = false,
   canRemove = false,
+  hasMultiAttachment,
 }: {
   isDisabled?: boolean
   canRemove?: boolean
+  hasMultiAttachment: boolean
 }): JSX.Element => {
   const { t } = useTranslation()
   const { data: settings, isLoading } = useAdminFormSettings()
@@ -71,6 +74,7 @@ export const WebhookUrlInput = ({
     formState: { errors, isValid },
     resetField,
     getValues,
+    watch,
   } = useForm<{ url: string }>({
     mode: 'onChange',
   })
@@ -128,6 +132,13 @@ export const WebhookUrlInput = ({
     [isValid],
   )
 
+  const url = watch('url')
+  const showMultiAttachmentWarning =
+    hasMultiAttachment &&
+    !isDisabled &&
+    isValid &&
+    !!url &&
+    url !== settings?.webhook.url
   const showRemove = canRemove && !!settings?.webhook.url
 
   return (
@@ -171,6 +182,13 @@ export const WebhookUrlInput = ({
         </InputGroup>
       </Skeleton>
       <FormErrorMessage>{errors.url?.message}</FormErrorMessage>
+      {showMultiAttachmentWarning && (
+        <InlineMessage useMarkdown variant="warning" mt="0.5rem">
+          {t('features.adminForm.sidebar.fields.attachment.webhookWarning', {
+            sdkGuide: GUIDE_SDK_ATTACHMENTS,
+          })}
+        </InlineMessage>
+      )}
     </FormControl>
   )
 }
