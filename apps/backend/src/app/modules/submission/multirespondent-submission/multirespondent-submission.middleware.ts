@@ -5,7 +5,6 @@ import {
   isFieldResponsesV4,
 } from '@opengovsg/formsg-sdk/adapters'
 import { celebrate, Joi, Segments } from 'celebrate'
-import crypto from 'crypto'
 import { NextFunction } from 'express'
 import {
   featureFlags,
@@ -38,7 +37,6 @@ import {
 } from 'src/types'
 
 import {
-  MultiAttachmentFiles,
   ParsedClearAttachmentFieldResponseV4,
   ParsedClearFormFieldResponseV4,
 } from '../../../../types/api'
@@ -68,6 +66,7 @@ import { getOidcService } from '../../spcp/spcp.oidc.service'
 import { createNdiResponsesV4FromRecord } from '../../spcp/spcp.util'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import { VerifiedContentV3 } from '../../verified-content/verified-content.types'
+import { attachmentBytes, attachmentHash } from '../attachment-content'
 import { FormsgReqBodyExistsError } from '../encrypt-submission/encrypt-submission.errors'
 import { CreateFormsgAndRetrieveFormMiddlewareHandlerType } from '../encrypt-submission/encrypt-submission.types'
 import {
@@ -81,10 +80,10 @@ import {
   nameMultiAttachmentAnswersV4,
   scanAttachments,
   scanMultiAttachment,
-  storesMultiAttachmentZip,
   toEmailAttachments,
 } from '../multi-attachment'
 import {
+  AttachmentTooLargeError,
   InvalidMultiAttachmentError,
   InvalidSubmissionTypeError,
   MissingSubmitterIdError,
@@ -99,6 +98,7 @@ import {
 } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
+  fileSizeLimitBytes,
   generateHashedSubmitterId,
   generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
@@ -536,8 +536,6 @@ export const scanAndRetrieveAttachments = async (
   const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
   const multi = getMultiAttachmentFieldIds(respondentFormDef)
   const formId = String(req.formsg.formDef._id)
-  const files: MultiAttachmentFiles = new Map()
-  req.formsg.multiAttachmentFiles = files
   const scanAndRetrieveFilesResult = await scanAttachments(
     attachmentResponsesToRetrieve,
     ({
@@ -552,30 +550,23 @@ export const scanAndRetrieveAttachments = async (
         return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
           response,
           formId,
-        ).map(
-          (scanned) =>
-            ({ ...scanned, id }) as IdTaggedParsedClearAttachmentResponseV4,
-        )
+        ).map((scanned) => ({ ...scanned, id }))
       return scanMultiAttachment({
         id,
         manifest: response.answer.value,
-        files,
         scan: ({ name, key }) =>
           SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
             {
               ...response,
               answer: { ...response.answer, filename: name, value: key },
-            } as ParsedClearAttachmentFieldResponseV4,
+            },
             formId,
           ).map((file) => file.answer.content),
-      }).map(
-        (content) =>
-          ({
-            ...response,
-            id,
-            answer: { ...response.answer, content },
-          }) as IdTaggedParsedClearAttachmentResponseV4,
-      )
+      }).map((content) => ({
+        ...response,
+        id,
+        answer: { ...response.answer, content },
+      }))
     },
   )
 
@@ -594,10 +585,16 @@ export const scanAndRetrieveAttachments = async (
     meta: logMeta,
   })
 
+  const totalBytes = scanAndRetrieveFilesResult.value.reduce(
+    (total, { answer }) => total + attachmentBytes(answer.content),
+    0,
+  )
+  if (totalBytes > fileSizeLimitBytes(FormResponseMode.Multirespondent))
+    return sendRouteError(res, mapRouteError(new AttachmentTooLargeError()))
+
   const namedResult = nameMultiAttachmentAnswersV4(
     respondentFormDef,
     scanAndRetrieveFilesResult.value,
-    files,
   )
   if (namedResult.isErr()) {
     return sendRouteError(res, mapRouteError(namedResult.error))
@@ -605,18 +602,12 @@ export const scanAndRetrieveAttachments = async (
 
   // Step 3: Update responses with new values.
   for (const idTaggedAttachmentResponse of namedResult.value) {
-    const { id, ...attachmentResponseRaw } = idTaggedAttachmentResponse
-    const attachmentResponse =
-      attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
-    // TODO: FRM-1839 Skip scanning if attachment has already been scanned
+    const { id, ...attachmentResponse } = idTaggedAttachmentResponse
     attachmentResponse.answer.hasBeenScanned = true
-    // Store the md5 hash in the DB as well for comparison later on.
-    attachmentResponse.answer.md5Hash = crypto
-      .createHash('md5')
-      .update(Buffer.from(attachmentResponse.answer.content))
-      .digest('hex')
-    req.body.responses[id] =
-      attachmentResponse as unknown as FieldResponsesV4[string]
+    attachmentResponse.answer.md5Hash = attachmentHash(
+      attachmentResponse.answer.content,
+    )
+    req.body.responses[id] = attachmentResponse
   }
 
   return next()
@@ -859,10 +850,7 @@ export const validateMultirespondentSubmission = async (
                         if (
                           !prevResField ||
                           !isFieldResponseV4Equal(
-                            // ParsedClearAttachmentFieldResponseV4 resolves without
-                            // fieldType because its Extract matches the BasicField
-                            // enum against the SDK's string literal.
-                            incomingResField as FieldResponseV4,
+                            incomingResField,
                             prevResField,
                           )
                         ) {
@@ -1350,39 +1338,26 @@ export const encryptSubmission = async (
       strippedAttachmentResponses[id] = response
       continue
     }
-    addAttachmentFiles({
-      target: attachmentsMap,
-      id,
-      content: response.answer.content,
-      files: req.formsg.multiAttachmentFiles,
-      includeZip: storesMultiAttachmentZip({
-        webhook: respondentFormDef.webhook,
-        payments_field: formDef.payments_field,
-      }),
-    })
-    const attachmentRes = response as ParsedClearAttachmentFieldResponseV4
+    addAttachmentFiles(attachmentsMap, id, response.answer.content)
     const strippedAttachment = {
-      ...attachmentRes,
+      ...response,
       answer: {
-        value: attachmentRes.answer.value,
-        hasBeenScanned: attachmentRes.answer.hasBeenScanned,
-        md5Hash: attachmentRes.answer.md5Hash,
-        filenames: attachmentRes.answer.filenames,
+        value: response.answer.value,
+        hasBeenScanned: response.answer.hasBeenScanned,
+        md5Hash: response.answer.md5Hash,
+        filenames: response.answer.filenames,
         filename: undefined,
         content: undefined,
       },
-    } as unknown as StrippedAttachmentResponseV4
+    } satisfies StrippedAttachmentResponseV4
     strippedAttachmentResponses[id] = strippedAttachment
 
     // collect unencrypted attachments to include in email notifications
     unencryptedAttachments.push(
       ...toEmailAttachments({
-        attachment: {
-          filename: response.answer.filename,
-          content: response.answer.content,
-          fieldId: id,
-        },
-        files: req.formsg.multiAttachmentFiles?.get(id),
+        filename: response.answer.filename,
+        content: response.answer.content,
+        fieldId: id,
         questionNumber: questionNumbers.get(id),
       }),
     )
@@ -1397,7 +1372,7 @@ export const encryptSubmission = async (
 
   const responsesToEncrypt = useV4Encryption
     ? strippedAttachmentResponses
-    : adaptV4ToV3(strippedAttachmentResponses as unknown as FieldResponsesV4)
+    : adaptV4ToV3(strippedAttachmentResponses)
 
   const {
     encryptedContent,

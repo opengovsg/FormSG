@@ -2,50 +2,15 @@ import {
   findFileNameClash,
   findInvalidFileNameReason,
   formatAttachmentAnswer,
-  getMultiAttachmentZipName,
 } from '../multi-attachment'
 
 describe('formatAttachmentAnswer', () => {
   it.each([
-    [
-      { answer: 'Question 2.zip', answerArray: ['a.pdf', 'b.jpg'] },
-      'a.pdf;b.jpg',
-    ],
+    [{ answer: 'a.pdf;b.jpg', answerArray: ['a.pdf', 'b.jpg'] }, 'a.pdf;b.jpg'],
     [{ answer: 'a.pdf' }, 'a.pdf'],
     [{}, ''],
   ])('formats %j as %j', (response, expected) => {
     expect(formatAttachmentAnswer(response)).toBe(expected)
-  })
-})
-
-describe('getMultiAttachmentZipName', () => {
-  const byteLength = (value: string) => new TextEncoder().encode(value).length
-
-  it.each([
-    ['Supporting documents', 'Question 3 - Supporting documents.zip'],
-    [' Payslips: Jan/Feb? ', 'Question 3 - Payslips_ Jan_Feb_.zip'],
-    [' / ', 'Question 3 - _.zip'],
-    ['   ', 'Question 3.zip'],
-    [undefined, 'Question 3.zip'],
-  ])('names the zip for title %j as %j', (title, expected) => {
-    expect(getMultiAttachmentZipName(3, title)).toBe(expected)
-  })
-
-  it.each([
-    ['English', 'a'],
-    ['Chinese', '你'],
-    ['emoji', '😀'],
-  ])('keeps a long %s title within 100 bytes', (_, character) => {
-    const name = getMultiAttachmentZipName(3, character.repeat(100))
-    expect(byteLength(name)).toBeLessThanOrEqual(100)
-    expect(name).toMatch(new RegExp(`^Question 3 - ${character}+\\.zip$`, 'u'))
-  })
-
-  it('fills the budget exactly with single-byte characters', () => {
-    const titleBytes = 100 - byteLength('Question 3 - .zip')
-    expect(getMultiAttachmentZipName(3, 'a'.repeat(100))).toBe(
-      `Question 3 - ${'a'.repeat(titleBytes)}.zip`,
-    )
   })
 })
 

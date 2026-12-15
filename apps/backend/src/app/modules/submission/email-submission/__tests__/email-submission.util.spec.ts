@@ -271,10 +271,10 @@ describe('email-submission.util', () => {
       expect(emailData.formData).toEqual(expectedFormData)
     })
 
-    it("should show a multi-file answer's files, not its zip's name", () => {
+    it('lists each file in a multi-file answer', () => {
       const response = {
         ...generateNewAttachmentResponse(),
-        answer: 'Question 1.zip',
+        answer: 'a.pdf;b.jpg',
         answerArray: ['a.pdf', 'b.jpg'],
       }
 

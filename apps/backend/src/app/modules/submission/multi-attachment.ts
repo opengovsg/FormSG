@@ -7,15 +7,14 @@ import {
   findFileNameClash,
   findInvalidFileNameReason,
   getAttachmentDownloadPrefix,
-  getMultiAttachmentZipName,
   isMultiAttachmentField,
 } from 'formsg-shared/utils/multi-attachment'
-import JSZip from 'jszip'
 import omit from 'lodash/omit'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import { z } from 'zod'
 
 import {
+  AttachmentContent,
   MultiAttachmentFiles,
   ParsedClearAttachmentAnswerV4,
   ParsedClearFormFieldResponse,
@@ -38,7 +37,6 @@ type FormWithFields = {
     _id?: unknown
     fieldType: BasicField
     allowMultiple?: boolean
-    title?: string
   }[]
 }
 
@@ -64,39 +62,25 @@ export const getMultiAttachmentQuestionNumbers = (
   return questionNumbers
 }
 
-const getMultiAttachmentZipNames = (
-  form: FormWithFields,
-  items: { _id?: unknown; fieldType: BasicField }[],
-): Map<string, string> => {
-  const titles = new Map(
-    form.form_fields.map(({ _id, title }) => [String(_id), title]),
-  )
-  return new Map(
-    Array.from(
-      getMultiAttachmentQuestionNumbers(form, items),
-      ([id, questionNumber]) => [
-        id,
-        getMultiAttachmentZipName(questionNumber, titles.get(id)),
-      ],
-    ),
-  )
-}
-
 export const toEmailAttachments = ({
-  attachment,
-  files,
+  fieldId,
+  filename,
+  content,
   questionNumber,
 }: {
-  attachment: IAttachmentInfo
-  files?: { filename: string; content: Buffer }[]
+  fieldId: string
+  filename: string
+  content: AttachmentContent
   questionNumber?: number
 }): IAttachmentInfo[] => {
-  if (!files || !questionNumber) return [attachment]
-  const prefix = getAttachmentDownloadPrefix(questionNumber)
-  return files.map(({ filename, content }) => ({
-    filename: prefix + filename,
-    content,
-    fieldId: attachment.fieldId,
+  if (Buffer.isBuffer(content)) return [{ fieldId, filename, content }]
+  const prefix = questionNumber
+    ? getAttachmentDownloadPrefix(questionNumber)
+    : ''
+  return content.map((file) => ({
+    ...file,
+    filename: prefix + file.filename,
+    fieldId,
   }))
 }
 
@@ -111,7 +95,6 @@ const notBuiltByServer = (fieldId: string) => {
 export const readMultiAttachmentResponses = (
   form: FormWithFields,
   responses: ParsedClearFormFieldResponse[],
-  files: MultiAttachmentFiles = new Map(),
 ): Result<ParsedClearFormFieldResponse[], InvalidMultiAttachmentError> => {
   const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
   return Result.combine(
@@ -128,36 +111,19 @@ export const readMultiAttachmentResponses = (
         ) {
           return ok(omit(response, 'answerArray'))
         }
-        const named = files.get(response._id)
-        if (!named) return err(notBuiltByServer(response._id))
+        const named = response.content
+        if (!Array.isArray(named)) return err(notBuiltByServer(response._id))
+        const answerArray = named.map((file) => file.filename)
+        const answer = answerArray.join(';')
         return ok({
           ...response,
-          answerArray: named.map(({ filename }) => filename),
+          answer,
+          filename: answer,
+          answerArray,
         })
       },
     ),
   )
-}
-
-export const nameMultiAttachmentResponses = <
-  T extends ParsedClearFormFieldResponse,
->(
-  form: FormWithFields,
-  responses: T[],
-): T[] => {
-  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
-  const zipNames = getMultiAttachmentZipNames(form, responses)
-  return responses.map((response) => {
-    const zipName = zipNames.get(response._id)
-    if (
-      !multiAttachmentFieldIds.has(response._id) ||
-      !isAttachmentResponse(response) ||
-      zipName === undefined
-    ) {
-      return response
-    }
-    return { ...response, answer: zipName, filename: zipName }
-  })
 }
 
 export const nameMultiAttachmentAnswersV4 = <
@@ -165,10 +131,8 @@ export const nameMultiAttachmentAnswersV4 = <
 >(
   form: FormWithFields,
   responses: T[],
-  files: MultiAttachmentFiles,
 ): Result<T[], InvalidMultiAttachmentError> => {
   const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
-  const zipNames = getMultiAttachmentZipNames(form, form.form_fields)
   return Result.combine(
     responses.map((response): Result<T, InvalidMultiAttachmentError> => {
       if (!multiAttachmentFieldIds.has(response.id)) {
@@ -177,18 +141,17 @@ export const nameMultiAttachmentAnswersV4 = <
           answer: omit(response.answer, 'filenames'),
         })
       }
-      const zipName = zipNames.get(response.id)
-      const named = files.get(response.id)
-      if (zipName === undefined || !named) {
-        return err(notBuiltByServer(response.id))
-      }
+      const named = response.answer.content
+      if (!Array.isArray(named)) return err(notBuiltByServer(response.id))
+      const filenames = named.map((file) => file.filename)
+      const value = filenames.join(';')
       return ok({
         ...response,
         answer: {
           ...response.answer,
-          value: zipName,
-          filename: zipName,
-          filenames: named.map(({ filename }) => filename),
+          value,
+          filename: value,
+          filenames,
         },
       })
     }),
@@ -234,14 +197,12 @@ export const scanAttachments = <T, U, E>(
 export const scanMultiAttachment = <E>({
   id,
   manifest,
-  files,
   scan,
 }: {
   id: string
   manifest: string
-  files: MultiAttachmentFiles
   scan: (file: { name: string; key: string }) => ResultAsync<Buffer, E>
-}): ResultAsync<Buffer, E | InvalidMultiAttachmentError> => {
+}): ResultAsync<MultiAttachmentFiles, E | InvalidMultiAttachmentError> => {
   const reject = (reason: string) => {
     logger.error({
       message: 'Invalid multi-file attachment',
@@ -299,44 +260,18 @@ export const scanMultiAttachment = <E>({
           : okAsync(named),
       )
     })
-    .andThen((named) => {
-      const zip = new JSZip()
-      const stableZipEntryDate = new Date(Date.UTC(1980, 0, 1))
-      named.forEach(({ filename, content }) =>
-        zip.file(filename, content, {
-          date: stableZipEntryDate,
-          createFolders: false,
-        }),
-      )
-      files.set(id, named)
-      return ResultAsync.fromPromise(
-        zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' }),
-        () => reject('zip_failed'),
-      )
-    })
 }
 
-export const storesMultiAttachmentZip = (form: {
-  webhook?: { url?: string }
-  payments_field?: { enabled?: boolean }
-}) => !!form.webhook?.url || !!form.payments_field?.enabled
-
-export const addAttachmentFiles = ({
-  target,
-  id,
-  content,
-  files,
-  includeZip,
-}: {
-  target: Record<string, Buffer>
-  id: string
-  content: Buffer
-  files?: MultiAttachmentFiles
-  includeZip: boolean
-}) => {
-  const named = files?.get(id)
-  if (!named || includeZip) target[id] = content
-  named?.forEach((file, index) => {
+export const addAttachmentFiles = (
+  target: Record<string, Buffer>,
+  id: string,
+  content: AttachmentContent,
+) => {
+  if (Buffer.isBuffer(content)) {
+    target[id] = content
+    return
+  }
+  content.forEach((file, index) => {
     target[attachmentFileId(id, index)] = file.content
   })
 }

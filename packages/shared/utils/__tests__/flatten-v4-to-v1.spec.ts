@@ -283,7 +283,7 @@ describe('Children fields explode like encrypt mode stores them', () => {
 })
 
 describe('a multi-file attachment answer', () => {
-  it('emits its zip name as the answer and the files in it as answerArray, like Storage mode', () => {
+  it('preserves attachment filenames in answerArray for Storage mode', () => {
     expect(
       flattenV4ToFormFields({
         formLogics: [],
@@ -291,7 +291,7 @@ describe('a multi-file attachment answer', () => {
           [FIELD_ID]: {
             fieldType: BasicField.Attachment,
             answer: {
-              value: 'Question 1.zip',
+              value: 'a.pdf;b.jpg',
               hasBeenScanned: true,
               filenames: ['a.pdf', 'b.jpg'],
             },
@@ -308,7 +308,7 @@ describe('a multi-file attachment answer', () => {
       {
         _id: FIELD_ID,
         question: 'the question in the form definition',
-        answer: 'Question 1.zip',
+        answer: 'a.pdf;b.jpg',
         answerArray: ['a.pdf', 'b.jpg'],
         fieldType: BasicField.Attachment,
         isVisible: true,

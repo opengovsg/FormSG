@@ -42,7 +42,7 @@ describe('formatResponseForCell', () => {
     expect(
       formatResponseForCell({
         ...field({ fieldType: BasicField.Attachment }),
-        answer: 'Question 3.zip',
+        answer: 'a.pdf;b.jpg',
         answerArray: ['a.pdf', 'b.jpg'],
       } as unknown as FormField),
     ).toBe('a.pdf;b.jpg')

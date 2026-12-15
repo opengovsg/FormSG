@@ -1,6 +1,5 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { NextFunction } from 'express'
-import { UNNAMED_MULTI_ATTACHMENT_ZIP } from 'formsg-shared/constants'
 import {
   BasicField,
   FormAuthType,
@@ -16,7 +15,6 @@ import {
   EncryptAttachmentResponse,
   EncryptFormFieldResponse,
   EncryptFormLoadedDto,
-  MultiAttachmentFiles,
   ParsedClearFormFieldResponse,
 } from '../../../../types/api'
 import { paymentConfig } from '../../../config/features/payment.config'
@@ -39,11 +37,9 @@ import {
   addAttachmentFiles,
   getMultiAttachmentFieldIds,
   getMultiAttachmentQuestionNumbers,
-  nameMultiAttachmentResponses,
   readMultiAttachmentResponses,
   scanAttachments,
   scanMultiAttachment,
-  storesMultiAttachmentZip,
   toEmailAttachments,
 } from '../multi-attachment'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
@@ -194,8 +190,6 @@ export const scanAndRetrieveAttachments = async (
   const form = req.formsg.formDef
   const formId = String(form._id)
   const multi = getMultiAttachmentFieldIds(form)
-  const files: MultiAttachmentFiles = new Map()
-  req.formsg.multiAttachmentFiles = files
   const scanAndRetrieveFilesResult = await scanAttachments(
     req.body.responses,
     (
@@ -214,7 +208,6 @@ export const scanAndRetrieveAttachments = async (
       return scanMultiAttachment({
         id: response._id,
         manifest: response.answer,
-        files,
         scan: ({ name, key }) =>
           SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
             { ...response, filename: name, answer: key },
@@ -222,8 +215,6 @@ export const scanAndRetrieveAttachments = async (
           ).map((file) => file.content),
       }).map((content) => ({
         ...response,
-        answer: UNNAMED_MULTI_ATTACHMENT_ZIP,
-        filename: UNNAMED_MULTI_ATTACHMENT_ZIP,
         content,
       }))
     },
@@ -322,11 +313,7 @@ export const validateStorageSubmission = async (
   }
 
   // Validate submission
-  return await readMultiAttachmentResponses(
-    formDef,
-    req.body.responses,
-    req.formsg.multiAttachmentFiles,
-  )
+  return await readMultiAttachmentResponses(formDef, req.body.responses)
     .asyncAndThen((responses) => {
       req.body.responses = responses
       return SubmissionService.validateAttachments(
@@ -432,10 +419,7 @@ export const validateStorageSubmission = async (
         parsedResponses.getAllResponses(),
         hashedFields,
       )
-      req.body.responses = nameMultiAttachmentResponses(
-        formDef,
-        storageFormData,
-      )
+      req.body.responses = storageFormData
       return next()
     })
     .mapErr((error) => {
@@ -465,14 +449,7 @@ export const encryptSubmission = async (
 
   // Populate attachment map
   req.body.responses.filter(isAttachmentResponse).forEach((response) => {
-    const fieldId = response._id
-    addAttachmentFiles({
-      target: attachmentsMap,
-      id: fieldId,
-      content: response.content,
-      files: req.formsg.multiAttachmentFiles,
-      includeZip: storesMultiAttachmentZip(req.formsg.formDef),
-    })
+    addAttachmentFiles(attachmentsMap, response._id, response.content)
   })
 
   const encryptedAttachments =
@@ -494,12 +471,9 @@ export const encryptSubmission = async (
       .filter(isAttachmentResponse)
       .flatMap((response) =>
         toEmailAttachments({
-          attachment: {
-            filename: response.filename,
-            content: response.content,
-            fieldId: response._id,
-          },
-          files: req.formsg.multiAttachmentFiles?.get(response._id),
+          filename: response.filename,
+          content: response.content,
+          fieldId: response._id,
           questionNumber: questionNumbers.get(response._id),
         }),
       )

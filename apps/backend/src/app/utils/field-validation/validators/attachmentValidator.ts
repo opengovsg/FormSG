@@ -16,6 +16,7 @@ import {
   ResponseValidator,
   ResponseValidatorConstructor,
 } from '../../../../types/field/utils/validation'
+import { attachmentBytes } from '../../../modules/submission/attachment-content'
 import { ProcessedAttachmentResponse } from '../../../modules/submission/submission.types'
 
 type AttachmentValidator = ResponseValidator<ProcessedAttachmentResponse>
@@ -55,11 +56,11 @@ const makeAttachmentSizeValidator: AttachmentValidatorConstructor =
     const byteSizeLimit = parseInt(attachmentSize) * MB
 
     // Check if the attachment content is empty
-    if (response.content.byteLength === 0) {
+    if (attachmentBytes(response.content) === 0) {
       return left(`AttachmentValidator:\t File is empty.`)
     }
 
-    return response.content.byteLength <= byteSizeLimit
+    return attachmentBytes(response.content) <= byteSizeLimit
       ? right(response)
       : left(`AttachmentValidator:\t File size more than limit`)
   }
@@ -137,11 +138,11 @@ const makeAttachmentSizeValidatorV4: ResponseValidatorConstructor<
 
   const { content } = response.answer
 
-  if (content.byteLength === 0) {
+  if (attachmentBytes(content) === 0) {
     return left(`AttachmentValidatorV4:\t File is empty.`)
   }
 
-  return content.byteLength <= byteSizeLimit
+  return attachmentBytes(content) <= byteSizeLimit
     ? right(response)
     : left(`AttachmentValidatorV4:\t File size more than limit`)
 }

@@ -5,6 +5,7 @@ import { ParsedClearFormFieldResponsesV4 } from '../../../../../types/api'
 import { aws as AwsConfig } from '../../../../config/config'
 import { createLoggerWithLabel } from '../../../../config/logger'
 import { V1_ATTACHMENT_KEY_PREFIX } from '../../../webhook/webhook.constants'
+import { addAttachmentFiles } from '../../multi-attachment'
 import { AttachmentUploadError } from '../../submission.errors'
 import {
   AttachmentUploadTarget,
@@ -43,7 +44,7 @@ const getFieldIdToAttachmentsMap = (
 
   for (const [fieldId, response] of Object.entries(responses)) {
     if (isAttachmentResponseV4(response)) {
-      attachmentsMap[fieldId] = response.answer.content
+      addAttachmentFiles(attachmentsMap, fieldId, response.answer.content)
     }
   }
   return attachmentsMap

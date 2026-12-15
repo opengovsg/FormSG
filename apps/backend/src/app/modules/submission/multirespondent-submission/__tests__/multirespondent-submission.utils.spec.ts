@@ -1477,7 +1477,7 @@ describe('multirespondent-submission.utils', () => {
       ])
     })
 
-    it("should show a multi-file answer's files, not its zip's name", () => {
+    it('lists each file in a multi-file answer', () => {
       const formFields: FormFieldSchema[] = [
         {
           _id: '1',
@@ -1490,7 +1490,7 @@ describe('multirespondent-submission.utils', () => {
         '1': {
           fieldType: BasicField.Attachment,
           answer: {
-            value: 'Question 1.zip',
+            value: 'a.pdf;b.jpg',
             hasBeenScanned: true,
             filenames: ['a.pdf', 'b.jpg'],
           },

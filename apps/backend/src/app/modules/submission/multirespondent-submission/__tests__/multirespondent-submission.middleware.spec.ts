@@ -241,14 +241,14 @@ describe('Multirespondent Submission Middleware', () => {
           { allowMultipleThen: true, allowMultipleNow: false },
           {
             value,
-            filename: 'attachments.zip',
+            filename: fieldId,
             content: Buffer.alloc(0),
             hasBeenScanned: false,
           },
         )
 
         expect(answer).toMatchObject({
-          value: 'Question 1.zip',
+          value: 'a.pdf;b.pdf',
           filenames: ['a.pdf', 'b.pdf'],
         })
       })

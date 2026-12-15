@@ -1,8 +1,10 @@
+import type { EncryptedAttachmentRecords } from '@opengovsg/formsg-sdk'
 import axios from 'axios'
-import Bluebird from 'bluebird'
-import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
+import {
+  MAX_ATTACHMENTS_PER_FIELD,
+  PLUMBER_WEBHOOK_URL_REGEX,
+} from 'formsg-shared/constants'
 import { WebhookResponse } from 'formsg-shared/types'
-import { isAttachmentFileId } from 'formsg-shared/utils/multi-attachment'
 import { get } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
@@ -103,25 +105,46 @@ const attachmentBucketForKey = (
     ? AwsConfig.submissionHistoryV1AttachmentS3Bucket
     : AwsConfig.attachmentS3Bucket
 
-const createWebhookSubmissionView = (
-  submissionWebhookView: WebhookView,
+const createWebhookSubmissionView = async (
+  { data }: WebhookView,
   contentFormat?: WebhookContentFormat,
-): Promise<WebhookView> => {
-  // Generate S3 signed urls
-  const signedUrlPromises: Record<string, Promise<string>> = {}
-  for (const fieldId in submissionWebhookView.data.attachmentDownloadUrls) {
-    if (isAttachmentFileId(fieldId)) continue
-    const key = submissionWebhookView.data.attachmentDownloadUrls[fieldId]
-    signedUrlPromises[fieldId] = getSignedS3Url(
-      { Bucket: attachmentBucketForKey(key, contentFormat), Key: key },
-      60 * 60, // one hour expiry
+) => {
+  const signed = await Promise.all(
+    Object.entries(data.attachmentDownloadUrls).map(async ([id, key]) => ({
+      id,
+      url: await getSignedS3Url(
+        { Bucket: attachmentBucketForKey(key, contentFormat), Key: key },
+        60 * 60,
+      ),
+    })),
+  )
+  const attachmentDownloadUrls: EncryptedAttachmentRecords = Object.create(null)
+  for (const { id, url } of signed) {
+    const [field, index, extra] = id.split(':')
+    const current = attachmentDownloadUrls[field]
+    if (index === undefined && current === undefined) {
+      attachmentDownloadUrls[field] = url
+      continue
+    }
+    const position = Number(index)
+    if (
+      typeof current === 'string' ||
+      extra !== undefined ||
+      !Number.isInteger(position) ||
+      String(position) !== index ||
+      position < 0 ||
+      position >= MAX_ATTACHMENTS_PER_FIELD
     )
+      throw new Error('Invalid attachment index')
+    const links = current ?? []
+    links[position] = url
+    attachmentDownloadUrls[field] = links
   }
-
-  return Bluebird.props(signedUrlPromises).then((signedUrls) => {
-    submissionWebhookView.data.attachmentDownloadUrls = signedUrls
-    return submissionWebhookView
-  })
+  for (const links of Object.values(attachmentDownloadUrls)) {
+    if (Array.isArray(links) && Object.keys(links).length !== links.length)
+      throw new Error('Missing indexed attachment')
+  }
+  return { data: { ...data, attachmentDownloadUrls } }
 }
 
 export const sendWebhook = (

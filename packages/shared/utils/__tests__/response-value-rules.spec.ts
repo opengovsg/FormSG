@@ -255,12 +255,12 @@ describe('response value rules', () => {
     expect('signature' in computeVerifiableAnswerValue(undefined)).toBe(true)
   })
 
-  it("follows a multi-file attachment's zip name with the files in it", () => {
+  it('keeps the ordered filenames alongside the display value', () => {
     expect(
       JSON.stringify(
-        computeAttachmentAnswerValue('Question 3.zip', ['a.pdf', 'b.jpg']),
+        computeAttachmentAnswerValue('a.pdf;b.jpg', ['a.pdf', 'b.jpg']),
       ),
-    ).toBe('{"answer":"Question 3.zip","answerArray":["a.pdf","b.jpg"]}')
+    ).toBe('{"answer":"a.pdf;b.jpg","answerArray":["a.pdf","b.jpg"]}')
   })
 
   describe('checkbox', () => {

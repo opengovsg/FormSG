@@ -11,6 +11,7 @@ import getSubmissionModel, {
 } from 'src/app/models/submission.server.model'
 import { WebhookValidationError } from 'src/app/modules/webhook/webhook.errors'
 import * as WebhookValidationModule from 'src/app/modules/webhook/webhook.validation'
+import * as S3 from 'src/app/utils/aws-s3'
 import { transformMongoError } from 'src/app/utils/handle-mongo-error'
 import { IEncryptedSubmissionSchema, WebhookView } from 'src/types'
 
@@ -221,22 +222,55 @@ describe('webhook.service', () => {
   })
 
   describe('sendWebhook', () => {
-    it('signs only the archive for a multi-file field', async () => {
+    it('groups signed URLs by field in numeric order and leaves stored keys intact', async () => {
       MockWebhookValidationModule.validateWebhookUrl.mockResolvedValueOnce()
       MockAxios.post.mockResolvedValueOnce(MOCK_AXIOS_SUCCESS_RESPONSE)
+      jest
+        .spyOn(S3, 'getSignedS3Url')
+        .mockImplementation(async ({ Key }) => 'url-' + Key)
+      const names = Array.from({ length: 11 }, (_, i) => String(i))
+      const attachmentDownloadUrls = {
+        single: 'id',
+        'one:0': 'only',
+        ...Object.fromEntries(names.map((i) => ['field:' + i, i]).reverse()),
+      }
       const view = {
-        data: {
-          ...MOCK_WEBHOOK_VIEW.data,
-          attachmentDownloadUrls: {
-            field: 'zip',
-            'field:0': 'jan',
-            'field:1': 'feb',
-          },
-        },
+        data: { ...MOCK_WEBHOOK_VIEW.data, attachmentDownloadUrls },
       }
       await WebhookService.sendWebhook(view, MOCK_WEBHOOK_URL)
-      expect(Object.keys(view.data.attachmentDownloadUrls)).toEqual(['field'])
+      expect(MockAxios.post).toHaveBeenCalledWith(
+        MOCK_WEBHOOK_URL,
+        {
+          data: {
+            ...view.data,
+            attachmentDownloadUrls: {
+              single: 'url-id',
+              one: ['url-only'],
+              field: names.map((i) => 'url-' + i),
+            },
+          },
+        },
+        testConfig,
+      )
+      expect(view.data.attachmentDownloadUrls).toBe(attachmentDownloadUrls)
     })
+
+    it('rejects a missing file instead of shifting its filename', async () => {
+      MockAxios.post.mockClear()
+      MockWebhookValidationModule.validateWebhookUrl.mockResolvedValueOnce()
+      const result = await WebhookService.sendWebhook(
+        {
+          data: {
+            ...MOCK_WEBHOOK_VIEW.data,
+            attachmentDownloadUrls: { 'field:1': 'second' },
+          },
+        },
+        MOCK_WEBHOOK_URL,
+      )
+      expect(result.isErr()).toBe(true)
+      expect(MockAxios.post).not.toHaveBeenCalled()
+    })
+
     it('should return webhook url validation error if webhook url is not valid', async () => {
       // Arrange
       MockWebhookValidationModule.validateWebhookUrl.mockRejectedValueOnce(
@@ -316,7 +350,12 @@ describe('webhook.service', () => {
       ).toHaveBeenCalledWith(MOCK_WEBHOOK_URL)
       expect(MockAxios.post).toHaveBeenCalledWith(
         MOCK_WEBHOOK_URL,
-        MOCK_WEBHOOK_VIEW,
+        {
+          data: {
+            ...MOCK_WEBHOOK_VIEW.data,
+            attachmentDownloadUrls: { 'some-field-id': expect.any(String) },
+          },
+        },
         testConfig,
       )
       expect(actual._unsafeUnwrap()).toEqual(expectedResult)
@@ -347,7 +386,12 @@ describe('webhook.service', () => {
       ).toHaveBeenCalledWith(MOCK_WEBHOOK_URL)
       expect(MockAxios.post).toHaveBeenCalledWith(
         MOCK_WEBHOOK_URL,
-        MOCK_WEBHOOK_VIEW,
+        {
+          data: {
+            ...MOCK_WEBHOOK_VIEW.data,
+            attachmentDownloadUrls: { 'some-field-id': expect.any(String) },
+          },
+        },
         testConfig,
       )
       expect(actual._unsafeUnwrap()).toEqual(expectedResult)
@@ -380,7 +424,12 @@ describe('webhook.service', () => {
       ).toHaveBeenCalledWith(MOCK_WEBHOOK_URL)
       expect(MockAxios.post).toHaveBeenCalledWith(
         MOCK_WEBHOOK_URL,
-        MOCK_WEBHOOK_VIEW,
+        {
+          data: {
+            ...MOCK_WEBHOOK_VIEW.data,
+            attachmentDownloadUrls: { 'some-field-id': expect.any(String) },
+          },
+        },
         testConfig,
       )
       expect(actual._unsafeUnwrap()).toEqual(expectedResult)
@@ -410,7 +459,12 @@ describe('webhook.service', () => {
       ).toHaveBeenCalledWith(MOCK_WEBHOOK_URL)
       expect(MockAxios.post).toHaveBeenCalledWith(
         MOCK_WEBHOOK_URL,
-        MOCK_WEBHOOK_VIEW,
+        {
+          data: {
+            ...MOCK_WEBHOOK_VIEW.data,
+            attachmentDownloadUrls: { 'some-field-id': expect.any(String) },
+          },
+        },
         testConfig,
       )
       expect(actual._unsafeUnwrap()).toEqual(expectedResult)

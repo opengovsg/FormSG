@@ -18,7 +18,7 @@ import {
  */
 export type ParsedClearAttachmentResponse = AttachmentResponse & {
   filename: string
-  content: Buffer
+  content: AttachmentContent
 }
 
 export type ParsedClearFormFieldResponse =
@@ -49,22 +49,16 @@ export type ParsedClearFormFieldResponsesV3 = Record<
   ParsedClearFormFieldResponseV3
 >
 
-type AttachmentResponseV4 = Extract<
-  FormFieldV4,
-  { fieldType: BasicField.Attachment }
->
+type AttachmentResponseV4 = Extract<FormFieldV4, { fieldType: 'attachment' }>
 
 /** V4 attachment answer enriched with receiver-injected binary fields. */
 export type ParsedClearAttachmentAnswerV4 = AttachmentAnswerV4 & {
   filename: string
-  content: Buffer
-  filenames?: string[]
+  content: AttachmentContent
 }
 
-export type MultiAttachmentFiles = Map<
-  string,
-  { filename: string; content: Buffer }[]
->
+export type MultiAttachmentFiles = { filename: string; content: Buffer }[]
+export type AttachmentContent = Buffer | MultiAttachmentFiles
 
 export type ParsedClearAttachmentFieldResponseV4 = Omit<
   AttachmentResponseV4,
@@ -73,9 +67,12 @@ export type ParsedClearAttachmentFieldResponseV4 = Omit<
   answer: ParsedClearAttachmentAnswerV4
 }
 
-export type ParsedClearFormFieldResponseV4 =
-  | Exclude<FieldResponseV4, AttachmentResponseV4>
-  | ParsedClearAttachmentFieldResponseV4
+export type ParsedClearFormFieldResponseV4 = Omit<
+  FieldResponseV4,
+  'fieldType'
+> & {
+  fieldType: FieldResponseV4['fieldType'] | BasicField
+}
 
 export type ParsedClearFormFieldResponsesV4 = Record<
   string,

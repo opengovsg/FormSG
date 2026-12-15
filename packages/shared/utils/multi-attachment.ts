@@ -4,32 +4,13 @@ import { MAX_ATTACHMENT_NAME_BYTES } from '../constants/attachment'
 import { BasicField } from '../types/field'
 
 import { hasControlCharacters } from './file-validation'
-import {
-  MAX_GENERATED_NAME_BYTES,
-  replaceUnsafeFilenameCharacters,
-  toFilenamePart,
-  utf8ByteLength,
-} from './filename'
+import { replaceUnsafeFilenameCharacters, utf8ByteLength } from './filename'
 
 const getQuestionLabel = (questionNumber: number) =>
   `Question ${questionNumber}`
 
 export const getAttachmentDownloadPrefix = (questionNumber: number): string =>
   `${getQuestionLabel(questionNumber)} - `
-
-export const getMultiAttachmentZipName = (
-  questionNumber: number,
-  title = '',
-): string => {
-  const prefix = getAttachmentDownloadPrefix(questionNumber)
-  const safeTitle = toFilenamePart(
-    title,
-    MAX_GENERATED_NAME_BYTES - utf8ByteLength(`${prefix}.zip`),
-  )
-  return safeTitle
-    ? `${prefix}${safeTitle}.zip`
-    : `${getQuestionLabel(questionNumber)}.zip`
-}
 
 export const formatAttachmentAnswer = ({
   answer,

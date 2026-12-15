@@ -940,11 +940,11 @@ describe('EncryptedResponseCsvGenerator', () => {
     })
 
     describe('submissions with answerArray key', () => {
-      it("should show a multi-file answer's files, not its zip's name", () => {
+      it('lists each file in a multi-file answer', () => {
         const mockRecord = {
           record: [
             {
-              ...generateRecord(1, 'Question 1.zip', 'attachment'),
+              ...generateRecord(1, 'a.pdf;b.jpg', 'attachment'),
               answerArray: ['a.pdf', 'b.jpg'],
             } as unknown as CsvRecordData,
           ],

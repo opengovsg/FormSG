@@ -184,7 +184,7 @@ describe('Attachment validation', () => {
       )
     })
 
-    it('should check each file in a multi-file answer, not its zip', () => {
+    it('checks every filename in a multi-file answer', () => {
       const formField = generateDefaultField(BasicField.Attachment, {
         attachmentSize: AttachmentSize.OneMb,
         allowMultiple: true,
@@ -192,8 +192,8 @@ describe('Attachment validation', () => {
       })
       const makeResponse = (answerArray: string[]) =>
         generateNewAttachmentResponse({
-          answer: 'Question 1.zip',
-          filename: 'Question 1.zip',
+          answer: answerArray.join(';'),
+          filename: answerArray.join(';'),
           answerArray,
         })
       expect(
@@ -537,19 +537,18 @@ describe('Attachment field validation V4', () => {
       ).toEqual(new ValidateFieldErrorV4('Invalid answer submitted'))
     })
 
-    it('should check each file in a multi-file answer, not its zip', () => {
-      const zipName = 'Question 1.zip'
+    it('checks every filename in a multi-file answer', () => {
       expect(
         validate({
-          value: zipName,
-          filename: zipName,
+          value: 'a.pdf',
+          filename: 'a.pdf',
           filenames: ['a.pdf'],
         }).isOk(),
       ).toBe(true)
       expect(
         validate({
-          value: zipName,
-          filename: zipName,
+          value: 'a.pdf;b.jpg',
+          filename: 'a.pdf;b.jpg',
           filenames: ['a.pdf', 'b.jpg'],
         }).isErr(),
       ).toBe(true)

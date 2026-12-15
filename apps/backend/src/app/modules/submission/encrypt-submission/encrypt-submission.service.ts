@@ -1,10 +1,6 @@
 import { GrowthBook } from '@growthbook/growthbook'
 import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import { FormResponseMode, PaymentChannel } from 'formsg-shared/types'
-import {
-  getAttachmentFieldId,
-  isAttachmentFileId,
-} from 'formsg-shared/utils/multi-attachment'
 import mongoose from 'mongoose'
 import { err, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import Mail from 'nodemailer/lib/mailer'
@@ -172,11 +168,6 @@ const generatePdfAttachmentIfRequired = ({
     })
 }
 
-const hasMultiAttachmentWithoutZip = (metadata: ReadonlyMap<string, string>) =>
-  Array.from(metadata.keys()).some(
-    (id) => isAttachmentFileId(id) && !metadata.has(getAttachmentFieldId(id)),
-  )
-
 /**
  * Performs the post-submission actions for encrypt submissions. This is to be
  * called when the submission is completed
@@ -224,15 +215,6 @@ export const performEncryptPostSubmissionActions = ({
       // do not await on webhook
       const webhookUrl = form.webhook?.url
       if (!webhookUrl) return okAsync(form)
-      const metadata = submission.attachmentMetadata
-      if (metadata && hasMultiAttachmentWithoutZip(metadata)) {
-        logger.warn({
-          message: 'Skipped webhook for a multi-file answer stored without zip',
-          meta: logMeta,
-        })
-        return okAsync(form)
-      }
-
       return WebhookFactory.sendInitialWebhook(
         submission,
         webhookUrl,

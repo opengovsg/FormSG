@@ -174,7 +174,7 @@ describe('encrypt-submission.middleware', () => {
     })
 
     it.each([true, false])(
-      'stores each scanned file and includes a ZIP for webhook=%s',
+      'stores only the original files for webhook=%s',
       async (enabled) => {
         const names = ['jan.pdf', 'feb.pdf']
         const manifest = names.map((name) => ({ name, key: randomUUID() }))
@@ -186,7 +186,7 @@ describe('encrypt-submission.middleware', () => {
           },
           [
             {
-              ...attachment(multi._id, Buffer.alloc(0), 'attachments.zip'),
+              ...attachment(multi._id, Buffer.alloc(0), multi._id),
               answer: JSON.stringify(manifest),
             },
           ],
@@ -197,7 +197,6 @@ describe('encrypt-submission.middleware', () => {
         )
         const stored = req.formsg!.encryptedPayload!.attachments!
         expect(Object.keys(stored).sort()).toEqual([
-          ...(enabled ? [multi._id] : []),
           multi._id + ':0',
           multi._id + ':1',
         ])
@@ -213,10 +212,6 @@ describe('encrypt-submission.middleware', () => {
           expect(
             Buffer.from((await decrypt(multi._id + ':' + i))!).toString(),
           ).toBe(name)
-        const zip = enabled
-          ? await JSZip.loadAsync((await decrypt(multi._id))!)
-          : undefined
-        expect(Object.keys(zip?.files ?? {})).toEqual(enabled ? names : [])
       },
     )
 
@@ -232,7 +227,7 @@ describe('encrypt-submission.middleware', () => {
       expect(res.status).toHaveBeenCalledWith(400)
     })
 
-    it('names a multi-file zip by its question number after a MyInfo child, which is stored as a row per detail', async () => {
+    it('preserves indexed filenames after expanding a MyInfo child into multiple rows', async () => {
       jest.mocked(extractMyInfoLoginJwt).mockReturnValue(ok('jwt'))
       jest
         .mocked(MyInfoService.verifyLoginJwt)
@@ -270,7 +265,7 @@ describe('encrypt-submission.middleware', () => {
       expect(stored).toHaveLength(3)
       expect(stored[2]).toMatchObject({
         _id: multi._id,
-        answer: 'Question 3 - Payslips.zip',
+        answer: 'a.pdf;b.pdf',
         answerArray: ['a.pdf', 'b.pdf'],
       })
     })
@@ -305,7 +300,7 @@ describe('encrypt-submission.middleware', () => {
         multi._id,
         yesNo._id,
       ])
-      expect(stored[1]).toMatchObject({ answer: 'Question 2 - Payslips.zip' })
+      expect(stored[1]).toMatchObject({ answer: 'a.pdf;b.pdf' })
     })
 
     it('accepts a multi-file answer holding a zip nested as deep as a single upload allows', async () => {
@@ -320,7 +315,7 @@ describe('encrypt-submission.middleware', () => {
       )
 
       expect(stored[0]).toMatchObject({
-        answer: 'Question 1 - Payslips.zip',
+        answer: 'nested.zip',
         answerArray: ['nested.zip'],
       })
     })

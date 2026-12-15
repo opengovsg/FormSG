@@ -13,10 +13,7 @@ import { ProcessedFieldResponse } from 'src/app/modules/submission/submission.ty
 import { IPopulatedEncryptedForm, IPopulatedForm } from '../form'
 
 import { ParsedEmailModeSubmissionBody } from './email_submission'
-import {
-  MultiAttachmentFiles,
-  ParsedClearFormFieldResponse,
-} from './submission'
+import { ParsedClearFormFieldResponse } from './submission'
 
 export type EncryptSubmissionDto = Merge<
   StorageModeSubmissionContentDto,
@@ -45,7 +42,6 @@ export type ParsedStorageModeSubmissionBody = ParsedEmailModeSubmissionBody & {
 }
 
 export type EncryptFormLoadedDto = {
-  multiAttachmentFiles?: MultiAttachmentFiles
   responseMode: FormResponseMode.Encrypt
   featureFlags: string[]
   formDef: IPopulatedForm

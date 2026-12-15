@@ -12,10 +12,10 @@ import {
 import JSZip from 'jszip'
 import { okAsync } from 'neverthrow'
 
+import { attachmentHash } from 'src/app/modules/submission/attachment-content'
 import {
   getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentAnswersV4,
-  nameMultiAttachmentResponses,
   readMultiAttachmentResponses,
   scanMultiAttachment,
   toEmailAttachments,
@@ -23,7 +23,6 @@ import {
 import { InvalidMultiAttachmentError } from 'src/app/modules/submission/submission.errors'
 import { IPopulatedForm } from 'src/types'
 import {
-  MultiAttachmentFiles,
   ParsedClearAttachmentAnswerV4,
   ParsedClearFormFieldResponse,
 } from 'src/types/api'
@@ -65,26 +64,21 @@ describe('multi-attachment', () => {
       const scan = jest.fn(({ key }: { key: string }) =>
         okAsync(byKey.get(key)!),
       )
-      const files: MultiAttachmentFiles = new Map()
       const result = scanMultiAttachment({
         id: 'field',
         manifest: JSON.stringify(manifest),
-        files,
         scan,
       })
-      return { result, scan, files }
+      return { result, scan }
     }
 
-    it('keeps each scanned file in order and zips them uncompressed', async () => {
-      const { result, files } = scanFiles({ 'b.jpg': 'b', 'a.pdf': 'a' })
+    it('keeps each scanned file in order', async () => {
+      const { result } = scanFiles({ 'b.jpg': 'b', 'a.pdf': 'a' })
 
-      const zip = await JSZip.loadAsync((await result)._unsafeUnwrap())
-
-      expect(files.get('field')).toEqual([
+      expect((await result)._unsafeUnwrap()).toEqual([
         { filename: 'b.jpg', content: Buffer.from('b') },
         { filename: 'a.pdf', content: Buffer.from('a') },
       ])
-      expect(Object.keys(zip.files)).toEqual(['b.jpg', 'a.pdf'])
     })
 
     it.each([
@@ -104,12 +98,11 @@ describe('multi-attachment', () => {
       ['an empty file', { 'a.pdf': '' }],
       ['a file type that is not allowed', { 'run.exe': 'x' }],
     ])('rejects %s', async (_rule, contents) => {
-      const { result, files } = scanFiles(contents)
+      const { result } = scanFiles(contents)
 
       expect((await result)._unsafeUnwrapErr()).toBeInstanceOf(
         InvalidMultiAttachmentError,
       )
-      expect(files.size).toBe(0)
     })
 
     it('stops scanning once the files pass the total size limit', async () => {
@@ -155,10 +148,10 @@ describe('multi-attachment', () => {
     })
 
     it('accepts a file name with a backslash, which is not a folder', async () => {
-      const { files, result } = scanFiles({ 'Invoice 1\\2.pdf': 'a' })
-      await result
-
-      expect(files.get('field')?.[0].filename).toBe('Invoice 1\\2.pdf')
+      const { result } = scanFiles({ 'Invoice 1\\2.pdf': 'a' })
+      expect((await result)._unsafeUnwrap()[0].filename).toBe(
+        'Invoice 1\\2.pdf',
+      )
     })
   })
 
@@ -166,29 +159,22 @@ describe('multi-attachment', () => {
     const attachment = (_id: string, answerArray?: string[]) =>
       generateNewAttachmentResponse({
         _id,
-        answer: 'attachments.zip',
-        filename: 'attachments.zip',
+        answer: 'upload',
+        filename: 'upload',
         ...(answerArray && { answerArray }),
-      }) as unknown as ParsedClearFormFieldResponse
-    const files: MultiAttachmentFiles = new Map([
-      [
-        String(multi._id),
-        [
-          { filename: 'a.pdf', content: Buffer.from('a') },
-          { filename: 'b.jpg', content: Buffer.from('b') },
-        ],
-      ],
-    ])
+      })
+    const files = [
+      { filename: 'a.pdf', content: Buffer.from('a') },
+      { filename: 'b.jpg', content: Buffer.from('b') },
+    ]
 
     it('lists the scanned files of a multi-file answer', () => {
-      const result = readMultiAttachmentResponses(
-        form,
-        [attachment(multi._id, ['claimed.pdf'])],
-        files,
-      )
+      const result = readMultiAttachmentResponses(form, [
+        { ...attachment(multi._id, ['claimed.pdf']), content: files },
+      ])
 
       expect(result._unsafeUnwrap()[0]).toMatchObject({
-        answer: 'attachments.zip',
+        answer: 'a.pdf;b.jpg',
         answerArray: ['a.pdf', 'b.jpg'],
       })
     })
@@ -222,32 +208,18 @@ describe('multi-attachment', () => {
     })
   })
 
-  describe('nameMultiAttachmentResponses', () => {
-    it('names the zip by its question number among the responses', () => {
-      const responses = [
-        { _id: section._id, fieldType: BasicField.Section, answer: '' },
-        { _id: text._id, fieldType: BasicField.ShortText, answer: 'hi' },
-        generateNewAttachmentResponse({
-          _id: multi._id,
-          answer: 'from the browser.zip',
-          answerArray: ['a.pdf'],
-        } as never),
-        generateNewAttachmentResponse({ _id: single._id, answer: 'c.pdf' }),
-      ] as unknown as ParsedClearFormFieldResponse[]
-
-      const result = nameMultiAttachmentResponses(form, responses)
-
-      expect(result[2]).toMatchObject({
-        answer: 'Question 2 - test attachment field title.zip',
-        filename: 'Question 2 - test attachment field title.zip',
-        answerArray: ['a.pdf'],
-      })
-      expect(result[3]).toMatchObject({ answer: 'c.pdf' })
-    })
+  it('compares all filenames, order and bytes for locked MRF fields', () => {
+    const a = { filename: 'a.pdf', content: Buffer.from('a') }
+    const b = { filename: 'b.pdf', content: Buffer.from('b') }
+    const original = attachmentHash([a, b])
+    expect(attachmentHash([a, b])).toBe(original)
+    expect(attachmentHash([b, a])).not.toBe(original)
+    expect(attachmentHash([a, { ...b, filename: 'c.pdf' }])).not.toBe(original)
+    expect(attachmentHash([a, { ...b, content: a.content }])).not.toBe(original)
   })
 
   describe('toEmailAttachments', () => {
-    it('attaches each file named by its question number, else the zip', () => {
+    it('prefixes the question number only on multi-file answers', () => {
       const zip = {
         filename: 'q.zip',
         content: Buffer.from('zip'),
@@ -262,8 +234,8 @@ describe('multi-attachment', () => {
 
       expect(
         toEmailAttachments({
-          attachment: zip,
-          files: [
+          ...zip,
+          content: [
             { filename: 'a.pdf', content: Buffer.from('a') },
             { filename: 'b.pdf', content: Buffer.from('b') },
           ],
@@ -281,9 +253,7 @@ describe('multi-attachment', () => {
           fieldId: 'f',
         },
       ])
-      expect(
-        toEmailAttachments({ attachment: zip, questionNumber: 2 }),
-      ).toEqual([zip])
+      expect(toEmailAttachments({ ...zip, questionNumber: 2 })).toEqual([zip])
     })
   })
 
@@ -295,30 +265,27 @@ describe('multi-attachment', () => {
       hasBeenScanned: true,
       ...(filenames && { filenames }),
     })
-    const files: MultiAttachmentFiles = new Map([
-      [String(multi._id), [{ filename: 'a.pdf', content: Buffer.from('a') }]],
-    ])
+    const files = [{ filename: 'a.pdf', content: Buffer.from('a') }]
 
-    it("names the zip by its field's question number and lists its files", () => {
-      const result = nameMultiAttachmentAnswersV4(
-        form,
-        [{ id: multi._id, answer: answer(['claimed.pdf']) }],
-        files,
-      )
+    it('uses the scanned filenames even with only one file', () => {
+      const result = nameMultiAttachmentAnswersV4(form, [
+        {
+          id: multi._id,
+          answer: { ...answer(['claimed.pdf']), content: files },
+        },
+      ])
 
       expect(result._unsafeUnwrap()[0].answer).toMatchObject({
-        value: 'Question 2 - test attachment field title.zip',
-        filename: 'Question 2 - test attachment field title.zip',
+        value: 'a.pdf',
+        filename: 'a.pdf',
         filenames: ['a.pdf'],
       })
     })
 
     it('rejects a multi-file answer whose files were not scanned', () => {
-      const result = nameMultiAttachmentAnswersV4(
-        form,
-        [{ id: multi._id, answer: answer() }],
-        new Map(),
-      )
+      const result = nameMultiAttachmentAnswersV4(form, [
+        { id: multi._id, answer: answer() },
+      ])
 
       expect(result._unsafeUnwrapErr()).toBeInstanceOf(
         InvalidMultiAttachmentError,
@@ -326,11 +293,9 @@ describe('multi-attachment', () => {
     })
 
     it('drops filenames the client sent on a single-file attachment', () => {
-      const result = nameMultiAttachmentAnswersV4(
-        form,
-        [{ id: single._id, answer: answer(['claimed.pdf']) }],
-        files,
-      )
+      const result = nameMultiAttachmentAnswersV4(form, [
+        { id: single._id, answer: answer(['claimed.pdf']) },
+      ])
 
       expect(result._unsafeUnwrap()[0].answer).not.toHaveProperty('filenames')
     })
