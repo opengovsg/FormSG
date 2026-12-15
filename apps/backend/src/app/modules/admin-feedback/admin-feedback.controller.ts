@@ -21,6 +21,7 @@ const validateSubmitAdminFeedbackParams = celebrate({
       // Legacy thumbs (0/1). Still sent by the live UI on develop; remove once
       // the star rating UI fully replaces it.
       rating: Joi.number().integer().min(0).max(1),
+      displayId: Joi.string().guid({ version: 'uuidv4' }),
       surveyVersion: Joi.string().valid('paired'),
       easeOfUse: Joi.number().integer().min(1).max(5),
       csat: Joi.number().integer().min(1).max(5),
@@ -38,6 +39,7 @@ const validateSubmitAdminFeedbackParams = celebrate({
     })
     // The first star creates a paired survey. Legacy thumbs cannot be paired.
     .without('surveyVersion', 'rating')
+    .with('displayId', ['surveyVersion', 'formId'])
     .with('surveyVersion', 'triggerSource')
     .with('easeOfUse', 'triggerSource')
     .xor('rating', 'csat', 'easeOfUse'),
@@ -63,6 +65,7 @@ const submitAdminFeedback: ControllerHandler<
     comment?: string
     triggerSource?: string
     surveyVersion?: 'paired'
+    displayId?: string
     formId?: string
   }
 > = async (req, res) => {
@@ -74,6 +77,7 @@ const submitAdminFeedback: ControllerHandler<
     comment,
     triggerSource,
     surveyVersion,
+    displayId,
     formId,
   } = req.body
   const sourceTag: Record<string, string> = triggerSource
@@ -109,6 +113,7 @@ const submitAdminFeedback: ControllerHandler<
     comment,
     triggerSource,
     surveyVersion,
+    displayId,
     formId,
   })
     .map((adminFeedback) =>

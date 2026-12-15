@@ -41,6 +41,7 @@ export const insertAdminFeedback = ({
   comment,
   triggerSource,
   surveyVersion,
+  displayId,
   formId,
 }: {
   userId: string
@@ -50,6 +51,7 @@ export const insertAdminFeedback = ({
   comment?: string
   triggerSource?: string
   surveyVersion?: 'paired'
+  displayId?: string
   formId?: string
 }) => {
   return ResultAsync.fromPromise(
@@ -61,6 +63,7 @@ export const insertAdminFeedback = ({
       comment,
       triggerSource,
       surveyVersion,
+      displayId,
       formId,
     }),
     (error) => {

@@ -3262,9 +3262,12 @@ describe('admin-form.form.routes', () => {
     ])(
       'adds and edits both paired scores when %s arrives first',
       async (first, second) => {
+        const displayId = '524ab19d-6171-419b-870d-e18fc5723cd2'
         const metric = jest.spyOn(statsdClient, 'distribution')
         const created = await request.post('/admin/forms/feedback').send({
           [first]: 2,
+          formId: new Types.ObjectId().toHexString(),
+          displayId,
           surveyVersion: 'paired',
           triggerSource: 'publish',
         })
@@ -3287,6 +3290,7 @@ describe('admin-form.form.routes', () => {
         ).toMatchObject({
           [first]: 5,
           [second]: 3,
+          displayId,
           surveyVersion: 'paired',
           triggerSource: 'publish',
           comment: 'Shared comment',

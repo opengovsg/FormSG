@@ -1,0 +1,103 @@
+[
+  { "$match": { "type": "admin.feedback.paired.displayed" } },
+  {
+    "$project": {
+      "admin": 1,
+      "form": 1,
+      "trigger": "$content.triggerSource",
+      "displayId": "$content.displayId",
+      "displayedAt": "$created"
+    }
+  },
+  {
+    "$unionWith": {
+      "coll": "adminFeedback",
+      "pipeline": [
+        {
+          "$match": {
+            "surveyVersion": "paired",
+            "displayId": { "$type": "string" }
+          }
+        },
+        {
+          "$project": {
+            "admin": "$userId",
+            "form": "$formId",
+            "trigger": "$triggerSource",
+            "displayId": 1,
+            "easeAnswered": { "$isNumber": "$easeOfUse" },
+            "csatAnswered": { "$isNumber": "$csat" }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "admin": "$admin",
+        "form": "$form",
+        "trigger": "$trigger",
+        "displayId": "$displayId"
+      },
+      "displayedAt": { "$min": "$displayedAt" },
+      "easeAnswered": { "$max": "$easeAnswered" },
+      "csatAnswered": { "$max": "$csatAnswered" }
+    }
+  },
+  { "$match": { "displayedAt": { "$type": "date" } } },
+  {
+    "$group": {
+      "_id": {
+        "quarter": {
+          "$dateTrunc": {
+            "date": "$displayedAt",
+            "unit": "quarter",
+            "timezone": "Asia/Singapore"
+          }
+        },
+        "task": {
+          "$switch": {
+            "branches": [
+              {
+                "case": { "$eq": ["$_id.trigger", "field-edit"] },
+                "then": "Form building"
+              },
+              {
+                "case": { "$eq": ["$_id.trigger", "workflow"] },
+                "then": "Workflow creation"
+              },
+              {
+                "case": { "$eq": ["$_id.trigger", "publish"] },
+                "then": "Publishing"
+              },
+              {
+                "case": { "$in": ["$_id.trigger", ["download-v1", "download-v2"]] },
+                "then": "Accessing responses"
+              }
+            ],
+            "default": "Unattributed"
+          }
+        }
+      },
+      "displays": { "$sum": 1 },
+      "easeAnswers": { "$sum": { "$cond": ["$easeAnswered", 1, 0] } },
+      "satisfactionAnswers": { "$sum": { "$cond": ["$csatAnswered", 1, 0] } }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "quarter": "$_id.quarter",
+      "task": "$_id.task",
+      "displays": 1,
+      "easeAnswers": 1,
+      "satisfactionAnswers": 1,
+      "easeResponseRate": { "$divide": ["$easeAnswers", "$displays"] },
+      "satisfactionResponseRate": {
+        "$divide": ["$satisfactionAnswers", "$displays"]
+      }
+    }
+  },
+  { "$sort": { "quarter": 1, "task": 1 } }
+]

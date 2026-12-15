@@ -238,7 +238,7 @@ export const createAdminFeedback = async (
   feedback: AdminFeedbackScore &
     Pick<
       AdminFeedbackDto,
-      'triggerSource' | 'formId' | 'comment' | 'surveyVersion'
+      'triggerSource' | 'formId' | 'comment' | 'surveyVersion' | 'displayId'
     >,
 ): Promise<AdminFeedbackDto> => {
   return ApiService.post(`${ADMIN_FORM_ENDPOINT}/feedback`, feedback).then(
