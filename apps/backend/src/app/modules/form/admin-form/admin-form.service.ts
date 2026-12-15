@@ -348,7 +348,7 @@ export const archiveForm = (
       message: 'Database error encountered when archiving form',
       meta: {
         action: 'archiveForm',
-        form,
+        formId: form._id,
       },
       error,
     })
@@ -1374,7 +1374,7 @@ export const editFormFields = (
         message: 'Error encountered while editing form fields',
         meta: {
           action: 'editFormFields',
-          originalForm,
+          formId: originalForm._id,
           editFormFieldParams,
         },
         error,
@@ -1416,7 +1416,7 @@ export const updateForm = (
       message: 'Error encountered while updating form',
       meta: {
         action: 'updateForm',
-        originalForm,
+        formId: originalForm._id,
         formUpdateParams,
       },
       error,
