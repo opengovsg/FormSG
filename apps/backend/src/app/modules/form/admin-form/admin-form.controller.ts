@@ -64,6 +64,7 @@ import {
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
+import { omit } from 'lodash'
 import { errAsync, ResultAsync } from 'neverthrow'
 
 import {
@@ -440,7 +441,7 @@ export const handlePreviewAdminForm: ControllerHandler<{ formId: string }> = (
         }),
       )
       // Step 3: Remove private details from form for previewing.
-      .map((populatedForm) => populatedForm.getPublicView())
+      .map((populatedForm) => omit(populatedForm.getPublicView(), 'publicKey'))
       .map((scrubbedForm) =>
         res.status(StatusCodes.OK).json({ form: scrubbedForm }),
       )
@@ -1080,7 +1081,7 @@ export const handleGetTemplateForm: ControllerHandler<
     // Step 1: Retrieve form only if form is currently public.
     AuthService.getFormIfPublic(formId)
       // Step 2: Remove private form details before being returned.
-      .map((populatedForm) => populatedForm.getPublicView())
+      .map((populatedForm) => omit(populatedForm.getPublicView(), 'publicKey'))
       .map((scrubbedForm) =>
         res
           .status(StatusCodes.OK)

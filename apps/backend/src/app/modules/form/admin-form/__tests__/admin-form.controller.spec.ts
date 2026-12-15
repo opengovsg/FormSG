@@ -33,7 +33,7 @@ import {
   LoginIdentityAttribute,
 } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
-import { assignIn, cloneDeep, merge, pick } from 'lodash'
+import { assignIn, cloneDeep, merge, omit, pick } from 'lodash'
 import { err, errAsync, ok, okAsync, Result } from 'neverthrow'
 import { PassThrough } from 'stream'
 import supertest from 'supertest'
@@ -968,13 +968,14 @@ describe('admin-form.controller', () => {
       _id: MOCK_FORM_ID,
       title: 'mock preview title',
       admin: { _id: MOCK_USER_ID },
+      publicKey: 'mock-public-key',
     } as unknown as PublicForm
 
     const MOCK_FORM = jest.mocked({
       admin: MOCK_USER,
       _id: MOCK_FORM_ID,
       title: MOCK_SCRUBBED_FORM.title,
-      getPublicView: jest.fn().mockResolvedValue(MOCK_SCRUBBED_FORM),
+      getPublicView: jest.fn().mockReturnValue(MOCK_SCRUBBED_FORM),
     }) as unknown as jest.Mocked<IPopulatedForm>
 
     const MOCK_REQ = expressHandler.mockRequest({
@@ -1022,7 +1023,10 @@ describe('admin-form.controller', () => {
       )
       expect(MOCK_FORM.getPublicView).toHaveBeenCalled()
       expect(mockRes.status).toHaveBeenCalledWith(200)
-      expect(mockRes.json).toHaveBeenCalledWith({ form: MOCK_SCRUBBED_FORM })
+      expect(mockRes.json).toHaveBeenCalledWith({
+        form: omit(MOCK_SCRUBBED_FORM, 'publicKey'),
+      })
+      expect(mockRes.json.mock.calls[0][0].form).not.toHaveProperty('publicKey')
     })
 
     it('should return 403 when ForbiddenFormError is returned when verifying user permissions', async () => {
@@ -3978,13 +3982,14 @@ describe('admin-form.controller', () => {
       _id: MOCK_FORM_ID,
       title: "guess what it's another mock title",
       admin: { _id: MOCK_USER_ID },
+      publicKey: 'mock-public-key',
     } as unknown as PublicForm
 
     const MOCK_FORM = jest.mocked({
       admin: MOCK_USER,
       _id: MOCK_FORM_ID,
       title: MOCK_SCRUBBED_FORM.title,
-      getPublicView: jest.fn().mockResolvedValue(MOCK_SCRUBBED_FORM),
+      getPublicView: jest.fn().mockReturnValue(MOCK_SCRUBBED_FORM),
     }) as unknown as jest.Mocked<IPopulatedForm>
 
     const MOCK_REQ = expressHandler.mockRequest({
@@ -4013,7 +4018,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(200)
       expect(mockRes.json).toHaveBeenCalledWith({
-        form: MOCK_SCRUBBED_FORM,
+        form: omit(MOCK_SCRUBBED_FORM, 'publicKey'),
       })
     })
 
