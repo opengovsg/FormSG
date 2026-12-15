@@ -301,6 +301,7 @@ describe('multirespondent-submision.controller', () => {
       const loadWithStepToken = async (
         stepToken?: string,
         workflowEvents: unknown[] = [sentBack],
+        stepTokenHash: string | null = StepToken.hash('current-token'),
       ) => {
         const mockReq = expressHandler.mockRequest({
           params: { formId: mockFormId, submissionId: mockSubmissionId },
@@ -329,7 +330,7 @@ describe('multirespondent-submision.controller', () => {
             version: 1,
             mrfVersion: 1,
             created: new Date('2026-10-07T08:00:00.000Z'),
-            stepTokenHash: StepToken.hash('current-token'),
+            stepTokenHash: stepTokenHash ?? undefined,
             workflowEvents,
           } as unknown as MultirespondentSubmissionData),
         )
@@ -351,9 +352,24 @@ describe('multirespondent-submision.controller', () => {
         )
       })
 
-      it('loads without a token, as before step links', async () => {
+      it('returns 403 without a token when the submission has one', async () => {
         const mockRes = await loadWithStepToken()
 
+        expect(mockRes.status).toHaveBeenCalledWith(403)
+        expect(mockRes.json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: expect.stringContaining('link is invalid'),
+          }),
+        )
+        expect(mockRes.json).not.toHaveBeenCalledWith(
+          expect.objectContaining({ refNo: mockSubmissionId }),
+        )
+      })
+
+      it('loads without a token when the submission predates step links', async () => {
+        const mockRes = await loadWithStepToken(undefined, [], null)
+
+        expect(mockRes.status).not.toHaveBeenCalledWith(403)
         expect(mockRes.json).toHaveBeenCalledWith(
           expect.objectContaining({ refNo: mockSubmissionId }),
         )
@@ -371,12 +387,14 @@ describe('multirespondent-submision.controller', () => {
         expect(mockRes.cookie).not.toHaveBeenCalled()
       })
 
-      it('loads an old link when the response was never sent back', async () => {
+      it('returns 403 for an old link even if the response was never sent back', async () => {
         const mockRes = await loadWithStepToken('old-token', [])
 
-        expect(mockRes.status).not.toHaveBeenCalledWith(403)
+        expect(mockRes.status).toHaveBeenCalledWith(403)
         expect(mockRes.json).toHaveBeenCalledWith(
-          expect.objectContaining({ refNo: mockSubmissionId }),
+          expect.objectContaining({
+            message: expect.stringContaining('no longer in use'),
+          }),
         )
       })
     })

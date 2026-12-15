@@ -56,6 +56,7 @@ import {
   InvalidSubmissionTypeError,
   MrfStepLinkSupersededError,
   MrfWorkflowStoppedError,
+  StepTokenVerificationError,
   SubmissionFailedError,
   SubmissionSaveError,
 } from '../submission.errors'
@@ -674,19 +675,16 @@ export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
         if (submissionData.stoppedAt) {
           return errAsync(new MrfWorkflowStoppedError())
         }
-        const presentedStepToken = req.query.stepToken
-        if (
-          typeof presentedStepToken === 'string' &&
-          presentedStepToken &&
-          submissionData.stepTokenHash &&
-          !stepToken.verify(presentedStepToken, submissionData.stepTokenHash) &&
-          submissionData.workflowEvents?.some(
-            ({ type }) =>
-              type === WorkflowEventType.SentBack ||
-              type === WorkflowEventType.FixStep,
-          )
-        ) {
-          return errAsync(new MrfStepLinkSupersededError())
+        if (submissionData.stepTokenHash) {
+          const presentedStepToken = req.query.stepToken
+          if (typeof presentedStepToken !== 'string' || !presentedStepToken) {
+            return errAsync(new StepTokenVerificationError())
+          }
+          if (
+            !stepToken.verify(presentedStepToken, submissionData.stepTokenHash)
+          ) {
+            return errAsync(new MrfStepLinkSupersededError())
+          }
         }
 
         // Remaining login duration in seconds.
