@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.100.0](https://github.com/opengovsg/formsg/compare/v9.99.0...v9.100.0) (2026-12-15)
+
+
+### Features
+
+* **analytics:** measure paired admin survey response rates (#10811) ([#10811](https://github.com/opengovsg/formsg/commit/73f068f1ff08110daaaed5af6eb8b6a596d4693a))
+* **feedback:** capture task ease alongside admin satisfaction (#10787) ([#10787](https://github.com/opengovsg/formsg/commit/1c5a20b8c2950ff0b398afa1a5dc6ad1def23537))
+* **payments:** apply form-configured card merchant category codes at confirmation (#10616) ([#10616](https://github.com/opengovsg/formsg/commit/3784ee3e7ce0422013dc5539ace8047f592c7c54))
+* **responses:** add an All checkbox to the Download menu (#10804) ([#10804](https://github.com/opengovsg/formsg/commit/413dbcfd1f51d6ec00a86f95f8e5737cdc4423b2))
+
+
+### Bug Fixes
+
+* **copy:** call login "login settings", drop "authentication" (#10803) ([#10803](https://github.com/opengovsg/formsg/commit/f87e16eb3adfae7c423c55ce46cf52dc65993f76))
+
+
+### Refactors
+
+* **backend:** migrate err, success messages in admin, public (#10792) ([#10792](https://github.com/opengovsg/formsg/commit/ae6fc9dd9bb88a9d031eccaa794ac1cd79bbf8ae))
+
 ## [9.99.0](https://github.com/opengovsg/formsg/compare/v9.98.1...v9.99.0) (2026-12-14)
 
 
