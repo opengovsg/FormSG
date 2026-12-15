@@ -26,14 +26,12 @@ export const EMAIL_PUBLIC_FORM_FIELDS = PUBLIC_FORM_FIELDS
 export const STORAGE_PUBLIC_FORM_FIELDS = [
   ...PUBLIC_FORM_FIELDS,
   'payments_field',
-  'publicKey',
   'whitelistedSubmitterIds',
 ] as const
 
 export const MULTIRESPONDENT_PUBLIC_FORM_FIELDS = [
   ...PUBLIC_FORM_FIELDS,
   'payments_field',
-  'publicKey',
   'workflow',
   'hasStatusTracker',
 ] as const
