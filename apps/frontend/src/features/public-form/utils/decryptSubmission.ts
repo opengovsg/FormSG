@@ -58,6 +58,13 @@ const harvestLegacyAttachmentContents = (
   return Object.keys(contents).length > 0 ? contents : undefined
 }
 
+export class SubmissionDecryptionError extends Error {
+  constructor() {
+    super('Could not decrypt the response')
+    this.name = 'SubmissionDecryptionError'
+  }
+}
+
 /**
  * Decrypts a submission using the secret key
  * @param param0
@@ -92,7 +99,7 @@ export const decryptSubmission = ({
     secretKey,
     { encryptedContent, version },
   )
-  if (!decryptedContent) throw new Error('Could not decrypt the response')
+  if (!decryptedContent) throw new SubmissionDecryptionError()
 
   const rawResponses = decryptedContent.responses
 
@@ -127,7 +134,7 @@ export const decryptAttachment = async (
     attachment,
   )) as Uint8Array<ArrayBuffer>
 
-  if (!decryptedContent) throw new Error('Could not decrypt the response')
+  if (!decryptedContent) throw new SubmissionDecryptionError()
 
   return decryptedContent
 }

@@ -44,7 +44,6 @@ import { useBrowserStm } from '~hooks/payments'
 import { useIndexedDb } from '~hooks/useIndexedDb'
 import { useTimeout } from '~hooks/useTimeout'
 import { useToast } from '~hooks/useToast'
-import { isKeypairValid } from '~utils/secretKeyValidation'
 import {
   HttpError,
   SingleSubmissionValidationError,
@@ -89,7 +88,11 @@ import {
   REDIRECTED_QUERY_KEY,
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
-import { decryptAttachment, decryptSubmission } from './utils/decryptSubmission'
+import {
+  decryptAttachment,
+  decryptSubmission,
+  SubmissionDecryptionError,
+} from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
 import {
   getDraftToSave,
@@ -634,12 +637,7 @@ export const PublicFormProvider = ({
     // Function to decrypt attachments retrieved from S3 using the submission secret key
     const decryptAttachments = async () => {
       const decryptedAttachments: Record<string, Uint8Array<ArrayBuffer>> = {}
-      if (!encryptedPreviousSubmission) return
-      const isValid = isKeypairValid(
-        encryptedPreviousSubmission.submissionPublicKey,
-        submissionSecretKey,
-      )
-      if (!isValid) return
+      if (!encryptedPreviousSubmission || !previousSubmission) return
 
       const decryptionTasks = Object.keys(
         encryptedPreviousSubmission.encryptedAttachments,
@@ -683,20 +681,18 @@ export const PublicFormProvider = ({
     !isSubmissionSecretKeyInvalid &&
     !isAwaitingPrefillQuery
   ) {
-    // During test, we want to bypass the secret key validation
-    const isValid =
-      isKeypairValid(
-        encryptedPreviousSubmission.submissionPublicKey,
-        submissionSecretKey,
-      ) || isTest
+    let decrypted: ReturnType<typeof decryptSubmission> | undefined
+    try {
+      decrypted = decryptSubmission({
+        submission: encryptedPreviousSubmission,
+        secretKey: submissionSecretKey,
+      })
+    } catch (e) {
+      if (isTest || !(e instanceof SubmissionDecryptionError)) throw e
+    }
 
-    if (isValid) {
-      setPreviousSubmission(
-        decryptSubmission({
-          submission: encryptedPreviousSubmission,
-          secretKey: submissionSecretKey,
-        }),
-      )
+    if (decrypted) {
+      setPreviousSubmission(decrypted)
     } else {
       setIsSubmissionSecretKeyInvalid(true)
     }
