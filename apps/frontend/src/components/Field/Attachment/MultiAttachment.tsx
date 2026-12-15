@@ -22,7 +22,7 @@ import { ATTACHMENT_THEME_KEY } from '~theme/components/Field/Attachment'
 import { ThemeColorScheme } from '~theme/foundations/colours'
 
 import { downloadFile } from './utils/downloadFile'
-import { predictZipSize } from './utils/predictZipSize'
+import { totalFileSize } from './utils/totalFileSize'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
@@ -122,7 +122,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
             newFiles.push(result.file)
           }
           const nextFiles = [...files, ...newFiles]
-          if (maxTotalSize && predictZipSize(nextFiles) > maxTotalSize) {
+          if (maxTotalSize && totalFileSize(nextFiles) > maxTotalSize) {
             return onError?.(
               t(
                 'features.publicForm.components.fields.attachment.error.totalSizeTooLarge',
@@ -219,7 +219,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
                 'features.publicForm.components.fields.attachment.maxAttachmentSize',
                 {
                   usedSize: getFileSizeInUnitOf(
-                    files.length ? predictZipSize(files) : 0,
+                    totalFileSize(files),
                     maxTotalSize ?? 0,
                   ),
                   readableMaxSize,
