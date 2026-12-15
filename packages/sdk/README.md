@@ -212,7 +212,7 @@ Use `fieldType` to choose how to read `answer`. JavaScript examples below assume
 | Checkbox                                                                                                 | `checkbox`                                                                                                    | `{ value: ['Sports', 'Music'], othersInput?: string }`. If the respondent ticked **Others**, `value` contains `'!!FORMSG_INTERNAL_CHECKBOX_OTHERS_VALUE!!'` and `othersInput` holds their text. |
 | Local address                                                                                            | `address`                                                                                                     | `{ postalCode, blockNumber, streetName, buildingName, levelNumber, unitNumber }`. Each part is `{ value: string }`.                                                                             |
 | Table                                                                                                    | `table`                                                                                                       | `{ [rowId]: { rowNum: number, value: { [columnId]: string \| number } } }`. `rowNum` counts from `0`. Sort rows by `rowNum`.                                                                    |
-| Attachment                                                                                               | `attachment`                                                                                                  | `{ value: 'filename.pdf', hasBeenScanned: boolean, md5Hash?: string }`                                                                                                                          |
+| Attachment                                                                                               | `attachment`                                                                                                  | `{ value: string, filenames?: string[], hasBeenScanned: boolean, md5Hash?: string }`                                                                                                                          |
 | Signature                                                                                                | `signature`                                                                                                   | `{ type: 'draw', value: [x, y, pressure][][] }`. Each inner array is one pen stroke; the third coordinate is pointer pressure.                                                                  |
 | Children                                                                                                 | `children`                                                                                                    | `{ [childKey]: { type?: string, value: { [attr]: { value: string, myInfo?: { attr } } } } }`. One entry per child. See [Children fields](#children-fields).                                     |
 
@@ -418,7 +418,9 @@ Use `complete && !rejected` if you only want successfully completed workflows.
 
 ## Download attachments
 
-To download and decrypt uploaded files as well as the answers, call `decryptWithAttachments`:
+Upgrade to SDK 9 before enabling multi-file questions. Both `crypto.decryptWithAttachments` and `cryptoV4.decryptWithAttachments` return a single attachment for a single-file question and an ordered array for a multi-file question, even when it has one file. Unanswered questions have no entry.
+
+Each attachment has a `filename` and `content` as a `Uint8Array`. Iterate over every file in the result.
 
 ```javascript
 const fs = require('node:fs')
@@ -434,15 +436,15 @@ const result = await formsg.cryptoV4.decryptWithAttachments(
 if (result) {
   await fs.promises.mkdir(UPLOAD_DIR, { recursive: true })
   const { attachments } = result
-  for (const [fieldId, file] of Object.entries(attachments)) {
-    // file.filename: string, file.content: Uint8Array
-    const storedName = randomUUID()
-    await fs.promises.writeFile(
-      path.join(UPLOAD_DIR, storedName),
-      file.content,
-      { flag: 'wx' }
-    )
-    // Save fieldId, storedName, and file.filename in your application's metadata.
+  for (const [fieldId, answer] of Object.entries(attachments)) {
+    for (const file of Array.isArray(answer) ? answer : [answer]) {
+      const storedName = randomUUID()
+      await fs.promises.writeFile(
+        path.join(UPLOAD_DIR, storedName),
+        file.content,
+        { flag: 'wx' }
+      )
+    }
   }
 }
 ```
@@ -527,7 +529,7 @@ Returns `DecryptedContentV4 | null`. Returns `null` if the key is wrong, the pay
 
 ### `cryptoV4.decryptWithAttachments(formSecretKey, data)`
 
-Returns `Promise<{ content: DecryptedContentV4, attachments: Record<fieldId, { filename: string, content: Uint8Array }> } | null>`.
+Returns `Promise<{ content: DecryptedContentV4, attachments: Record<string, DecryptedFile | DecryptedFile[]> } | null>`.
 
 ### Webhook request
 
@@ -583,7 +585,7 @@ The SDK decrypts `encryptedContent` into `submission.responses`. Workflow and pa
 | `encryptedSubmissionSecretKey` | string                                                 | The submission key, encrypted with the form key.                                                                                                                                                                                                                                                                           |
 | `verifiedContent`              | string                                                 | Optional. The encrypted, signed Singpass or Corppass data.                                                                                                                                                                                                                                                                 |
 | `formFields`                   | `Record<fieldId, { question, fieldType, subFields? }>` | Every field on the form, including fields the respondent left blank. Each entry has the saved title, the field type (such as `'textfield'` or `'table'`), and optional `subFields: Record<columnId, { question }>`. Webhooks sent before field types were added omit `fieldType`. The SDK fills missing response metadata. |
-| `attachmentDownloadUrls`       | `Record<fieldId, string>`                              | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                                                                                                                                                                                                                                 |
+| `attachmentDownloadUrls`       | `Record<string, string \| string[]>`                              | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                                                                                                                                                                                                                                 |
 | `paymentContent`               | object                                                 | Payment details. `{}` if the form has no payment. See [payment content](#payment-content).                                                                                                                                                                                                                                 |
 | `workflowContent`              | object                                                 | `{ workflow, workflowStep, submittedSteps }`. See [Handle multi-step workflows](#handle-multi-step-workflows).                                                                                                                                                                                                             |
 

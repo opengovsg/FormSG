@@ -44,6 +44,7 @@ export type FormField = {
 } & (
   | { answer: string; answerArray?: never }
   | { answer?: never; answerArray: string[] | string[][] }
+  | { fieldType: 'attachment'; answer: string; answerArray: string[] }
 )
 
 // Represents form field responses in a form.
@@ -70,7 +71,7 @@ export type EncryptedContentV3 = {
 
 // Records containing a map of field IDs to URLs where encrypted
 // attachments can be downloaded.
-export type EncryptedAttachmentRecords = Record<string, string>
+export type EncryptedAttachmentRecords = Record<string, string | string[]>
 
 export interface DecryptParams {
   encryptedContent: EncryptedContent
@@ -102,8 +103,10 @@ export type DecryptedFile = {
   content: Uint8Array
 }
 
-// Records containing a map of field IDs to DecryptedFiles.
-export type DecryptedAttachments = Record<string, DecryptedFile>
+export type DecryptedAttachments = Record<
+  string,
+  DecryptedFile | DecryptedFile[]
+>
 
 export type DecryptedContentAndAttachments = {
   content: DecryptedContent

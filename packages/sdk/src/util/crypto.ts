@@ -94,7 +94,7 @@ export const verifySignedMessage = (
  */
 export const areAttachmentFieldIdsValid = (
   fieldIds: string[],
-  filenames: Record<string, string>
+  filenames: Record<string, string | string[]>
 ): boolean => {
   return fieldIds.every((fieldId) => filenames[fieldId])
 }

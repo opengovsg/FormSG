@@ -68,7 +68,7 @@ export default class CryptoV4 extends CryptoBase {
     const content = this.decrypt(formSecretKey, decryptParams)
     if (!content) return null
 
-    const filenames: Record<string, string> = {}
+    const filenames: Record<string, string | string[]> = Object.create(null)
     for (const [fieldId, response] of Object.entries(content.responses)) {
       if (
         response.fieldType === 'attachment' &&
@@ -77,7 +77,10 @@ export default class CryptoV4 extends CryptoBase {
         'value' in response.answer &&
         typeof response.answer.value === 'string'
       ) {
-        filenames[fieldId] = response.answer.value
+        filenames[fieldId] =
+          'filenames' in response.answer
+            ? (response.answer.filenames ?? response.answer.value)
+            : response.answer.value
       }
     }
     const attachments = await this.decryptAttachments(

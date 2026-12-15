@@ -38,7 +38,7 @@ Both return `null` if decryption or validation fails.
 | `verifiedContent`        | string                   | Optional. The encrypted, signed Singpass or Corppass data.                                                   |
 | `version`                | number                   | `2.1`.                                                                                                       |
 | `created`                | string                   | Creation timestamp.                                                                                          |
-| `attachmentDownloadUrls` | `Record<string, string>` | Field IDs mapped to URLs of encrypted attachments.                                                           |
+| `attachmentDownloadUrls` | `Record<string, string \| string[]>` | Field IDs mapped to URLs of encrypted attachments.                                                           |
 | `paymentContent`         | `Record<string, string>` | Payment details for forms with payments. `{}` otherwise. The deprecated Fixed Payment type is not supported. |
 
 ## Format of decrypted submissions
@@ -88,7 +88,7 @@ Unanswered fields appear with `answer: ""` or an empty `answerArray`.
 `formsg.crypto.decryptWithAttachments(formSecretKey, decryptParams)` returns `Promise<DecryptedContentAndAttachments | null>`:
 
 - `content`: the same value that `decrypt` returns.
-- `attachments`: field IDs mapped to `{ filename, content: Uint8Array }`.
+- `attachments`: field IDs mapped to `{ filename, content: Uint8Array }` for a single file or an ordered array of these objects for a multi-file question. Upgrade to SDK 9 and [handle both shapes](../README.md#download-attachments) before enabling multi-file questions. Read multi-file names from `answerArray`.
 
 The call returns `null` if any file fails to decrypt, or if the attachments and the submission do not match.
 

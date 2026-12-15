@@ -282,3 +282,74 @@ it('returns null when a V4 webhook attachment response has no filename', async (
   // Assert: an attachment without a filename makes the whole result null.
   await expect(result).resolves.toBeNull()
 })
+
+it.each([1, 2])(
+  'preserves the order of %i files in legacy and V4 answers',
+  async (count) => {
+    const { crypto } = formsg({ mode: 'test' })
+    const keys = crypto.generate()
+    const filenames = ['a;b.pdf', 'c.pdf'].slice(0, count)
+    const value = filenames.join(';')
+    const urls = filenames.map((_, i) => 'https://files.example/' + i)
+    const legacy = crypto.encrypt(
+      [
+        {
+          _id: 'attachment',
+          fieldType: 'attachment',
+          question: 'Evidence',
+          answer: value,
+          answerArray: filenames,
+        },
+      ],
+      keys.publicKey
+    )
+    const v4 = cryptoV4.encrypt(
+      {
+        attachment: {
+          ...responses.attachment,
+          answer: { value, filenames, hasBeenScanned: true },
+        },
+      },
+      keys.publicKey
+    )
+    const expected = filenames.map((filename, i) => ({
+      filename,
+      content: new Uint8Array([i]),
+    }))
+    for (const native of [false, true]) {
+      const fileKey = native ? v4.submissionPublicKey : keys.publicKey
+      const decrypt = (links: string[]) => {
+        const attachmentDownloadUrls = { attachment: links }
+        return native
+          ? cryptoV4.decryptWithAttachments(keys.secretKey, {
+              ...v4,
+              version: 4,
+              attachmentDownloadUrls,
+            })
+          : crypto.decryptWithAttachments(keys.secretKey, {
+              encryptedContent: legacy,
+              version: 1,
+              attachmentDownloadUrls,
+            })
+      }
+      await expect(decrypt(urls.slice(1))).resolves.toBeNull()
+      const result = decrypt(urls)
+      for (let i = count - 1; i >= 0; i--) {
+        mockAxios.mockResponseFor(
+          urls[i],
+          await encryptedDownload(expected[i].content, fileKey)
+        )
+      }
+      expect((await result)?.attachments.attachment).toEqual(expected)
+      const failed = decrypt(urls)
+      if (count === 2) {
+        mockAxios.mockResponseFor(
+          urls[0],
+          await encryptedDownload(expected[0].content, fileKey)
+        )
+      }
+      mockAxios.mockError(new Error('unavailable'))
+      await expect(failed).resolves.toBeNull()
+    }
+  }
+)

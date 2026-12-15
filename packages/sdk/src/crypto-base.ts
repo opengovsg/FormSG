@@ -10,6 +10,7 @@ import { decodeBase64, encodeBase64 } from './util/encoding'
 import { AttachmentDecryptionError } from './errors'
 import {
   DecryptedAttachments,
+  DecryptedFile,
   EncryptedAttachmentContent,
   EncryptedAttachmentRecords,
   EncryptedFileContent,
@@ -19,30 +20,57 @@ export default class CryptoBase {
   protected decryptAttachments = async (
     secretKey: string,
     urls: EncryptedAttachmentRecords,
-    filenames: Record<string, string>
+    filenames: Record<string, string | string[]>
   ): Promise<DecryptedAttachments | null> => {
-    const fieldIds = Object.keys(urls)
-    if (!areAttachmentFieldIdsValid(fieldIds, filenames)) return null
+    if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null
     const attachments: DecryptedAttachments = {}
-    try {
-      await Promise.all(
-        fieldIds.map(async (fieldId) => {
-          const { data } = await axios.get<EncryptedAttachmentContent>(
-            urls[fieldId],
-            { responseType: 'json' }
-          )
+    const downloads: Array<() => Promise<void>> = []
+    for (const [id, value] of Object.entries(urls)) {
+      const names = filenames[id]
+      if (Array.isArray(value) !== Array.isArray(names)) return null
+      const links = Array.isArray(value) ? value : [value]
+      const labels = Array.isArray(names) ? names : [names]
+      if (!links.length || links.length !== labels.length) return null
+      const files: DecryptedFile[] = []
+      if (Array.isArray(value)) attachments[id] = files
+      for (let index = 0; index < links.length; index++) {
+        const url = links[index]
+        const filename = labels[index]
+        if (
+          typeof url !== 'string' ||
+          !url ||
+          typeof filename !== 'string' ||
+          !filename
+        )
+          return null
+        downloads.push(async () => {
+          const { data } = await axios.get<EncryptedAttachmentContent>(url, {
+            responseType: 'json',
+          })
           const content = await this.decryptFile(
             secretKey,
             convertEncryptedAttachmentToFileContent(data)
           )
           if (!content) throw new AttachmentDecryptionError()
-          attachments[fieldId] = { filename: filenames[fieldId], content }
+          const file = { filename, content }
+          if (Array.isArray(value)) files[index] = file
+          else attachments[id] = file
         })
-      )
+      }
+    }
+    try {
+      const batchSize = 4
+      for (let start = 0; start < downloads.length; start += batchSize) {
+        await Promise.all(
+          downloads
+            .slice(start, start + batchSize)
+            .map((download) => download())
+        )
+      }
+      return attachments
     } catch {
       return null
     }
-    return attachments
   }
 
   /**

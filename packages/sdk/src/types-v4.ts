@@ -33,6 +33,7 @@ export type VerifiableAnswerV4 = { value: string; signature?: string }
 export type RadioAnswerV4 = { value: string; isOthersInput: boolean }
 export type CheckboxAnswerV4 = { value: string[]; othersInput?: string }
 export type AttachmentAnswerV4 = {
+  filenames?: string[]
   value: string
   hasBeenScanned: boolean
   md5Hash?: string

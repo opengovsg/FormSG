@@ -16,8 +16,11 @@ export {
 export { generateUUID } from './util/crypto'
 
 export type {
+  DecryptedAttachments,
+  DecryptedContentAndAttachments,
   DecryptedContent,
   DecryptedContentV3,
+  DecryptedFile,
   DecryptParams,
   DecryptParamsV3,
   EncryptedAttachmentContent,

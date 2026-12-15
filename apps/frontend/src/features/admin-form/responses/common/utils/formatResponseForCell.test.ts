@@ -64,7 +64,7 @@ describe('formatResponseForCell', () => {
   })
 
   it('leaves an unsigned signature blank, whatever shape the empty answer takes', () => {
-    const empty = (partial: Partial<FormField>) =>
+    const empty = (partial: { answer: string } | { answerArray: string[] }) =>
       formatResponseForCell(
         field({ fieldType: BasicField.Signature, ...partial }),
       )

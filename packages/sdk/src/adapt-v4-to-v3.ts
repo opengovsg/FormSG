@@ -60,11 +60,13 @@ function convertCheckboxAnswerToV3(answer: CheckboxAnswerV4): {
 function convertAttachmentAnswerToV3(answer: AttachmentAnswerV4): {
   hasBeenScanned: boolean
   answer: string
+  filenames?: string[]
   md5Hash?: string
 } {
   return {
     answer: answer.value,
     hasBeenScanned: answer.hasBeenScanned,
+    ...(answer.filenames && { filenames: answer.filenames }),
     ...(answer.md5Hash !== undefined && { md5Hash: answer.md5Hash }),
   }
 }

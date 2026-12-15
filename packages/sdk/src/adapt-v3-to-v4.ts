@@ -67,11 +67,13 @@ const convertCheckboxAnswer = (answer: {
 const convertAttachmentAnswer = (answer: {
   hasBeenScanned: boolean
   answer: string
+  filenames?: string[]
   md5Hash?: string
 }): AttachmentAnswerV4 => {
   return {
     value: answer.answer,
     hasBeenScanned: answer.hasBeenScanned,
+    ...(answer.filenames && { filenames: answer.filenames }),
     ...(answer.md5Hash !== undefined && { md5Hash: answer.md5Hash }),
   }
 }
