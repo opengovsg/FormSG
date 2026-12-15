@@ -19,10 +19,14 @@ import {
 export default class CryptoBase {
   protected decryptAttachments = async (
     secretKey: string,
-    urls: EncryptedAttachmentRecords,
+    urls: EncryptedAttachmentRecords | undefined,
     filenames: Record<string, string | string[]>
   ): Promise<DecryptedAttachments | null> => {
+    if (!urls) return {}
     if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null
+    for (const [id, names] of Object.entries(filenames)) {
+      if (Array.isArray(names) && names.length && !urls[id]) return null
+    }
     const attachments: DecryptedAttachments = {}
     const downloads: Array<() => Promise<void>> = []
     for (const [id, value] of Object.entries(urls)) {

@@ -85,7 +85,7 @@ export default class CryptoV4 extends CryptoBase {
     }
     const attachments = await this.decryptAttachments(
       content.submissionSecretKey,
-      decryptParams.attachmentDownloadUrls ?? {},
+      decryptParams.attachmentDownloadUrls,
       filenames
     )
     return attachments ? { content, attachments } : null

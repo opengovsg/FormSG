@@ -520,7 +520,9 @@ attachmentField?.answer.value // 'report.pdf'
 attachmentField?.answer.hasBeenScanned // true if FormSG scanned the file
 ```
 
-To download the file, use `formsg.cryptoV4.decryptWithAttachments`. See [Download attachments](../README.md#download-attachments).
+Multi-file questions include an ordered list of filenames, even for one file. Legacy webhooks use `attachmentField.answerArray` and latest webhooks use `attachmentField.answer.filenames`. The display value joins filenames with a semicolon. A filename can contain a semicolon, so read the list directly.
+
+Upgrade to SDK 9 before enabling multi-file questions. Both versions of `decryptWithAttachments` return a single file for a single-file question and an array for a multi-file question. Unanswered fields have no entry. See [Download attachments](../README.md#download-attachments).
 
 ### Signature (`signature`)
 

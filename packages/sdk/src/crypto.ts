@@ -168,7 +168,7 @@ export default class Crypto extends CryptoBase {
 
     const attachments = await this.decryptAttachments(
       formSecretKey,
-      decryptParams.attachmentDownloadUrls ?? {},
+      decryptParams.attachmentDownloadUrls,
       filenames
     )
     return attachments ? { content: decryptedContent, attachments } : null

@@ -283,6 +283,56 @@ it('returns null when a V4 webhook attachment response has no filename', async (
   await expect(result).resolves.toBeNull()
 })
 
+it('rejects a URL map missing an answered multi-file question before downloading', async () => {
+  const { crypto } = formsg({ mode: 'test' })
+  const keys = crypto.generate()
+  const filenames = ['one.pdf', 'two.pdf']
+  const value = filenames.join(';')
+  const attachmentDownloadUrls = { attachment: 'https://files.example/only' }
+  const legacy = crypto.encrypt(
+    [
+      {
+        _id: 'attachment',
+        fieldType: 'attachment',
+        question: 'ID',
+        answer: 'id.pdf',
+      },
+      {
+        _id: 'proof',
+        fieldType: 'attachment',
+        question: 'Proof',
+        answer: value,
+        answerArray: filenames,
+      },
+    ],
+    keys.publicKey
+  )
+  const v4 = cryptoV4.encrypt(
+    {
+      ...responses,
+      proof: {
+        ...responses.attachment,
+        answer: { value, filenames, hasBeenScanned: true },
+      },
+    },
+    keys.publicKey
+  )
+  const results = [
+    crypto.decryptWithAttachments(keys.secretKey, {
+      encryptedContent: legacy,
+      version: 1,
+      attachmentDownloadUrls,
+    }),
+    cryptoV4.decryptWithAttachments(keys.secretKey, {
+      ...v4,
+      version: 4,
+      attachmentDownloadUrls,
+    }),
+  ]
+  expect(mockAxios.get).not.toHaveBeenCalled()
+  await expect(Promise.all(results)).resolves.toEqual([null, null])
+})
+
 it.each([1, 2])(
   'preserves the order of %i files in legacy and V4 answers',
   async (count) => {

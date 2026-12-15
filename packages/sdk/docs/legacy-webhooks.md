@@ -57,8 +57,8 @@ Both return `null` if decryption or validation fails.
 | Key           | Type                       | Description                                                                  |
 | ------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `question`    | string                     | The question on the form. Read-only Myinfo questions start with `[Myinfo] `. |
-| `answer`      | string                     | The answer. Either this key or `answerArray` exists.                         |
-| `answerArray` | `string[]` or `string[][]` | The answer, for checkbox, table, address, and signature fields.              |
+| `answer`      | string                     | The display value. Multi-file questions also include `answerArray`.                         |
+| `answerArray` | `string[]` or `string[][]` | Values for checkbox, table, address and signature fields, or ordered filenames for multi-file questions.              |
 | `fieldType`   | string                     | The field type.                                                              |
 | `_id`         | string                     | The field ID. It changes when a field is deleted and added again.            |
 
