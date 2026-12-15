@@ -199,7 +199,12 @@ describe('multirespondent-submision.controller', () => {
       } as Except<MultirespondentSubmissionData, keyof Document>
 
       const mockStrippedPublicMultirespondentSubmissionDto = {
-        ...omit(mockSubmissionData, ['_id', 'created', 'submittedSteps']),
+        ...omit(mockSubmissionData, [
+          '_id',
+          'created',
+          'submittedSteps',
+          'submissionPublicKey',
+        ]),
         refNo: mockSubmissionId as any,
         submissionTime: 'Tue, 21 Oct 2025, 02:19:33 PM',
         attachmentMetadata: {},

@@ -602,7 +602,6 @@ export const getEncryptedSubmissionResponse = ({
         _id: submissionId,
         form: formId,
         workflowStep: 0,
-        submissionPublicKey: 'mock-public-key',
         encryptedContent: '{}', // Store the decrypted responses as a JSON string
         version: 1,
         mrfVersion: 1,
