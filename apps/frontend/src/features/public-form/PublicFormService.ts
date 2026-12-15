@@ -219,7 +219,6 @@ export type SubmitEmailFormArgs = {
 }
 
 export type SubmitStorageFormArgs = SubmitEmailFormArgs & {
-  publicKey: string
   paymentReceiptEmail?: string
   paymentProducts?: Array<ProductItem>
   payments?: PaymentFieldsDto

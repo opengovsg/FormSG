@@ -3282,6 +3282,7 @@ describe('Form Model', () => {
         )
         // Admin should be plain admin id since form is not populated.
         expect(actual.admin).toBeInstanceOf(ObjectId)
+        expect(actual).not.toHaveProperty('publicKey')
       })
 
       it('should correctly return public view of populated encrypt mode form', async () => {
@@ -3390,6 +3391,7 @@ describe('Form Model', () => {
           },
         )
         expect(actual).toEqual(expected)
+        expect(actual).not.toHaveProperty('publicKey')
       })
 
       it('should correctly return public view of unpopulated multirespondent mode form', async () => {

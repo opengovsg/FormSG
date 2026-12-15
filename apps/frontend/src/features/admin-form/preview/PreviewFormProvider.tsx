@@ -239,15 +239,9 @@ export const PreviewFormProvider = ({
             })
 
             return submitStorageModeFormFetchMutation
-              .mutateAsync(
-                {
-                  ...formData,
-                  publicKey: form.publicKey,
-                },
-                {
-                  onSuccess,
-                },
-              )
+              .mutateAsync(formData, {
+                onSuccess,
+              })
               .catch(async (error) => {
                 datadogLogs.logger.warn(`handleSubmitForm: ${error.message}`, {
                   meta: {
@@ -279,15 +273,9 @@ export const PreviewFormProvider = ({
 
             return (
               submitStorageModeFormMutation
-                .mutateAsync(
-                  {
-                    ...formData,
-                    publicKey: form.publicKey,
-                  },
-                  {
-                    onSuccess,
-                  },
-                )
+                .mutateAsync(formData, {
+                  onSuccess,
+                })
                 // Using catch since we are using mutateAsync and react-hook-form will continue bubbling this up.
                 .catch((error) => {
                   // TODO (#5826): Fallback mutation using Fetch. Remove once network error is resolved
