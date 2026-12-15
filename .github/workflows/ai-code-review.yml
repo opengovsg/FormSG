@@ -1,0 +1,282 @@
+name: AI code review
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review, synchronize, reopened]
+
+concurrency:
+  group: ai-code-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    name: Triage
+    runs-on: [self-hosted, formsg-codex]
+    timeout-minutes: 10
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      complexity: ${{ steps.normalise.outputs.complexity }}
+      agents: ${{ steps.normalise.outputs.agents }}
+      skip: ${{ steps.unchanged.outputs.skip }}
+      diff-sha: ${{ steps.diff.outputs.diff_sha }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: review-base
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Extract the diff
+        id: diff
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MAX_DIFF_BYTES: '400000'
+        run: |
+          mkdir -p .codex-review
+
+          if git rev-parse --verify --quiet "origin/$BASE_REF^{commit}" >/dev/null; then
+            MERGE_BASE="$(git merge-base "origin/$BASE_REF" HEAD)"
+          else
+            echo "::warning::origin/$BASE_REF not in the checkout. Diffing against the base SHA instead."
+            MERGE_BASE="$BASE_SHA"
+          fi
+
+          git diff --name-status "$MERGE_BASE" HEAD > .codex-review/files.txt
+          git diff --stat "$MERGE_BASE" HEAD > .codex-review/stat.txt
+
+          git diff "$MERGE_BASE" HEAD -- . \
+            ':(exclude)pnpm-lock.yaml' \
+            ':(exclude)**/pnpm-lock.yaml' \
+            ':(exclude)**/*.snap' \
+            ':(exclude)CHANGELOG.md' \
+            > .codex-review/diff.patch
+
+          BYTES="$(wc -c < .codex-review/diff.patch | tr -d ' ')"
+          if [ "$BYTES" -gt "$MAX_DIFF_BYTES" ]; then
+            head -c "$MAX_DIFF_BYTES" .codex-review/diff.patch > .codex-review/diff.trunc
+            mv .codex-review/diff.trunc .codex-review/diff.patch
+            printf '\n\n[TRUNCATED: diff was %s bytes, cut to %s]\n' \
+              "$BYTES" "$MAX_DIFF_BYTES" >> .codex-review/diff.patch
+            echo "::warning::Diff truncated from ${BYTES} to ${MAX_DIFF_BYTES} bytes. Review coverage is partial."
+          fi
+
+          echo "diff_sha=$(sha256sum .codex-review/diff.patch | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if the diff is unchanged
+        id: unchanged
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          DIFF_SHA: ${{ steps.diff.outputs.diff_sha }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const review = require(`${process.env.GITHUB_WORKSPACE}/review-base/.github/scripts/review-comment.js`)
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.payload.pull_request.number,
+              per_page: 100,
+            })
+            const seen = review.parseMarker(review.findReviewComment(comments)?.body)?.sha
+            const skip = Boolean(seen) && seen === process.env.DIFF_SHA
+
+            core.setOutput('skip', String(skip))
+            if (skip) {
+              core.notice(`Diff unchanged since the last review (${seen}). Skipping.`)
+            }
+
+      - name: Triage
+        id: triage
+        if: steps.unchanged.outputs.skip != 'true'
+        run: >-
+          review-base/.github/scripts/codex-exec.sh gpt-5.6-terra
+          review-base/.github/codex/triage.md "$GITHUB_WORKSPACE/.codex-review/triage.raw.json"
+          review-base/.github/codex/schemas/triage.json
+
+      - name: Normalise the roster
+        id: normalise
+        if: steps.unchanged.outputs.skip != 'true'
+        run: |
+          TRIAGE="$(cat .codex-review/triage.raw.json 2>/dev/null || true)"
+
+          if ! printf '%s' "$TRIAGE" | jq -e 'type == "object"' >/dev/null 2>&1; then
+            echo "::warning::Triage returned unparseable output. Falling back to correctness."
+            TRIAGE='{"complexity":"medium","agents":["correctness"],"rationale":"Triage failed; defaulted to correctness."}'
+          fi
+
+          COMPLEXITY="$(printf '%s' "$TRIAGE" | jq -r '.complexity // "medium"')"
+          AGENTS="$(printf '%s' "$TRIAGE" | jq -c '.agents // []')"
+
+          if [ "$COMPLEXITY" = "trivial" ]; then
+            AGENTS='["general"]'
+          else
+            AGENTS="$(printf '%s' "$AGENTS" \
+              | jq -c 'map(select(. != "general")) | if length == 0 then ["correctness"] else . end')"
+          fi
+
+          printf '%s' "$TRIAGE" | jq --argjson a "$AGENTS" '.agents = $a' > .codex-review/triage.json
+
+          echo "complexity=$COMPLEXITY" >> "$GITHUB_OUTPUT"
+          echo "agents=$AGENTS" >> "$GITHUB_OUTPUT"
+          printf '**%s**, agents: `%s`\n' "$COMPLEXITY" "$AGENTS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the diff and triage
+        if: steps.unchanged.outputs.skip != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pr-context
+          path: .codex-review/
+          retention-days: 3
+          include-hidden-files: true
+          if-no-files-found: error
+
+  review:
+    name: Review (${{ matrix.agent }})
+    needs: triage
+    if: needs.triage.outputs.skip != 'true'
+    runs-on: [self-hosted, formsg-codex]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: ${{ fromJSON(needs.triage.outputs.agents || '[]') }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: review-base
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Download the diff
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pr-context
+          path: .codex-review/
+
+      - name: Review
+        env:
+          AGENT: ${{ matrix.agent }}
+        run: >-
+          review-base/.github/scripts/codex-exec.sh gpt-5.6-luna
+          "review-base/.github/codex/agents/$AGENT.md" "$GITHUB_WORKSPACE/findings.json"
+          review-base/.github/codex/schemas/findings.json
+
+      - name: Upload findings
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: findings-${{ matrix.agent }}
+          path: findings.json
+          retention-days: 3
+          if-no-files-found: error
+
+  synthesise:
+    name: Synthesise and post
+    needs: [triage, review]
+    timeout-minutes: 10
+    if: ${{ !cancelled() && needs.triage.result == 'success' && needs.triage.outputs.skip != 'true' }}
+    runs-on: [self-hosted, formsg-codex]
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: review-base
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Download the diff
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pr-context
+          path: .codex-review/
+
+      - name: Download all findings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: findings-*
+          path: .codex-review/findings/
+
+      - name: Synthesise
+        run: >-
+          review-base/.github/scripts/codex-exec.sh gpt-5.6-terra
+          review-base/.github/codex/synthesise.md "$GITHUB_WORKSPACE/.codex-review/review.md"
+
+      - name: Post the review
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        env:
+          DIFF_SHA: ${{ needs.triage.outputs.diff-sha }}
+          COMPLEXITY: ${{ needs.triage.outputs.complexity }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_RESULT: ${{ needs.review.result }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const fs = require('fs')
+            const review = require(`${process.env.GITHUB_WORKSPACE}/review-base/.github/scripts/review-comment.js`)
+
+            let text = ''
+            try {
+              text = fs.readFileSync('.codex-review/review.md', 'utf8')
+            } catch {
+              text = ''
+            }
+
+            const verdict = review.computeVerdict(text, process.env.COMPLEXITY, {
+              partial: process.env.REVIEW_RESULT !== 'success',
+            })
+            const marker = review.buildMarker({
+              sha: process.env.DIFF_SHA,
+              verdict: verdict.key,
+              complexity: process.env.COMPLEXITY,
+              head: process.env.HEAD_SHA,
+            })
+            const body = review.renderComment({
+              marker,
+              verdict,
+              runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            })
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.payload.pull_request.number,
+              per_page: 100,
+            })
+            const previous = review.findReviewComment(comments)
+
+            if (previous) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: previous.id, body })
+            } else {
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: context.payload.pull_request.number,
+                body,
+              })
+            }
