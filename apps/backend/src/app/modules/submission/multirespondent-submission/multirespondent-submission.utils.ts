@@ -124,7 +124,6 @@ export const createMultirespondentSubmissionDto = (
     authType: submissionData.authType,
     workflow: submissionData.workflow,
 
-    submissionPublicKey: submissionData.submissionPublicKey,
     encryptedContent: submissionData.encryptedContent,
     verifiedContent: submissionData.verifiedContent,
     encryptedSubmissionSecretKey: submissionData.encryptedSubmissionSecretKey,

@@ -278,7 +278,6 @@ export type MultirespondentSubmissionDto = SubmissionDtoBase & {
   authType: SubmissionAuthType
   workflow: FormWorkflowDto
   verifiedContent?: string
-  submissionPublicKey: string
   encryptedSubmissionSecretKey: string
   encryptedStepToken?: string
   encryptedContent: string

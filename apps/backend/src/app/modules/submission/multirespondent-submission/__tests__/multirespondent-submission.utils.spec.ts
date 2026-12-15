@@ -252,7 +252,6 @@ describe('multirespondent-submission.utils', () => {
         submissionTime: moment(submissionData.created)
           .tz('Asia/Singapore')
           .format('ddd, D MMM YYYY, hh:mm:ss A'),
-        submissionPublicKey: submissionData.submissionPublicKey,
         encryptedContent: submissionData.encryptedContent,
         encryptedSubmissionSecretKey:
           submissionData.encryptedSubmissionSecretKey,
@@ -406,7 +405,6 @@ describe('multirespondent-submission.utils', () => {
         submissionTime: moment(submissionData.created)
           .tz('Asia/Singapore')
           .format('ddd, D MMM YYYY, hh:mm:ss A'),
-        submissionPublicKey: submissionData.submissionPublicKey,
         encryptedContent: submissionData.encryptedContent,
         encryptedSubmissionSecretKey:
           submissionData.encryptedSubmissionSecretKey,
