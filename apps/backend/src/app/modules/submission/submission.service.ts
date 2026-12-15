@@ -106,6 +106,7 @@ import {
   fileSizeLimitBytes,
   getEncryptedSubmissionModelByResponseMode,
   getInvalidFileExtensions,
+  isValidAttachmentId,
   mapAttachmentsFromResponses,
 } from './submission.utils'
 
@@ -1174,8 +1175,7 @@ export const getQuarantinePresignedPostData = (
   const guarddutyQuarantineBucketPost = ResultAsync.combine(
     attachmentSizes.map(({ id, size }, index) => {
       // Check if id is a valid ObjectId
-      if (!mongoose.isValidObjectId(id))
-        return errAsync(new InvalidFieldIdError())
+      if (!isValidAttachmentId(id)) return errAsync(new InvalidFieldIdError())
 
       return createPresignedPostDataPromise({
         bucketName: AwsConfig.guarddutyQuarantineS3Bucket,

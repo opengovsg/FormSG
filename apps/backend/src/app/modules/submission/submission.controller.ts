@@ -47,6 +47,7 @@ import {
   checkFormIsEncryptModeOrMultirespondent,
   fileSizeLimit,
   fileSizeLimitBytes,
+  isValidAttachmentId,
   mapRouteError,
 } from './submission.utils'
 
@@ -520,8 +521,10 @@ export const handleGetS3PresignedPostData = [
     [Segments.BODY]: Joi.array()
       .items(
         Joi.object().keys({
-          id: Joi.string()
-            .regex(/^[0-9a-fA-F]{24}$/) // IDs should be MongoDB ObjectIDs
+          id: BaseJoi.string()
+            .custom((id: string, helpers) =>
+              isValidAttachmentId(id) ? id : helpers.error('any.invalid'),
+            )
             .required(),
           size: Joi.number()
             .max(fileSizeLimitBytes(FormResponseMode.Encrypt)) // Max attachment size is 20MB
