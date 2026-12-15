@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   chakra,
   forwardRef,
@@ -11,11 +12,14 @@ import { useCalendar } from './CalendarContext'
 import { CalendarHeader } from './CalendarHeader'
 import { useCalendarStyles } from './CalendarStyleProvider'
 import { DayOfMonth } from './DayOfMonth'
-import { DAY_NAMES, generateClassNameForDate, MONTH_NAMES } from './utils'
+import { useCalendarNames } from './useCalendarNames'
+import { generateClassNameForDate } from './utils'
 
 export const CalendarPanel = forwardRef<object, 'button'>(
   (_props, initialFocusRef): JSX.Element => {
+    const { t } = useTranslation()
     const styles = useCalendarStyles()
+    const { monthNames, dayNames } = useCalendarNames()
     const {
       classNameId,
       dateToFocus,
@@ -34,15 +38,17 @@ export const CalendarPanel = forwardRef<object, 'button'>(
           <Stack spacing={0} key={i}>
             <CalendarHeader monthOffset={i} />
             <chakra.table
-              aria-label={`${MONTH_NAMES[calendar.month].fullName} ${
-                calendar.year
-              }`}
+              aria-label={t('components.calendar.ariaLabel.monthGrid', {
+                month: monthNames[calendar.month].fullName,
+                // as a string, so the year is not formatted with a thousands separator
+                year: String(calendar.year),
+              })}
               key={`${calendar.month}${calendar.year}`}
               sx={styles.monthGrid}
             >
               <chakra.thead>
                 <chakra.tr>
-                  {DAY_NAMES.map(({ fullName, shortName }, index) => (
+                  {dayNames.map(({ fullName, shortName }, index) => (
                     <chakra.th key={index} sx={styles.dayNamesContainer}>
                       <Text aria-hidden>{shortName}</Text>
                       <VisuallyHidden>{fullName}</VisuallyHidden>
@@ -93,7 +99,7 @@ export const CalendarPanel = forwardRef<object, 'button'>(
               </chakra.tbody>
             </chakra.table>
             <VisuallyHidden aria-live="polite">
-              Cursor keys can navigate dates when a date is being focused.
+              {t('components.calendar.ariaLive.keyboardNavigationHint')}
             </VisuallyHidden>
           </Stack>
         ))}

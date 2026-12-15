@@ -10,6 +10,7 @@ import React, {
   useMemo,
   useRef,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CSSObject,
   FormControlProps,
@@ -97,6 +98,7 @@ const useProvideDatePicker = ({
   isHighContrast = false,
   ...props
 }: DatePickerProps): DatePickerContextReturn => {
+  const { t } = useTranslation()
   const initialFocusRef = useRef<HTMLInputElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -161,16 +163,17 @@ const useProvideDatePicker = ({
   )
 
   const calendarButtonAria = useMemo(() => {
-    let ariaLabel = 'Select from date picker. '
-    if (internalValue) {
-      if (isValid(internalValue)) {
-        ariaLabel += `Selected date is ${internalValue.toLocaleDateString()}.`
-      } else {
-        ariaLabel += 'The current selected date is invalid.'
-      }
+    if (!internalValue) {
+      return t('components.datePicker.calendarButtonAriaLabel.default')
     }
-    return ariaLabel
-  }, [internalValue])
+    if (isValid(internalValue)) {
+      return t(
+        'components.datePicker.calendarButtonAriaLabel.withSelectedDate',
+        { date: internalValue.toLocaleDateString() },
+      )
+    }
+    return t('components.datePicker.calendarButtonAriaLabel.withInvalidDate')
+  }, [internalValue, t])
 
   const handleDateChange = useCallback(
     (date: Date | null) => {
