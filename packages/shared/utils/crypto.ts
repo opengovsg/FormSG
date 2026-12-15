@@ -206,3 +206,15 @@ export const decryptWithSecretKey = (
     return null
   }
 }
+
+export const getPublicKeyFingerprint = (
+  publicKey: string,
+): string | undefined => {
+  try {
+    const publicKeyBytes = decodeBase64(publicKey)
+    if (publicKeyBytes.length !== nacl.box.publicKeyLength) return undefined
+    return encodeBase64(nacl.hash(publicKeyBytes))
+  } catch {
+    return undefined
+  }
+}

@@ -46,6 +46,7 @@ import {
   StorageFormSettings,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { reorder } from 'formsg-shared/utils/immutable-array-fns'
 import { getApplicableIfStates } from 'formsg-shared/utils/logic'
 import {
@@ -1268,6 +1269,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       const encryptedFormPublicView = {
         ...encryptFormPublicViewFields,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')
@@ -1296,6 +1298,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         ...mrfPublicViewFields,
         workflow: strippedWorkflow,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')
