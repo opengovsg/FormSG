@@ -17,7 +17,8 @@ export const enSG: Fields = {
     fileUploaderLink: 'Choose file',
     dragAndDrop: ' or drag and drop here',
     dragActive: 'Drop the file here',
-    maxFileSize: 'Maximum file size: {readableMaxSize}',
+    attachmentSizeCounter:
+      'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Click to remove file',
     ariaLabelReplace: 'Click to replace file',
