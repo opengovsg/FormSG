@@ -151,9 +151,8 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       fileValidator,
     } = useAttachmentFileChecks({ allowedFileTypes, maxSize })
 
-    // The whitelist settings field holds a stand-in file with no size
-    const showCounters =
-      showFileSize && readableMaxSize && (!value || Number.isFinite(value.size))
+    const hasKnownFileSize = !value || Number.isFinite(value.size)
+    const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
     const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
       async ([acceptedFile], rejectedFiles) => {
