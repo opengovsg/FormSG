@@ -5,6 +5,7 @@ import type { Response } from 'express'
 import {
   AdminEmailPdfFeatureValue,
   featureFlags,
+  MAX_ATTACHMENTS_PER_FIELD,
 } from 'formsg-shared/constants'
 import { FIELDS_TO_REJECT } from 'formsg-shared/constants/field/basic'
 import { MYINFO_ATTRIBUTE_MAP } from 'formsg-shared/constants/field/myinfo'
@@ -21,6 +22,7 @@ import {
   SubmittedStep,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { parseAttachmentId } from 'formsg-shared/utils/attachment'
 import * as FileValidation from 'formsg-shared/utils/file-validation'
 import StatusCodes from 'http-status-codes'
 import {
@@ -802,6 +804,15 @@ export const getInvalidFileExtensions = (
   })
 
   return Promise.all(promises).then((results) => flattenDeep(results))
+}
+
+export const isValidAttachmentId = (id: string) => {
+  const parsed = parseAttachmentId(id)
+  return (
+    !!parsed &&
+    mongoose.isObjectIdOrHexString(parsed.fieldId) &&
+    (parsed.index ?? 0) < MAX_ATTACHMENTS_PER_FIELD
+  )
 }
 
 export const fileSizeLimitBytes = (responseMode: FormResponseMode) => {

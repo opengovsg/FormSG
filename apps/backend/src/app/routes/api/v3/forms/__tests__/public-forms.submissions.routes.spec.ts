@@ -1,5 +1,6 @@
 import { setupApp } from '__tests__/integration/helpers/express-setup'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
+import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { FormAuthType, FormStatus } from 'formsg-shared/types'
 import jwt from 'jsonwebtoken'
 import { omit } from 'lodash'
@@ -608,7 +609,10 @@ describe('public-form.submissions.routes', () => {
       })
     })
 
-    it('should return 400 if id is invalid', async () => {
+    it.each([
+      'invalidObjectId',
+      `${FILE_MAP_1.id}:${MAX_ATTACHMENTS_PER_FIELD}`,
+    ])('should return 400 if id is %s', async (id) => {
       const { form } = await dbHandler.insertEncryptForm({
         formOptions: {
           esrvcId: 'mockEsrvcId',
@@ -619,7 +623,7 @@ describe('public-form.submissions.routes', () => {
       })
 
       const INVALID_ID_PAYLOAD = JSON.parse(JSON.stringify(VALID_PAYLOAD))
-      INVALID_ID_PAYLOAD[0].id = 'invalidObjectId'
+      INVALID_ID_PAYLOAD[0].id = id
 
       const response = await request
         .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
@@ -633,8 +637,7 @@ describe('public-form.submissions.routes', () => {
         validation: {
           body: expect.objectContaining({
             keys: ['0.id'],
-            message:
-              '"[0].id" with value "invalidObjectId" fails to match the required pattern: /^[0-9a-fA-F]{24}$/',
+            message: '"[0].id" contains an invalid value',
             source: 'body',
           }),
         },
