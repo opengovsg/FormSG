@@ -40,7 +40,6 @@ jobs:
         with:
           lfs: true
           ref: ${{ inputs.checkoutBranch }}
-          fetch-depth: 0
       - name: Setup SAM CLI
         uses: aws-actions/setup-sam@d78e1a4a9656d3b223e59b80676a797f20093133 # v2
       - name: Install pnpm

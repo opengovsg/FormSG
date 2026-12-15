@@ -91,7 +91,7 @@ jobs:
         run: pnpm install
       - name: Build SDK
         working-directory: .
-        run: pnpm build:sdk
+        run: pnpm exec turbo run build --filter=@opengovsg/formsg-sdk
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       # The module graph (preview-stats.json) is what picks the affected stories.
@@ -203,7 +203,7 @@ jobs:
         run: pnpm install
       - name: Build SDK
         working-directory: .
-        run: pnpm build:sdk
+        run: pnpm exec turbo run build --filter=@opengovsg/formsg-sdk
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       # Three small stories: always run them all, no affected-story selection.

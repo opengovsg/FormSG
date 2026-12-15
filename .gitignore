@@ -86,3 +86,6 @@ storybook-static
 
 # Argos screenshots from the Storybook Vitest project
 screenshots
+
+# Turbo
+.turbo
