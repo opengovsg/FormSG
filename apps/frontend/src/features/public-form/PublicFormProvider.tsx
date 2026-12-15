@@ -967,14 +967,21 @@ export const PublicFormProvider = ({
 
   const isSaveDraftEnabled = Boolean(form?.isSaveDraftEnabled)
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // RATIONALE: draftSubmission.lastUpdated is used as a source of truth to see if the draftSubmission has changed.
+  const submissionPublicKey = previousSubmission?.submissionPublicKey
+  const previousDraftAttachments = useMemo(
+    () =>
+      submissionPublicKey
+        ? { submissionPublicKey, files: previousMultiAttachments }
+        : undefined,
+    [submissionPublicKey, previousMultiAttachments],
+  )
   const { draftResponsesToRestore, changedFieldIds } = useMemo(() => {
     return getRestoreDraftFormValues({
       currentFormFields: formFields,
       savedDraftSubmission: draftSubmission,
+      previousAttachments: previousDraftAttachments,
     })
-  }, [draftSubmission?.lastUpdated, formFields])
+  }, [draftSubmission, formFields, previousDraftAttachments])
 
   const hasDraft = Boolean(draftSubmission?.lastUpdated)
   const hasShownRestoredDraftToast = useRef<boolean>(false)
@@ -1068,6 +1075,7 @@ export const PublicFormProvider = ({
     } = formMethods
 
     const draftToSave = getDraftToSave({
+      previousAttachments: previousDraftAttachments,
       previousRestoredDraftResponses: draftResponsesToRestore,
       currentFormFieldValues: formMethods.getValues(),
       dirtyFieldIds: Object.keys(dirtyFields),

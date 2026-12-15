@@ -5,6 +5,7 @@ import { BasicField, FormFieldDto } from 'formsg-shared/types'
 import { cloneNewFiles } from '~templates/Field/Attachment/cloneNewFiles'
 
 import { prepareAttachmentUploads } from './attachmentUploads'
+import { getDraftToSave, getRestoreDraftFormValues } from './saveDraft'
 
 const fields = [
   { _id: 'multi', fieldType: BasicField.Attachment, allowMultiple: true },
@@ -71,6 +72,68 @@ describe('prepareAttachmentUploads', () => {
       { name: 'a.pdf', key: 'new-key' },
     ])
   })
+  it('retains only the previous files after a draft round trip and a second save', () => {
+    const original = new File(['old'], 'a.pdf')
+    const kept = new File(['kept'], 'b.pdf')
+    const replacement = new File(['new'], 'a.pdf')
+    const previousAttachments = {
+      submissionPublicKey: 'previous',
+      files: { multi: [original, kept] },
+    }
+    const save = (
+      previousRestoredDraftResponses?: ReturnType<
+        typeof getRestoreDraftFormValues
+      >['draftResponsesToRestore'],
+    ) =>
+      getDraftToSave({
+        formFields: fields,
+        currentFormFieldValues: { multi: [kept, replacement] },
+        previousRestoredDraftResponses,
+        dirtyFieldIds: previousRestoredDraftResponses ? [] : ['multi'],
+        prefilledFieldIds: [],
+        currentStepNumberWorkflowStep: undefined,
+        previousAttachments,
+      })
+    const draft = save()
+    expect(draft.retainedAttachments?.indices.multi).toEqual([1, null])
+    const copied = [kept, replacement].map(
+      (file) => new File([file], file.name),
+    )
+    const restore = (
+      submissionPublicKey: string,
+      retainedAttachments?: typeof draft.retainedAttachments,
+    ) =>
+      getRestoreDraftFormValues({
+        currentFormFields: fields,
+        savedDraftSubmission: {
+          ...draft,
+          retainedAttachments,
+          draftResponses: { multi: copied },
+        },
+        previousAttachments: { ...previousAttachments, submissionPublicKey },
+      }).draftResponsesToRestore
+    const restored = restore('previous', draft.retainedAttachments)
+    const prepared = prepareAttachmentUploads(
+      fields,
+      restored,
+      previousAttachments.files,
+    )
+    expect([...prepared.uploads.keys()]).toEqual(['multi:1'])
+    expect(prepared.uploads.get('multi:1')).toBe(copied[1])
+    expect(save(restored).retainedAttachments).toEqual(
+      draft.retainedAttachments,
+    )
+    for (const values of [
+      restore('stale', draft.retainedAttachments),
+      restore('previous'),
+    ]) {
+      expect(
+        prepareAttachmentUploads(fields, values, previousAttachments.files)
+          .uploads.size,
+      ).toBe(2)
+    }
+  })
+
   it('omits an empty field', () => {
     const { uploads, answers } = prepareAttachmentUploads(fields, {
       multi: [],
