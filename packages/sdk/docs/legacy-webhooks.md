@@ -38,7 +38,7 @@ Both return `null` if decryption or validation fails.
 | `verifiedContent`        | string                   | Optional. The encrypted, signed Singpass or Corppass data.                                                   |
 | `version`                | number                   | `2.1`.                                                                                                       |
 | `created`                | string                   | Creation timestamp.                                                                                          |
-| `attachmentDownloadUrls` | `Record<string, string>` | Field IDs mapped to URLs of encrypted attachments.                                                           |
+| `attachmentDownloadUrls` | `Record<string, string \| string[]>` | Field IDs mapped to URLs of encrypted attachments.                                                           |
 | `paymentContent`         | `Record<string, string>` | Payment details for forms with payments. `{}` otherwise. The deprecated Fixed Payment type is not supported. |
 
 ## Format of decrypted submissions
@@ -57,8 +57,8 @@ Both return `null` if decryption or validation fails.
 | Key           | Type                       | Description                                                                  |
 | ------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `question`    | string                     | The question on the form. Read-only Myinfo questions start with `[Myinfo] `. |
-| `answer`      | string                     | The answer. Either this key or `answerArray` exists.                         |
-| `answerArray` | `string[]` or `string[][]` | The answer, for checkbox, table, address, and signature fields.              |
+| `answer`      | string                     | The answer. Either this key or `answerArray` exists, except multi-file questions have both. |
+| `answerArray` | `string[]` or `string[][]` | The answer, for checkbox, table, address, and signature fields, or the filenames of a multi-file question. |
 | `fieldType`   | string                     | The field type.                                                              |
 | `_id`         | string                     | The field ID. It changes when a field is deleted and added again.            |
 
@@ -88,7 +88,7 @@ Unanswered fields appear with `answer: ""` or an empty `answerArray`.
 `formsg.crypto.decryptWithAttachments(formSecretKey, decryptParams)` returns `Promise<DecryptedContentAndAttachments | null>`:
 
 - `content`: the same value that `decrypt` returns.
-- `attachments`: field IDs mapped to `{ filename, content: Uint8Array }`.
+- `attachments`: field IDs mapped to `{ filename, content: Uint8Array }`, or an array of these for a multi-file question.
 
 The call returns `null` if any file fails to decrypt, or if the attachments and the submission do not match.
 
