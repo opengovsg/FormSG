@@ -1,3 +1,5 @@
+import type { AttachmentFileV4 } from './types-v4'
+
 export type PackageInitParams = {
   /** base64 secret key for signing webhooks. If provided, enables generating signature and headers to authenticate webhook data. */
   webhookSecretKey?: string
@@ -43,14 +45,20 @@ export type FormField = {
   signature?: string
 } & (
   | { answer: string; answerArray?: never }
+  | { fieldType: 'attachment'; answer: string; answerArray: string[] }
   | { answer?: never; answerArray: string[] | string[][] }
 )
+
+export type AttachmentAnswerV3 =
+  | { answer: string; hasBeenScanned: boolean; md5Hash?: string }
+  | { answer: AttachmentFileV4[] }
 
 // Represents form field responses in a form.
 export type FormFieldsV3 = Record<
   string,
   {
     fieldType: FieldType
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     answer: any // too complex to represent here
   }
 >
@@ -88,12 +96,14 @@ export interface DecryptParamsV3 {
 
 export type DecryptedContent = {
   responses: FormField[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   verified?: Record<string, any>
 }
 
 export type DecryptedContentV3 = {
   submissionSecretKey: string
   responses: FormFieldsV3
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   verified?: Record<string, any>
 }
 

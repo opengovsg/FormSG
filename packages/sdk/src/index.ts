@@ -37,6 +37,7 @@ export type {
   AnswerV4,
   AddressAnswerV4,
   AttachmentAnswerV4,
+  AttachmentFileV4,
   CheckboxAnswerV4,
   ChildEntryV4,
   ChildrenAnswerV4,

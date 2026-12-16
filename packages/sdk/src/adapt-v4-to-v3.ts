@@ -2,7 +2,7 @@ import {
   ADDRESS_SUBFIELD_KEYS,
   GENERIC_STRING_FIELD_TYPES,
 } from './constants-v4'
-import { FieldType, FormFieldsV3 } from './types'
+import { AttachmentAnswerV3, FieldType, FormFieldsV3 } from './types'
 import {
   AddressAnswerV4,
   AnswerV4,
@@ -57,11 +57,10 @@ function convertCheckboxAnswerToV3(answer: CheckboxAnswerV4): {
   }
 }
 
-function convertAttachmentAnswerToV3(answer: AttachmentAnswerV4): {
-  hasBeenScanned: boolean
-  answer: string
-  md5Hash?: string
-} {
+function convertAttachmentAnswerToV3(
+  answer: AttachmentAnswerV4
+): AttachmentAnswerV3 {
+  if (!('hasBeenScanned' in answer)) return { answer: answer.value }
   return {
     answer: answer.value,
     hasBeenScanned: answer.hasBeenScanned,
@@ -132,8 +131,7 @@ function convertSignatureAnswerToV3(answer: SignatureAnswerV4): {
 
 /** Main adaptor */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function convertAnswerToV3(fieldType: FieldType, answer: AnswerV4): any {
+function convertAnswerToV3(fieldType: FieldType, answer: AnswerV4) {
   if (GENERIC_STRING_FIELD_TYPES.has(fieldType)) {
     return convertStringAnswerToV3(answer as StringAnswerV4)
   }
