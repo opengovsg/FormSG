@@ -18,7 +18,7 @@ import {
   AttachmentContent,
   MultiAttachmentFiles,
   ParsedClearAttachmentAnswerV4,
-  ParsedClearFormFieldResponse,
+  ParsedClearAttachmentFieldResponseV4,
 } from '../../../types/api'
 import { IAttachmentInfo } from '../../../types/email_mode_data'
 import { isDev } from '../../config/config'
@@ -235,6 +235,56 @@ export const scanMultiAttachment = <E>({
       )
     })
 }
+
+type AttachmentShape<R, S extends R> = {
+  manifest: (response: R) => string
+  withFile: (response: R, file: { name: string; key: string }) => R
+  content: (scanned: S) => Buffer
+  withContent: (response: R, content: MultiAttachmentFiles) => R
+}
+
+export const attachmentShapeV4: AttachmentShape<
+  ParsedClearAttachmentFieldResponseV4,
+  ParsedClearAttachmentFieldResponseV4 & { answer: { content: Buffer } }
+> = {
+  // Before scanning, `value` is the manifest the respondent sent.
+  manifest: (response) => response.answer.value as string,
+  withFile: (response, { name, key }) => ({
+    ...response,
+    answer: {
+      value: key,
+      hasBeenScanned: false,
+      filename: name,
+      content: response.answer.content,
+    },
+  }),
+  content: (scanned) => scanned.answer.content,
+  withContent: (response, content) => ({
+    ...response,
+    answer: { ...response.answer, content },
+  }),
+}
+
+export const scanAttachmentResponse = <R, S extends R, E>({
+  id,
+  response,
+  isMulti,
+  shape,
+  scan,
+}: {
+  id: string
+  response: R
+  isMulti: boolean
+  shape: AttachmentShape<R, S>
+  scan: (response: R) => ResultAsync<S, E>
+}): ResultAsync<R, E | InvalidMultiAttachmentError> =>
+  isMulti
+    ? scanMultiAttachment({
+        id,
+        manifest: shape.manifest(response),
+        scan: (file) => scan(shape.withFile(response, file)).map(shape.content),
+      }).map((content) => shape.withContent(response, content))
+    : scan(response)
 
 export const addAttachmentFiles = (
   target: Record<string, Buffer>,
