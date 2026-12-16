@@ -146,6 +146,7 @@ import {
   InvalidFieldIdError,
   InvalidFileExtensionError,
   InvalidFileKeyError,
+  InvalidMultiAttachmentError,
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
@@ -414,6 +415,7 @@ const errorMapper: MapRouteError = (
     case ValidateFieldErrorV4:
     case DatabaseValidationError:
     case InvalidFileExtensionError:
+    case InvalidMultiAttachmentError:
     case AttachmentTooLargeError:
     case ProcessingError:
       return {
@@ -811,6 +813,7 @@ export const isQuarantinedAttachmentResponse = (
  */
 export const getInvalidFileExtensions = (
   attachments: IAttachmentInfo[],
+  zipBudget?: FileValidation.ZipBudget,
 ): Promise<string[]> => {
   // Turn it into an array of promises that each resolve
   // to an array of file extensions that are invalid (if any)
@@ -834,7 +837,10 @@ export const getInvalidFileExtensions = (
       return Promise.resolve([extension])
     }
     if (extension !== '.zip') return Promise.resolve([])
-    return FileValidation.getInvalidFileExtensionsInZip(attachment.content)
+    return FileValidation.getInvalidFileExtensionsInZip(
+      attachment.content,
+      zipBudget,
+    )
   })
 
   return Promise.all(promises).then((results) => flattenDeep(results))

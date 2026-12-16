@@ -60,6 +60,9 @@ export type ParsedClearAttachmentAnswerV4 = AttachmentAnswerV4 & {
   content: Buffer
 }
 
+export type MultiAttachmentFiles = { filename: string; content: Buffer }[]
+export type AttachmentContent = Buffer | MultiAttachmentFiles
+
 export type ParsedClearAttachmentFieldResponseV4 = Omit<
   AttachmentResponseV4,
   'answer'
