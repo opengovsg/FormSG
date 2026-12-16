@@ -99,8 +99,25 @@ describe('signature submission limits', () => {
     },
   )
 
+  it('preserves negative coordinates when rendering a stored signature in the PDF', () => {
+    const value: SignatureVectorArray = [
+      [
+        [40, 10, 0.5],
+        [25, -4, 0.5],
+        [-2, 8, 0.5],
+      ],
+    ]
+    const translated: SignatureVectorArray = value.map((stroke) =>
+      stroke.map(([x, y, pressure]) => [x + 2, y + 4, pressure]),
+    )
+    const rendered = png.convertToSignaturePngBuffer(value)
+    expect(rendered.length).toBeGreaterThan(0)
+    expect(rendered).toEqual(png.convertToSignaturePngBuffer(translated))
+  })
+
   it.each([
     [-1, 0],
+    [0, -0.01],
     [2049, 0],
     [0, 513],
   ])('still rejects new answers outside the coordinate limits %#', (x, y) => {
