@@ -9,13 +9,16 @@ import {
 import JSZip from 'jszip'
 import { okAsync } from 'neverthrow'
 
+import { attachmentHash } from 'src/app/modules/submission/attachment-content'
 import {
   getMultiAttachmentQuestionNumbers,
+  nameMultiAttachmentAnswersV4,
   scanMultiAttachment,
   toEmailAttachments,
 } from 'src/app/modules/submission/attachments'
 import { InvalidMultiAttachmentError } from 'src/app/modules/submission/submission.errors'
 import { IPopulatedForm } from 'src/types'
+import { ParsedClearAttachmentAnswerV4 } from 'src/types/api'
 
 const zipFiles = (
   files: Record<string, string | Buffer>,
@@ -181,6 +184,48 @@ describe('attachments', () => {
         },
       ])
       expect(toEmailAttachments({ ...zip, questionNumber: 2 })).toEqual([zip])
+    })
+  })
+
+  describe('nameMultiAttachmentAnswersV4', () => {
+    const answer: ParsedClearAttachmentAnswerV4 = {
+      value: 'manifest',
+      filename: 'manifest',
+      content: Buffer.from(''),
+      hasBeenScanned: true,
+    }
+    const files = [{ filename: 'a.pdf', content: Buffer.from('a') }]
+
+    it('uses the scanned filenames even with only one file', () => {
+      const result = nameMultiAttachmentAnswersV4(form, [
+        {
+          id: multi._id,
+          answer: { ...answer, content: files },
+        },
+      ])
+
+      const named = result._unsafeUnwrap()[0].answer
+      expect(named).toMatchObject({
+        value: [
+          {
+            filename: 'a.pdf',
+            hasBeenScanned: true,
+            md5Hash: attachmentHash(Buffer.from('a')),
+          },
+        ],
+        filename: 'a.pdf',
+      })
+      expect(named).not.toHaveProperty('hasBeenScanned')
+    })
+
+    it('rejects a multi-file answer whose files were not scanned', () => {
+      const result = nameMultiAttachmentAnswersV4(form, [
+        { id: multi._id, answer },
+      ])
+
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+        InvalidMultiAttachmentError,
+      )
     })
   })
 })
