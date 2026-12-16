@@ -50,6 +50,8 @@ export const enSG: Fields = {
         'There was an issue processing your image. Please try again or upload a different file.',
       fileReadError:
         'There was an error reading your file. If you are uploading a file and using online storage such as Google Drive, download your file before attaching the downloaded version. Otherwise, please refresh and try again.',
+      fileReadErrorWithName:
+        "We couldn't read {fileName}. If you are uploading a file and using online storage such as Google Drive, download your file before attaching the downloaded version. Otherwise, please refresh and try again.",
     },
   },
   email: {

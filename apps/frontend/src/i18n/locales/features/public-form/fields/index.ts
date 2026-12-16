@@ -41,6 +41,7 @@ export interface Fields {
       zipParsing: string
       imageProcessingError: string
       fileReadError: string
+      fileReadErrorWithName: string
     }
   }
   verification: {
