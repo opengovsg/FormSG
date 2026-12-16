@@ -16,6 +16,7 @@ import {
   WorkflowEventType,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { parseAttachmentId } from 'formsg-shared/utils/attachment'
 import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
 import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
@@ -2619,7 +2620,18 @@ const clearSentBackResponses = ({
       ),
     },
     $unset: Object.fromEntries(
-      clearedFieldIds.map((fieldId) => [`attachmentMetadata.${fieldId}`, '']),
+      [
+        ...clearedFieldIds,
+        ...Array.from(submission.attachmentMetadata?.keys() ?? []).filter(
+          (key) => {
+            const parsed = parseAttachmentId(key)
+            return (
+              parsed?.index !== undefined &&
+              clearedFieldIds.includes(parsed.fieldId)
+            )
+          },
+        ),
+      ].map((fieldId) => ['attachmentMetadata.' + fieldId, '']),
     ),
   })
 }

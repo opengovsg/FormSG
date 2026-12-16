@@ -464,7 +464,9 @@ describe('sendBackMultirespondentSubmission', () => {
         submissionPublicKey,
         attachmentMetadata: {
           [applicantField]: 'applicant-upload',
+          [applicantField + ':0']: 'applicant-file',
           [financeField]: 'finance-upload',
+          [financeField + ':0']: 'finance-file',
         },
       })
       return { submission, submissionSecretKey }
@@ -501,6 +503,7 @@ describe('sendBackMultirespondentSubmission', () => {
       ).lean()
       expect(stored?.attachmentMetadata).toEqual({
         [applicantField]: 'applicant-upload',
+        [applicantField + ':0']: 'applicant-file',
       })
     })
 
