@@ -297,6 +297,8 @@ describe('multirespondent-submision.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
           message: expect.stringContaining('This workflow has been stopped'),
+          messageKey:
+            'features.publicForm.backendErrors.submission.mrf.workflowStopped',
         }),
       )
       expect(mockRes.cookie).not.toHaveBeenCalled()
