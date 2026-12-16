@@ -183,6 +183,34 @@ describe('Attachment validation', () => {
         new ValidateFieldError('Invalid answer submitted'),
       )
     })
+
+    it('checks every filename in a multi-file answer', () => {
+      const formField = generateDefaultField(BasicField.Attachment, {
+        attachmentSize: AttachmentSize.OneMb,
+        allowMultiple: true,
+        allowedFileTypes: ['.pdf'],
+      })
+      const makeResponse = (answerArray: string[]) =>
+        generateNewAttachmentResponse({
+          answer: answerArray.join(';'),
+          filename: answerArray.join(';'),
+          answerArray,
+        })
+      expect(
+        validateField(
+          formId,
+          formField,
+          makeResponse(['a.pdf', 'b.pdf']),
+        ).isOk(),
+      ).toBe(true)
+      expect(
+        validateField(
+          formId,
+          formField,
+          makeResponse(['a.pdf', 'b.jpg']),
+        ).isErr(),
+      ).toBe(true)
+    })
   })
 
   describe('check for responses on hidden fields', () => {
@@ -249,7 +277,7 @@ describe('Attachment field validation V4', () => {
   const formId = new ObjectId().toHexString()
 
   const makeAttachmentResponseV4 = (answer: {
-    value: string
+    value: string | { filename: string }[]
     filename: string
     content: Buffer
     hasBeenScanned: boolean
@@ -479,11 +507,15 @@ describe('Attachment field validation V4', () => {
   })
 
   describe('Validation of file types', () => {
-    const validate = (answer: { value: string; filename: string }) =>
+    const validate = (answer: {
+      value: string | { filename: string }[]
+      filename: string
+    }) =>
       validateFieldV4({
         formId,
         formField: generateDefaultFieldV4(BasicField.Attachment, {
           attachmentSize: AttachmentSize.OneMb,
+          allowMultiple: true,
           allowedFileTypes: ['.pdf'],
         }),
         response: makeAttachmentResponseV4({
@@ -502,6 +534,21 @@ describe('Attachment field validation V4', () => {
           filename: 'photo.jpg',
         })._unsafeUnwrapErr(),
       ).toEqual(new ValidateFieldErrorV4('Invalid answer submitted'))
+    })
+
+    it('checks every filename in a multi-file answer', () => {
+      expect(
+        validate({
+          value: [{ filename: 'a.pdf' }],
+          filename: 'a.pdf',
+        }).isOk(),
+      ).toBe(true)
+      expect(
+        validate({
+          value: [{ filename: 'b.jpg' }, { filename: 'a.pdf' }],
+          filename: 'b.jpg;a.pdf',
+        }).isErr(),
+      ).toBe(true)
     })
   })
 

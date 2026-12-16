@@ -24,6 +24,7 @@ import {
 } from '../../../types/field'
 import { ResponseValidator } from '../../../types/field/utils/validation'
 import { createLoggerWithLabel } from '../../config/logger'
+import { attachmentBytes } from '../../modules/submission/attachment-content'
 import {
   ValidateFieldError,
   ValidateFieldErrorV4,
@@ -394,7 +395,7 @@ const isResponsePresentOnHiddenFieldV4 = ({
       return ok(
         formatAttachmentAnswerV4(a).trim() !== '' ||
           (!!a.filename && a.filename.trim() !== '') ||
-          (!!a.content && a.content.byteLength > 0),
+          (!!a.content && attachmentBytes(a.content) > 0),
       )
     }
     case BasicField.Children: {
