@@ -78,7 +78,7 @@ export type EncryptedContentV3 = {
 
 // Records containing a map of field IDs to URLs where encrypted
 // attachments can be downloaded.
-export type EncryptedAttachmentRecords = Record<string, string>
+export type EncryptedAttachmentRecords = Record<string, string | string[]>
 
 export interface DecryptParams {
   encryptedContent: EncryptedContent
@@ -113,7 +113,10 @@ export type DecryptedFile = {
 }
 
 // Records containing a map of field IDs to DecryptedFiles.
-export type DecryptedAttachments = Record<string, DecryptedFile>
+export type DecryptedAttachments = Record<
+  string,
+  DecryptedFile | DecryptedFile[]
+>
 
 export type DecryptedContentAndAttachments = {
   content: DecryptedContent

@@ -8,6 +8,14 @@ import {
   FieldResponsesV4,
 } from './types-v4'
 
+const filenameOf = (file: unknown) =>
+  typeof file === 'object' &&
+  file !== null &&
+  'filename' in file &&
+  typeof file.filename === 'string'
+    ? file.filename
+    : ''
+
 /** Encrypt form responses and decrypt webhook submissions in V4 format. */
 export default class CryptoV4 extends CryptoBase {
   private readonly crypto: CryptoV3
@@ -68,21 +76,23 @@ export default class CryptoV4 extends CryptoBase {
     const content = this.decrypt(formSecretKey, decryptParams)
     if (!content) return null
 
-    const filenames: Record<string, string> = {}
+    const filenames: Record<string, string | string[]> = Object.create(null)
     for (const [fieldId, response] of Object.entries(content.responses)) {
       if (
         response.fieldType === 'attachment' &&
         response.answer !== null &&
         typeof response.answer === 'object' &&
-        'value' in response.answer &&
-        typeof response.answer.value === 'string'
+        'value' in response.answer
       ) {
-        filenames[fieldId] = response.answer.value
+        const { value } = response.answer as { value: unknown }
+        // An empty name makes decryptAttachments reject the submission.
+        if (Array.isArray(value)) filenames[fieldId] = value.map(filenameOf)
+        else if (typeof value === 'string') filenames[fieldId] = value
       }
     }
     const attachments = await this.decryptAttachments(
       content.submissionSecretKey,
-      decryptParams.attachmentDownloadUrls ?? {},
+      decryptParams.attachmentDownloadUrls,
       filenames
     )
     return attachments ? { content, attachments } : null
