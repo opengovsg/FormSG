@@ -50,6 +50,7 @@ export const enSG: Login = {
     },
     OneLoginButton: {
       loginText: 'Log in with one.gov.sg',
+      description: 'Choose this to log in with WOG AD, Singpass or Edupass.',
     },
   },
 }
