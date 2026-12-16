@@ -1,3 +1,4 @@
+import { adaptV3ToV4 } from '../../src/adapt-v3-to-v4'
 import { adaptV4ToV3 } from '../../src/adapt-v4-to-v3'
 import { FieldResponsesV4 } from '../../src/types-v4'
 
@@ -238,6 +239,28 @@ describe('adaptV4ToV3', () => {
         hasBeenScanned: false,
       })
       expect(result.field1.answer).not.toHaveProperty('md5Hash')
+    })
+
+    it('should keep the files of a multi-file answer through a round trip', () => {
+      const files = [
+        { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'abc123' },
+        { filename: 'b.png', hasBeenScanned: true, md5Hash: 'def456' },
+      ]
+      const v4: FieldResponsesV4 = {
+        field1: {
+          fieldType: 'attachment',
+          question: 'Q',
+          answer: { value: files },
+          provenance: {},
+        },
+      }
+
+      const v3 = adaptV4ToV3(v4)
+
+      expect(v3.field1.answer).toEqual({ answer: files })
+      expect(adaptV3ToV4(v3, { provenance: {} }).field1.answer).toEqual(
+        v4.field1.answer
+      )
     })
   })
 

@@ -3,7 +3,7 @@ import {
   ADDRESS_SUBFIELD_KEYS,
   GENERIC_STRING_FIELD_TYPES,
 } from './constants-v4'
-import { FieldType, FormFieldsV3 } from './types'
+import { AttachmentAnswerV3, FieldType, FormFieldsV3 } from './types'
 import {
   AdaptV3ToV4Options,
   AddressAnswerV4,
@@ -64,11 +64,10 @@ const convertCheckboxAnswer = (answer: {
   }
 }
 
-const convertAttachmentAnswer = (answer: {
-  hasBeenScanned: boolean
-  answer: string
-  md5Hash?: string
-}): AttachmentAnswerV4 => {
+const convertAttachmentAnswer = (
+  answer: AttachmentAnswerV3
+): AttachmentAnswerV4 => {
+  if (!('hasBeenScanned' in answer)) return { value: answer.answer }
   return {
     value: answer.answer,
     hasBeenScanned: answer.hasBeenScanned,
