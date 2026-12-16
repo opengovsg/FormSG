@@ -848,11 +848,13 @@ export const mapAttachmentsFromResponses = (
 ): IAttachmentInfo[] => {
   // look for attachments in parsedResponses
   // Could be undefined if it is not required, or hidden
-  return responses.filter(isAttachmentResponse).map((response) => ({
-    fieldId: response._id,
-    filename: response.filename,
-    content: response.content,
-  }))
+  return responses
+    .filter(isAttachmentResponse)
+    .flatMap(({ _id: fieldId, filename, content }) =>
+      Buffer.isBuffer(content)
+        ? [{ fieldId, filename, content }]
+        : content.map((file) => ({ ...file, fieldId })),
+    )
 }
 
 const encryptAttachment = async (

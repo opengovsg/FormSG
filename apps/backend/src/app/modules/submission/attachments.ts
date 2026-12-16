@@ -1,14 +1,19 @@
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
-import { FormResponseMode } from 'formsg-shared/types'
+import { BasicField, FormResponseMode } from 'formsg-shared/types'
 import {
+  attachmentFileId,
   findFileNameClash,
   findInvalidFileNameReason,
+  getAttachmentDownloadPrefix,
+  isMultiAttachmentField,
 } from 'formsg-shared/utils/attachment'
+import { NON_RESPONSE_FIELD_SET } from 'formsg-shared/utils/field'
 import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import { z } from 'zod'
 
-import { MultiAttachmentFiles } from '../../../types/api'
+import { AttachmentContent, MultiAttachmentFiles } from '../../../types/api'
+import { IAttachmentInfo } from '../../../types/email_mode_data'
 import { isDev } from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 
@@ -19,6 +24,58 @@ import {
 } from './submission.utils'
 
 const logger = createLoggerWithLabel(module)
+
+type FormWithFields = {
+  form_fields: {
+    _id?: unknown
+    fieldType: BasicField
+    allowMultiple?: boolean
+  }[]
+}
+
+export const getMultiAttachmentFieldIds = ({ form_fields }: FormWithFields) =>
+  new Set(
+    form_fields.filter(isMultiAttachmentField).map(({ _id }) => String(_id)),
+  )
+
+export const getMultiAttachmentQuestionNumbers = (
+  form: FormWithFields,
+  items: { _id?: unknown; fieldType: BasicField }[],
+): Map<string, number> => {
+  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
+  const questionNumbers = new Map<string, number>()
+  let questionNumber = 0
+  for (const { _id, fieldType } of items) {
+    if (NON_RESPONSE_FIELD_SET.has(fieldType)) continue
+    questionNumber += 1
+    if (multiAttachmentFieldIds.has(String(_id))) {
+      questionNumbers.set(String(_id), questionNumber)
+    }
+  }
+  return questionNumbers
+}
+
+export const toEmailAttachments = ({
+  fieldId,
+  filename,
+  content,
+  questionNumber,
+}: {
+  fieldId: string
+  filename: string
+  content: AttachmentContent
+  questionNumber?: number
+}): IAttachmentInfo[] => {
+  if (Buffer.isBuffer(content)) return [{ fieldId, filename, content }]
+  const prefix = questionNumber
+    ? getAttachmentDownloadPrefix(questionNumber)
+    : ''
+  return content.map((file) => ({
+    ...file,
+    filename: prefix + file.filename,
+    fieldId,
+  }))
+}
 
 const uploadList = z
   .array(
@@ -122,4 +179,18 @@ export const scanMultiAttachment = <E>({
           : okAsync(named),
       )
     })
+}
+
+export const addAttachmentFiles = (
+  target: Record<string, Buffer>,
+  id: string,
+  content: AttachmentContent,
+) => {
+  if (Buffer.isBuffer(content)) {
+    target[id] = content
+    return
+  }
+  content.forEach((file, index) => {
+    target[attachmentFileId(id, index)] = file.content
+  })
 }

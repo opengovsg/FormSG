@@ -28,6 +28,11 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import * as PaymentsService from '../../payments/payments.service'
+import {
+  addAttachmentFiles,
+  getMultiAttachmentQuestionNumbers,
+  toEmailAttachments,
+} from '../attachments'
 import { IPopulatedStorageFormWithResponsesAndHash } from '../email-submission/email-submission.types'
 import {
   checkLoginIdentityAnswers,
@@ -488,8 +493,7 @@ export const encryptSubmission = async (
 
   // Populate attachment map
   req.body.responses.filter(isAttachmentResponse).forEach((response) => {
-    const fieldId = response._id
-    attachmentsMap[fieldId] = response.content
+    addAttachmentFiles(attachmentsMap, response._id, response.content)
   })
 
   const encryptedAttachments =
@@ -503,15 +507,20 @@ export const encryptSubmission = async (
   // but attachments are stripped here. To ensure that users receive their
   // attachments in the autoreply we keep the attachments in req.formsg
   if (req.formsg) {
+    const questionNumbers = getMultiAttachmentQuestionNumbers(
+      req.formsg.formDef,
+      req.body.responses,
+    )
     req.formsg.unencryptedAttachments = req.body.responses
       .filter(isAttachmentResponse)
-      .map((response) => {
-        return {
+      .flatMap((response) =>
+        toEmailAttachments({
           filename: response.filename,
           content: response.content,
           fieldId: response._id,
-        }
-      })
+          questionNumber: questionNumbers.get(response._id),
+        }),
+      )
   }
 
   const strippedBodyResponses = req.body.responses.map((response) => {
