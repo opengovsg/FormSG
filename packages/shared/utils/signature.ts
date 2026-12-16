@@ -17,7 +17,6 @@ export const SIGNATURE_CAPTURED_STRING = 'Signature captured'
 // layouts while rejecting excessive coordinates.
 export const SIGNATURE_MAX_X = 2048
 export const SIGNATURE_MAX_Y = 512
-const SIGNATURE_MIN_COORDINATE = -100
 
 // RATIONALE: Bound synchronous stroke processing while allowing for
 // detailed signatures and high-frequency pointer events.
@@ -56,8 +55,8 @@ export const getSignatureValidationError = (
         return 'invalid pressure'
       }
       if (context === 'submission') {
-        if (x < SIGNATURE_MIN_COORDINATE) return 'x below minimum'
-        if (y < SIGNATURE_MIN_COORDINATE) return 'y below minimum'
+        if (x < 0) return 'x below minimum'
+        if (y < 0) return 'y below minimum'
         if (x > SIGNATURE_MAX_X) return 'x above maximum'
         if (y > SIGNATURE_MAX_Y) return 'y above maximum'
       }

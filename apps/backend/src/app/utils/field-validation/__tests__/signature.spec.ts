@@ -99,27 +99,25 @@ describe('signature submission limits', () => {
     },
   )
 
-  it('accepts touch strokes beyond the top and left edges without cropping the PDF', () => {
+  it('preserves negative coordinates when rendering a stored signature in the PDF', () => {
     const value: SignatureVectorArray = [
       [
         [40, 10, 0.5],
         [25, -4, 0.5],
-        [-100, -100, 0.5],
+        [-2, 8, 0.5],
       ],
     ]
-    expect(v3(JSON.stringify(value)).isOk()).toBe(true)
-    expect(v4(value).isOk()).toBe(true)
     const translated: SignatureVectorArray = value.map((stroke) =>
-      stroke.map(([x, y, pressure]) => [x + 100, y + 100, pressure]),
+      stroke.map(([x, y, pressure]) => [x + 2, y + 4, pressure]),
     )
-    expect(png.convertToSignaturePngBuffer(value)).toEqual(
-      png.convertToSignaturePngBuffer(translated),
-    )
+    const rendered = png.convertToSignaturePngBuffer(value)
+    expect(rendered.length).toBeGreaterThan(0)
+    expect(rendered).toEqual(png.convertToSignaturePngBuffer(translated))
   })
 
   it.each([
-    [-101, 0],
-    [0, -101],
+    [-1, 0],
+    [0, -0.01],
     [2049, 0],
     [0, 513],
   ])('still rejects new answers outside the coordinate limits %#', (x, y) => {
