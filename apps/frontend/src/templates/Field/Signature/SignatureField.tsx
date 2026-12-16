@@ -179,7 +179,10 @@ const SignatureCanvas = ({
       const newPoint = getPoint(e)
       setCurrentStroke((prev) => {
         const updated = [...prev, newPoint]
-        setPfStrokes((prev) => [...prev.slice(0, -1), updated])
+        setPfStrokes((prev) => [
+          ...prev.slice(0, -1),
+          updated as [number, number, number][],
+        ])
         drawAllStrokes()
         return updated
       })

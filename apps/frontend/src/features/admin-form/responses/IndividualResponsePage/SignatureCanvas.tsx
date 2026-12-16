@@ -79,12 +79,19 @@ export const RenderedSignatureCanvas = ({
     const width = maxX - minX + 2 * padding
     const height = maxY - minY + 2 * padding
 
+    // apply devicePixelRatio to maintain sharpness
     const dpr = window.devicePixelRatio || 1
-    canvas.width = Math.ceil(width * dpr)
-    canvas.height = Math.ceil(height * dpr)
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+    // keep the CSS size same as logical size
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+
+    // Scale the context to account for dpr
     ctx.scale(dpr, dpr)
     setCanvasSize({ width, height })
 
+    // Draw strokes using original coordinates but shift by minX and minY to remove whitespace
     vectorArray.forEach((stroke) => {
       const shiftedStroke = stroke.map(([x, y, pressure]) => [
         x - minX + padding,
