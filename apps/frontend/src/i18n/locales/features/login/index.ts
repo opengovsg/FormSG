@@ -30,6 +30,7 @@ export interface Login {
     }
     OneLoginButton: {
       loginText: string
+      description: string
     }
   }
   LoginPage: {
