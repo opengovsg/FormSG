@@ -1,12 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { BiCheck } from 'react-icons/bi'
 import {
   Badge,
   Box,
   Flex,
-  List,
-  ListIcon,
-  ListItem,
   ModalBody,
   ModalFooter,
   ModalHeader,
@@ -39,18 +35,7 @@ import {
 import { DownloadOptions, isCsvOnlyDownload } from '../../types'
 import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
-const InlineTextListItem = ({
-  children,
-}: {
-  children: string
-}): JSX.Element => (
-  <ListItem display="flex">
-    <Flex h="1.5rem" align="center">
-      <ListIcon as={BiCheck} />
-    </Flex>
-    {children}
-  </ListItem>
-)
+import { FileNamePreview } from './FileNamePreview'
 
 type FolderNameField = DownloadOptions['folderNameField']
 
@@ -78,9 +63,7 @@ const FolderNamePicker = ({
       <FormLabel
         color="secondary.700"
         isRequired={false}
-        description={t(
-          isPdfOnly ? 'pdfNameDescription' : 'folderNameDescription',
-        )}
+        description={t('folderNameDescription')}
       >
         {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
@@ -163,28 +146,6 @@ export const ConfirmationScreen = ({
   }
   const howFilesAreSavedKeys = getHowFilesAreSavedKeys()
 
-  const getDownloadItems = () => {
-    const { isDownloadCsv, isDownloadAttachments, isDownloadPdf } =
-      downloadOptions
-    const items = []
-    if (isDownloadCsv) items.push(confirmationScreenTranslation('csvText'))
-    if (isDownloadAttachments)
-      items.push(confirmationScreenTranslation('attachmentsText'))
-    if (isDownloadPdf) items.push(confirmationScreenTranslation('pdfsText'))
-
-    if (items.length == 0) {
-      return ''
-    }
-
-    const downloadItems =
-      items.length > 2
-        ? `${items.slice(0, -1).join(', ')}, ${confirmationScreenTranslation('andText')} ${items[items.length - 1]}`
-        : items.join(` ${confirmationScreenTranslation('andText')} `)
-
-    return downloadItems.charAt(0).toUpperCase() + downloadItems.slice(1)
-  }
-  const downloadItems = getDownloadItems()
-
   return (
     <>
       <ModalCloseButton />
@@ -224,19 +185,16 @@ export const ConfirmationScreen = ({
           {isCsvFollowingTable ? (
             <Text>
               {confirmationScreenTranslation('filtersApplyToDownload')}
-              {downloadOptions.isDownloadCsv
-                ? ` ${confirmationScreenTranslation('csvAppliesTableView')}`
-                : null}
             </Text>
           ) : undefined}
           <Box>
-            {downloadItems ? (
+            {isResponsesCountHidden ? null : (
               <Text>
-                <b>{confirmationScreenTranslation('filesToDownload')}:</b>{' '}
-                {downloadItems}
+                <b>{confirmationScreenTranslation('numberOfResponses')}:</b>{' '}
+                {responsesCount.toLocaleString()}
               </Text>
-            ) : null}
-            {howFilesAreSavedKeys.length > 0 ? (
+            )}
+            {howFilesAreSavedKeys.length > 0 && !isFolderNamePickerShown ? (
               <Text>
                 <b>{confirmationScreenTranslation('howFilesAreSaved')}:</b>{' '}
                 {howFilesAreSavedKeys
@@ -244,21 +202,6 @@ export const ConfirmationScreen = ({
                   .join(' ')}
               </Text>
             ) : null}
-            {isResponsesCountHidden ? null : (
-              <Text>
-                <b>{confirmationScreenTranslation('numberOfResponses')}:</b>{' '}
-                {responsesCount.toLocaleString()}
-                {isCsvOnly ? null : (
-                  <>
-                    <br />
-                    <b>
-                      {confirmationScreenTranslation('estimatedTime')}:
-                    </b>{' '}
-                    {confirmationScreenTranslation('estimatedTimeReference')}
-                  </>
-                )}
-              </Text>
-            )}
           </Box>
           {isFolderNamePickerShown ? (
             <FolderNamePicker
@@ -272,26 +215,11 @@ export const ConfirmationScreen = ({
               }
             />
           ) : null}
+          {isFolderNamePickerShown ? (
+            <FileNamePreview downloadOptions={downloadOptions} />
+          ) : null}
           <InlineMessage>
-            <Stack>
-              <Text textStyle="subhead-1">
-                {confirmationScreenTranslation(
-                  'intensiveOperationWarning.title',
-                )}
-              </Text>
-              <List>
-                <InlineTextListItem>
-                  {confirmationScreenTranslation(
-                    'intensiveOperationWarning.reduceDownloadsWithFilters',
-                  )}
-                </InlineTextListItem>
-                <InlineTextListItem>
-                  {confirmationScreenTranslation(
-                    'intensiveOperationWarning.ensureInternetAndStorage',
-                  )}
-                </InlineTextListItem>
-              </List>
-            </Stack>
+            {confirmationScreenTranslation('intensiveOperationWarning')}
           </InlineMessage>
           {responsesCount === 0 && (
             <InlineMessage variant="warning">

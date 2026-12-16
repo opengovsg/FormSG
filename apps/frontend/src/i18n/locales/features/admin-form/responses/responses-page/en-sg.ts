@@ -31,36 +31,26 @@ export const enSG: ResponsesResponsesPage = {
             'All files will be saved in a single .zip file.',
           howFilesAreSaved: 'How files are saved',
           downloadTitle: 'Download files',
-          filesToDownload: 'Files to download',
           filtersApplyToDownload:
             'Only responses matching your filters will be downloaded.',
-          csvAppliesTableView:
-            "The CSV matches the table's sorting and columns.",
           csvDescription: 'The CSV will be saved as a separate file.',
-          csvText: 'CSV',
-          pdfsText: 'PDFs',
-          attachmentsText: 'attachments',
-          andText: 'and',
           numberOfResponses: 'Number of responses',
-          estimatedTime: 'Estimated time',
-          estimatedTimeReference: '30 mins per 1,000 responses',
-          intensiveOperationWarning: {
-            title: 'Large downloads can take a while',
-            reduceDownloadsWithFilters:
-              'Use filters to download fewer responses',
-            ensureInternetAndStorage:
-              'Use a stable connection and check you have enough storage',
-          },
+          intensiveOperationWarning:
+            'Large downloads can take a while. Filter responses and use a stable connection.',
           noResponsesInSelectedDateRange:
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
           startDownload: 'Start download',
           folderNameLabel: 'Name folders by',
-          folderNameDescription:
-            'Folders and PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
+          folderNameDescription: 'Blank answers use the Response ID only.',
           folderNamePlaceholder: 'Response ID only',
+          fileNamePreview: {
+            formTitle: 'Form title',
+            formId: 'Form ID',
+            responseId: 'Response ID',
+            questionNumber: 'Number',
+            fileName: 'File name',
+          },
           pdfNameLabel: 'Name PDFs by',
-          pdfNameDescription:
-            'PDFs are named by this answer, then the Response ID. Blank answers use the Response ID only.',
         },
         modal: {
           progressMessage:

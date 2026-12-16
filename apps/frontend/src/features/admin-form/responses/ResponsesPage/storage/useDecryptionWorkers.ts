@@ -32,6 +32,7 @@ import { generateResponsePdfBlob } from '../../IndividualResponsePage/utils/gene
 
 import { CsvExportView } from './utils/csvExportView'
 import { downloadResponseAttachment } from './utils/downloadCsv'
+import { getCsvFileName, getOneZipFileName } from './utils/downloadFileNames'
 import { EncryptedResponseCsvGenerator } from './utils/EncryptedResponseCsvGenerator'
 import {
   FAILED_RESPONSE_NAME,
@@ -258,7 +259,7 @@ const useDecryptionWorkers = ({
         'abort',
         releaseZipSlotOnCancel,
       )
-      const csvFilename = `${adminForm.title}-${adminForm._id}.csv`
+      const csvFilename = getCsvFileName(adminForm.title, adminForm._id)
 
       const failedDownloads: FailedDownload[] = []
 
@@ -420,7 +421,7 @@ const useDecryptionWorkers = ({
         }
         const { zip, bytesWritten, fileCount } = await workerApi.finish()
         if (freshAbortController.signal.aborted) return
-        saveAs(zip, `${adminForm.title}-${adminForm._id}.zip`)
+        saveAs(zip, getOneZipFileName(adminForm.title, adminForm._id))
         return { zipBytes: bytesWritten, zipFileCount: fileCount }
       }
 
