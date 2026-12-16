@@ -160,29 +160,26 @@ const SignatureCanvas = ({
       setShowSignaturePlaceholder(false)
     }
 
+    const getPoint = (e: PointerEvent): [number, number, number] => [
+      Math.min(Math.max(e.offsetX, 0), canvas.clientWidth),
+      Math.min(Math.max(e.offsetY, 0), canvas.clientHeight),
+      e.pressure || strokePressureDefault,
+    ]
+
     const handlePointerDown = (e: PointerEvent) => {
       setShowSignaturePlaceholder(false)
       setIsDrawing(true)
-      const newStroke: [number, number, number][] = [
-        [e.offsetX, e.offsetY, e.pressure || strokePressureDefault],
-      ]
+      const newStroke = [getPoint(e)]
       setCurrentStroke(newStroke)
       setPfStrokes((prev) => [...prev, newStroke])
     }
 
     const handlePointerMove = (e: PointerEvent) => {
       if (!isDrawing) return
+      const newPoint = getPoint(e)
       setCurrentStroke((prev) => {
-        const newPoint = [
-          e.offsetX,
-          e.offsetY,
-          e.pressure || strokePressureDefault,
-        ] as [number, number, number]
         const updated = [...prev, newPoint]
-        setPfStrokes((prev) => [
-          ...prev.slice(0, -1),
-          updated as [number, number, number][],
-        ])
+        setPfStrokes((prev) => [...prev.slice(0, -1), updated])
         drawAllStrokes()
         return updated
       })
