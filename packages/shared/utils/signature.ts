@@ -17,6 +17,7 @@ export const SIGNATURE_CAPTURED_STRING = 'Signature captured'
 // layouts while rejecting excessive coordinates.
 export const SIGNATURE_MAX_X = 2048
 export const SIGNATURE_MAX_Y = 512
+const SIGNATURE_MIN_COORDINATE = -100
 
 // RATIONALE: Bound synchronous stroke processing while allowing for
 // detailed signatures and high-frequency pointer events.
@@ -70,7 +71,10 @@ export const isValidSignatureVectorArray = (
   value.every((stroke) =>
     stroke.every(
       ([x, y]) =>
-        x >= 0 && x <= SIGNATURE_MAX_X && y >= 0 && y <= SIGNATURE_MAX_Y,
+        x >= SIGNATURE_MIN_COORDINATE &&
+        x <= SIGNATURE_MAX_X &&
+        y >= SIGNATURE_MIN_COORDINATE &&
+        y <= SIGNATURE_MAX_Y,
     ),
   )
 
