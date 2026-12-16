@@ -76,20 +76,18 @@ export const RenderedSignatureCanvas = ({
 
     const { minX, minY, maxX, maxY } = getBoundingBox(vectorArray)
     const padding = SIGNATURE_OUTPUT_PADDING_DEFAULT
-    const width = maxX - minX + 2 * padding
-    const height = maxY - minY + 2 * padding
 
     // apply devicePixelRatio to maintain sharpness
     const dpr = window.devicePixelRatio || 1
-    canvas.width = width * dpr
-    canvas.height = height * dpr
+    canvas.width = maxX * dpr
+    canvas.height = maxY * dpr
     // keep the CSS size same as logical size
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
+    canvas.style.width = `${maxX}px`
+    canvas.style.height = `${maxY}px`
 
     // Scale the context to account for dpr
     ctx.scale(dpr, dpr)
-    setCanvasSize({ width, height })
+    setCanvasSize({ width: maxX, height: maxY })
 
     // Draw strokes using original coordinates but shift by minX and minY to remove whitespace
     vectorArray.forEach((stroke) => {
