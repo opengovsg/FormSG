@@ -1,9 +1,11 @@
+import type { AttachmentFileV4 } from '@opengovsg/formsg-sdk'
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { BasicField, FormResponseMode } from 'formsg-shared/types'
 import {
   attachmentFileId,
   findFileNameClash,
   findInvalidFileNameReason,
+  formatAttachmentAnswer,
   getAttachmentDownloadPrefix,
   isMultiAttachmentField,
 } from 'formsg-shared/utils/attachment'
@@ -12,11 +14,17 @@ import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import { z } from 'zod'
 
-import { AttachmentContent, MultiAttachmentFiles } from '../../../types/api'
+import {
+  AttachmentContent,
+  MultiAttachmentFiles,
+  ParsedClearAttachmentAnswerV4,
+  ParsedClearFormFieldResponse,
+} from '../../../types/api'
 import { IAttachmentInfo } from '../../../types/email_mode_data'
 import { isDev } from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 
+import { attachmentHash } from './attachment-content'
 import { InvalidMultiAttachmentError } from './submission.errors'
 import {
   fileSizeLimitBytes,
@@ -75,6 +83,53 @@ export const toEmailAttachments = ({
     filename: prefix + file.filename,
     fieldId,
   }))
+}
+
+const nameScannedFiles = (
+  fieldId: string,
+  content: AttachmentContent,
+): Result<
+  { files: AttachmentFileV4[]; answer: string },
+  InvalidMultiAttachmentError
+> => {
+  if (Array.isArray(content)) {
+    const files = content.map((file) => ({
+      filename: file.filename,
+      hasBeenScanned: true,
+      md5Hash: attachmentHash(file.content),
+    }))
+    const names = files.map((file) => file.filename)
+    return ok({ files, answer: formatAttachmentAnswer({ answerArray: names }) })
+  }
+  logger.error({
+    message: 'Multi-file answer was not built from scanned files',
+    meta: { action: 'readMultiAttachmentFiles', fieldId },
+  })
+  return err(new InvalidMultiAttachmentError())
+}
+
+export const nameMultiAttachmentAnswersV4 = <
+  T extends { id: string; answer: ParsedClearAttachmentAnswerV4 },
+>(
+  form: FormWithFields,
+  responses: T[],
+): Result<T[], InvalidMultiAttachmentError> => {
+  const multiAttachmentFieldIds = getMultiAttachmentFieldIds(form)
+  return Result.combine(
+    responses.map((response): Result<T, InvalidMultiAttachmentError> => {
+      if (!multiAttachmentFieldIds.has(response.id)) return ok(response)
+      return nameScannedFiles(response.id, response.answer.content).map(
+        ({ files, answer }) => ({
+          ...response,
+          answer: {
+            value: files,
+            filename: answer,
+            content: response.answer.content,
+          },
+        }),
+      )
+    }),
+  )
 }
 
 const uploadList = z
