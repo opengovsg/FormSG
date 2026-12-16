@@ -1,6 +1,6 @@
 import { SignatureAnswerV4 } from '@opengovsg/formsg-sdk'
 import { BasicField } from 'formsg-shared/types'
-import { isValidSignatureVectorArray } from 'formsg-shared/utils/signature'
+import { getSignatureValidationError } from 'formsg-shared/utils/signature'
 import { chain, left, right } from 'fp-ts/lib/Either'
 import { flow } from 'fp-ts/lib/function'
 
@@ -43,9 +43,8 @@ const makeSignatureAnswerValidator =
       return left(`SignatureValidator:\tanswer is not valid JSON`)
     }
 
-    return isValidSignatureVectorArray(parsed)
-      ? right(response)
-      : left(`SignatureValidator:\tanswer is malformed or out of range`)
+    const error = getSignatureValidationError(parsed)
+    return error ? left(`SignatureValidator:\t${error}`) : right(response)
   }
 
 export const constructSignatureValidator: SignatureValidatorConstructor = (
@@ -73,11 +72,13 @@ const isSignatureResponseV4: ResponseValidator<
 
 const signatureValueValidatorV4: ResponseValidator<SignatureResponseV4> = (
   response,
-) =>
-  response.answer?.type === 'draw' &&
-  isValidSignatureVectorArray(response.answer.value)
-    ? right(response)
-    : left(`SignatureValidatorV4:\tanswer is malformed or out of range`)
+) => {
+  if (response.answer?.type !== 'draw') {
+    return left('SignatureValidatorV4: invalid type')
+  }
+  const error = getSignatureValidationError(response.answer.value)
+  return error ? left(`SignatureValidatorV4:\t${error}`) : right(response)
+}
 
 export const constructSignatureValidatorV4: ResponseValidatorConstructor<
   OmitUnusedValidatorProps<ISignatureFieldSchema>,

@@ -26,57 +26,50 @@ export const SIGNATURE_MAX_POINTS = 10000
 
 // RATIONALE: Stored signatures can predate the current coordinate limits.
 // Enforce the same structural and complexity limits on every render.
-export const isSafeToRenderSignature = (
+export const getSignatureValidationError = (
   value: unknown,
-): value is SignatureVectorArray => {
-  if (!Array.isArray(value) || value.length === 0) return false
-  if (value.length > SIGNATURE_MAX_STROKES) return false
+  context: 'submission' | 'render' = 'submission',
+): string | undefined => {
+  if (!Array.isArray(value) || value.length === 0) return 'missing strokes'
+  if (value.length > SIGNATURE_MAX_STROKES) return 'too many strokes'
 
   let totalPoints = 0
   for (const stroke of value) {
-    if (!Array.isArray(stroke) || stroke.length === 0) return false
+    if (!Array.isArray(stroke) || stroke.length === 0) return 'invalid stroke'
     totalPoints += stroke.length
-    if (totalPoints > SIGNATURE_MAX_POINTS) return false
+    if (totalPoints > SIGNATURE_MAX_POINTS) return 'too many points'
 
     for (const point of stroke) {
-      if (!Array.isArray(point) || point.length !== 3) return false
+      if (!Array.isArray(point) || point.length !== 3) return 'invalid point'
       const [x, y, pressure] = point
-      if (
-        typeof x !== 'number' ||
-        typeof y !== 'number' ||
-        typeof pressure !== 'number' ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        !Number.isFinite(pressure)
-      ) {
-        return false
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        return 'invalid coordinates'
       }
       // Keep subtractions and squared distances finite in the stroke library.
       if (
         Math.abs(x) > Number.MAX_SAFE_INTEGER ||
         Math.abs(y) > Number.MAX_SAFE_INTEGER
       ) {
-        return false
+        return 'unsafe coordinates'
       }
-      if (pressure < 0 || pressure > 1) return false
+      if (!Number.isFinite(pressure) || pressure < 0 || pressure > 1) {
+        return 'invalid pressure'
+      }
+      if (context === 'submission') {
+        if (x < SIGNATURE_MIN_COORDINATE) return 'x below minimum'
+        if (y < SIGNATURE_MIN_COORDINATE) return 'y below minimum'
+        if (x > SIGNATURE_MAX_X) return 'x above maximum'
+        if (y > SIGNATURE_MAX_Y) return 'y above maximum'
+      }
     }
   }
-  return true
+  return undefined
 }
 
-export const isValidSignatureVectorArray = (
+export const isSafeToRenderSignature = (
   value: unknown,
 ): value is SignatureVectorArray =>
-  isSafeToRenderSignature(value) &&
-  value.every((stroke) =>
-    stroke.every(
-      ([x, y]) =>
-        x >= SIGNATURE_MIN_COORDINATE &&
-        x <= SIGNATURE_MAX_X &&
-        y >= SIGNATURE_MIN_COORDINATE &&
-        y <= SIGNATURE_MAX_Y,
-    ),
-  )
+  getSignatureValidationError(value, 'render') === undefined
 
 /**
  *  converts a vectorArray to a string output
