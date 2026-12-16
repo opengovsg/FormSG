@@ -1,5 +1,7 @@
+import { generateDefaultField } from '__tests__/unit/backend/helpers/generate-form-data'
 import { randomUUID } from 'crypto'
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
+import { BasicField } from 'formsg-shared/types'
 import {
   MAX_ZIP_NESTING_DEPTH,
   MAX_ZIP_UNZIPPED_BYTES,
@@ -7,8 +9,13 @@ import {
 import JSZip from 'jszip'
 import { okAsync } from 'neverthrow'
 
-import { scanMultiAttachment } from 'src/app/modules/submission/attachments'
+import {
+  getMultiAttachmentQuestionNumbers,
+  scanMultiAttachment,
+  toEmailAttachments,
+} from 'src/app/modules/submission/attachments'
 import { InvalidMultiAttachmentError } from 'src/app/modules/submission/submission.errors'
+import { IPopulatedForm } from 'src/types'
 
 const zipFiles = (
   files: Record<string, string | Buffer>,
@@ -23,6 +30,17 @@ const nestedZip = async (depth: number): Promise<Buffer> =>
   depth === 0
     ? zipFiles({ 'a.pdf': 'a' })
     : zipFiles({ [`level${depth}.zip`]: await nestedZip(depth - 1) })
+
+const [section, text, statement, multi, single] = [
+  generateDefaultField(BasicField.Section),
+  generateDefaultField(BasicField.ShortText),
+  generateDefaultField(BasicField.Statement),
+  generateDefaultField(BasicField.Attachment, { allowMultiple: true }),
+  generateDefaultField(BasicField.Attachment),
+]
+const form = {
+  form_fields: [section, text, statement, multi, single],
+} as unknown as Pick<IPopulatedForm, 'form_fields'>
 
 describe('attachments', () => {
   describe('scanMultiAttachment', () => {
@@ -124,6 +142,45 @@ describe('attachments', () => {
       expect((await result)._unsafeUnwrap()[0].filename).toBe(
         'Invoice 1\\2.pdf',
       )
+    })
+  })
+
+  describe('toEmailAttachments', () => {
+    it('prefixes the question number only on multi-file answers', () => {
+      const zip = {
+        filename: 'q.zip',
+        content: Buffer.from('zip'),
+        fieldId: 'f',
+      }
+      const questionNumber = getMultiAttachmentQuestionNumbers(form, [
+        section,
+        text,
+        multi,
+        single,
+      ]).get(String(multi._id))
+
+      expect(
+        toEmailAttachments({
+          ...zip,
+          content: [
+            { filename: 'a.pdf', content: Buffer.from('a') },
+            { filename: 'b.pdf', content: Buffer.from('b') },
+          ],
+          questionNumber,
+        }),
+      ).toEqual([
+        {
+          filename: 'Question 2 - a.pdf',
+          content: Buffer.from('a'),
+          fieldId: 'f',
+        },
+        {
+          filename: 'Question 2 - b.pdf',
+          content: Buffer.from('b'),
+          fieldId: 'f',
+        },
+      ])
+      expect(toEmailAttachments({ ...zip, questionNumber: 2 })).toEqual([zip])
     })
   })
 })

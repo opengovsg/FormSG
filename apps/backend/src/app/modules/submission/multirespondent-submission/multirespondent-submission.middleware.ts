@@ -5,7 +5,6 @@ import {
   isFieldResponsesV4,
 } from '@opengovsg/formsg-sdk/adapters'
 import { celebrate, Joi, Segments } from 'celebrate'
-import crypto from 'crypto'
 import { NextFunction } from 'express'
 import {
   featureFlags,
@@ -69,6 +68,12 @@ import { getOidcService } from '../../spcp/spcp.oidc.service'
 import { createNdiResponsesV4FromRecord } from '../../spcp/spcp.util'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import { VerifiedContentV3 } from '../../verified-content/verified-content.types'
+import { attachmentHash } from '../attachment-content'
+import {
+  addAttachmentFiles,
+  getMultiAttachmentQuestionNumbers,
+  toEmailAttachments,
+} from '../attachments'
 import { FormsgReqBodyExistsError } from '../encrypt-submission/encrypt-submission.errors'
 import { CreateFormsgAndRetrieveFormMiddlewareHandlerType } from '../encrypt-submission/encrypt-submission.types'
 import {
@@ -638,14 +643,10 @@ export const scanAndRetrieveAttachments = async (
       attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
     const { answer } = attachmentResponse
     // A multi-file answer keeps these on each file instead.
-    if ('hasBeenScanned' in answer) {
+    if ('hasBeenScanned' in answer && Buffer.isBuffer(answer.content)) {
       // TODO: FRM-1839 Skip scanning if attachment has already been scanned
       answer.hasBeenScanned = true
-      // Store the md5 hash in the DB as well for comparison later on.
-      answer.md5Hash = crypto
-        .createHash('md5')
-        .update(Buffer.from(answer.content))
-        .digest('hex')
+      answer.md5Hash = attachmentHash(answer.content)
     }
     req.body.responses[id] =
       attachmentResponse as unknown as FieldResponsesV4[string]
@@ -891,10 +892,7 @@ export const validateMultirespondentSubmission = async (
                         if (
                           !prevResField ||
                           !isFieldResponseV4Equal(
-                            // ParsedClearAttachmentFieldResponseV4 resolves without
-                            // fieldType because its Extract matches the BasicField
-                            // enum against the SDK's string literal.
-                            incomingResField as FieldResponseV4,
+                            incomingResField,
                             prevResField,
                           )
                         ) {
@@ -1367,6 +1365,11 @@ export const encryptSubmission = async (
   > = {}
 
   const unencryptedAttachments: IAttachmentInfo[] = []
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? formDef
+  const questionNumbers = getMultiAttachmentQuestionNumbers(
+    respondentFormDef,
+    respondentFormDef.form_fields,
+  )
 
   // Populate attachment map
   for (const id of Object.keys(responses)) {
@@ -1375,11 +1378,10 @@ export const encryptSubmission = async (
       strippedAttachmentResponses[id] = response
       continue
     }
-    attachmentsMap[id] = response.answer.content
-    const attachmentRes = response as ParsedClearAttachmentFieldResponseV4
-    const { answer } = attachmentRes
+    addAttachmentFiles(attachmentsMap, id, response.answer.content)
+    const { answer } = response
     const strippedAttachment = {
-      ...attachmentRes,
+      ...response,
       answer: {
         ...('hasBeenScanned' in answer
           ? {
@@ -1391,15 +1393,18 @@ export const encryptSubmission = async (
         filename: undefined,
         content: undefined,
       },
-    } as unknown as StrippedAttachmentResponseV4
+    } satisfies StrippedAttachmentResponseV4
     strippedAttachmentResponses[id] = strippedAttachment
 
     // collect unencrypted attachments to include in email notifications
-    unencryptedAttachments.push({
-      filename: response.answer.filename,
-      content: response.answer.content,
-      fieldId: id,
-    })
+    unencryptedAttachments.push(
+      ...toEmailAttachments({
+        filename: response.answer.filename,
+        content: response.answer.content,
+        fieldId: id,
+        questionNumber: questionNumbers.get(id),
+      }),
+    )
   }
 
   if (req.formsg) {
@@ -1411,7 +1416,7 @@ export const encryptSubmission = async (
 
   const responsesToEncrypt = useV4Encryption
     ? strippedAttachmentResponses
-    : adaptV4ToV3(strippedAttachmentResponses as unknown as FieldResponsesV4)
+    : adaptV4ToV3(strippedAttachmentResponses)
 
   const {
     encryptedContent,
