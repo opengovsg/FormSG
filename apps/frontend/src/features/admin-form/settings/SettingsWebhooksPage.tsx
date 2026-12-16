@@ -27,21 +27,19 @@ export const SettingsWebhooksPage = (): JSX.Element => {
           <Text as="h3" textStyle="subhead-1" color="secondary.700">
             {t('features.adminForm.settings.webhooks.otherTools')}
           </Text>
+          <PlumberTile
+            mt="0.75rem"
+            target="_blank"
+            rel="noopener noreferrer"
+            hasArrow={false}
+            _hover={{ bg: 'primary.100' }}
+            _active={{ bg: 'primary.200' }}
+            _focusVisible={{
+              outline: 'none',
+              boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
+            }}
+          />
         </>
-      ) : null}
-      {isPlumberInSettings ? (
-        <PlumberTile
-          mt="0.75rem"
-          target="_blank"
-          rel="noopener noreferrer"
-          hasArrow={false}
-          _hover={{ bg: 'primary.100' }}
-          _active={{ bg: 'primary.200' }}
-          _focusVisible={{
-            outline: 'none',
-            boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
-          }}
-        />
       ) : null}
     </>
   )
