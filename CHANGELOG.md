@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.101.0](https://github.com/opengovsg/formsg/compare/v9.100.0...v9.101.0) (2026-12-16)
+
+
+### Features
+
+* **ci:** AI code review on same-repo PRs (#10755) ([#10755](https://github.com/opengovsg/formsg/commit/d40686866990c78e056f5fba33498e2c6d66ec94))
+
+
+### Bug Fixes
+
+* **attachments:** check .ZIP uploads and show file size against the limit (#10814) ([#10814](https://github.com/opengovsg/formsg/commit/7f88a8942c06826fdf922695e34145982940775a))
+* **ci:** load AI review tooling from the default branch (#10821) ([#10821](https://github.com/opengovsg/formsg/commit/c14234b29bd75df56f71fcde4fa04290b54808e1))
+* **responses:** space the dash in V2 download names (#10808) ([#10808](https://github.com/opengovsg/formsg/commit/6789c397b7c2dbf945fc0e694194a1098c7e7da0))
+* **signature:** accept strokes that cross the edge of the signature pad (#10832) ([#10832](https://github.com/opengovsg/formsg/commit/da6c8f320b943dcace14824f492b2cef46f0cc38))
+
 ## [9.100.0](https://github.com/opengovsg/formsg/compare/v9.99.0...v9.100.0) (2026-12-15)
 
 
