@@ -196,16 +196,26 @@ const IndividualResponseContent = ({
         ? secretKey
         : data.submissionSecretKey
 
-  const attachmentDownloadUrls = useMemo(() => {
+  const { attachmentDownloadUrls, attachmentCount } = useMemo(() => {
     const attachmentDownloadUrls = new Map()
-    data?.responses.forEach(({ questionNumber, downloadUrl, answer }) => {
-      if (!questionNumber || !downloadUrl || !answer) return
-      attachmentDownloadUrls.set(questionNumber, {
-        url: downloadUrl,
-        filename: answer,
-      })
-    })
-    return attachmentDownloadUrls
+    let attachmentCount = 0
+    data?.responses.forEach(
+      ({ questionNumber, downloadUrl, answer, files }) => {
+        if (!questionNumber) return
+        if (files) {
+          attachmentDownloadUrls.set(questionNumber, { files })
+          attachmentCount += files.length
+          return
+        }
+        if (!downloadUrl || !answer) return
+        attachmentDownloadUrls.set(questionNumber, {
+          url: downloadUrl,
+          filename: answer,
+        })
+        attachmentCount += 1
+      },
+    )
+    return { attachmentDownloadUrls, attachmentCount }
   }, [data?.responses])
 
   const { downloadAttachmentsAsZipMutation } = useMutateDownloadAttachments()
@@ -358,7 +368,7 @@ const IndividualResponseContent = ({
             >
               {t(
                 'features.adminForm.responses.individualResponse.downloadAttachmentsAsZip',
-                { attachmentSize: attachmentDownloadUrls.size },
+                { attachmentSize: attachmentCount },
               )}
             </Button>
           </Skeleton>

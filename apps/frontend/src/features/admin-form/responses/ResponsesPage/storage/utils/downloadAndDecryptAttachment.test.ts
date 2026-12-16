@@ -1,8 +1,13 @@
+import JSZip from 'jszip'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AttachmentsDownloadMap, DecryptionCtx } from '../types'
 
-import { downloadAndDecryptAttachmentFiles } from './downloadAndDecryptAttachment'
+import { getAttachmentFiles } from './augmentDecryptedResponses'
+import {
+  downloadAndDecryptAttachmentFiles,
+  downloadAndDecryptAttachmentsAsZip,
+} from './downloadAndDecryptAttachment'
 
 vi.mock('@datadog/browser-logs', () => ({
   datadogLogs: { logger: { error: vi.fn() } },
@@ -35,6 +40,34 @@ describe('downloadAndDecryptAttachmentFiles', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     fetchMock.mockReset()
+  })
+
+  it('downloads the individual objects in answer order, ignoring a webhook copy', async () => {
+    const files = getAttachmentFiles(
+      {
+        _id: 'id',
+        question: 'Docs',
+        fieldType: 'attachment',
+        answerArray: ['b.pdf', 'a.pdf'],
+      },
+      { 'id:1': 'second', 'id:0': 'first' },
+    )
+    if (!files) throw new Error('Missing files')
+    fetchMock.mockImplementation(async () => okResponse())
+    const result = await downloadAndDecryptAttachmentFiles(
+      makeCtx().ctx,
+      new Map([[2, { files }]]),
+      'key',
+      NO_WAIT,
+    )
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'first',
+      'second',
+    ])
+    expect(result.files.map((file) => file.filename)).toEqual([
+      'Question 2 - b.pdf',
+      'Question 2 - a.pdf',
+    ])
   })
 
   it('retries a failed download until it succeeds', async () => {
@@ -99,5 +132,42 @@ describe('downloadAndDecryptAttachmentFiles', () => {
     expect(result.failed).toEqual([
       { filename: 'Question 1 - a.pdf', reason: 'decrypt' },
     ])
+  })
+})
+
+describe('downloadAndDecryptAttachmentsAsZip', () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async () => okResponse()),
+    ),
+  )
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('zips every file of single and multi-file questions under safe names', async () => {
+    const { blob, fileCount } = await downloadAndDecryptAttachmentsAsZip(
+      makeCtx().ctx,
+      new Map([
+        [1, { url: 'u1', filename: 'id.pdf' }],
+        [
+          2,
+          {
+            files: [
+              { url: 'u2', filename: 'a\\b.pdf' },
+              { url: 'u3', filename: 'c.docx' },
+            ],
+          },
+        ],
+      ]),
+      'key',
+    )
+
+    const zip = await JSZip.loadAsync(blob)
+    expect(Object.keys(zip.files)).toEqual([
+      'Question 1 - id.pdf',
+      'Question 2 - ab.pdf',
+      'Question 2 - c.docx',
+    ])
+    expect(fileCount).toBe(3)
   })
 })

@@ -320,7 +320,7 @@ const useDecryptionWorkers = ({
             const pdfTitle = `${responseName}.pdf`
             for (const { filename, content } of files) {
               entries.push({
-                name: `${folderPath}${sanitizeFilename(filename)}`,
+                name: `${folderPath}${filename}`,
                 content,
               })
             }
@@ -328,9 +328,7 @@ const useDecryptionWorkers = ({
               for (const { filename, reason } of attachments.failed) {
                 addPlaceholder(
                   { refNo, name: filename, reason },
-                  `${folderPath}${getTombstoneName(
-                    sanitizeFilename(filename),
-                  )}`,
+                  `${folderPath}${getTombstoneName(filename)}`,
                 )
               }
             }

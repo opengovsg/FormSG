@@ -1,12 +1,33 @@
 import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import { BasicField } from 'formsg-shared/types'
+import {
+  attachmentFileId,
+  hasAttachmentFiles,
+} from 'formsg-shared/utils/attachment'
 
 import { NON_RESPONSE_FIELD_SET } from '~features/form/constants'
 
 export type AugmentedDecryptedResponse = FormField & {
   questionNumber?: number
   downloadUrl?: string
+  files?: { url: string; filename: string }[]
+}
+
+export const getAttachmentFiles = (
+  field: FormField,
+  metadata: Record<string, string>,
+) => {
+  if (
+    field.fieldType !== BasicField.Attachment ||
+    !field.answerArray ||
+    !hasAttachmentFiles(metadata, field._id)
+  )
+    return
+  return field.answerArray.flat().map((filename, i) => ({
+    filename,
+    url: metadata[attachmentFileId(field._id, i)],
+  }))
 }
 
 type AugmentedFieldAccumulator = {
@@ -34,7 +55,9 @@ export const augmentDecryptedResponses = (
         fieldToAdd.questionNumber = index + 1 - acc.nonResponseFieldsCount
       }
 
-      if (attachmentMetadata[field._id]) {
+      const files = getAttachmentFiles(field, attachmentMetadata)
+      if (files) fieldToAdd.files = files
+      else if (attachmentMetadata[field._id]) {
         fieldToAdd.downloadUrl = attachmentMetadata[field._id]
       }
 
