@@ -10,39 +10,80 @@ import { decodeBase64, encodeBase64 } from './util/encoding'
 import { AttachmentDecryptionError } from './errors'
 import {
   DecryptedAttachments,
+  DecryptedFile,
   EncryptedAttachmentContent,
   EncryptedAttachmentRecords,
   EncryptedFileContent,
 } from './types'
 
+// Caps parallel downloads so a webhook with many files doesn't open them all at once.
+const MAX_CONCURRENT_DOWNLOADS = 4
+
 export default class CryptoBase {
   protected decryptAttachments = async (
     secretKey: string,
-    urls: EncryptedAttachmentRecords,
-    filenames: Record<string, string>
+    urls: EncryptedAttachmentRecords | undefined,
+    filenames: Record<string, string | string[]>
   ): Promise<DecryptedAttachments | null> => {
-    const fieldIds = Object.keys(urls)
-    if (!areAttachmentFieldIdsValid(fieldIds, filenames)) return null
+    // An answered multi-file question must come with its URLs.
+    for (const [id, names] of Object.entries(filenames)) {
+      if (Array.isArray(names) && names.length && !urls?.[id]) return null
+    }
+    if (!urls) return {}
+    // Every URL must belong to an attachment question in the answers.
+    if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null
     const attachments: DecryptedAttachments = {}
-    try {
-      await Promise.all(
-        fieldIds.map(async (fieldId) => {
-          const { data } = await axios.get<EncryptedAttachmentContent>(
-            urls[fieldId],
-            { responseType: 'json' }
-          )
+    const downloads: Array<() => Promise<void>> = []
+    // Pair URL i with filename i. Single-file questions are a list of one.
+    for (const [id, value] of Object.entries(urls)) {
+      const names = filenames[id]
+      if (Array.isArray(value) !== Array.isArray(names)) return null
+      const links = Array.isArray(value) ? value : [value]
+      const labels = Array.isArray(names) ? names : [names]
+      if (!links.length || links.length !== labels.length) return null
+      const files: DecryptedFile[] = []
+      if (Array.isArray(value)) attachments[id] = files
+      for (let index = 0; index < links.length; index++) {
+        const url = links[index]
+        const filename = labels[index]
+        if (
+          typeof url !== 'string' ||
+          !url ||
+          typeof filename !== 'string' ||
+          !filename
+        )
+          return null
+        // Each job writes into its own slot, so answer order survives out-of-order downloads.
+        downloads.push(async () => {
+          const { data } = await axios.get<EncryptedAttachmentContent>(url, {
+            responseType: 'json',
+          })
           const content = await this.decryptFile(
             secretKey,
             convertEncryptedAttachmentToFileContent(data)
           )
           if (!content) throw new AttachmentDecryptionError()
-          attachments[fieldId] = { filename: filenames[fieldId], content }
+          const file = { filename, content }
+          if (Array.isArray(value)) files[index] = file
+          else attachments[id] = file
         })
+      }
+    }
+    // Workers share one queue and stop after the first failure, which returns null, never partial results.
+    let failed = false
+    try {
+      let next = 0
+      const worker = async () => {
+        while (!failed && next < downloads.length) await downloads[next++]()
+      }
+      await Promise.all(
+        Array.from({ length: MAX_CONCURRENT_DOWNLOADS }, worker)
       )
+      return attachments
     } catch {
+      failed = true
       return null
     }
-    return attachments
   }
 
   /**

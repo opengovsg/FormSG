@@ -18,6 +18,10 @@ const responses: FieldResponsesV4 = {
   },
 }
 
+const multiFileAnswer = (filenames: string[]) => ({
+  value: filenames.map((filename) => ({ filename, hasBeenScanned: true })),
+})
+
 afterEach(() => mockAxios.reset())
 
 const encryptedDownload = async (bytes: Uint8Array, publicKey: string) => {
@@ -281,4 +285,222 @@ it('returns null when a V4 webhook attachment response has no filename', async (
 
   // Assert: an attachment without a filename makes the whole result null.
   await expect(result).resolves.toBeNull()
+})
+
+it.each([[{ filename: '' }], ['a.pdf'], [null]])(
+  'returns null when a multi-file answer lists %j as a file',
+  async (file) => {
+    const keys = cryptoV4.generate()
+    const encrypted = cryptoV4.encrypt(
+      {
+        attachment: {
+          ...responses.attachment,
+          answer: { value: [file] },
+        },
+      } as unknown as FieldResponsesV4,
+      keys.publicKey
+    )
+
+    const result = await cryptoV4.decryptWithAttachments(keys.secretKey, {
+      ...encrypted,
+      version: 4,
+      attachmentDownloadUrls: { attachment: ['https://files.example/0'] },
+    })
+
+    expect(result).toBeNull()
+    expect(mockAxios.get).not.toHaveBeenCalled()
+  }
+)
+
+it('rejects a URL map missing an answered multi-file question before downloading', async () => {
+  const { crypto } = formsg({ mode: 'test' })
+  const keys = crypto.generate()
+  const filenames = ['one.pdf', 'two.pdf']
+  const value = filenames.join(';')
+  const attachmentDownloadUrls = { attachment: 'https://files.example/only' }
+  const legacy = crypto.encrypt(
+    [
+      {
+        _id: 'attachment',
+        fieldType: 'attachment',
+        question: 'ID',
+        answer: 'id.pdf',
+      },
+      {
+        _id: 'proof',
+        fieldType: 'attachment',
+        question: 'Proof',
+        answer: value,
+        answerArray: filenames,
+      },
+    ],
+    keys.publicKey
+  )
+  const v4 = cryptoV4.encrypt(
+    {
+      ...responses,
+      proof: {
+        ...responses.attachment,
+        answer: multiFileAnswer(filenames),
+      },
+    },
+    keys.publicKey
+  )
+  const results = [
+    crypto.decryptWithAttachments(keys.secretKey, {
+      encryptedContent: legacy,
+      version: 1,
+      attachmentDownloadUrls,
+    }),
+    cryptoV4.decryptWithAttachments(keys.secretKey, {
+      ...v4,
+      version: 4,
+      attachmentDownloadUrls,
+    }),
+  ]
+  results.push(
+    crypto.decryptWithAttachments(keys.secretKey, {
+      encryptedContent: legacy,
+      version: 1,
+    }),
+    cryptoV4.decryptWithAttachments(keys.secretKey, { ...v4, version: 4 })
+  )
+  expect(mockAxios.get).not.toHaveBeenCalled()
+  await expect(Promise.all(results)).resolves.toEqual([null, null, null, null])
+})
+
+it.each([1, 2])(
+  'preserves the order of %i files in legacy and V4 answers',
+  async (count) => {
+    const { crypto } = formsg({ mode: 'test' })
+    const keys = crypto.generate()
+    const filenames = ['a;b.pdf', 'c.pdf'].slice(0, count)
+    const value = filenames.join(';')
+    const urls = filenames.map((_, i) => 'https://files.example/' + i)
+    const legacy = crypto.encrypt(
+      [
+        {
+          _id: 'attachment',
+          fieldType: 'attachment',
+          question: 'Evidence',
+          answer: value,
+          answerArray: filenames,
+        },
+      ],
+      keys.publicKey
+    )
+    const v4 = cryptoV4.encrypt(
+      {
+        attachment: {
+          ...responses.attachment,
+          answer: multiFileAnswer(filenames),
+        },
+      },
+      keys.publicKey
+    )
+    const expected = filenames.map((filename, i) => ({
+      filename,
+      content: new Uint8Array([i]),
+    }))
+    for (const native of [false, true]) {
+      const fileKey = native ? v4.submissionPublicKey : keys.publicKey
+      const decrypt = (links: string[]) => {
+        const attachmentDownloadUrls = { attachment: links }
+        return native
+          ? cryptoV4.decryptWithAttachments(keys.secretKey, {
+              ...v4,
+              version: 4,
+              attachmentDownloadUrls,
+            })
+          : crypto.decryptWithAttachments(keys.secretKey, {
+              encryptedContent: legacy,
+              version: 1,
+              attachmentDownloadUrls,
+            })
+      }
+      await expect(decrypt(urls.slice(1))).resolves.toBeNull()
+      const result = decrypt(urls)
+      for (let i = count - 1; i >= 0; i--) {
+        mockAxios.mockResponseFor(
+          urls[i],
+          await encryptedDownload(expected[i].content, fileKey)
+        )
+      }
+      expect((await result)?.attachments.attachment).toEqual(expected)
+      const failed = decrypt(urls)
+      if (count === 2) {
+        mockAxios.mockResponseFor(
+          urls[0],
+          await encryptedDownload(expected[0].content, fileKey)
+        )
+      }
+      mockAxios.mockError(new Error('unavailable'))
+      await expect(failed).resolves.toBeNull()
+    }
+  }
+)
+
+it('starts the next download as soon as any of 4 in flight finishes', async () => {
+  const keys = cryptoV4.generate()
+  const filenames = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf']
+  const urls = filenames.map((_, i) => 'https://files.example/' + i)
+  const encrypted = cryptoV4.encrypt(
+    {
+      attachment: {
+        ...responses.attachment,
+        answer: multiFileAnswer(filenames),
+      },
+    },
+    keys.publicKey
+  )
+  const download = (i: number) =>
+    encryptedDownload(new Uint8Array([i]), encrypted.submissionPublicKey)
+  const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+  const result = cryptoV4.decryptWithAttachments(keys.secretKey, {
+    ...encrypted,
+    version: 4,
+    attachmentDownloadUrls: { attachment: urls },
+  })
+  expect(mockAxios.get).toHaveBeenCalledTimes(4)
+  mockAxios.mockResponseFor(urls[3], await download(3))
+  await settle()
+  expect(mockAxios.get).toHaveBeenCalledTimes(5)
+  for (const i of [4, 2, 1, 0]) {
+    mockAxios.mockResponseFor(urls[i], await download(i))
+  }
+
+  expect((await result)?.attachments.attachment).toEqual(
+    filenames.map((filename, i) => ({ filename, content: new Uint8Array([i]) }))
+  )
+})
+
+it('starts no new download after one fails', async () => {
+  const keys = cryptoV4.generate()
+  const filenames = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf']
+  const urls = filenames.map((_, i) => 'https://files.example/' + i)
+  const encrypted = cryptoV4.encrypt(
+    {
+      attachment: {
+        ...responses.attachment,
+        answer: multiFileAnswer(filenames),
+      },
+    },
+    keys.publicKey
+  )
+
+  const result = cryptoV4.decryptWithAttachments(keys.secretKey, {
+    ...encrypted,
+    version: 4,
+    attachmentDownloadUrls: { attachment: urls },
+  })
+  mockAxios.mockError(new Error('unavailable'), mockAxios.getReqByUrl(urls[0]))
+  await expect(result).resolves.toBeNull()
+  mockAxios.mockResponseFor(
+    urls[1],
+    await encryptedDownload(new Uint8Array([1]), encrypted.submissionPublicKey)
+  )
+  await new Promise((resolve) => setImmediate(resolve))
+
+  expect(mockAxios.get).toHaveBeenCalledTimes(4)
 })
