@@ -17,10 +17,11 @@ import {
 } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
 import { merge, omit } from 'lodash'
-import { Document, Types } from 'mongoose'
+import mongoose, { Document, Types } from 'mongoose'
 import { errAsync, ok, okAsync } from 'neverthrow'
 import { Except } from 'type-fest'
 
+import getUserModel from 'src/app/models/user.server.model'
 import * as AuthService from 'src/app/modules/auth/auth.service'
 import { DatabaseError } from 'src/app/modules/core/core.errors'
 import * as AdminFormService from 'src/app/modules/form/admin-form/admin-form.service'
@@ -91,6 +92,9 @@ jest.mock(
 const MockMultiRespondentSubmissionService = jest.mocked(
   MultiRespondentSubmissionService,
 )
+
+const User = getUserModel(mongoose)
+const mockAdmin = new User({ email: 'admin@example.gov.sg' })
 
 const mockFormId = new ObjectId().toHexString()
 const mockMrfForm = {
@@ -187,6 +191,9 @@ describe('multirespondent-submision.controller', () => {
         form_logics: [],
         workflow: [staticWorkflowStep, dynamicWorkflowStep],
         attachmentMetadata: undefined,
+        authType: FormAuthType.NIL,
+        paymentId: undefined,
+        workflowEvents: [],
         version: 1,
         mrfVersion: 1,
         submissionType: SubmissionType.Multirespondent,
@@ -199,7 +206,13 @@ describe('multirespondent-submision.controller', () => {
       } as Except<MultirespondentSubmissionData, keyof Document>
 
       const mockStrippedPublicMultirespondentSubmissionDto = {
-        ...omit(mockSubmissionData, ['_id', 'created', 'submittedSteps']),
+        ...omit(mockSubmissionData, [
+          '_id',
+          'created',
+          'submittedSteps',
+          'paymentId',
+          'workflowEvents',
+        ]),
         refNo: mockSubmissionId as any,
         submissionTime: 'Tue, 21 Oct 2025, 02:19:33 PM',
         attachmentMetadata: {},
@@ -827,6 +840,8 @@ describe('multirespondent-submision.controller', () => {
         expect(mockRes.json).toHaveBeenCalledWith({
           message:
             'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
+          messageKey:
+            'features.publicForm.backendErrors.submission.payment.pendingSubmissionSaveFailed',
         })
       })
     })
@@ -890,6 +905,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -901,6 +918,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -979,6 +997,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -990,6 +1010,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1044,6 +1065,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1055,6 +1078,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1107,6 +1131,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1118,6 +1144,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1164,6 +1191,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1175,6 +1204,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: 'https://plumber.gov.sg/webhook',
               isRetryEnabled: true,
+              webhookFormat: 'v4',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1226,6 +1256,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1237,6 +1269,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1283,6 +1316,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1294,6 +1329,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1337,6 +1373,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1348,6 +1386,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1516,6 +1555,7 @@ describe('multirespondent-submision.controller', () => {
       // Assert
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Reminder sent successfully.',
+        messageKey: 'features.publicForm.backendSuccess.reminderSent',
         submissionId: mockSubmissionId,
       })
       expect(
