@@ -530,6 +530,7 @@ describe('[GATE] payment webhook delivery', () => {
         Bucket === aws.submissionHistoryV1S3Bucket,
       500,
       'Failed to save submission. Please try again later.',
+      'features.publicForm.backendErrors.submission.saveFailed',
     ],
     [
       'attachment',
@@ -537,10 +538,11 @@ describe('[GATE] payment webhook delivery', () => {
         Bucket === aws.attachmentS3Bucket && Key!.startsWith('webhook-v1/'),
       400,
       'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
+      'features.publicForm.backendErrors.submission.files.uploadFailed',
     ],
   ])(
     'rejects a required %s write failure before saving pending or creating a PaymentIntent, even without a URL',
-    async (_kind, isRequiredWrite, status, message) => {
+    async (_kind, isRequiredWrite, status, message, messageKey) => {
       const input = await prepare({ withAttachments: true, webhookUrl: '' })
       const send = jest.mocked(aws.s3.send).getMockImplementation()!
       jest.mocked(aws.s3.send).mockImplementation(async (...args) => {
@@ -554,7 +556,7 @@ describe('[GATE] payment webhook delivery', () => {
       })
       const response = await submitThroughRoute(input)
       expect(response.status).toBe(status)
-      expect(response.body).toEqual({ message })
+      expect(response.body).toEqual({ message, messageKey })
       expect(await getPendingSubmissionModel(mongoose).countDocuments()).toBe(0)
       expect(stripe.paymentIntents.create).not.toHaveBeenCalled()
       expect(posted).toEqual([])
@@ -1008,6 +1010,7 @@ describe('[GATE] payment webhook delivery', () => {
     expect(response.status).toBe(500)
     expect(response.body).toEqual({
       message: 'Failed to save submission. Please try again later.',
+      messageKey: 'features.publicForm.backendErrors.submission.saveFailed',
     })
     expect(await getPendingSubmissionModel(mongoose).countDocuments()).toBe(0)
     expect(stripe.paymentIntents.create).not.toHaveBeenCalled()
