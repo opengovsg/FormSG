@@ -940,6 +940,30 @@ describe('EncryptedResponseCsvGenerator', () => {
     })
 
     describe('submissions with answerArray key', () => {
+      it('lists each file in a multi-file answer', () => {
+        const mockRecord = {
+          record: [
+            {
+              ...generateRecord(1, 'a.pdf;b.jpg', 'attachment'),
+              answerArray: ['a.pdf', 'b.jpg'],
+            } as unknown as CsvRecordData,
+          ],
+          created: mockCreatedEarly,
+          submissionId: 'mockSubmissionId',
+        }
+        generator.addRecord(mockRecord)
+
+        generator.process()
+
+        expect(generator.records[2 + BOM_LENGTH - 1]).toEqual(
+          stringify([
+            mockRecord.submissionId,
+            getFormattedDate(mockRecord.created),
+            'a.pdf;b.jpg',
+          ]),
+        )
+      })
+
       it('should handle only submissions with checkbox answerArray', () => {
         // Arrange
         const mockDecryptedRecord = [
