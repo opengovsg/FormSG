@@ -105,19 +105,20 @@ export const computeVerifiableAnswerValue = (
   signature: input?.signature,
 })
 
-type AttachmentAnswerValueOutput = {
-  answer: string
-  answerArray?: string[]
-}
-
 /** The filename, never the file contents. */
 export const computeAttachmentAnswerValue = (
   filename?: string,
-  names?: string[],
-): AttachmentAnswerValueOutput => ({
+): SingleAnswerValueOutput => ({
   answer: filename ?? '',
-  ...(names && { answerArray: names }),
 })
+
+/**
+ * The filenames in answer order. Like a checkbox, a multi-file answer has
+ * only `answerArray`, so no field carries both keys.
+ */
+export const computeMultiAttachmentAnswerValue = (
+  names: string[],
+): StringArrayAnswerValueOutput => ({ answerArray: names })
 
 export const computeSectionAnswerValue = (): SectionAnswerValueOutput => ({
   answer: '',

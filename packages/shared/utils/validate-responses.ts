@@ -14,6 +14,7 @@ import {
   HomeNoResponse,
   LongTextResponse,
   MobileResponse,
+  MultiAttachmentResponse,
   NricResponse,
   NumberResponse,
   RadioResponse,
@@ -22,6 +23,7 @@ import {
   SignatureResponse,
   TableResponse,
   UenResponse,
+  WebhookFieldResponse,
   YesNoResponse,
 } from '../types'
 
@@ -101,4 +103,24 @@ export const validateResponses = (responses: unknown): FieldResponse[] => {
         )
     }
   })
+}
+
+/**
+ * Like `validateResponses`, but also accepts a multi-file answer. Only
+ * multi-respondent webhooks send one, as `answerArray` without `answer`.
+ */
+export const validateWebhookResponses = (
+  responses: unknown,
+): WebhookFieldResponse[] => {
+  if (!Array.isArray(responses)) {
+    throw new Error('Input submission is malformed')
+  }
+
+  return responses.map((response) =>
+    isPossibleResponse(response) &&
+    response.fieldType === BasicField.Attachment &&
+    'answerArray' in response
+      ? MultiAttachmentResponse.parse(response)
+      : validateResponses([response])[0],
+  )
 }

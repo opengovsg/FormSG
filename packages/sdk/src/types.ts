@@ -45,7 +45,6 @@ export type FormField = {
   signature?: string
 } & (
   | { answer: string; answerArray?: never }
-  | { fieldType: 'attachment'; answer: string; answerArray: string[] }
   | { answer?: never; answerArray: string[] | string[][] }
 )
 
