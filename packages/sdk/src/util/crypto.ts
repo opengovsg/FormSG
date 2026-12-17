@@ -92,9 +92,15 @@ export const verifySignedMessage = (
  * @param filenames the filenames that should contain the fields
  * @returns boolean indicating whether the fields are valid
  */
+/** Filenames keyed by field ID. A multi-file entry has no filename when its answer has none. */
+export type AttachmentFilenames = Record<
+  string,
+  string | string[] | Record<string, string | undefined>
+>
+
 export const areAttachmentFieldIdsValid = (
   fieldIds: string[],
-  filenames: Record<string, string | string[]>
+  filenames: AttachmentFilenames
 ): boolean => {
   return fieldIds.every((fieldId) => filenames[fieldId])
 }

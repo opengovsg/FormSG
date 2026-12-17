@@ -67,7 +67,7 @@ const convertCheckboxAnswer = (answer: {
 const convertAttachmentAnswer = (
   answer: AttachmentAnswerV3
 ): AttachmentAnswerV4 => {
-  if (!('hasBeenScanned' in answer)) return { value: answer.answer }
+  if (!('hasBeenScanned' in answer)) return answer.answer
   return {
     value: answer.answer,
     hasBeenScanned: answer.hasBeenScanned,

@@ -1,7 +1,6 @@
 import {
-  DecryptedAttachments,
+  DecryptedFile,
   DecryptParamsV3,
-  EncryptedAttachmentRecords,
   EncryptedContent,
   FieldType,
 } from './types'
@@ -39,9 +38,14 @@ type AttachmentMetadata = {
 export type AttachmentFileV4 = AttachmentMetadata & {
   filename: string
 }
+/** Files keyed by a random ID that stays with each file across workflow steps. */
+export type AttachmentFilesAnswerV4 = {
+  [fileId: string]: { order: number; value: AttachmentFileV4 }
+}
+export type SingleAttachmentAnswerV4 = AttachmentMetadata & { value: string }
 export type AttachmentAnswerV4 =
-  | (AttachmentMetadata & { value: string })
-  | { value: AttachmentFileV4[] }
+  | SingleAttachmentAnswerV4
+  | AttachmentFilesAnswerV4
 export type TableRowV4 = {
   rowNum: number
   value: { [columnId: string]: string | number }
@@ -205,8 +209,20 @@ export interface DecryptParamsV4 extends DecryptParamsV3 {
     string,
     Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
   >
-  attachmentDownloadUrls?: EncryptedAttachmentRecords
+  attachmentDownloadUrls?: EncryptedAttachmentRecordsV4
 }
+
+/** Download URLs keyed by field ID. A multi-file question keys its URLs by file ID. */
+export type EncryptedAttachmentRecordsV4 = Record<
+  string,
+  string | Record<string, string>
+>
+
+/** Decrypted files keyed like `EncryptedAttachmentRecordsV4`. */
+export type DecryptedAttachmentsV4 = Record<
+  string,
+  DecryptedFile | Record<string, DecryptedFile>
+>
 
 /** Admin submission decryption can include a step token; webhooks never do. */
 export interface DecryptParamsV4WithStepToken extends DecryptParamsV4 {
@@ -227,5 +243,5 @@ export type DecryptedContentV4WithStepToken = DecryptedContentV4 & {
 
 export type DecryptedContentAndAttachmentsV4 = {
   content: DecryptedContentV4
-  attachments: DecryptedAttachments
+  attachments: DecryptedAttachmentsV4
 }

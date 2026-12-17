@@ -520,7 +520,7 @@ attachmentField?.answer.value // 'report.pdf'
 attachmentField?.answer.hasBeenScanned // true if FormSG scanned the file
 ```
 
-For a multi-file question, the answer is only `{ value }`, an array of `{ filename, hasBeenScanned, md5Hash? }`.
+For a multi-file question, the answer maps each file's ID to `{ order, value: { filename, hasBeenScanned, md5Hash? } }`. Sort by `order` for the respondent's order.
 
 To download the files, use `formsg.cryptoV4.decryptWithAttachments`. See [Download attachments](../README.md#download-attachments).
 

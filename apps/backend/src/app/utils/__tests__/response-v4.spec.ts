@@ -69,13 +69,12 @@ describe('isFieldResponseV4Equal', () => {
       const makeFiles = (...files: [string, string][]): FieldResponseV4 =>
         ({
           fieldType: 'attachment',
-          answer: {
-            value: files.map(([filename, md5Hash]) => ({
-              filename,
-              hasBeenScanned: true,
-              md5Hash,
-            })),
-          },
+          answer: Object.fromEntries(
+            files.map(([filename, md5Hash], order) => [
+              `file-${order}`,
+              { order, value: { filename, hasBeenScanned: true, md5Hash } },
+            ]),
+          ),
           provenance: {},
         }) as FieldResponseV4
       const stored = makeFiles(['a.pdf', hex], ['b.pdf', otherHex])

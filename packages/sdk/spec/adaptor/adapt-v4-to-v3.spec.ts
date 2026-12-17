@@ -3,7 +3,6 @@ import { adaptV4ToV3 } from '../../src/adapt-v4-to-v3'
 import { FieldResponsesV4 } from '../../src/types-v4'
 
 describe('adaptV4ToV3', () => {
-
   describe('generic string fields', () => {
     const stringFieldTypes = [
       'section',
@@ -242,15 +241,21 @@ describe('adaptV4ToV3', () => {
     })
 
     it('should keep the files of a multi-file answer through a round trip', () => {
-      const files = [
-        { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'abc123' },
-        { filename: 'b.png', hasBeenScanned: true, md5Hash: 'def456' },
-      ]
+      const files = {
+        fileA: {
+          order: 0,
+          value: { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'abc123' },
+        },
+        fileB: {
+          order: 1,
+          value: { filename: 'b.png', hasBeenScanned: true, md5Hash: 'def456' },
+        },
+      }
       const v4: FieldResponsesV4 = {
         field1: {
           fieldType: 'attachment',
           question: 'Q',
-          answer: { value: files },
+          answer: files,
           provenance: {},
         },
       }

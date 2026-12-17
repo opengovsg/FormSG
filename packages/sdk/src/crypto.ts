@@ -10,6 +10,7 @@ import { determineIsFormFields } from './util/validate'
 import CryptoBase from './crypto-base'
 import { MissingPublicKeyError } from './errors'
 import {
+  DecryptedAttachments,
   DecryptedContent,
   DecryptedContentAndAttachments,
   DecryptParams,
@@ -166,7 +167,7 @@ export default class Crypto extends CryptoBase {
       }
     }
 
-    const attachments = await this.decryptAttachments(
+    const attachments = await this.decryptAttachments<DecryptedAttachments>(
       formSecretKey,
       decryptParams.attachmentDownloadUrls,
       filenames

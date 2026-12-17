@@ -1,3 +1,4 @@
+import { isSingleAttachmentAnswerV4 } from './util/attachment'
 import {
   ADDRESS_SUBFIELD_KEYS,
   GENERIC_STRING_FIELD_TYPES,
@@ -60,7 +61,7 @@ function convertCheckboxAnswerToV3(answer: CheckboxAnswerV4): {
 function convertAttachmentAnswerToV3(
   answer: AttachmentAnswerV4
 ): AttachmentAnswerV3 {
-  if (!('hasBeenScanned' in answer)) return { answer: answer.value }
+  if (!isSingleAttachmentAnswerV4(answer)) return { answer }
   return {
     answer: answer.value,
     hasBeenScanned: answer.hasBeenScanned,

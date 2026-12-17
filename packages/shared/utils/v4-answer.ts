@@ -13,9 +13,12 @@ export type AttachmentFileV4 = {
   hasBeenScanned?: boolean
   md5Hash?: string
 }
+export type AttachmentFilesAnswerV4 = {
+  [fileId: string]: { order: number; value: AttachmentFileV4 }
+}
 export type AttachmentAnswerV4 =
   | { value: string; hasBeenScanned?: boolean; md5Hash?: string }
-  | { value: AttachmentFileV4[] }
+  | AttachmentFilesAnswerV4
 export type TableRowV4 = {
   rowNum: number
   value: { [columnId: string]: string | number }

@@ -1,4 +1,4 @@
-import type { AttachmentFileV4 } from './types-v4'
+import type { AttachmentFilesAnswerV4 } from './types-v4'
 
 export type PackageInitParams = {
   /** base64 secret key for signing webhooks. If provided, enables generating signature and headers to authenticate webhook data. */
@@ -50,7 +50,7 @@ export type FormField = {
 
 export type AttachmentAnswerV3 =
   | { answer: string; hasBeenScanned: boolean; md5Hash?: string }
-  | { answer: AttachmentFileV4[] }
+  | { answer: AttachmentFilesAnswerV4 }
 
 // Represents form field responses in a form.
 export type FormFieldsV3 = Record<

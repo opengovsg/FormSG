@@ -202,19 +202,19 @@ Three rules apply to every submission:
 
 Use `fieldType` to choose how to read `answer`. JavaScript examples below assume you know the type of each configured field. TypeScript consumers also need to check the answer's shape; see [TypeScript types](#typescript-types).
 
-| Field in the form builder                                                                                | `fieldType`                                                                                                   | `answer`                                                                                                                                                                                        |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Short answer, Long answer, Number, Decimal, Dropdown, Rating, NRIC/FIN, UEN, Home number, Country/Region | `textfield`, `textarea`, `number`, `decimal`, `dropdown`, `rating`, `nric`, `uen`, `homeno`, `country_region` | `{ value: 'Tan Ah Kow' }`                                                                                                                                                                       |
-| Date                                                                                                     | `date`                                                                                                        | `{ value: '09/09/2026' }`, always `dd/MM/yyyy`                                                                                                                                                  |
-| Yes/No                                                                                                   | `yes_no`                                                                                                      | `{ value: 'Yes' }` or `{ value: 'No' }`                                                                                                                                                         |
-| Email, Mobile number                                                                                     | `email`, `mobile`                                                                                             | `{ value: 'ahkow@example.com', signature?: string }`. `signature` is present when the respondent verified the value with an OTP.                                                                |
-| Radio                                                                                                    | `radiobutton`                                                                                                 | `{ value: 'Email', isOthersInput: false }`. If `isOthersInput` is `true`, `value` is the text the respondent typed in **Others**.                                                               |
-| Checkbox                                                                                                 | `checkbox`                                                                                                    | `{ value: ['Sports', 'Music'], othersInput?: string }`. If the respondent ticked **Others**, `value` contains `'!!FORMSG_INTERNAL_CHECKBOX_OTHERS_VALUE!!'` and `othersInput` holds their text. |
-| Local address                                                                                            | `address`                                                                                                     | `{ postalCode, blockNumber, streetName, buildingName, levelNumber, unitNumber }`. Each part is `{ value: string }`.                                                                             |
-| Table                                                                                                    | `table`                                                                                                       | `{ [rowId]: { rowNum: number, value: { [columnId]: string \| number } } }`. `rowNum` counts from `0`. Sort rows by `rowNum`.                                                                    |
-| Attachment                                                                                               | `attachment`                                                                                                  | `{ value: string, hasBeenScanned: boolean, md5Hash?: string }`. For a multi-file question, the answer is only `{ value }`, an array of `{ filename, hasBeenScanned, md5Hash? }`.                                                                     |
-| Signature                                                                                                | `signature`                                                                                                   | `{ type: 'draw', value: [x, y, pressure][][] }`. Each inner array is one pen stroke; the third coordinate is pointer pressure.                                                                  |
-| Children                                                                                                 | `children`                                                                                                    | `{ [childKey]: { type?: string, value: { [attr]: { value: string, myInfo?: { attr } } } } }`. One entry per child. See [Children fields](#children-fields).                                     |
+| Field in the form builder                                                                                | `fieldType`                                                                                                   | `answer`                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Short answer, Long answer, Number, Decimal, Dropdown, Rating, NRIC/FIN, UEN, Home number, Country/Region | `textfield`, `textarea`, `number`, `decimal`, `dropdown`, `rating`, `nric`, `uen`, `homeno`, `country_region` | `{ value: 'Tan Ah Kow' }`                                                                                                                                                                                                                                                                          |
+| Date                                                                                                     | `date`                                                                                                        | `{ value: '09/09/2026' }`, always `dd/MM/yyyy`                                                                                                                                                                                                                                                     |
+| Yes/No                                                                                                   | `yes_no`                                                                                                      | `{ value: 'Yes' }` or `{ value: 'No' }`                                                                                                                                                                                                                                                            |
+| Email, Mobile number                                                                                     | `email`, `mobile`                                                                                             | `{ value: 'ahkow@example.com', signature?: string }`. `signature` is present when the respondent verified the value with an OTP.                                                                                                                                                                   |
+| Radio                                                                                                    | `radiobutton`                                                                                                 | `{ value: 'Email', isOthersInput: false }`. If `isOthersInput` is `true`, `value` is the text the respondent typed in **Others**.                                                                                                                                                                  |
+| Checkbox                                                                                                 | `checkbox`                                                                                                    | `{ value: ['Sports', 'Music'], othersInput?: string }`. If the respondent ticked **Others**, `value` contains `'!!FORMSG_INTERNAL_CHECKBOX_OTHERS_VALUE!!'` and `othersInput` holds their text.                                                                                                    |
+| Local address                                                                                            | `address`                                                                                                     | `{ postalCode, blockNumber, streetName, buildingName, levelNumber, unitNumber }`. Each part is `{ value: string }`.                                                                                                                                                                                |
+| Table                                                                                                    | `table`                                                                                                       | `{ [rowId]: { rowNum: number, value: { [columnId]: string \| number } } }`. `rowNum` counts from `0`. Sort rows by `rowNum`.                                                                                                                                                                       |
+| Attachment                                                                                               | `attachment`                                                                                                  | `{ value: string, hasBeenScanned: boolean, md5Hash?: string }`. For a multi-file question, the answer maps each file's ID to `{ order, value: { filename, hasBeenScanned, md5Hash? } }`. Sort by `order` to list files as the respondent arranged them. A file keeps its ID across workflow steps. |
+| Signature                                                                                                | `signature`                                                                                                   | `{ type: 'draw', value: [x, y, pressure][][] }`. Each inner array is one pen stroke; the third coordinate is pointer pressure.                                                                                                                                                                     |
+| Children                                                                                                 | `children`                                                                                                    | `{ [childKey]: { type?: string, value: { [attr]: { value: string, myInfo?: { attr } } } } }`. One entry per child. See [Children fields](#children-fields).                                                                                                                                        |
 
 Answers are stored as the respondent typed them. Trim whitespace yourself if your system needs it.
 
@@ -390,12 +390,12 @@ A step's `workflow_type` says who receives it: `static` (typed addresses in `ema
 
 Each entry in `submittedSteps` describes one completed step:
 
-| Key                       | Meaning                                                               |
-| ------------------------- | --------------------------------------------------------------------- |
-| `isApproval`              | Whether this was an approval step.                                    |
-| `submittedAt`             | ISO 8601 time when the step was submitted.                            |
-| `status`                  | `APPROVED` or `REJECTED`, present on approval steps.                  |
-| `nextStepRecipientEmails` | Optional list of recipients resolved for the next step.               |
+| Key                       | Meaning                                                 |
+| ------------------------- | ------------------------------------------------------- |
+| `isApproval`              | Whether this was an approval step.                      |
+| `submittedAt`             | ISO 8601 time when the step was submitted.              |
+| `status`                  | `APPROVED` or `REJECTED`, present on approval steps.    |
+| `nextStepRecipientEmails` | Optional list of recipients resolved for the next step. |
 
 To process each step once, store the pair `(submissionId, workflowStep)` and skip a delivery you have already seen.
 
@@ -418,7 +418,7 @@ Use `complete && !rejected` if you only want successfully completed workflows.
 
 ## Download attachments
 
-To download and decrypt uploaded files as well as the answers, call `decryptWithAttachments`. For a single-file question, `attachments[fieldId]` is one `{ filename, content }`. For a multi-file question, it is an array in answer order, even for one file. Multi-file questions need SDK 8.7.0 or later.
+To download and decrypt uploaded files as well as the answers, call `decryptWithAttachments`. For a single-file question, `attachments[fieldId]` is one `{ filename, content }`. For a multi-file question, it maps each file's ID to its `{ filename, content }`, even for one file. The IDs match the keys of the answer. Multi-file questions need SDK 9.0.0 or later.
 
 ```javascript
 const fs = require('node:fs')
@@ -435,14 +435,15 @@ if (result) {
   await fs.promises.mkdir(UPLOAD_DIR, { recursive: true })
   const { attachments } = result
   for (const [fieldId, answer] of Object.entries(attachments)) {
-    for (const file of Array.isArray(answer) ? answer : [answer]) {
+    const files = 'content' in answer ? { [fieldId]: answer } : answer
+    for (const [fileId, file] of Object.entries(files)) {
       const storedName = randomUUID()
       await fs.promises.writeFile(
         path.join(UPLOAD_DIR, storedName),
         file.content,
         { flag: 'wx' }
       )
-      // Save fieldId, storedName, and file.filename in your application's metadata.
+      // Save fieldId, fileId, storedName, and file.filename in your application's metadata.
     }
   }
 }
@@ -528,7 +529,7 @@ Returns `DecryptedContentV4 | null`. Returns `null` if the key is wrong, the pay
 
 ### `cryptoV4.decryptWithAttachments(formSecretKey, data)`
 
-Returns `Promise<{ content: DecryptedContentV4, attachments: Record<string, DecryptedFile | DecryptedFile[]> } | null>`.
+Returns `Promise<{ content: DecryptedContentV4, attachments: Record<string, DecryptedFile | Record<string, DecryptedFile>> } | null>`.
 
 ### Webhook request
 
@@ -584,7 +585,7 @@ The SDK decrypts `encryptedContent` into `submission.responses`. Workflow and pa
 | `encryptedSubmissionSecretKey` | string                                                 | The submission key, encrypted with the form key.                                                                                                                                                                                                                                                                           |
 | `verifiedContent`              | string                                                 | Optional. The encrypted, signed Singpass or Corppass data.                                                                                                                                                                                                                                                                 |
 | `formFields`                   | `Record<fieldId, { question, fieldType, subFields? }>` | Every field on the form, including fields the respondent left blank. Each entry has the saved title, the field type (such as `'textfield'` or `'table'`), and optional `subFields: Record<columnId, { question }>`. Webhooks sent before field types were added omit `fieldType`. The SDK fills missing response metadata. |
-| `attachmentDownloadUrls`       | `Record<string, string \| string[]>`                              | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                                                                                                                                                                                                                                 |
+| `attachmentDownloadUrls`       | `Record<string, string \| Record<string, string>>`     | URLs of encrypted attachments. Valid for one hour. `{}` if there are none.                                                                                                                                                                                                                                                 |
 | `paymentContent`               | object                                                 | Payment details. `{}` if the form has no payment. See [payment content](#payment-content).                                                                                                                                                                                                                                 |
 | `workflowContent`              | object                                                 | `{ workflow, workflowStep, submittedSteps }`. See [Handle multi-step workflows](#handle-multi-step-workflows).                                                                                                                                                                                                             |
 
