@@ -1,7 +1,7 @@
 import { BasicField } from 'formsg-shared/types'
 import {
   attachmentFileId,
-  getAttachmentFilenames,
+  getOrderedAttachmentFiles,
 } from 'formsg-shared/utils/attachment'
 import { once } from 'lodash'
 import { err, errAsync, ok, Result, ResultAsync } from 'neverthrow'
@@ -44,7 +44,7 @@ export const createRetainedAttachmentReader = ({
 
   return (
     id: string,
-    index: number,
+    fileId: string,
     name: string,
   ): ResultAsync<Buffer, KeptFileError> => {
     const log = (reason: string, error?: unknown) =>
@@ -53,7 +53,7 @@ export const createRetainedAttachmentReader = ({
         meta: {
           action: 'readRetainedAttachment',
           fieldId: id,
-          retainedIndex: index,
+          fileId,
           reason,
           errorName: error instanceof Error ? error.name : undefined,
         },
@@ -75,11 +75,12 @@ export const createRetainedAttachmentReader = ({
     const response = responses[id]
     if (response?.fieldType !== BasicField.Attachment)
       return errAsync(rejected('not_an_attachment'))
-    const names = getAttachmentFilenames(response.answer)
-    if (!names || index >= names.length)
-      return errAsync(rejected('index_out_of_range'))
-    if (names[index] !== name) return errAsync(rejected('name_mismatch'))
-    const key = previous.attachmentMetadata?.get(attachmentFileId(id, index))
+    const kept = getOrderedAttachmentFiles(response.answer)?.find(
+      (file) => file.id === fileId,
+    )
+    if (!kept) return errAsync(rejected('not_in_previous_answer'))
+    if (kept.file.filename !== name) return errAsync(rejected('name_mismatch'))
+    const key = previous.attachmentMetadata?.get(attachmentFileId(id, fileId))
     if (!key) return errAsync(rejected('missing_key'))
 
     return ResultAsync.fromPromise(
