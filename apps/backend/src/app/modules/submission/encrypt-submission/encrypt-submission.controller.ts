@@ -632,6 +632,7 @@ const _createPaymentSubmission = async ({
 
   return res.json({
     message: 'Form submission successful',
+    messageKey: 'features.publicForm.backendSuccess.submitted',
     submissionId: pendingSubmissionId,
     timestamp: (pendingSubmission.created || new Date()).getTime(),
     paymentData: { paymentId },
@@ -718,6 +719,7 @@ const _createSubmission = async ({
     return res.status(StatusCodes.BAD_REQUEST).json({
       message:
         'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
+      messageKey: 'features.publicForm.backendErrors.submission.sendFailed',
     })
   }
 
@@ -751,6 +753,7 @@ const _createSubmission = async ({
   }
   res.json({
     message: 'Form submission successful.',
+    messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
     submissionId,
     timestamp: createdTime.getTime(),
   })

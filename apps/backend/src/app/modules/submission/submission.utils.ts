@@ -376,6 +376,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
+        errorMessageKey: error.messageKey,
       }
     case SubmissionNotFoundError:
       return {
@@ -507,6 +508,8 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'This workflow is no longer pending. Refresh to see its latest status.',
+        errorMessageKey:
+          'features.publicForm.backendErrors.submission.mrf.noLongerPending',
       }
     case MrfWorkflowOverflowError:
       return {

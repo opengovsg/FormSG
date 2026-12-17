@@ -18,6 +18,34 @@ describe('admin-form.payments.controller', () => {
   })
   afterAll(async () => await dbHandler.closeDatabase())
 
+  describe('handleConnectAccount', () => {
+    it('returns a translation key when single submission is enabled', async () => {
+      const { form, user } = await dbHandler.insertEncryptForm({
+        userBetaFlags: { payment: true },
+        formOptions: { isSingleSubmission: true },
+      })
+      const mockReq = expressHandler.mockRequest({
+        params: { formId: form._id },
+        session: { user: { _id: user._id } },
+      })
+      const mockRes = expressHandler.mockResponse()
+
+      await AdminFormPaymentsController.handleConnectAccount(
+        mockReq,
+        mockRes,
+        jest.fn(),
+      )
+
+      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message:
+          'Unsupported form setting found: isSingleSubmission cannot be enabled for payment forms as it is not currently supported',
+        messageKey:
+          'features.publicForm.backendErrors.submission.payment.singleSubmissionUnsupported',
+      })
+    })
+  })
+
   describe('handleUpdatePayments', () => {
     beforeEach(() => {
       jest.clearAllMocks()

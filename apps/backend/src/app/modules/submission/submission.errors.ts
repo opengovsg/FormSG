@@ -180,8 +180,9 @@ export class ResponseModeError extends ApplicationError {
 }
 
 export class UnsupportedSettingsError extends ApplicationError {
-  constructor(reason: string) {
+  constructor(reason: string, messageKey?: string) {
     super(`Unsupported form setting found: ${reason}`)
+    this.messageKey = messageKey
   }
 }
 

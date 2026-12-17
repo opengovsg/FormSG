@@ -680,6 +680,8 @@ export const createFormsgAndRetrieveForm = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'Form does not have a public key',
+      messageKey:
+        'features.publicForm.backendErrors.submission.missingPublicKey',
     })
   }
 
