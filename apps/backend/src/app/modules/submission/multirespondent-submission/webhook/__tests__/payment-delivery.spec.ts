@@ -745,6 +745,14 @@ describe('[GATE] payment webhook delivery', () => {
       editWorkflow: false,
     },
     {
+      name: 'generic to Plumber',
+      beforeUrl: GENERIC_URL,
+      afterUrl: PLUMBER_URL,
+      isRetryEnabled: true,
+      expectedVersion: 4,
+      editWorkflow: false,
+    },
+    {
       name: 'Plumber to generic',
       beforeUrl: PLUMBER_URL,
       afterUrl: GENERIC_URL,

@@ -275,7 +275,6 @@ export const performPaymentPostSubmissionActions = (
                 performMultirespondentPaymentPostSubmissionActions(
                   submission,
                   String(payment.pendingSubmissionId),
-                  growthbook,
                 )
                   .map(() => submission)
                   // Ignore failures as they will be logged, but the payment

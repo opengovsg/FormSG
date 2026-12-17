@@ -4905,7 +4905,7 @@ describe('multirespondent-submission.service', () => {
 
     it.each`
       label                                     | webhookFormat | workflow           | expectWritten
-      ${'v4, enable-mrf-webhooks on'}           | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'v4, 2 steps'}                          | ${'v4'}       | ${twoStepWorkflow} | ${true}
       ${'v1 by default, 2 steps (not sent)'}    | ${undefined}  | ${twoStepWorkflow} | ${false}
       ${'v1 by default, 1 step (sent as V1)'}   | ${undefined}  | ${oneStepWorkflow} | ${true}
       ${'v1 explicit, 1 step (sent as V1)'}     | ${'v1'}       | ${oneStepWorkflow} | ${true}
@@ -4935,7 +4935,7 @@ describe('multirespondent-submission.service', () => {
       },
     )
 
-    it('still writes a snapshot for a plumber V4 row with no flags on', async () => {
+    it('still writes a snapshot for a plumber V4 row', async () => {
       const result = await createMultiRespondentFormSubmission({
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
@@ -5077,9 +5077,12 @@ describe('multirespondent-submission.service', () => {
 
     it.each`
       label                                | url            | webhookFormat | workflow           | expectSent
-      ${'plumber, flag on'}                | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}
-      ${'generic v4, flag on'}             | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}
-      ${'zapier v4, flag on'}              | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'plumber'}                         | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}
+      ${'generic v4'}                      | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'zapier v4'}                       | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'generic v1 by default, 2 steps'}  | ${GENERIC_URL} | ${undefined}  | ${twoStepWorkflow} | ${false}
+      ${'generic v1 explicit, 2 steps'}    | ${GENERIC_URL} | ${'v1'}       | ${twoStepWorkflow} | ${false}
+      ${'zapier v1 by default, 2 steps'}   | ${ZAPIER_URL}  | ${undefined}  | ${twoStepWorkflow} | ${false}
       ${'plumber, 2 steps, v1 requested'}  | ${PLUMBER_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}
       ${'generic v1 by default, 1 step'}   | ${GENERIC_URL} | ${undefined}  | ${oneStepWorkflow} | ${true}
       ${'generic v1 explicit, 1 step'}     | ${GENERIC_URL} | ${'v1'}       | ${oneStepWorkflow} | ${true}
@@ -5164,7 +5167,6 @@ describe('multirespondent-submission.service', () => {
           snapshottedFormDef: buildSnapshottedFormDef({ webhook }),
           encryptedPayload: buildV4Payload({ workflowStep: 1 }),
           logMeta: { action: 'test' },
-          growthbook,
         })
         const { submission: advanced, snapshot: advancedSnapshot } =
           updated._unsafeUnwrap()
@@ -5236,10 +5238,10 @@ describe('multirespondent-submission.service', () => {
     }
 
     it.each`
-      label                 | url
-      ${'plumber, flag on'} | ${PLUMBER_URL}
-      ${'generic'}          | ${GENERIC_URL}
-      ${'zapier'}           | ${ZAPIER_URL}
+      label        | url
+      ${'plumber'} | ${PLUMBER_URL}
+      ${'generic'} | ${GENERIC_URL}
+      ${'zapier'}  | ${ZAPIER_URL}
     `(
       'never puts a step token in the posted body ($label)',
       async ({ url }) => {
@@ -5696,36 +5698,9 @@ describe('multirespondent-submission.service', () => {
         webhook: { url: webhookUrl, isRetryEnabled: true },
       } as unknown as IPopulatedForm)
 
-    const mockGrowthbook = {
-      isOn: jest.fn(),
-      getAttributes: jest.fn(() => ({})),
-      setAttributes: jest.fn(),
-    } as any
-
     afterEach(() => jest.restoreAllMocks())
 
-    it('should suppress the webhook to a generic endpoint when no growthbook instance is available (flags fail closed)', async () => {
-      // Arrange
-      jest
-        .spyOn(FormService, 'retrieveFullFormById')
-        .mockReturnValue(
-          mockPaymentMrfFormWithWebhook(MOCK_GENERIC_WEBHOOK_URL),
-        )
-      const webhookSpy = jest.spyOn(WebhookFactory, 'sendInitialWebhook')
-
-      // Act
-      const actualResult =
-        await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
-          mockSubmission,
-          mockSubmissionId,
-        )
-
-      // Assert
-      expect(webhookSpy).not.toHaveBeenCalled()
-      expect(actualResult.isOk()).toBeTrue()
-    })
-
-    it('should fire the webhook to a generic endpoint, targeting the flags by form and admin', async () => {
+    it('should fire the webhook to a generic endpoint', async () => {
       // Arrange
       jest
         .spyOn(FormService, 'retrieveFullFormById')
@@ -5741,14 +5716,9 @@ describe('multirespondent-submission.service', () => {
         await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
           mockSubmission,
           mockSubmissionId,
-          mockGrowthbook,
         )
 
       // Assert
-      expect(mockGrowthbook.setAttributes).toHaveBeenCalledWith({
-        formId: String(mockFormId),
-        adminEmail: MOCK_ADMIN_EMAIL,
-      })
       expect(webhookSpy).toHaveBeenCalledWith(
         mockSubmission,
         MOCK_GENERIC_WEBHOOK_URL,
@@ -5757,7 +5727,7 @@ describe('multirespondent-submission.service', () => {
       expect(actualResult.isOk()).toBeTrue()
     })
 
-    it('should fire the webhook to a plumber endpoint even without a growthbook instance', async () => {
+    it('should fire the webhook to a plumber endpoint', async () => {
       // Arrange
       jest
         .spyOn(FormService, 'retrieveFullFormById')

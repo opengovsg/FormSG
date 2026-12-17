@@ -512,7 +512,11 @@ it('hides format selection after switching V4 to legacy while rollout is off', a
 it.each([stories.StorageModeEmpty])(
   'never offers legacy selection on non-MRF forms even with rollout enabled',
   async (story) => {
-    const growthbook = new GrowthBook()
+    const growthbook = new GrowthBook({
+      features: {
+        [featureFlags.mrfWebhooksV4]: { defaultValue: true },
+      },
+    })
     const Case = composeStory(
       {
         ...story,

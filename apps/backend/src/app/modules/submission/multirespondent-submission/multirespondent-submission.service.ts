@@ -1631,7 +1631,6 @@ const sendMrfInitialWebhookIfEligible = ({
   webhookFormat: FormWebhook['webhookFormat']
   workflowStepCount: number
   isRetryEnabled: boolean
-  growthbook?: GrowthBook
   logMeta: CustomLoggerParams['meta']
   errorMessage?: string
 }): void => {
@@ -1859,7 +1858,6 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
       webhookFormat: form.webhook?.webhookFormat,
       workflowStepCount: submission.workflow?.length ?? 0,
       isRetryEnabled: !!form.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
     })
   }
@@ -1918,14 +1916,10 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
  * eligibility gate and payload policy as non-payment submissions; the
  * payer's receipt email is sent by the payments machinery.
  * @param submission the promoted multirespondent submission
- * @param growthbook growthbook instance of the triggering request, used to
- * evaluate the MRF webhook rollout flags (absent means flags-off, so only
- * plumber webhooks fire)
  */
 export const performMultirespondentPaymentPostSubmissionActions = (
   submission: IMultirespondentSubmissionSchema,
   pendingSubmissionId: string,
-  growthbook?: GrowthBook,
 ): ResultAsync<true, FormNotFoundError | PossibleDatabaseError> => {
   const logMeta = {
     action: 'performMultirespondentPaymentPostSubmissionActions',
@@ -1938,14 +1932,6 @@ export const performMultirespondentPaymentPostSubmissionActions = (
     const webhookUrl = form.webhook?.url
     if (!webhookUrl) return true as const
 
-    // Mirror the submission paths: target the rollout flags by form and
-    // admin before evaluating webhook eligibility.
-    void growthbook?.setAttributes({
-      ...growthbook.getAttributes(),
-      formId: String(form._id),
-      adminEmail: form.admin.email,
-    })
-
     sendMrfInitialWebhookIfEligible({
       submission,
       pendingSubmissionId,
@@ -1953,7 +1939,6 @@ export const performMultirespondentPaymentPostSubmissionActions = (
       webhookFormat: form.webhook?.webhookFormat,
       workflowStepCount: submission.workflow?.length ?? 0,
       isRetryEnabled: !!form.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
       errorMessage: 'Multirespondent payment submission webhook error',
     })
@@ -1975,7 +1960,6 @@ export const updateMultiRespondentFormSubmission = ({
   // applies while the submission is still at that step.
   expectedPrevious?: { workflowStep: number; stepTokenHash?: string }
   logMeta: CustomLoggerParams['meta']
-  growthbook?: GrowthBook
 }): ResultAsync<
   SavedMultirespondentSubmission,
   | AttachmentUploadError
@@ -2333,7 +2317,6 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
       webhookFormat: snapshottedFormDef.webhook?.webhookFormat,
       workflowStepCount: snapshottedFormDef.workflow?.length ?? 0,
       isRetryEnabled: !!snapshottedFormDef.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
     })
   }

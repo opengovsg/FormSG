@@ -735,17 +735,6 @@ describe('[GATE] generic V1 initial send', () => {
       })
       expect(recovered?.responses).toEqual(EXPECTED_V1_ARRAY)
     })
-
-    it('should write no V1 snapshot with the flag off', async () => {
-      const { writtenSnapshots, stepSubmittedSnapshots } =
-        await submitAndCapturePostedBody({
-          workflow: [step()],
-          webhook: { url: GENERIC_URL, isRetryEnabled: true },
-        })
-
-      expect(writtenSnapshots).toHaveLength(0)
-      expect(stepSubmittedSnapshots).toHaveLength(1)
-    })
   })
 
   describe('fail-loud', () => {
