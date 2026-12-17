@@ -1,7 +1,7 @@
 name: Playwright Tests
 
 env:
-  NODE_VERSION: '26.14'
+  NODE_VERSION: '26.15'
   PNPM_VERSION: '10.30.3'
 
 on:

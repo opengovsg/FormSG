@@ -1,4 +1,4 @@
-FROM node:26.14.0-alpine3.23
+FROM node:26.15.1-alpine3.24
 LABEL maintainer=FormSG<form@open.gov.sg>
 
 WORKDIR /opt/formsg
