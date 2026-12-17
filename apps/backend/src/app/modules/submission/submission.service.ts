@@ -1406,7 +1406,8 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
   ParsedClearAttachmentFieldResponseV4,
   TriggerGuardDutyScanThenDownloadCleanFileChainError
 > => {
-  const quarantineFileKey = response.answer.value
+  // Before scanning, `value` is the quarantine key the respondent sent.
+  const quarantineFileKey = response.answer.value as string
   const logMeta = {
     action: 'triggerGuardDutyScanThenDownloadCleanFileChainV4',
     formId,
