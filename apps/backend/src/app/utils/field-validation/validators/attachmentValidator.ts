@@ -1,5 +1,6 @@
 import { MB } from 'formsg-shared/constants/file'
 import { BasicField } from 'formsg-shared/types'
+import { formatAttachmentAnswerV4 } from 'formsg-shared/utils/attachment'
 import { isAllowedFileType } from 'formsg-shared/utils/file-validation'
 import { chain, left, right } from 'fp-ts/lib/Either'
 import { flow } from 'fp-ts/lib/function'
@@ -89,6 +90,7 @@ export const constructAttachmentValidator: AttachmentValidatorConstructor = (
 
 // V4
 // V4 attachment: answer = { value: string (filename), hasBeenScanned: boolean, md5Hash? }
+// or, for several files, { value: { filename, hasBeenScanned, md5Hash? }[] }
 // Plus content: Buffer and filename: string injected by the server (ParsedClearAttachmentFieldResponseV4)
 
 const isParsedClearAttachmentResponseV4: ResponseValidator<
@@ -106,9 +108,7 @@ const isParsedClearAttachmentResponseV4: ResponseValidator<
 const attachmentAnswerNotEmptyValidatorV4: ResponseValidator<
   ParsedClearAttachmentFieldResponseV4
 > = (response) => {
-  const { value } = response.answer
-
-  return value.trim().length === 0
+  return formatAttachmentAnswerV4(response.answer).trim().length === 0
     ? left(`AttachmentValidatorV4:\t Answer is an empty string`)
     : right(response)
 }
