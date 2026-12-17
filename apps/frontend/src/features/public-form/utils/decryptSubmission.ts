@@ -13,7 +13,7 @@ import {
 } from 'formsg-shared/types'
 import {
   attachmentFileId,
-  getAttachmentFilenames,
+  getOrderedAttachmentFiles,
   hasAttachmentFiles,
   isMultiAttachmentField,
   parseAttachmentId,
@@ -188,11 +188,14 @@ export const decryptPreviousAttachments = async (
           singles[fieldId] = await decrypt(fieldId)
           return
         }
-        const names = getAttachmentFilenames(responses[fieldId]?.answer)
-        if (!names?.length) throw new Error('Missing attachment names')
+        const files = getOrderedAttachmentFiles(responses[fieldId]?.answer)
+        if (!files?.length) throw new Error('Missing attachment names')
         multiple[fieldId] = await Promise.all(
-          names.map(async (name, index) =>
-            bufferToFile(await decrypt(attachmentFileId(fieldId, index)), name),
+          files.map(async ({ id, file }) =>
+            bufferToFile(
+              await decrypt(attachmentFileId(fieldId, id)),
+              file.filename,
+            ),
           ),
         )
       } catch (error) {
