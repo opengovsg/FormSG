@@ -174,7 +174,10 @@ export const deriveQuestionFromMeta = (meta?: FormFieldMeta): string =>
   meta?.myInfo ? `[Myinfo] ${meta.question ?? ''}` : (meta?.question ?? '')
 
 // since v3 answer types when decrypted in sdk are not well-typed, we do best-effort conversion based on field type
-const convertAnswer = (fieldType: FieldType, answer: any): AnswerV4 => {
+const convertAnswer = (
+  fieldType: FieldType,
+  answer: FormFieldsV3[string]['answer']
+): AnswerV4 => {
   if (GENERIC_STRING_FIELD_TYPES.has(fieldType)) {
     return convertStringAnswer(answer as string)
   }
@@ -216,9 +219,7 @@ export function adaptV3ToV4(
   v3Responses: FormFieldsV3,
   options: AdaptV3ToV4Options = {}
 ): FieldResponsesV4 {
-  const provenance: ResponseProvenance = options.provenance ?? {
-    submittedAt: new Date().toISOString(),
-  }
+  const provenance: ResponseProvenance = options.provenance ?? {}
   const formFields: Record<string, FormFieldMeta> = options.formFields ?? {}
 
   const v4Responses: FieldResponsesV4 = {}
