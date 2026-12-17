@@ -885,8 +885,10 @@ export class MailService {
     >[]
   > => {
     const getAttachmentsToInclude = (mailData: AutoReplyMailData) => {
-      const shouldPdfAttachmentBeIncluded =
-        !isPaymentEnabled && mailData.includeFormSummary
+      // The form summary toggle governs everything attached to the copy:
+      // the responses in the body, the submission attachments and the PDF.
+      if (!mailData.includeFormSummary) return []
+      const shouldPdfAttachmentBeIncluded = !isPaymentEnabled
 
       if (shouldPdfAttachmentBeIncluded && !pdfAttachment) {
         logger.error({

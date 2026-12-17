@@ -793,8 +793,8 @@ describe('mail.service', () => {
           'X-Formsg-Form-ID': MOCK_AUTOREPLY_PARAMS.form._id,
           'X-Formsg-Submission-ID': MOCK_AUTOREPLY_PARAMS.submission.id,
         },
-        // Submission attachments are always forwarded; the PDF only with the summary.
-        attachments: MOCK_AUTOREPLY_PARAMS.submissionAttachments,
+        // Nothing is attached unless the form summary is included.
+        attachments: [],
       }
     })
 
@@ -1224,7 +1224,7 @@ describe('mail.service', () => {
       )
     })
 
-    it('should include submission attachments but not the pdf for mailData if includeFormSummary is false', async () => {
+    it('should not include any attachment for mailData if includeFormSummary is false', async () => {
       // Arrange
       const customDataParams = {
         ...cloneDeep(MOCK_AUTOREPLY_PARAMS),
@@ -1239,8 +1239,7 @@ describe('mail.service', () => {
         },
       ]
 
-      const expectedSubmissionAttachmentsWithoutPdf =
-        customDataParams.submissionAttachments ?? []
+      const expectedNoAttachments: [] = []
 
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
 
@@ -1252,7 +1251,7 @@ describe('mail.service', () => {
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
       expect(sendMailSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          attachments: expectedSubmissionAttachmentsWithoutPdf,
+          attachments: expectedNoAttachments,
         }),
       )
     })
