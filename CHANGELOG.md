@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.103.1](https://github.com/opengovsg/formsg/compare/v9.103.0...v9.103.1) (2026-12-17)
+
+
+### Dependencies
+
+* **deps:** bump .npmrc node to 26.15.1 (#10847) ([#10847](https://github.com/opengovsg/formsg/commit/7e50100b7dbee48ad3c915d829765a77e7b91074))
+
 ## [9.103.0](https://github.com/opengovsg/formsg/compare/v9.102.0...v9.103.0) (2026-12-17)
 
 
