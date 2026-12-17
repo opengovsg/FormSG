@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.103.0](https://github.com/opengovsg/formsg/compare/v9.102.0...v9.103.0) (2026-12-17)
+
+
+### Features
+
+* **workflow:** hide the guided setup toggle behind mrf-guided-mode (#10837) ([#10837](https://github.com/opengovsg/formsg/commit/0f797396579608a133a1aa2a2d5dad53da099862))
+
+
+### Bug Fixes
+
+* **mrf:** show section headers in MRF emails and PDFs again (#10835) ([#10835](https://github.com/opengovsg/formsg/commit/cb2da8190fc845aa969a80671f83c90f51920933))
+
+
+### Dependencies
+
+* **deps:** bump node to 26.15.1 (#10846) ([#10846](https://github.com/opengovsg/formsg/commit/6976381b8644da4d95828a0a0d98dbef3c3b3505))
+
+
+### Chores
+
+* **mail:** retire standardised-email-template and formid-json flags (#10834) ([#10834](https://github.com/opengovsg/formsg/commit/b09d007eb2fc59afda5413c7969324198bccce65))
+
 ## [9.102.0](https://github.com/opengovsg/formsg/compare/v9.101.0...v9.102.0) (2026-12-17)
 
 
