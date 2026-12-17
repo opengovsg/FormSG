@@ -51,13 +51,16 @@ export type ParsedClearFormFieldResponsesV3 = Record<
 
 type AttachmentResponseV4 = Extract<FormFieldV4, { fieldType: 'attachment' }>
 
-/** V4 attachment answer enriched with receiver-injected binary fields. */
 export type ParsedClearAttachmentAnswerV4 = AttachmentAnswerV4 & {
   filename: string
   content: AttachmentContent
 }
 
-export type MultiAttachmentFiles = { filename: string; content: Buffer }[]
+export type MultiAttachmentFiles = {
+  id: string
+  filename: string
+  content: Buffer
+}[]
 export type AttachmentContent = Buffer | MultiAttachmentFiles
 
 export type ParsedClearAttachmentFieldResponseV4 = Omit<

@@ -15,6 +15,7 @@ import {
   MyInfoAttribute,
   MyInfoChildAttributes,
 } from 'formsg-shared/types'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import { StatusCodes } from 'http-status-codes'
 import { err, errAsync, ok, okAsync } from 'neverthrow'
 import nacl from 'tweetnacl'
@@ -231,12 +232,11 @@ describe('Multirespondent Submission Middleware', () => {
       })
 
       it('keeps individual files when the live field switches to single upload', async () => {
-        const value = JSON.stringify(
-          ['a.pdf', 'b.pdf'].map((name) => ({
-            name,
-            key: crypto.randomUUID(),
-          })),
-        )
+        const files = ['a.pdf', 'b.pdf'].map((name) => ({
+          name,
+          key: crypto.randomUUID(),
+        }))
+        const value = JSON.stringify(files)
         const answer = await runLaterStep(
           { allowMultipleThen: true, allowMultipleNow: false },
           {
@@ -247,13 +247,21 @@ describe('Multirespondent Submission Middleware', () => {
           },
         )
 
-        expect(answer).toMatchObject({
-          value: ['a.pdf', 'b.pdf'].map((filename) => ({
-            filename,
-            hasBeenScanned: true,
-            md5Hash: md5(Buffer.from(filename)),
+        expect(
+          getOrderedAttachmentFiles(answer)?.map(({ order, file }) => ({
+            order,
+            file,
           })),
-        })
+        ).toEqual(
+          files.map(({ name }, order) => ({
+            order,
+            file: {
+              filename: name,
+              hasBeenScanned: true,
+              md5Hash: md5(Buffer.from(name)),
+            },
+          })),
+        )
         expect(answer).not.toHaveProperty('hasBeenScanned')
       })
 

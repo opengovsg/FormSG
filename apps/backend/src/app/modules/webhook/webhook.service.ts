@@ -1,4 +1,3 @@
-import type { EncryptedAttachmentRecords } from '@opengovsg/formsg-sdk'
 import axios from 'axios'
 import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
 import { WebhookResponse } from 'formsg-shared/types'
@@ -116,21 +115,29 @@ const createWebhookSubmissionView = async (
       ),
     })),
   )
-  const attachmentDownloadUrls: EncryptedAttachmentRecords = Object.create(null)
+  const attachmentDownloadUrls: Record<
+    string,
+    string | string[] | Record<string, string>
+  > = Object.create(null)
   for (const { id, url } of signed) {
     const parsed = parseAttachmentId(id)
-    if (!parsed) throw new Error('Invalid attachment index')
-    const { fieldId, index } = parsed
+    if (!parsed) throw new Error('Invalid attachment key')
+    const { fieldId, fileId, index } = parsed
     const current = attachmentDownloadUrls[fieldId]
-    if (index === undefined) {
-      if (current !== undefined) throw new Error('Invalid attachment index')
+    if (fileId !== undefined) {
+      if (typeof current === 'string' || Array.isArray(current))
+        throw new Error('Invalid attachment key')
+      attachmentDownloadUrls[fieldId] = { ...current, [fileId]: url }
+    } else if (index !== undefined) {
+      if (current !== undefined && !Array.isArray(current))
+        throw new Error('Invalid attachment key')
+      const links = current ?? []
+      links[index] = url
+      attachmentDownloadUrls[fieldId] = links
+    } else {
+      if (current !== undefined) throw new Error('Invalid attachment key')
       attachmentDownloadUrls[fieldId] = url
-      continue
     }
-    if (typeof current === 'string') throw new Error('Invalid attachment index')
-    const links = current ?? []
-    links[index] = url
-    attachmentDownloadUrls[fieldId] = links
   }
   for (const links of Object.values(attachmentDownloadUrls)) {
     if (Array.isArray(links) && Object.keys(links).length !== links.length)

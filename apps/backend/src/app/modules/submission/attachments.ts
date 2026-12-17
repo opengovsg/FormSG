@@ -1,4 +1,8 @@
-import type { AttachmentFileV4 } from '@opengovsg/formsg-sdk'
+import type {
+  AttachmentAnswerV4,
+  AttachmentFilesAnswerV4,
+} from '@opengovsg/formsg-sdk'
+import { ObjectId } from 'bson'
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { BasicField, FormResponseMode } from 'formsg-shared/types'
 import {
@@ -11,6 +15,7 @@ import {
 } from 'formsg-shared/utils/attachment'
 import { NON_RESPONSE_FIELD_SET } from 'formsg-shared/utils/field'
 import { createZipBudget } from 'formsg-shared/utils/file-validation'
+import { omit } from 'lodash'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import { z } from 'zod'
 
@@ -79,8 +84,8 @@ export const toEmailAttachments = ({
     ? getAttachmentDownloadPrefix(questionNumber)
     : ''
   return content.map((file) => ({
-    ...file,
     filename: prefix + file.filename,
+    content: file.content,
     fieldId,
   }))
 }
@@ -89,16 +94,22 @@ const nameScannedFiles = (
   fieldId: string,
   content: AttachmentContent,
 ): Result<
-  { files: AttachmentFileV4[]; answer: string },
+  { files: AttachmentFilesAnswerV4; answer: string },
   InvalidMultiAttachmentError
 > => {
   if (Array.isArray(content)) {
-    const files = content.map((file) => ({
-      filename: file.filename,
-      hasBeenScanned: true,
-      md5Hash: attachmentHash(file.content),
-    }))
-    const names = files.map((file) => file.filename)
+    const files: AttachmentFilesAnswerV4 = {}
+    content.forEach((file, order) => {
+      files[file.id] = {
+        order,
+        value: {
+          filename: file.filename,
+          hasBeenScanned: true,
+          md5Hash: attachmentHash(file.content),
+        },
+      }
+    })
+    const names = content.map((file) => file.filename)
     return ok({ files, answer: formatAttachmentAnswer({ answerArray: names }) })
   }
   logger.error({
@@ -122,7 +133,7 @@ export const nameMultiAttachmentAnswersV4 = <
         ({ files, answer }) => ({
           ...response,
           answer: {
-            value: files,
+            ...files,
             filename: answer,
             content: response.answer.content,
           },
@@ -219,6 +230,7 @@ export const scanMultiAttachment = <E>({
       if (contents.some((content) => !content.length))
         return errAsync(reject('empty_file'))
       const named = entries.map(({ name }, i) => ({
+        id: new ObjectId().toHexString(),
         filename: name,
         content: contents[i],
       }))
@@ -261,7 +273,7 @@ export const attachmentShapeV4: AttachmentShape<
   content: (scanned) => scanned.answer.content,
   withContent: (response, content) => ({
     ...response,
-    answer: { ...response.answer, content },
+    answer: { ...response.answer, content } as ParsedClearAttachmentAnswerV4,
   }),
 }
 
@@ -286,16 +298,21 @@ export const scanAttachmentResponse = <R, S extends R, E>({
       }).map((content) => shape.withContent(response, content))
     : scan(response)
 
+export const toStoredAttachmentAnswer = (
+  answer: ParsedClearAttachmentAnswerV4,
+) => omit(answer, ['filename', 'content']) as AttachmentAnswerV4
+
 export const addAttachmentFiles = (
   target: Record<string, Buffer>,
   id: string,
   content: AttachmentContent,
+  { byPosition = false } = {},
 ) => {
   if (Buffer.isBuffer(content)) {
     target[id] = content
     return
   }
   content.forEach((file, index) => {
-    target[attachmentFileId(id, index)] = file.content
+    target[attachmentFileId(id, byPosition ? index : file.id)] = file.content
   })
 }

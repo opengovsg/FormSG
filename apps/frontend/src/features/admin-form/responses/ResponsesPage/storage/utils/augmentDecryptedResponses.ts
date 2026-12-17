@@ -8,25 +8,24 @@ import {
 
 import { NON_RESPONSE_FIELD_SET } from '~features/form/constants'
 
-export type AugmentedDecryptedResponse = FormField & {
+export type FormFieldWithFileIds = FormField & {
+  attachmentFiles?: { id: string; filename: string }[]
+}
+
+export type AugmentedDecryptedResponse = FormFieldWithFileIds & {
   questionNumber?: number
   downloadUrl?: string
   files?: { url: string; filename: string }[]
 }
 
 export const getAttachmentFiles = (
-  field: FormField,
+  field: FormFieldWithFileIds,
   metadata: Record<string, string>,
 ) => {
-  if (
-    field.fieldType !== BasicField.Attachment ||
-    !field.answerArray ||
-    !hasAttachmentFiles(metadata, field._id)
-  )
-    return
-  return field.answerArray.flat().map((filename, i) => ({
+  if (!field.attachmentFiles || !hasAttachmentFiles(metadata, field._id)) return
+  return field.attachmentFiles.map(({ id, filename }) => ({
     filename,
-    url: metadata[attachmentFileId(field._id, i)],
+    url: metadata[attachmentFileId(field._id, id)],
   }))
 }
 
@@ -40,7 +39,7 @@ const isBasicField = (test: string): test is BasicField => {
 }
 
 export const augmentDecryptedResponses = (
-  formFields: FormField[],
+  formFields: FormFieldWithFileIds[],
   attachmentMetadata: Record<string, string>,
 ): AugmentedDecryptedResponse[] => {
   const { fields } = formFields.reduce<AugmentedFieldAccumulator>(

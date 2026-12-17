@@ -108,10 +108,7 @@ export type StrippedAttachmentResponseV4 = Omit<
   ParsedClearAttachmentFieldResponseV4,
   'answer'
 > & {
-  answer: AttachmentAnswerV4 & {
-    filename: undefined
-    content: undefined
-  }
+  answer: AttachmentAnswerV4
 }
 
 export type MrfJwtPayload = {
