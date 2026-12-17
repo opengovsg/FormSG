@@ -30,6 +30,7 @@ import {
   PrivateFormError,
 } from '../form.errors'
 import * as FormService from '../form.service'
+import * as HotFormCache from '../hot-form-cache'
 
 const MOCK_FORM_ID = new ObjectId()
 const Form = getFormModel(mongoose)
@@ -613,6 +614,17 @@ describe('FormService', () => {
       const mock = jest.spyOn(Form, 'deactivateById')
       await FormService.deactivateForm(String(MOCK_FORM_ID))
       expect(mock).toHaveBeenCalledWith(String(MOCK_FORM_ID))
+    })
+
+    it('should evict the form from the hot form cache', async () => {
+      HotFormCache.setIfHot({
+        _id: MOCK_FORM_ID,
+        shouldCache: true,
+      } as unknown as IPopulatedForm)
+
+      await FormService.deactivateForm(String(MOCK_FORM_ID))
+
+      expect(HotFormCache.get(String(MOCK_FORM_ID))).toBeUndefined()
     })
   })
 
