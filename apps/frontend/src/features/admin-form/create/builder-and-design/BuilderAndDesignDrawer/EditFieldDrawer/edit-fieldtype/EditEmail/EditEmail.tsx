@@ -146,11 +146,15 @@ export const EditEmail = ({ field }: EditEmailProps): JSX.Element => {
   const { data: form } = useCreateTabForm()
 
   const isPaymentDisabledForm = isResponseSummaryLocked(form)
+  const watchedIncludeFormSummary = watch('autoReplyOptions.includeFormSummary')
 
-  // For payment forms inclusion of PDF responses are disallowed
+  // For payment forms inclusion of PDF responses are disallowed. A toggle
+  // that is already on can still be turned off, but not on again.
   const pdfResponseToggleDescription = isPaymentDisabledForm
     ? t(
-        'features.adminForm.sidebar.fields.email.emailConfirmation.includePdfResponseWarning',
+        watchedIncludeFormSummary
+          ? 'features.adminForm.sidebar.fields.email.emailConfirmation.includePdfResponseOnWarning'
+          : 'features.adminForm.sidebar.fields.email.emailConfirmation.includePdfResponseWarning',
       )
     : t(
         'features.adminForm.sidebar.fields.email.emailConfirmation.includeResponseDescription',
@@ -203,7 +207,7 @@ export const EditEmail = ({ field }: EditEmailProps): JSX.Element => {
                   'features.adminForm.sidebar.fields.email.emailConfirmation.includeResponse',
                 )}
                 description={pdfResponseToggleDescription}
-                isDisabled={isPaymentDisabledForm}
+                isDisabled={isPaymentDisabledForm && !watchedIncludeFormSummary}
               />
             </FormControl>
             <FormControl isRequired isReadOnly={isLoading} mt="1.5rem">

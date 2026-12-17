@@ -32,10 +32,7 @@ import { updateSingleFormField } from '~features/admin-form/create/builder-and-d
 import { getMutationToastDescriptionFieldName } from '~features/admin-form/create/builder-and-design/utils/getMutationMessage'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
 
-import {
-  canIncludeResponseSummary,
-  isResponseSummaryLocked,
-} from '../../preview/emailPreviewCatalog'
+import { isResponseSummaryLocked } from '../../preview/emailPreviewCatalog'
 import { useMutateFormSettings } from '../mutations'
 
 import {
@@ -204,7 +201,6 @@ export const ConfirmationEditor = ({
     }
   const invalidSender =
     options.hasAutoReply && options.autoReplySender?.includes(':')
-  const summaryAvailable = !!form && canIncludeResponseSummary(form)
   const pdfRestricted = isResponseSummaryLocked(form)
   const resetDraft = () => onDraftChange(undefined)
   const save = useMutation(
@@ -218,8 +214,10 @@ export const ConfirmationEditor = ({
             ...field.autoReplyOptions,
             ...customCopy(copy),
             hasAutoReply: copy.hasAutoReply,
+            // Payment forms can turn a saved summary off, but never on.
             includeFormSummary: pdfRestricted
-              ? (field.autoReplyOptions?.includeFormSummary ?? false)
+              ? !!field.autoReplyOptions?.includeFormSummary &&
+                copy.includeFormSummary
               : copy.includeFormSummary,
           },
         },
@@ -275,12 +273,17 @@ export const ConfirmationEditor = ({
                 <Toggle
                   label={t(`${key}.includeResponse`)}
                   description={t(
-                    !summaryAvailable
-                      ? `${key}.includePdfResponseWarning`
-                      : `${key}.includeResponseDescription`,
+                    !pdfRestricted
+                      ? `${key}.includeResponseDescription`
+                      : options.includeFormSummary
+                        ? `${key}.includePdfResponseOnWarning`
+                        : `${key}.includePdfResponseWarning`,
                   )}
-                  isChecked={summaryAvailable && options.includeFormSummary}
-                  isDisabled={pdfRestricted || save.isLoading}
+                  isChecked={options.includeFormSummary}
+                  isDisabled={
+                    (pdfRestricted && !options.includeFormSummary) ||
+                    save.isLoading
+                  }
                   onChange={(event) =>
                     onDraftChange({
                       ...options,
