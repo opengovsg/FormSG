@@ -4,6 +4,7 @@ import * as z from 'zod'
 import { IFormSchema, ISubmissionSchema, WebhookView } from '../../../types'
 
 import {
+  QUEUE_MESSAGE_EGRESS_VERSION,
   QUEUE_MESSAGE_LIVE_ROW_VERSION,
   QUEUE_MESSAGE_SNAPSHOT_VERSION,
 } from './webhook.constants'
@@ -50,12 +51,23 @@ const SnapshotQueueMessage = z.object({
   snapshotRef: SnapshotRef,
 })
 
+const EgressQueueMessage = z.object({
+  ...webhookMessageBaseSchema,
+  _v: z.literal(QUEUE_MESSAGE_EGRESS_VERSION),
+  lane: z.string(),
+  formId: z.string().regex(/^[a-f\d]{24}$/i),
+  enqueuedAt: z.number(),
+  snapshotRef: SnapshotRef.optional(),
+  throttledCount: z.number().int().nonnegative().optional(),
+})
+
 /**
  * Schema for webhook retry queue message.
  */
 export const webhookMessageSchema = z.discriminatedUnion('_v', [
   SnapshotQueueMessage,
   LiveRowQueueMessage,
+  EgressQueueMessage,
 ])
 
 /**
@@ -73,6 +85,7 @@ export type WebhookQueueMessagePrettified = Omit<
   previousAttempts: string[]
   nextAttempt: string
   snapshotRef?: SnapshotRef
+  lane?: string
 }
 
 /**

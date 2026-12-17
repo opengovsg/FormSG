@@ -8,7 +8,11 @@ import { err, ok, Result } from 'neverthrow'
 import { TIMEZONE } from '../../constants/timezone'
 import { randomUniformInt } from '../../utils/random-uniform'
 
-import { MAX_DELAY_SECONDS, RETRY_INTERVALS } from './webhook.constants'
+import {
+  MAX_DELAY_SECONDS,
+  RETRY_INTERVALS,
+  THROTTLE_DELAY_SECONDS,
+} from './webhook.constants'
 import { WebhookNoMoreRetriesError } from './webhook.errors'
 
 /**
@@ -80,3 +84,34 @@ export const calculateDelaySeconds = (nextAttempt: number): number => {
  */
 export const prettifyEpoch = (epoch: number): string =>
   moment(epoch).tz(TIMEZONE).format('D MMM YYYY, h:mm:ssa z')
+
+const parseRetryAfterSeconds = (headers: string): number | undefined => {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(headers)
+  } catch {
+    return undefined
+  }
+  if (!parsed || typeof parsed !== 'object') return undefined
+  const entry = Object.entries(parsed as Record<string, unknown>).find(
+    ([key]) => key.toLowerCase() === 'retry-after',
+  )
+  if (!entry) return undefined
+  const raw = String(entry[1]).trim()
+  if (/^\d+$/.test(raw)) return Number(raw)
+  const asDate = Date.parse(raw)
+  if (Number.isNaN(asDate)) return undefined
+  return Math.ceil((asDate - Date.now()) / 1000)
+}
+
+export const getThrottleDelaySeconds = (
+  webhookResponse: WebhookResponse,
+): number | undefined => {
+  const { status, headers } = webhookResponse.response
+  const retryAfter = parseRetryAfterSeconds(headers)
+  if (status === 429 || (status === 503 && retryAfter !== undefined)) {
+    const seconds = retryAfter ?? THROTTLE_DELAY_SECONDS
+    return Math.min(Math.max(1, Math.ceil(seconds)), MAX_DELAY_SECONDS)
+  }
+  return undefined
+}
