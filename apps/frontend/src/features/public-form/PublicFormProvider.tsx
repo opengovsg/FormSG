@@ -1021,7 +1021,7 @@ export const PublicFormProvider = ({
     isSaveDraftEnabled,
     hasDraft,
     hasUnrestorableFields,
-    hasShownRestoredDraftToast.current,
+    isAuthRequired,
     showRestoredDraftToast,
     isPublicFormPage,
   ])
