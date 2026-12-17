@@ -6,7 +6,7 @@ import formsgSdk from '~utils/formSdk'
 
 import { decryptPreviousAttachments } from './decryptSubmission'
 
-it('decrypts originals in answer order and isolates failures', async () => {
+it('decrypts originals by file ID in answer order and isolates failures', async () => {
   const { secretKey, publicKey } = formsgSdk.crypto.generate()
   const file = (size: number) =>
     formsgSdk.crypto.encryptFile(new Uint8Array(size), publicKey)
@@ -19,10 +19,8 @@ it('decrypts originals in answer order and isolates failures', async () => {
     fieldType: 'attachment' as const,
     question: 'Evidence',
     answer: {
-      value: [
-        { filename: 'a.pdf', hasBeenScanned: true },
-        { filename: 'b.pdf', hasBeenScanned: true },
-      ],
+      fileB: { order: 1, value: { filename: 'b.pdf', hasBeenScanned: true } },
+      fileA: { order: 0, value: { filename: 'a.pdf', hasBeenScanned: true } },
     },
     provenance: { stepNumber: 0 },
   }
@@ -33,10 +31,10 @@ it('decrypts originals in answer order and isolates failures', async () => {
       submissionSecretKey: secretKey,
     },
     {
-      'multi:1': await file(2),
-      'multi:0': await file(1),
+      'multi:fileB': await file(2),
+      'multi:fileA': await file(1),
       single: await file(3),
-      'missing:0': await file(4),
+      'missing:other': await file(4),
     },
   )
   expect(Object.keys(singles)).toEqual(['single'])
