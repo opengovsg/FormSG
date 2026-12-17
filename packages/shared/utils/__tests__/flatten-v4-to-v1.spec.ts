@@ -282,6 +282,42 @@ describe('Children fields explode like encrypt mode stores them', () => {
   })
 })
 
+describe('a multi-file attachment answer', () => {
+  it('preserves attachment filenames in answerArray', () => {
+    expect(
+      flattenV4ToFormFields({
+        formLogics: [],
+        v4Responses: {
+          [FIELD_ID]: {
+            fieldType: BasicField.Attachment,
+            answer: {
+              value: [
+                { filename: 'a.pdf', hasBeenScanned: true },
+                { filename: 'b.jpg', hasBeenScanned: true },
+              ],
+            },
+          },
+        },
+        formFields: [
+          shortTextField({
+            fieldType: BasicField.Attachment,
+            allowMultiple: true,
+          }),
+        ],
+      }),
+    ).toEqual([
+      {
+        _id: FIELD_ID,
+        question: 'the question in the form definition',
+        answer: 'a.pdf;b.jpg',
+        answerArray: ['a.pdf', 'b.jpg'],
+        fieldType: BasicField.Attachment,
+        isVisible: true,
+      },
+    ])
+  })
+})
+
 describe('entries come from the form definition and nowhere else', () => {
   it('drops a V4 response with no matching form field', () => {
     // Verified SPCP/sgID content is keyed by its title, never by a form field

@@ -105,11 +105,18 @@ export const computeVerifiableAnswerValue = (
   signature: input?.signature,
 })
 
+type AttachmentAnswerValueOutput = {
+  answer: string
+  answerArray?: string[]
+}
+
 /** The filename, never the file contents. */
 export const computeAttachmentAnswerValue = (
   filename?: string,
-): SingleAnswerValueOutput => ({
+  names?: string[],
+): AttachmentAnswerValueOutput => ({
   answer: filename ?? '',
+  ...(names && { answerArray: names }),
 })
 
 export const computeSectionAnswerValue = (): SectionAnswerValueOutput => ({
