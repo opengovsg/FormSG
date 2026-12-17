@@ -968,7 +968,20 @@ export const getQuestionAnswerPairsForMultipleFields = ({
     const questionTitle = currentFormField.title
     const response = responses[currentFormField._id]
 
-    if (!response || !questionTitle) continue
+    if (!questionTitle) continue
+    // Section headers never carry a response (the FE skips them), so emit
+    // them from the form definition. The email template styles them as
+    // headings; the JSON dump excludes them via NON_RESPONSE_FIELD_TYPES.
+    if (currentFormField.fieldType === BasicField.Section) {
+      questionAnswerPairs.push({
+        question: questionTitle,
+        answer: '',
+        fieldType: BasicField.Section,
+      })
+      continue
+    }
+
+    if (!response) continue
     const questionAnswerPairsForCurrentFormField =
       getQuestionAnswerPairsForOneField({
         formField: currentFormField,
