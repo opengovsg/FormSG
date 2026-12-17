@@ -105,7 +105,7 @@ export const getSubmission = async (
   responseId: string,
   responseMode: FormResponseMode,
 ): Promise<EmailSubmission> => {
-  const subject = `formsg-auto: ${formName} (#${responseId})`
+  const subject = `Response received - ${formName} (${responseId})`
 
   const emails = await getEmailsBy((e) => e.subject === subject)
 
@@ -164,10 +164,11 @@ export const getAutoreplyEmail = async (
   responseId: string,
   recipient: string,
 ): Promise<MailData> => {
+  // EmailTemplate renders the Response ID label and value as separate nodes,
+  // so match on the ID alone.
   const emails = await getEmailsBy(
     (email) =>
-      email.to[0].address === recipient &&
-      email.html.includes(`Response ID: ${responseId}`),
+      email.to[0].address === recipient && email.html.includes(responseId),
   )
 
   const lastEmail = emails.pop()
