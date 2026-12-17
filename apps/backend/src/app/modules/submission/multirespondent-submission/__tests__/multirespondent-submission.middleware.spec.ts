@@ -1893,44 +1893,6 @@ describe('Multirespondent Submission Middleware', () => {
             2,
           )
         })
-
-        it('ignores webhookFormat and enableMrfWebhooks on generic (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
-
-        it('ignores webhookFormat and enableMrfWebhooks on zapier (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
       })
     })
   })

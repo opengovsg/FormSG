@@ -157,7 +157,6 @@ const PLUMBER_URL = 'https://plumber.gov.sg/webhooks/payment'
 const growthbookWith = ({ sharedAttachmentBucket = true } = {}) =>
   new GrowthBook({
     features: {
-      [featureFlags.enableMrfWebhooks]: { defaultValue: true },
       [featureFlags.mrfPayments]: { defaultValue: true },
       [featureFlags.mrfV1AttachmentsSharedBucket]: {
         defaultValue: sharedAttachmentBucket,
@@ -619,7 +618,6 @@ describe('[GATE] payment webhook delivery', () => {
       isPayment: true,
       webhookUrl: GENERIC_URL,
       isRetryEnabled: false,
-      enabled: true,
       expectedSnapshots: 1,
     },
     {
@@ -627,7 +625,6 @@ describe('[GATE] payment webhook delivery', () => {
       isPayment: false,
       webhookUrl: GENERIC_URL,
       isRetryEnabled: false,
-      enabled: true,
       expectedSnapshots: 0,
     },
     {
@@ -635,15 +632,6 @@ describe('[GATE] payment webhook delivery', () => {
       isPayment: true,
       webhookUrl: '',
       isRetryEnabled: true,
-      enabled: true,
-      expectedSnapshots: 1,
-    },
-    {
-      name: 'payment with generic webhooks off',
-      isPayment: true,
-      webhookUrl: GENERIC_URL,
-      isRetryEnabled: true,
-      enabled: false,
       expectedSnapshots: 1,
     },
     {
@@ -651,18 +639,11 @@ describe('[GATE] payment webhook delivery', () => {
       isPayment: true,
       webhookUrl: PLUMBER_URL,
       isRetryEnabled: true,
-      enabled: true,
       expectedSnapshots: 1,
     },
   ] as const)(
     'writes $expectedSnapshots V1 snapshots for $name, independently of send eligibility',
-    async ({
-      isPayment,
-      webhookUrl,
-      isRetryEnabled,
-      enabled,
-      expectedSnapshots,
-    }) => {
+    async ({ isPayment, webhookUrl, isRetryEnabled, expectedSnapshots }) => {
       const input = await prepare({
         withAttachments: true,
         webhookUrl,
@@ -671,7 +652,6 @@ describe('[GATE] payment webhook delivery', () => {
       const flags = new GrowthBook({
         features: {
           [featureFlags.mrfPayments]: { defaultValue: true },
-          [featureFlags.enableMrfWebhooks]: { defaultValue: enabled },
           [featureFlags.mrfV1AttachmentsSharedBucket]: { defaultValue: true },
         },
       })
@@ -760,25 +740,14 @@ describe('[GATE] payment webhook delivery', () => {
       name: 'URL added',
       beforeUrl: '',
       afterUrl: GENERIC_URL,
-      webhooksEnabled: true,
       isRetryEnabled: false,
       expectedVersion: 2.1,
-      editWorkflow: false,
-    },
-    {
-      name: 'generic to Plumber',
-      beforeUrl: GENERIC_URL,
-      afterUrl: PLUMBER_URL,
-      webhooksEnabled: false,
-      isRetryEnabled: true,
-      expectedVersion: 4,
       editWorkflow: false,
     },
     {
       name: 'Plumber to generic',
       beforeUrl: PLUMBER_URL,
       afterUrl: GENERIC_URL,
-      webhooksEnabled: true,
       isRetryEnabled: true,
       expectedVersion: 2.1,
       editWorkflow: false,
@@ -787,7 +756,6 @@ describe('[GATE] payment webhook delivery', () => {
       name: 'URL changed',
       beforeUrl: GENERIC_URL,
       afterUrl: 'https://example.com/new',
-      webhooksEnabled: true,
       isRetryEnabled: true,
       expectedVersion: 2.1,
       editWorkflow: false,
@@ -796,7 +764,6 @@ describe('[GATE] payment webhook delivery', () => {
       name: 'workflow edited after submission',
       beforeUrl: GENERIC_URL,
       afterUrl: GENERIC_URL,
-      webhooksEnabled: true,
       isRetryEnabled: true,
       expectedVersion: 2.1,
       editWorkflow: true,
@@ -805,16 +772,6 @@ describe('[GATE] payment webhook delivery', () => {
       name: 'URL removed',
       beforeUrl: GENERIC_URL,
       afterUrl: '',
-      webhooksEnabled: true,
-      isRetryEnabled: true,
-      expectedVersion: undefined,
-      editWorkflow: false,
-    },
-    {
-      name: 'generic flag still off',
-      beforeUrl: GENERIC_URL,
-      afterUrl: GENERIC_URL,
-      webhooksEnabled: false,
       isRetryEnabled: true,
       expectedVersion: undefined,
       editWorkflow: false,
@@ -824,7 +781,6 @@ describe('[GATE] payment webhook delivery', () => {
     async ({
       beforeUrl,
       afterUrl,
-      webhooksEnabled,
       isRetryEnabled,
       expectedVersion,
       editWorkflow,
@@ -849,14 +805,7 @@ describe('[GATE] payment webhook delivery', () => {
         await input.form.updateOne({ $set: { workflow: [{}, {}] } })
       const originalObjects = [...objects]
       jest.mocked(aws.s3.send).mockClear()
-      await confirm(
-        payment!,
-        new GrowthBook({
-          features: {
-            [featureFlags.enableMrfWebhooks]: { defaultValue: webhooksEnabled },
-          },
-        }),
-      )
+      await confirm(payment!, new GrowthBook())
       expect(posted).toHaveLength(expectedVersion === undefined ? 0 : 1)
       expect([...objects]).toEqual(originalObjects)
       const data = posted[0]
@@ -971,12 +920,7 @@ describe('[GATE] payment webhook delivery', () => {
   })
   it('blocks new payment submissions before the V1 snapshot write and PaymentIntent creation when mrf-payments is off', async () => {
     const input = await prepare({ withAttachments: true })
-    const response = await submitThroughRoute(
-      input,
-      new GrowthBook({
-        features: { [featureFlags.enableMrfWebhooks]: { defaultValue: true } },
-      }),
-    )
+    const response = await submitThroughRoute(input, new GrowthBook())
     expect(response.status).toBe(422)
     expect(response.body.message).toBe(
       'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',

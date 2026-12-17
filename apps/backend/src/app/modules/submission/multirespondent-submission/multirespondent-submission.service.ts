@@ -1070,8 +1070,6 @@ export const createMultiRespondentFormSubmission = ({
         shouldSendMrfWebhook({
           webhookConsumerType,
           contentFormat: webhookContentFormat,
-          isMrfWebhooksEnabled:
-            growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
           workflowStepCount: form.workflow?.length ?? 0,
         })
       const shouldWriteSnapshot = shouldWriteMrfSnapshot({
@@ -1622,7 +1620,6 @@ const sendMrfInitialWebhookIfEligible = ({
   webhookFormat,
   workflowStepCount,
   isRetryEnabled,
-  growthbook,
   logMeta,
   errorMessage = 'Multirespondent submission webhook error',
 }: {
@@ -1646,8 +1643,6 @@ const sendMrfInitialWebhookIfEligible = ({
       webhookType: webhookConsumerType,
       webhookFormat,
     }),
-    isMrfWebhooksEnabled:
-      growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
     workflowStepCount,
   })
   if (!shouldSend) {
@@ -1972,7 +1967,6 @@ export const updateMultiRespondentFormSubmission = ({
   encryptedPayload,
   expectedPrevious,
   logMeta,
-  growthbook,
 }: {
   submissionId: string
   snapshottedFormDef: SnapshottedFormDef
@@ -2147,8 +2141,6 @@ export const updateMultiRespondentFormSubmission = ({
         shouldSendMrfWebhook({
           webhookConsumerType,
           contentFormat: webhookContentFormat,
-          isMrfWebhooksEnabled:
-            growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
           workflowStepCount: snapshottedFormDef.workflow?.length ?? 0,
         })
       const shouldWriteSnapshot = shouldWriteMrfSnapshot({

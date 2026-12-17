@@ -4153,18 +4153,10 @@ describe('multirespondent-submission.service', () => {
 
     const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
-    const growthbookWithFlags = ({
-      enableMrfWebhooks = false,
-    }: {
-      enableMrfWebhooks?: boolean
-    }) =>
-      ({
-        isOn: jest.fn(
-          (flag: string) =>
-            flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks,
-        ),
-        getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
-      }) as any
+    const growthbook = {
+      isOn: jest.fn(),
+      getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+    } as any
 
     const buildV4Form = (
       overrides: Partial<IPopulatedMultirespondentForm> = {},
@@ -4912,17 +4904,16 @@ describe('multirespondent-submission.service', () => {
     })
 
     it.each`
-      label                                     | webhookFormat | workflow           | enableMrfWebhooks | expectWritten
-      ${'v4, flag off'}                         | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'v4, enable-mrf-webhooks on'}           | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'v1 by default, 2 steps (not sent)'}    | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'v1 by default, 1 step (sent as V1)'}   | ${undefined}  | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'v1 explicit, 1 step (sent as V1)'}     | ${'v1'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'v1 by default, no steps (sent as V1)'} | ${undefined}  | ${[]}              | ${true}           | ${true}
-      ${'v4, 1 step'}                           | ${'v4'}       | ${oneStepWorkflow} | ${true}           | ${true}
+      label                                     | webhookFormat | workflow           | expectWritten
+      ${'v4, enable-mrf-webhooks on'}           | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'v1 by default, 2 steps (not sent)'}    | ${undefined}  | ${twoStepWorkflow} | ${false}
+      ${'v1 by default, 1 step (sent as V1)'}   | ${undefined}  | ${oneStepWorkflow} | ${true}
+      ${'v1 explicit, 1 step (sent as V1)'}     | ${'v1'}       | ${oneStepWorkflow} | ${true}
+      ${'v1 by default, no steps (sent as V1)'} | ${undefined}  | ${[]}              | ${true}
+      ${'v4, 1 step'}                           | ${'v4'}       | ${oneStepWorkflow} | ${true}
     `(
       'generic create snapshot write ($label) -> written=$expectWritten',
-      async ({ webhookFormat, workflow, enableMrfWebhooks, expectWritten }) => {
+      async ({ webhookFormat, workflow, expectWritten }) => {
         const result = await createMultiRespondentFormSubmission({
           form: buildV4Form({
             workflow,
@@ -4930,7 +4921,7 @@ describe('multirespondent-submission.service', () => {
           }),
           encryptedPayload: buildV4Payload(),
           logMeta: { action: 'test' },
-          growthbook: growthbookWithFlags({ enableMrfWebhooks }),
+          growthbook,
         })
 
         expect(result.isOk()).toBe(true)
@@ -4944,46 +4935,12 @@ describe('multirespondent-submission.service', () => {
       },
     )
 
-    it('writes only the step submitted snapshot for a generic V4 row on update when the webhook would not be delivered', async () => {
-      const Model = getMultirespondentSubmissionModel(mongoose)
-      const row = await Model.create({
-        form: mockFormId,
-        submissionType: SubmissionType.Multirespondent,
-        form_fields: [],
-        form_logics: [],
-        workflow: twoStepWorkflow,
-        submissionPublicKey: 'pk',
-        encryptedSubmissionSecretKey: 'esk',
-        encryptedContent: 'ec',
-        version: 2,
-        workflowStep: 0,
-        submittedSteps: [
-          { isApproval: false, submittedAt: new Date().toISOString() },
-        ],
-      })
-
-      const result = await updateMultiRespondentFormSubmission({
-        submissionId: row._id.toString(),
-        snapshottedFormDef: buildSnapshottedFormDef({
-          webhook: genericV4Webhook(),
-        }),
-        encryptedPayload: buildV4Payload({ workflowStep: 1 }),
-        logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: false }),
-      })
-
-      expect(result.isOk()).toBe(true)
-      expectOnlyStepSubmittedSnapshot()
-      const saved = await Model.findById(row._id)
-      expect(retryTokenOf(saved?.submittedSteps?.[1])).toBeUndefined()
-    })
-
     it('still writes a snapshot for a plumber V4 row with no flags on', async () => {
       const result = await createMultiRespondentFormSubmission({
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({}),
+        growthbook,
       })
 
       expect(result.isOk()).toBe(true)
@@ -5014,7 +4971,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form({ workflow: oneStepWorkflow, webhook }),
         encryptedPayload: buildV4Payload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
 
       expect(result._unsafeUnwrap().snapshot).toBeUndefined()
@@ -5031,7 +4988,6 @@ describe('multirespondent-submission.service', () => {
         },
       })
       const encryptedPayload = buildV4Payload()
-      const growthbook = growthbookWithFlags({ enableMrfWebhooks: true })
       const created = await createMultiRespondentFormSubmission({
         form,
         encryptedPayload,
@@ -5120,30 +5076,18 @@ describe('multirespondent-submission.service', () => {
     // ---- Send gate table ----
 
     it.each`
-      label                                | url            | webhookFormat | workflow           | enableMrfWebhooks | expectSent
-      ${'plumber, flag off'}               | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${false}          | ${true}
-      ${'plumber, flag on'}                | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v4, flag off'}            | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'generic v4, flag on'}             | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'zapier v4, flag off'}             | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'zapier v4, flag on'}              | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, 2 steps'}  | ${GENERIC_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'generic v1 explicit, 2 steps'}    | ${GENERIC_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'zapier v1 by default, 2 steps'}   | ${ZAPIER_URL}  | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'plumber, 2 steps, v1 requested'}  | ${PLUMBER_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, 1 step'}   | ${GENERIC_URL} | ${undefined}  | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 explicit, 1 step'}     | ${GENERIC_URL} | ${'v1'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v4, 1 step'}              | ${GENERIC_URL} | ${'v4'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, no steps'} | ${GENERIC_URL} | ${undefined}  | ${[]}              | ${true}           | ${true}
+      label                                | url            | webhookFormat | workflow           | expectSent
+      ${'plumber, flag on'}                | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}
+      ${'generic v4, flag on'}             | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'zapier v4, flag on'}              | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'plumber, 2 steps, v1 requested'}  | ${PLUMBER_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}
+      ${'generic v1 by default, 1 step'}   | ${GENERIC_URL} | ${undefined}  | ${oneStepWorkflow} | ${true}
+      ${'generic v1 explicit, 1 step'}     | ${GENERIC_URL} | ${'v1'}       | ${oneStepWorkflow} | ${true}
+      ${'generic v4, 1 step'}              | ${GENERIC_URL} | ${'v4'}       | ${oneStepWorkflow} | ${true}
+      ${'generic v1 by default, no steps'} | ${GENERIC_URL} | ${undefined}  | ${[]}              | ${true}
     `(
       'send gate: $label -> sent=$expectSent',
-      async ({
-        url,
-        webhookFormat,
-        workflow,
-        enableMrfWebhooks,
-        expectSent,
-      }) => {
+      async ({ url, webhookFormat, workflow, expectSent }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const form = buildV4Form({
           workflow,
@@ -5152,7 +5096,6 @@ describe('multirespondent-submission.service', () => {
               ? ({ url, isRetryEnabled: true, webhookFormat } as any)
               : genericWebhook({ url, webhookFormat }),
         })
-        const growthbook = growthbookWithFlags({ enableMrfWebhooks })
 
         // RATIONALE: The snapshot comes from the real create path rather than a
         // hand-built fixture, so the test cannot restate the format-resolution
@@ -5196,7 +5139,6 @@ describe('multirespondent-submission.service', () => {
       async ({ webhookFormat, expectedSends }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const webhook = genericWebhook({ webhookFormat })
-        const growthbook = growthbookWithFlags({ enableMrfWebhooks: true })
 
         const created = await createMultiRespondentFormSubmission({
           form: buildV4Form({ webhook }),
@@ -5266,7 +5208,7 @@ describe('multirespondent-submission.service', () => {
           }),
           encryptedPayload: buildV4Payload(),
           logMeta: {} as any,
-          growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+          growthbook,
         })
         await flushPromises()
 
@@ -5294,14 +5236,13 @@ describe('multirespondent-submission.service', () => {
     }
 
     it.each`
-      label                 | url            | enableMrfWebhooks
-      ${'plumber'}          | ${PLUMBER_URL} | ${false}
-      ${'plumber, flag on'} | ${PLUMBER_URL} | ${true}
-      ${'generic'}          | ${GENERIC_URL} | ${true}
-      ${'zapier'}           | ${ZAPIER_URL}  | ${true}
+      label                 | url
+      ${'plumber, flag on'} | ${PLUMBER_URL}
+      ${'generic'}          | ${GENERIC_URL}
+      ${'zapier'}           | ${ZAPIER_URL}
     `(
       'never puts a step token in the posted body ($label)',
-      async ({ url, enableMrfWebhooks }) => {
+      async ({ url }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const Model = getMultirespondentSubmissionModel(mongoose)
 
@@ -5342,7 +5283,7 @@ describe('multirespondent-submission.service', () => {
             }),
             encryptedPayload: buildV4Payload(),
             logMeta: {} as any,
-            growthbook: growthbookWithFlags({ enableMrfWebhooks }),
+            growthbook,
           })
         }
         await flushPromises()
@@ -5391,7 +5332,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5419,7 +5360,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5443,7 +5384,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5467,7 +5408,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5512,7 +5453,7 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 1,
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
         isEmailJsonDisabled: false,
       })
       await flushPromises()
@@ -5535,7 +5476,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5560,7 +5501,7 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 0,
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
         isEmailJsonDisabled: false,
       })
       await flushPromises()
@@ -5620,7 +5561,7 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 1,
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
         isEmailJsonDisabled: false,
       })
       await flushPromises()
@@ -5755,19 +5696,11 @@ describe('multirespondent-submission.service', () => {
         webhook: { url: webhookUrl, isRetryEnabled: true },
       } as unknown as IPopulatedForm)
 
-    const growthbookWithFlags = ({
-      enableMrfWebhooks = false,
-    }: {
-      enableMrfWebhooks?: boolean
-    }) =>
-      ({
-        isOn: jest.fn(
-          (flag: string) =>
-            flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks,
-        ),
-        getAttributes: jest.fn(() => ({})),
-        setAttributes: jest.fn(),
-      }) as any
+    const mockGrowthbook = {
+      isOn: jest.fn(),
+      getAttributes: jest.fn(() => ({})),
+      setAttributes: jest.fn(),
+    } as any
 
     afterEach(() => jest.restoreAllMocks())
 
@@ -5792,29 +5725,7 @@ describe('multirespondent-submission.service', () => {
       expect(actualResult.isOk()).toBeTrue()
     })
 
-    it('should suppress the webhook to a generic endpoint when the MRF webhook flags are off', async () => {
-      // Arrange
-      jest
-        .spyOn(FormService, 'retrieveFullFormById')
-        .mockReturnValue(
-          mockPaymentMrfFormWithWebhook(MOCK_GENERIC_WEBHOOK_URL),
-        )
-      const webhookSpy = jest.spyOn(WebhookFactory, 'sendInitialWebhook')
-
-      // Act
-      const actualResult =
-        await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
-          mockSubmission,
-          mockSubmissionId,
-          growthbookWithFlags({ enableMrfWebhooks: false }),
-        )
-
-      // Assert
-      expect(webhookSpy).not.toHaveBeenCalled()
-      expect(actualResult.isOk()).toBeTrue()
-    })
-
-    it('should fire the webhook to a generic endpoint when the MRF webhook flags are on, targeting the flags by form and admin', async () => {
+    it('should fire the webhook to a generic endpoint, targeting the flags by form and admin', async () => {
       // Arrange
       jest
         .spyOn(FormService, 'retrieveFullFormById')
@@ -5824,9 +5735,6 @@ describe('multirespondent-submission.service', () => {
       const webhookSpy = jest
         .spyOn(WebhookFactory, 'sendInitialWebhook')
         .mockReturnValue(okAsync(true))
-      const mockGrowthbook = growthbookWithFlags({
-        enableMrfWebhooks: true,
-      })
 
       // Act
       const actualResult =
