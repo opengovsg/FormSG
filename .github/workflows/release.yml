@@ -1,13 +1,15 @@
 name: Release
 
+# Re-run all jobs to redeploy the original tag, even after more merges.
+# Dispatch again on develop to include new changes. An unchanged tip reuses
+# the app tag and any SDK tag, with no new version or changelog entry.
+#
 # Cuts a release from `develop`, replacing the old laptop flow
 # (scripts/release_prep.sh) and orchestrating the whole fan-out in one run.
 #
 # The `release` job bumps versions, regenerates changelogs, commits back to
 # develop and pushes the vX.Y.Z (and, when the SDK changed, sdk-vX.Y.Z) tags
-# using the built-in GITHUB_TOKEN. Everything downstream then runs as a job in
-# THIS run via workflow_call — nothing is tag-triggered — because a GITHUB_TOKEN
-# push deliberately does not start other workflows:
+# atomically with DEPLOY_KEY. Downstream jobs use the resolved tags.
 #
 #   release ─┬─► build (build-release-image.yml)
 #            │      └─► deploy-stg ─► smoke-stg ─► deploy-prod (deploy-ecs-*.yml)
@@ -22,9 +24,6 @@ name: Release
 # after the staging app deploy and gates every production deploy: nothing
 # reaches production unless staging passes the smoke tests (push-on-green).
 #
-# NOTE: pushing the bump commit to develop with GITHUB_TOKEN requires develop's
-# branch-protection ruleset to grant a bypass to the github-actions[bot] actor.
-
 on:
   workflow_dispatch:
 
@@ -33,17 +32,45 @@ permissions:
   contents: read
 
 env:
+  RUN_ID: ${{ github.run_id }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  RELEASER: ${{ github.triggering_actor }}
   NODE_VERSION: '26.14'
   PNPM_VERSION: '10.30.3'
   CTV_VERSION: '12.6.1' # commit-and-tag-version version used by this workflow
 
 jobs:
-  release:
-    name: Cut release
+  # Serialize admission only. The next run can prepare as soon as the
+  # previous production jobs have started, including during termination wait.
+  wait-for-review:
+    name: Wait for previous production review
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     concurrency:
       group: release-cut
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require develop
+        if: github.ref != 'refs/heads/develop'
+        run: |
+          echo "::error::Select develop to dispatch a release."
+          exit 1
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Wait for earlier releases to clear production review
+        run: bash scripts/wait_for_release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  release:
+    name: Cut release
+    needs: wait-for-review
+    runs-on: ubuntu-latest
     # `release` GitHub Environment gates who can cut a tag (required reviewers
     # configured in repo settings).
     environment: release
@@ -53,29 +80,37 @@ jobs:
       pull-requests: read
     outputs:
       version: ${{ steps.version.outputs.tag }}
-      sdk-tag: ${{ steps.sdk.outputs.tag }}
+      sdk-tag: ${{ steps.guard.outputs.sdk || steps.sdk.outputs.tag }}
+      reused: ${{ steps.guard.outputs.tag != '' }}
     steps:
       # actions/checkout persists the DEPLOY_KEY for the origin remote, so the
       # push steps below can write the bump commit and tags back to develop.
       - name: Checkout develop
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: develop
+          ref: ${{ github.sha }}
           ssh-key: ${{ secrets.DEPLOY_KEY }}
           persist-credentials: true
           fetch-depth: 0
 
+      - name: Find an existing release for this commit
+        id: guard
+        run: bash scripts/find_release.sh
+
       - name: Configure git identity
+        if: steps.guard.outputs.tag == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Install pnpm
+        if: steps.guard.outputs.tag == ''
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Use Node.js
+        if: steps.guard.outputs.tag == ''
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -85,11 +120,19 @@ jobs:
       # locally. .internal.versionrc.js excludes packages/sdk, so this commit
       # never touches the SDK. Same config the laptop flow used.
       - name: Bump app version, regenerate changelog and tag
+        if: steps.guard.outputs.tag == ''
         run: pnpm dlx "commit-and-tag-version@$CTV_VERSION" --config .internal.versionrc.js
 
       - name: Resolve release version
         id: version
-        run: echo "tag=v$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+        env:
+          EXISTING: ${{ steps.guard.outputs.tag }}
+        run: |
+          if [[ -n "$EXISTING" ]]; then
+            git checkout --detach "refs/tags/$EXISTING"
+            echo "Reused $EXISTING at $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "tag=v$(jq -er .version package.json)" >> "$GITHUB_OUTPUT"
 
       - name: Generate changelog and test verification checklist
         continue-on-error: true
@@ -106,6 +149,7 @@ jobs:
       # does not exit non-zero when zero commits match its path filter, so the
       # guard is explicit. The publish-sdk job below consumes this output.
       - name: Bump SDK version and tag if changed
+        if: steps.guard.outputs.tag == ''
         id: sdk
         run: |
           last_sdk_tag=$(git tag --sort=-version:refname -l 'sdk-v*' | head -1)
@@ -121,31 +165,25 @@ jobs:
       # bump commit. The downstream jobs check out these tags, so they must be on
       # the remote before this job finishes.
       - name: Push commits and tags
+        if: steps.guard.outputs.tag == ''
         env:
           TAG: ${{ steps.version.outputs.tag }}
           SDK_TAG: ${{ steps.sdk.outputs.tag }}
         run: |
-          git push origin HEAD:develop
-          git push origin "refs/tags/$TAG"
+          refs=(HEAD:develop "refs/tags/$TAG")
           if [[ -n "$SDK_TAG" ]]; then
-            git push origin "refs/tags/$SDK_TAG"
+            refs+=("refs/tags/$SDK_TAG")
           fi
+          git push --atomic origin "${refs[@]}"
+          echo "Released $TAG." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Update GitHub Releases page
+      - name: Ensure GitHub release exists
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Updating existing GitHub release $TAG with regenerated release notes."
-            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-              -f "tag_name=$TAG" \
-              --jq .body > .release_notes.md
-            gh release edit "$TAG" --notes-file .release_notes.md
-          else
-            gh release create "$TAG" \
-              --verify-tag \
-              --generate-notes
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --generate-notes
           fi
 
   # ---- Fan-out: every job below runs in this same run via workflow_call. ----
@@ -164,6 +202,8 @@ jobs:
 
   announce-release:
     name: Post the release thread to Slack
+    outputs:
+      ts: ${{ steps.post.outputs.ts }}
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -173,6 +213,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.release.outputs.version }}
+      REUSED: ${{ needs.release.outputs.reused }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_RELEASE_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
     steps:
@@ -181,7 +222,8 @@ jobs:
           persist-credentials: false
 
       - name: Post the release thread
-        run: ./scripts/announce_release.sh
+        id: post
+        run: ./scripts/notify_prod_approval.sh start
 
   deploy-stg:
     name: Deploy app to stg
@@ -229,6 +271,9 @@ jobs:
     secrets: inherit
 
   deploy-pdf-gen-prod:
+    concurrency:
+      group: release-pdf-gen-prod
+      cancel-in-progress: false
     name: Deploy PDF generator to production
     needs: [release, build, smoke-stg]
     permissions:
@@ -251,6 +296,9 @@ jobs:
     secrets: inherit
 
   deploy-scheduled-closure-prod:
+    concurrency:
+      group: release-scheduled-closure-prod
+      cancel-in-progress: false
     name: Deploy scheduled closure to production
     needs: [release, build, smoke-stg]
     permissions:
@@ -273,6 +321,9 @@ jobs:
     secrets: inherit
 
   deploy-virus-scanner-prod:
+    concurrency:
+      group: release-virus-scanner-prod
+      cancel-in-progress: false
     name: Deploy virus scanner to production
     needs: [release, build, smoke-stg]
     permissions:
@@ -285,7 +336,10 @@ jobs:
 
   notify-prod-approval:
     name: Notify Slack of production approval
-    needs: [release, smoke-stg]
+    outputs:
+      ts: ${{ steps.watch.outputs.ts }}
+    needs: [release, smoke-stg, announce-release]
+    if: ${{ !cancelled() && needs.smoke-stg.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     continue-on-error: true
@@ -294,24 +348,59 @@ jobs:
       actions: read
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ github.run_id }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       VERSION: ${{ needs.release.outputs.version }}
-      RELEASER: ${{ github.triggering_actor }}
+      REUSED: ${{ needs.release.outputs.reused }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_RELEASE_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
-      SLACK_MENTION_GROUP_ID: S0408EGKLJX
+      SLACK_MENTION_GROUP_ID: ${{ vars.SLACK_RELEASE_MENTION_GROUP_ID || 'S0408EGKLJX' }}
+      SLACK_THREAD_TS: ${{ needs.announce-release.outputs.ts }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
 
       - name: Watch for production approval
+        id: watch
         run: ./scripts/notify_prod_approval.sh watch
 
       - name: Mark the Slack message as cancelled
         if: cancelled()
         run: ./scripts/notify_prod_approval.sh cancelled
+
+  notify-result:
+    name: Report deployment result in Slack
+    needs:
+      - release
+      - announce-release
+      - notify-prod-approval
+      - build
+      - deploy-stg
+      - smoke-stg
+      - deploy-pdf-gen-stg
+      - deploy-scheduled-closure-stg
+      - deploy-virus-scanner-stg
+      - deploy-pdf-gen-prod
+      - deploy-scheduled-closure-prod
+      - deploy-virus-scanner-prod
+      - deploy-prod
+    if: ${{ always() && (needs.announce-release.outputs.ts || needs.notify-prod-approval.outputs.ts) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Update release thread
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          REUSED: ${{ needs.release.outputs.reused }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_RELEASE_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_RELEASE_CHANNEL_ID }}
+          SLACK_THREAD_TS: ${{ needs.announce-release.outputs.ts || needs.notify-prod-approval.outputs.ts }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: ./scripts/notify_prod_approval.sh result
 
   # SDK publishing is scoped to the `publish-sdk` GitHub Environment, not the
   # whole release workflow. Configure npm's trusted publisher as:
