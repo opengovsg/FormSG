@@ -32,13 +32,15 @@ export type YesNoAnswerV4 = { value: 'Yes' | 'No' }
 export type VerifiableAnswerV4 = { value: string; signature?: string }
 export type RadioAnswerV4 = { value: string; isOthersInput: boolean }
 export type CheckboxAnswerV4 = { value: string[]; othersInput?: string }
-export type AttachmentFileV4 = {
-  filename: string
+type AttachmentMetadata = {
   hasBeenScanned: boolean
   md5Hash?: string
 }
+export type AttachmentFileV4 = AttachmentMetadata & {
+  filename: string
+}
 export type AttachmentAnswerV4 =
-  | { value: string; hasBeenScanned: boolean; md5Hash?: string }
+  | (AttachmentMetadata & { value: string })
   | { value: AttachmentFileV4[] }
 export type TableRowV4 = {
   rowNum: number
