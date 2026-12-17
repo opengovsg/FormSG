@@ -21,6 +21,7 @@ import {
   SmsSendError,
 } from '../../services/postman-sms/postman-sms.errors'
 import { HashingError } from '../../utils/hash'
+import { verificationErrorKey } from '../../utils/i18n-error/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -61,8 +62,6 @@ import {
 } from './verification.errors'
 
 const logger = createLoggerWithLabel(module)
-const VERIFICATION_BACKEND_ERROR_KEY_PREFIX =
-  'features.publicForm.backendErrors.verification'
 
 /**
  * Evaluates whether a field is verifiable
@@ -163,32 +162,32 @@ export const mapRouteError: MapRouteError = (
     case TransactionExpiredError:
       return {
         errorMessage: 'Your session has expired, please refresh and try again.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.sessionExpired`,
+        errorMessageKey: verificationErrorKey('sessionExpired'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case OtpExpiredError:
       return {
         errorMessage: 'Your OTP has expired, please request for a new one.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.otpExpired`,
+        errorMessageKey: verificationErrorKey('otpExpired'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case OtpRetryExceededError:
       return {
         errorMessage:
           'You have entered too many invalid OTPs. Please request for a new OTP and try again.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.otpRetryExceeded`,
+        errorMessageKey: verificationErrorKey('otpRetryExceeded'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case WrongOtpError:
       return {
         errorMessage: 'Wrong OTP.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.wrongOtp`,
+        errorMessageKey: verificationErrorKey('wrongOtp'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case WaitForOtpError:
       return {
         errorMessage: `You must wait for ${WAIT_FOR_OTP_SECONDS} seconds between each OTP request.`,
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.waitForOtp`,
+        errorMessageKey: verificationErrorKey('waitForOtp'),
         errorMessageParams: {
           waitForOtpSeconds: WAIT_FOR_OTP_SECONDS,
         },
@@ -197,14 +196,14 @@ export const mapRouteError: MapRouteError = (
     case OtpRequestCountExceededError:
       return {
         errorMessage: `You have requested too many OTPs. Please refresh and try again.`,
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.otpRequestCountExceeded`,
+        errorMessageKey: verificationErrorKey('otpRequestCountExceeded'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case InvalidNumberError:
       return {
         errorMessage:
           'This phone number does not seem to be valid. Please try again with a valid phone number.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.invalidNumber`,
+        errorMessageKey: verificationErrorKey('invalidNumber'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case MalformedParametersError:
@@ -230,7 +229,7 @@ export const mapRouteError: MapRouteError = (
       return {
         errorMessage:
           'Sorry, we were unable to send the email out at this time. Please ensure that the email entered is correct. If this problem persists, please refresh and try again later.',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.mailSend`,
+        errorMessageKey: verificationErrorKey('mailSend'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case DatabasePayloadSizeError:
@@ -274,7 +273,7 @@ export const mapRouteError: MapRouteError = (
       return {
         errorMessage:
           'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
-        errorMessageKey: `${VERIFICATION_BACKEND_ERROR_KEY_PREFIX}.outdatedForm`,
+        errorMessageKey: verificationErrorKey('outdatedForm'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case HashingError:
