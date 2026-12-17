@@ -25,10 +25,6 @@ export default class CryptoBase {
     urls: EncryptedAttachmentRecords | undefined,
     filenames: Record<string, string | string[]>
   ): Promise<DecryptedAttachments | null> => {
-    // An answered multi-file question must come with its URLs.
-    for (const [id, names] of Object.entries(filenames)) {
-      if (Array.isArray(names) && names.length && !urls?.[id]) return null
-    }
     if (!urls) return {}
     // Every URL must belong to an attachment question in the answers.
     if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null

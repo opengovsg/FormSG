@@ -312,62 +312,69 @@ it.each([[{ filename: '' }], ['a.pdf'], [null]])(
   }
 )
 
-it('rejects a URL map missing an answered multi-file question before downloading', async () => {
-  const { crypto } = formsg({ mode: 'test' })
-  const keys = crypto.generate()
-  const filenames = ['one.pdf', 'two.pdf']
-  const value = filenames.join(';')
-  const attachmentDownloadUrls = { attachment: 'https://files.example/only' }
-  const legacy = crypto.encrypt(
-    [
+it.each([
+  ['omitted', undefined],
+  ['empty', {}],
+])(
+  'still decrypts answers when URLs are %s for a multi-file question, like a single-file one',
+  async (_, attachmentDownloadUrls) => {
+    const { crypto } = formsg({ mode: 'test' })
+    const keys = crypto.generate()
+    const filenames = ['one.pdf', 'two.pdf']
+    const legacy = crypto.encrypt(
+      [
+        {
+          _id: 'attachment',
+          fieldType: 'attachment',
+          question: 'ID',
+          answer: 'id.pdf',
+        },
+        {
+          _id: 'proof',
+          fieldType: 'attachment',
+          question: 'Proof',
+          answer: filenames.join(';'),
+          answerArray: filenames,
+        },
+      ],
+      keys.publicKey
+    )
+    const v4 = cryptoV4.encrypt(
       {
-        _id: 'attachment',
-        fieldType: 'attachment',
-        question: 'ID',
-        answer: 'id.pdf',
+        ...responses,
+        proof: {
+          ...responses.attachment,
+          answer: multiFileAnswer(filenames),
+        },
       },
-      {
-        _id: 'proof',
-        fieldType: 'attachment',
-        question: 'Proof',
-        answer: value,
-        answerArray: filenames,
-      },
-    ],
-    keys.publicKey
-  )
-  const v4 = cryptoV4.encrypt(
-    {
-      ...responses,
-      proof: {
-        ...responses.attachment,
-        answer: multiFileAnswer(filenames),
-      },
-    },
-    keys.publicKey
-  )
-  const results = [
-    crypto.decryptWithAttachments(keys.secretKey, {
-      encryptedContent: legacy,
-      version: 1,
-      attachmentDownloadUrls,
-    }),
-    cryptoV4.decryptWithAttachments(keys.secretKey, {
-      ...v4,
-      version: 4,
-      attachmentDownloadUrls,
-    }),
-  ]
-  results.push(
-    crypto.decryptWithAttachments(keys.secretKey, {
-      encryptedContent: legacy,
-      version: 1,
-    }),
-    cryptoV4.decryptWithAttachments(keys.secretKey, { ...v4, version: 4 })
-  )
-  expect(mockAxios.get).not.toHaveBeenCalled()
-  await expect(Promise.all(results)).resolves.toEqual([null, null, null, null])
-})
+      keys.publicKey
+    )
+
+    const [legacyResult, v4Result] = await Promise.all([
+      crypto.decryptWithAttachments(keys.secretKey, {
+        encryptedContent: legacy,
+        version: 1,
+        attachmentDownloadUrls,
+      }),
+      cryptoV4.decryptWithAttachments(keys.secretKey, {
+        ...v4,
+        version: 4,
+        attachmentDownloadUrls,
+      }),
+    ])
+
+    expect(mockAxios.get).not.toHaveBeenCalled()
+    expect(legacyResult?.attachments).toEqual({})
+    expect(legacyResult?.content.responses.map(({ _id }) => _id)).toEqual([
+      'attachment',
+      'proof',
+    ])
+    expect(v4Result?.attachments).toEqual({})
+    expect(v4Result?.content.responses.proof.answer).toEqual(
+      multiFileAnswer(filenames)
+    )
+  }
+)
 
 it.each([1, 2])(
   'preserves the order of %i files in legacy and V4 answers',
