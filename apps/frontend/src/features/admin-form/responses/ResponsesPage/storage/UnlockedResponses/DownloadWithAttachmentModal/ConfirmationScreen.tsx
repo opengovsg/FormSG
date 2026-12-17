@@ -129,9 +129,7 @@ export const ConfirmationScreen = ({
   isResponsesCountHidden,
 }: ConfirmationScreenProps): JSX.Element => {
   const isCsvOnly = isCsvOnlyDownload(downloadOptions)
-  const isOneZipEnabled = useFeatureIsOn(
-    featureFlags.attachmentsMultiUploadAndOneZip,
-  )
+  const isOneZipEnabled = useFeatureIsOn(featureFlags.attachmentsOneZip)
   const isVersionSwitchShown = isOneZipEnabled && !isCsvOnly
   const isOneZip = useIsOneZipDownload()
   const isFolderNamePickerOn = useFeatureIsOn(

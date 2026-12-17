@@ -18,7 +18,7 @@ export const useResponsesDownloadVersion = () => {
 }
 
 export const useIsOneZipDownload = (): boolean => {
-  const isEnabled = useFeatureIsOn(featureFlags.attachmentsMultiUploadAndOneZip)
+  const isEnabled = useFeatureIsOn(featureFlags.attachmentsOneZip)
   const [version] = useResponsesDownloadVersion()
   return isEnabled && version !== 'v1'
 }

@@ -129,7 +129,7 @@ ConfirmationScreenPdfsOnlyDesktop.args = {
 
 const oneZipGrowthBook = new GrowthBook({
   features: {
-    [featureFlags.attachmentsMultiUploadAndOneZip]: { defaultValue: true },
+    [featureFlags.attachmentsOneZip]: { defaultValue: true },
   },
 })
 
