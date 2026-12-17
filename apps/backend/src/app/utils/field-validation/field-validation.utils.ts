@@ -73,7 +73,7 @@ export const checkIsResponseChangedV4 = ({
       const p = prevResponse.answer as ParsedClearAttachmentAnswerV4
       return (
         a.filename !== p.filename ||
-        a.value !== p.value ||
+        !isEqual(a.value, p.value) ||
         a.content !== p.content
       )
     }
