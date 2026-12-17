@@ -49,8 +49,12 @@ describe('downloadAndDecryptAttachmentFiles', () => {
         question: 'Docs',
         fieldType: 'attachment',
         answerArray: ['b.pdf', 'a.pdf'],
+        attachmentFiles: [
+          { id: 'fileB', filename: 'b.pdf' },
+          { id: 'fileA', filename: 'a.pdf' },
+        ],
       },
-      { 'id:1': 'second', 'id:0': 'first' },
+      { 'id:fileA': 'second', 'id:fileB': 'first', id: 'webhook copy' },
     )
     if (!files) throw new Error('Missing files')
     fetchMock.mockImplementation(async () => okResponse())

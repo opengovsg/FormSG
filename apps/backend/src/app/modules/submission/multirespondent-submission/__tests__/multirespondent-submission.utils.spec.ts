@@ -1578,10 +1578,14 @@ describe('multirespondent-submission.utils', () => {
         '1': {
           fieldType: BasicField.Attachment,
           answer: {
-            value: [
-              { filename: 'a.pdf', hasBeenScanned: true },
-              { filename: 'b.jpg', hasBeenScanned: true },
-            ],
+            fileB: {
+              order: 1,
+              value: { filename: 'b.jpg', hasBeenScanned: true },
+            },
+            fileA: {
+              order: 0,
+              value: { filename: 'a.pdf', hasBeenScanned: true },
+            },
           },
           question: 'File Upload',
           provenance: {},

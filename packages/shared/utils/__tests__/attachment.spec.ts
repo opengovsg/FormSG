@@ -40,6 +40,16 @@ describe('V4 attachment answers', () => {
     expect(formatAttachmentAnswerV4(files)).toBe('a.pdf;b.jpg')
   })
 
+  it('reads the files while the server still holds their names and content', () => {
+    expect(
+      getAttachmentFilenames({
+        ...files,
+        filename: 'a.pdf;b.jpg',
+        content: [],
+      }),
+    ).toEqual(['a.pdf', 'b.jpg'])
+  })
+
   it.each([
     { value: 'a.pdf', hasBeenScanned: true },
     { first: { order: 0, value: {} } },
@@ -82,7 +92,12 @@ describe('findInvalidFileNameReason', () => {
 
 describe('parseAttachmentId', () => {
   it('distinguishes whole attachments from individual files', () => {
+    const fileId = '6b23c3d63639a7a25df81b4a'
     expect(parseAttachmentId('field')).toEqual({ fieldId: 'field' })
+    expect(parseAttachmentId(`field:${fileId}`)).toEqual({
+      fieldId: 'field',
+      fileId,
+    })
     expect(parseAttachmentId('field:0')).toEqual({ fieldId: 'field', index: 0 })
     expect(parseAttachmentId(`field:${MAX_ATTACHMENTS_PER_FIELD}`)).toEqual({
       fieldId: 'field',

@@ -44,7 +44,9 @@ const getFieldIdToAttachmentsMap = (
 
   for (const [fieldId, response] of Object.entries(responses)) {
     if (isAttachmentResponseV4(response)) {
-      addAttachmentFiles(attachmentsMap, fieldId, response.answer.content)
+      addAttachmentFiles(attachmentsMap, fieldId, response.answer.content, {
+        byPosition: true,
+      })
     }
   }
   return attachmentsMap

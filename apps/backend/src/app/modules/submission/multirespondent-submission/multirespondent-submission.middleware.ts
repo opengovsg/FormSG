@@ -77,6 +77,7 @@ import {
   scanAttachmentResponse,
   scanAttachments,
   toEmailAttachments,
+  toStoredAttachmentAnswer,
 } from '../attachments'
 import { FormsgReqBodyExistsError } from '../encrypt-submission/encrypt-submission.errors'
 import { CreateFormsgAndRetrieveFormMiddlewareHandlerType } from '../encrypt-submission/encrypt-submission.types'
@@ -1338,17 +1339,7 @@ export const encryptSubmission = async (
     const { answer } = response
     const strippedAttachment = {
       ...response,
-      answer: {
-        ...('hasBeenScanned' in answer
-          ? {
-              value: answer.value,
-              hasBeenScanned: answer.hasBeenScanned,
-              md5Hash: answer.md5Hash,
-            }
-          : { value: answer.value }),
-        filename: undefined,
-        content: undefined,
-      },
+      answer: toStoredAttachmentAnswer(answer),
     } satisfies StrippedAttachmentResponseV4
     strippedAttachmentResponses[id] = strippedAttachment
 

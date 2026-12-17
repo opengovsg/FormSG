@@ -107,7 +107,7 @@ export const constructAttachmentValidator: AttachmentValidatorConstructor = (
 
 // V4
 // V4 attachment: answer = { value: string (filename), hasBeenScanned: boolean, md5Hash? }
-// or, for several files, { value: { filename, hasBeenScanned, md5Hash? }[] }
+// or, for several files, { [fileId]: { order, value: { filename, hasBeenScanned, md5Hash? } } }
 // Plus content: Buffer and filename: string injected by the server (ParsedClearAttachmentFieldResponseV4)
 
 const isParsedClearAttachmentResponseV4: ResponseValidator<

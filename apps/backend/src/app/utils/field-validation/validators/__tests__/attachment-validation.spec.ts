@@ -276,12 +276,9 @@ describe('Attachment validation', () => {
 describe('Attachment field validation V4', () => {
   const formId = new ObjectId().toHexString()
 
-  const makeAttachmentResponseV4 = (answer: {
-    value: string | { filename: string }[]
-    filename: string
-    content: Buffer
-    hasBeenScanned: boolean
-  }): ParsedClearFormFieldResponseV4 =>
+  const makeAttachmentResponseV4 = (
+    answer: { filename: string; content: Buffer } & Record<string, unknown>,
+  ): ParsedClearFormFieldResponseV4 =>
     ({
       fieldType: BasicField.Attachment,
       question: 'Attachment',
@@ -507,10 +504,16 @@ describe('Attachment field validation V4', () => {
   })
 
   describe('Validation of file types', () => {
-    const validate = (answer: {
-      value: string | { filename: string }[]
-      filename: string
-    }) =>
+    const filesAnswer = (names: string[]) => ({
+      ...Object.fromEntries(
+        names.map((filename, order) => [
+          `file-${order}`,
+          { order, value: { filename, hasBeenScanned: true } },
+        ]),
+      ),
+      filename: names.join(';'),
+    })
+    const validate = (answer: { filename: string } & Record<string, unknown>) =>
       validateFieldV4({
         formId,
         formField: generateDefaultFieldV4(BasicField.Attachment, {
@@ -519,9 +522,9 @@ describe('Attachment field validation V4', () => {
           allowedFileTypes: ['.pdf'],
         }),
         response: makeAttachmentResponseV4({
+          ...('value' in answer && { hasBeenScanned: false }),
           ...answer,
           content: Buffer.alloc(1),
-          hasBeenScanned: false,
         }),
         isVisible: true,
       })
@@ -537,18 +540,8 @@ describe('Attachment field validation V4', () => {
     })
 
     it('checks every filename in a multi-file answer', () => {
-      expect(
-        validate({
-          value: [{ filename: 'a.pdf' }],
-          filename: 'a.pdf',
-        }).isOk(),
-      ).toBe(true)
-      expect(
-        validate({
-          value: [{ filename: 'b.jpg' }, { filename: 'a.pdf' }],
-          filename: 'b.jpg;a.pdf',
-        }).isErr(),
-      ).toBe(true)
+      expect(validate(filesAnswer(['a.pdf'])).isOk()).toBe(true)
+      expect(validate(filesAnswer(['b.jpg', 'a.pdf'])).isErr()).toBe(true)
     })
   })
 

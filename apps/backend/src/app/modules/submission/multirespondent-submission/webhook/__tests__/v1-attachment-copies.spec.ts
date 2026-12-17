@@ -357,13 +357,26 @@ describe('[GATE] V1 attachment form-key copies', () => {
   it('decrypts each original in a multi-file V1 delivery with the form key', async () => {
     const args = await prepareSubmission()
     const files = [
-      { filename: 'a.txt', content: ATTACHMENT_PLAINTEXT },
-      { filename: 'b.txt', content: SECOND_ATTACHMENT.content },
+      {
+        id: String(new ObjectId()),
+        filename: 'a.txt',
+        content: ATTACHMENT_PLAINTEXT,
+      },
+      {
+        id: String(new ObjectId()),
+        filename: 'b.txt',
+        content: SECOND_ATTACHMENT.content,
+      },
     ]
     const response = args.encryptedPayload.responses[attachmentId]
     response.answer = {
+      ...Object.fromEntries(
+        files.map(({ id, filename }, order) => [
+          id,
+          { order, value: { filename, hasBeenScanned: true } },
+        ]),
+      ),
       filename: response.answer.filename,
-      value: files.map(({ filename }) => ({ filename, hasBeenScanned: true })),
       content: files,
     }
     const field = args.form.form_fields.find(
@@ -384,9 +397,9 @@ describe('[GATE] V1 attachment form-key copies', () => {
       data,
     )
     expect(result?.attachments[attachmentId]).toEqual(
-      files.map((file) => ({
-        ...file,
-        content: new Uint8Array(file.content),
+      files.map(({ filename, content }) => ({
+        filename,
+        content: new Uint8Array(content),
       })),
     )
   })

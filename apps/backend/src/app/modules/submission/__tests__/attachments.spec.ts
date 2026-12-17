@@ -1,7 +1,9 @@
 import { generateDefaultField } from '__tests__/unit/backend/helpers/generate-form-data'
+import { ObjectId } from 'bson'
 import { randomUUID } from 'crypto'
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { BasicField } from 'formsg-shared/types'
+import { isAttachmentFileIdValid } from 'formsg-shared/utils/attachment'
 import {
   MAX_ZIP_NESTING_DEPTH,
   MAX_ZIP_UNZIPPED_BYTES,
@@ -19,6 +21,8 @@ import {
 import { InvalidMultiAttachmentError } from 'src/app/modules/submission/submission.errors'
 import { IPopulatedForm } from 'src/types'
 import { ParsedClearAttachmentAnswerV4 } from 'src/types/api'
+
+const fileId = () => new ObjectId().toHexString()
 
 const zipFiles = (
   files: Record<string, string | Buffer>,
@@ -68,10 +72,21 @@ describe('attachments', () => {
     it('keeps each scanned file in order', async () => {
       const { result } = scanFiles({ 'b.jpg': 'b', 'a.pdf': 'a' })
 
-      expect((await result)._unsafeUnwrap()).toEqual([
-        { filename: 'b.jpg', content: Buffer.from('b') },
-        { filename: 'a.pdf', content: Buffer.from('a') },
+      const files = (await result)._unsafeUnwrap()
+      expect(files).toEqual([
+        {
+          id: expect.any(String),
+          filename: 'b.jpg',
+          content: Buffer.from('b'),
+        },
+        {
+          id: expect.any(String),
+          filename: 'a.pdf',
+          content: Buffer.from('a'),
+        },
       ])
+      expect(files.every(({ id }) => isAttachmentFileIdValid(id))).toBe(true)
+      expect(files[0].id).not.toBe(files[1].id)
     })
 
     it.each([
@@ -166,8 +181,8 @@ describe('attachments', () => {
         toEmailAttachments({
           ...zip,
           content: [
-            { filename: 'a.pdf', content: Buffer.from('a') },
-            { filename: 'b.pdf', content: Buffer.from('b') },
+            { id: fileId(), filename: 'a.pdf', content: Buffer.from('a') },
+            { id: fileId(), filename: 'b.pdf', content: Buffer.from('b') },
           ],
           questionNumber,
         }),
@@ -194,7 +209,9 @@ describe('attachments', () => {
       content: Buffer.from(''),
       hasBeenScanned: true,
     }
-    const files = [{ filename: 'a.pdf', content: Buffer.from('a') }]
+    const files = [
+      { id: fileId(), filename: 'a.pdf', content: Buffer.from('a') },
+    ]
 
     it('uses the scanned filenames even with only one file', () => {
       const result = nameMultiAttachmentAnswersV4(form, [
@@ -206,13 +223,14 @@ describe('attachments', () => {
 
       const named = result._unsafeUnwrap()[0].answer
       expect(named).toMatchObject({
-        value: [
-          {
+        [files[0].id]: {
+          order: 0,
+          value: {
             filename: 'a.pdf',
             hasBeenScanned: true,
             md5Hash: attachmentHash(Buffer.from('a')),
           },
-        ],
+        },
         filename: 'a.pdf',
       })
       expect(named).not.toHaveProperty('hasBeenScanned')

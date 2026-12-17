@@ -222,17 +222,19 @@ describe('webhook.service', () => {
   })
 
   describe('sendWebhook', () => {
-    it('groups signed URLs by field in numeric order and leaves stored keys intact', async () => {
+    it('groups signed URLs by field, as a list for legacy copies and by file ID otherwise, and leaves stored keys intact', async () => {
       MockWebhookValidationModule.validateWebhookUrl.mockResolvedValueOnce()
       MockAxios.post.mockResolvedValueOnce(MOCK_AXIOS_SUCCESS_RESPONSE)
       jest
         .spyOn(S3, 'getSignedS3Url')
         .mockImplementation(async ({ Key }) => 'url-' + Key)
       const names = Array.from({ length: 11 }, (_, i) => String(i))
+      const fileIds = [String(new ObjectId()), String(new ObjectId())]
       const attachmentDownloadUrls = {
         single: 'id',
         'one:0': 'only',
         ...Object.fromEntries(names.map((i) => ['field:' + i, i]).reverse()),
+        ...Object.fromEntries(fileIds.map((id) => ['files:' + id, id])),
       }
       const view = {
         data: { ...MOCK_WEBHOOK_VIEW.data, attachmentDownloadUrls },
@@ -247,6 +249,7 @@ describe('webhook.service', () => {
               single: 'url-id',
               one: ['url-only'],
               field: names.map((i) => 'url-' + i),
+              files: Object.fromEntries(fileIds.map((id) => [id, 'url-' + id])),
             },
           },
         },

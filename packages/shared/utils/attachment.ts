@@ -41,6 +41,8 @@ export const getOrderedAttachmentFiles = (answer: unknown) => {
     return undefined
   const files = []
   for (const [id, entry] of Object.entries(answer)) {
+    // The server holds a multi-file answer's names and content beside its files until it encrypts it.
+    if (id === 'filename' || id === 'content') continue
     if (!isAttachmentFileEntry(entry)) return undefined
     files.push({ id, order: entry.order, file: entry.value })
   }
@@ -98,15 +100,21 @@ export const findInvalidFileNameReason = (names: string[]) => {
   return undefined
 }
 
-export const attachmentFileId = (fieldId: string, index: number) =>
-  `${fieldId}:${index}`
+export const ATTACHMENT_FILE_ID_REGEX = /^[0-9a-fA-F]{24}$/ // IDs should be MongoDB ObjectIDs
+
+export const isAttachmentFileIdValid = (fileId: string) =>
+  ATTACHMENT_FILE_ID_REGEX.test(fileId)
+
+export const attachmentFileId = (fieldId: string, fileId: string | number) =>
+  `${fieldId}:${fileId}`
 
 export const parseAttachmentId = (
   id: string,
-): { fieldId: string; index?: number } | undefined => {
+): { fieldId: string; fileId?: string; index?: number } | undefined => {
   const [fieldId, suffix, extra] = id.split(':')
   if (!fieldId || extra !== undefined) return
   if (suffix === undefined) return { fieldId }
+  if (isAttachmentFileIdValid(suffix)) return { fieldId, fileId: suffix }
   const index = Number(suffix)
   if (!Number.isInteger(index) || index < 0 || String(index) !== suffix) return
   return { fieldId, index }
@@ -116,8 +124,8 @@ export const hasAttachmentFiles = (
   metadata: ReadonlyMap<string, unknown> | Record<string, unknown>,
   fieldId: string,
 ) => {
-  const firstFileId = attachmentFileId(fieldId, 0)
-  return metadata instanceof Map
-    ? metadata.has(firstFileId)
-    : firstFileId in metadata
+  const prefix = attachmentFileId(fieldId, '')
+  const keys = metadata instanceof Map ? metadata.keys() : Object.keys(metadata)
+  for (const key of keys) if (key.startsWith(prefix)) return true
+  return false
 }
