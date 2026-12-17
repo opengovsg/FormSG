@@ -30,6 +30,10 @@
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/WEBHOOK_SQS_URL"
         },
         {
+          "name": "WEBHOOK_EGRESS_LANES",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/WEBHOOK_EGRESS_LANES"
+        },
+        {
           "name": "VERIFICATION_SECRET_KEY",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/VERIFICATION_SECRET_KEY"
         },
