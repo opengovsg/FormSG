@@ -1,3 +1,4 @@
+import { BasicField } from 'formsg-shared/types'
 import { cloneDeep } from 'lodash'
 import moment from 'moment-timezone'
 import { err, ok, okAsync } from 'neverthrow'
@@ -453,6 +454,34 @@ describe('mail.service', () => {
       expect(sentHtml).toContain(expectedResponseJson)
     })
 
+    it('should render the form title, response metadata and mapped answers', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const params = {
+        ...cloneDeep(MOCK_VALID_SUBMISSION_PARAMS),
+        formData: [
+          {
+            question: 'Describe the issue',
+            answerTemplate: ['first line', 'second line'],
+            answer: 'first line second line',
+            fieldType: BasicField.LongText,
+          },
+        ],
+      }
+
+      // Act
+      await mailService.sendSubmissionToAdmin(params)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain(params.form.title)
+      expect(sentHtml).toContain(params.submission.id)
+      expect(sentHtml).toContain(FORMATTED_SUBMISSION_TIME)
+      expect(sentHtml).toContain('Describe the issue')
+      // Each answerTemplate entry is its own line in the email.
+      expect(sentHtml).toMatch(/first line<br\s*\/?>second line/)
+    })
+
     it('should include submission attachments and pdf if it is provided', async () => {
       const mockValidSubmissionParamsWithPdf = cloneDeep(
         MOCK_VALID_SUBMISSION_PARAMS,
@@ -814,6 +843,54 @@ describe('mail.service', () => {
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
       expect(sendMailSpy).toHaveBeenCalledWith(defaultExpectedArg)
+      // Default message and response metadata, but no summary of answers.
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('Thank you for submitting this form.')
+      expect(sentHtml).toContain(MOCK_SENDER_NAME)
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.form.title)
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.submission.id)
+      expect(sentHtml).not.toContain('some question')
+      expect(sentHtml).not.toContain('some answer template')
+    })
+
+    it('should send the custom autoreply message in place of the default', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
+      customDataParams.autoReplyMailDatas[0].body =
+        'We will reply in 3 working days.'
+
+      // Act
+      await mailService.sendAutoReplyEmails(customDataParams)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('We will reply in 3 working days.')
+      expect(sentHtml).not.toContain('Thank you for submitting this form.')
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.submission.id)
+    })
+
+    it('should render the answers, one line per entry, if autoReply.includeFormSummary is true', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
+      customDataParams.autoReplyMailDatas[0].includeFormSummary = true
+      customDataParams.responsesData = [
+        {
+          question: 'Describe the issue',
+          answerTemplate: ['first line', 'second line'],
+          fieldType: BasicField.LongText,
+        },
+      ]
+
+      // Act
+      await mailService.sendAutoReplyEmails(customDataParams)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('Describe the issue')
+      expect(sentHtml).toMatch(/first line<br\s*\/?>second line/)
+      expect(sentHtml).not.toContain('first line,second line')
     })
 
     it('should send array of multiple autoreply mails successfully with defaults', async () => {

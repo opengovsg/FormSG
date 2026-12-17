@@ -910,7 +910,8 @@ export class MailService {
     const formQuestionAnswers: QuestionAnswer[] = responsesData.map(
       ({ question, answerTemplate, fieldType }) => ({
         question,
-        answer: String(answerTemplate), // fallback to answerTemplate if answer is empty to still show the question in the email
+        // answerTemplate holds one entry per line; keep the line breaks.
+        answer: answerTemplate.join('\n'),
         fieldType,
       }),
     )
