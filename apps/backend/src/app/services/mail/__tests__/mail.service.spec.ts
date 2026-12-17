@@ -1,3 +1,4 @@
+import { BasicField } from 'formsg-shared/types'
 import { cloneDeep } from 'lodash'
 import moment from 'moment-timezone'
 import { err, ok, okAsync } from 'neverthrow'
@@ -6,7 +7,6 @@ import Mail, { Attachment } from 'nodemailer/lib/mailer'
 import { MailSendError } from 'src/app/services/mail/mail.errors'
 import { MailService } from 'src/app/services/mail/mail.service'
 import {
-  AutoreplySummaryRenderData,
   IssueReportedNotificationData,
   MailOptions,
   SendAutoReplyEmailsArgs,
@@ -366,8 +366,6 @@ describe('mail.service', () => {
   }
 
   describe('sendSubmissionToAdmin', () => {
-    let expectedHtml: string
-
     const MOCK_VALID_SUBMISSION_PARAMS = {
       replyToEmails: ['test1@example.com', 'test2@example.com'],
       form: {
@@ -388,7 +386,6 @@ describe('mail.service', () => {
         },
       ],
       formData: [],
-      includeFormIdInResponseJson: true,
     }
 
     const FORMATTED_SUBMISSION_TIME = moment(
@@ -397,8 +394,7 @@ describe('mail.service', () => {
       .tz('Asia/Singapore')
       .format('ddd, DD MMM YYYY hh:mm:ss A')
 
-    // Should include the metadata in the front, with the form ID first
-    // since includeFormIdInResponseJson is enabled in the mock params.
+    // Should include the metadata in the front, with the form ID first.
     const EXPECTED_JSON_DATA = [
       {
         question: 'Form ID',
@@ -419,8 +415,8 @@ describe('mail.service', () => {
       return {
         to: toField,
         from: MOCK_SENDER_STRING,
-        subject: `formsg-auto: ${MOCK_VALID_SUBMISSION_PARAMS.form.title} (#${MOCK_VALID_SUBMISSION_PARAMS.submission.id})`,
-        html: expectedHtml,
+        subject: `Response received - ${MOCK_VALID_SUBMISSION_PARAMS.form.title} (${MOCK_VALID_SUBMISSION_PARAMS.submission.id})`,
+        html: expect.any(String),
         attachments: [
           ...MOCK_VALID_SUBMISSION_PARAMS.submissionAttachments,
           ...(MOCK_VALID_SUBMISSION_PARAMS.pdfAttachment
@@ -437,36 +433,17 @@ describe('mail.service', () => {
       }
     }
 
-    beforeAll(async () => {
-      const htmlData = {
-        appName: MOCK_APP_NAME,
-        formData: MOCK_VALID_SUBMISSION_PARAMS.formData,
-        formTitle: MOCK_VALID_SUBMISSION_PARAMS.form.title,
-        dataCollationData: EXPECTED_JSON_DATA,
-        refNo: MOCK_VALID_SUBMISSION_PARAMS.submission.id,
-        submissionTime: FORMATTED_SUBMISSION_TIME,
-      }
-      expectedHtml = (
-        await MailUtils.generateSubmissionToAdminHtml(htmlData)
-      )._unsafeUnwrap()
-    })
-
-    it('should include "Form ID" as the first entry of the response JSON in the standardised template', async () => {
+    it('should include "Form ID" as the first entry of the response JSON', async () => {
       // Arrange
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
-      const params = {
-        ...cloneDeep(MOCK_VALID_SUBMISSION_PARAMS),
-        useStandardisedEmailTemplate: true,
-      }
+      const params = cloneDeep(MOCK_VALID_SUBMISSION_PARAMS)
 
-      const expectedResponseJson = JSON.stringify([
-        { question: 'Form ID', answer: String(params.form._id) },
-        { question: 'Response ID', answer: params.submission.id },
-        { question: 'Timestamp', answer: FORMATTED_SUBMISSION_TIME },
-        ...params.dataCollationData,
-        // The template embeds the JSON as text, so double quotes are rendered
-        // as HTML entities.
-      ]).replace(/"/g, '&quot;')
+      // The template embeds the JSON as text, so double quotes are rendered
+      // as HTML entities.
+      const expectedResponseJson = JSON.stringify(EXPECTED_JSON_DATA).replace(
+        /"/g,
+        '&quot;',
+      )
 
       // Act
       await mailService.sendSubmissionToAdmin(params)
@@ -475,6 +452,34 @@ describe('mail.service', () => {
       expect(sendMailSpy).toHaveBeenCalledOnce()
       const sentHtml = sendMailSpy.mock.calls[0][0].html as string
       expect(sentHtml).toContain(expectedResponseJson)
+    })
+
+    it('should render the form title, response metadata and mapped answers', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const params = {
+        ...cloneDeep(MOCK_VALID_SUBMISSION_PARAMS),
+        formData: [
+          {
+            question: 'Describe the issue',
+            answerTemplate: ['first line', 'second line'],
+            answer: 'first line second line',
+            fieldType: BasicField.LongText,
+          },
+        ],
+      }
+
+      // Act
+      await mailService.sendSubmissionToAdmin(params)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain(params.form.title)
+      expect(sentHtml).toContain(params.submission.id)
+      expect(sentHtml).toContain(FORMATTED_SUBMISSION_TIME)
+      expect(sentHtml).toContain('Describe the issue')
+      // Each answerTemplate entry is its own line in the email.
+      expect(sentHtml).toMatch(/first line<br\s*\/?>second line/)
     })
 
     it('should include submission attachments and pdf if it is provided', async () => {
@@ -770,7 +775,6 @@ describe('mail.service', () => {
   })
 
   describe('sendAutoReplyEmails', () => {
-    let defaultHtml: string
     let defaultExpectedArg: MailOptions
 
     const MOCK_SENDER_NAME = 'John Doe'
@@ -806,31 +810,19 @@ describe('mail.service', () => {
       ...MOCK_AUTOREPLY_PARAMS,
       isPaymentEnabled: true,
     }
-    const DEFAULT_AUTO_REPLY_BODY =
-      `To whom it may concern,\n\nThank you for submitting this form.\n\nRegards,\n${MOCK_AUTOREPLY_PARAMS.form.admin.agency.fullName}`.split(
-        '\n',
-      )
-
-    beforeAll(async () => {
-      defaultHtml = (
-        await MailUtils.generateAutoreplyHtml({
-          submissionId: MOCK_AUTOREPLY_PARAMS.submission.id,
-          autoReplyBody: DEFAULT_AUTO_REPLY_BODY,
-        })
-      )._unsafeUnwrap()
-
+    beforeAll(() => {
       defaultExpectedArg = {
-        to: MOCK_AUTOREPLY_PARAMS.autoReplyMailDatas[0].email,
-        from: `"${MOCK_AUTOREPLY_PARAMS.form.admin.agency.fullName}" <${MOCK_SENDER_EMAIL}>`,
-        subject: `Thank you for submitting ${MOCK_AUTOREPLY_PARAMS.form.title}`,
-        html: defaultHtml,
+        to: [MOCK_AUTOREPLY_PARAMS.autoReplyMailDatas[0].email],
+        from: `${MOCK_AUTOREPLY_PARAMS.form.admin.agency.fullName} <${MOCK_SENDER_EMAIL}>`,
+        subject: `Thank you for submitting ${MOCK_AUTOREPLY_PARAMS.form.title} (${MOCK_AUTOREPLY_PARAMS.submission.id})`,
+        html: expect.any(String),
         headers: {
           // Hardcode in tests in case something changes this.
           'X-Formsg-Email-Type': 'Email confirmation',
           'X-Formsg-Form-ID': MOCK_AUTOREPLY_PARAMS.form._id,
           'X-Formsg-Submission-ID': MOCK_AUTOREPLY_PARAMS.submission.id,
         },
-        // Note this should be by default empty
+        // Nothing is attached unless the form summary is included.
         attachments: [],
       }
     })
@@ -851,6 +843,54 @@ describe('mail.service', () => {
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
       expect(sendMailSpy).toHaveBeenCalledWith(defaultExpectedArg)
+      // Default message and response metadata, but no summary of answers.
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('Thank you for submitting this form.')
+      expect(sentHtml).toContain(MOCK_SENDER_NAME)
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.form.title)
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.submission.id)
+      expect(sentHtml).not.toContain('some question')
+      expect(sentHtml).not.toContain('some answer template')
+    })
+
+    it('should send the custom autoreply message in place of the default', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
+      customDataParams.autoReplyMailDatas[0].body =
+        'We will reply in 3 working days.'
+
+      // Act
+      await mailService.sendAutoReplyEmails(customDataParams)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('We will reply in 3 working days.')
+      expect(sentHtml).not.toContain('Thank you for submitting this form.')
+      expect(sentHtml).toContain(MOCK_AUTOREPLY_PARAMS.submission.id)
+    })
+
+    it('should render the answers, one line per entry, if autoReply.includeFormSummary is true', async () => {
+      // Arrange
+      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
+      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
+      customDataParams.autoReplyMailDatas[0].includeFormSummary = true
+      customDataParams.responsesData = [
+        {
+          question: 'Describe the issue',
+          answerTemplate: ['first line', 'second line'],
+          fieldType: BasicField.LongText,
+        },
+      ]
+
+      // Act
+      await mailService.sendAutoReplyEmails(customDataParams)
+
+      // Assert
+      const sentHtml = sendMailSpy.mock.calls[0][0].html as string
+      expect(sentHtml).toContain('Describe the issue')
+      expect(sentHtml).toMatch(/first line<br\s*\/?>second line/)
+      expect(sentHtml).not.toContain('first line,second line')
     })
 
     it('should send array of multiple autoreply mails successfully with defaults', async () => {
@@ -866,8 +906,10 @@ describe('mail.service', () => {
         email: MOCK_VALID_EMAIL_3,
       })
 
-      const secondExpectedArg = cloneDeep(defaultExpectedArg)
-      secondExpectedArg.to = MOCK_VALID_EMAIL_3
+      const secondExpectedArg = {
+        ...defaultExpectedArg,
+        to: [MOCK_VALID_EMAIL_3],
+      }
 
       const expectedResponse = await Promise.allSettled([ok(true), ok(true)])
       // Act
@@ -898,10 +940,14 @@ describe('mail.service', () => {
         { email: MOCK_VALID_EMAIL_4 },
       )
 
-      const secondExpectedArg = cloneDeep(defaultExpectedArg)
-      secondExpectedArg.to = MOCK_VALID_EMAIL_3
-      const thirdExpectedArg = cloneDeep(defaultExpectedArg)
-      thirdExpectedArg.to = MOCK_VALID_EMAIL_4
+      const secondExpectedArg = {
+        ...defaultExpectedArg,
+        to: [MOCK_VALID_EMAIL_3],
+      }
+      const thirdExpectedArg = {
+        ...defaultExpectedArg,
+        to: [MOCK_VALID_EMAIL_4],
+      }
 
       // Should have error intersped somewhere.
       const expectedResponse = await Promise.allSettled([
@@ -957,7 +1003,7 @@ describe('mail.service', () => {
 
       const expectedArg = {
         ...defaultExpectedArg,
-        from: `"${customSender}" <${MOCK_SENDER_EMAIL}>`,
+        from: `${customSender} <${MOCK_SENDER_EMAIL}>`,
       }
       const expectedResponse = await Promise.allSettled([ok(true)])
 
@@ -985,26 +1031,8 @@ describe('mail.service', () => {
       customDataParams.pdfAttachment = MOCK_PDF_ATTACHMENT
       customDataParams.autoReplyMailDatas[0].includeFormSummary = true
 
-      const expectedRenderData: AutoreplySummaryRenderData = {
-        formData: MOCK_AUTOREPLY_PARAMS.responsesData,
-        formTitle: MOCK_AUTOREPLY_PARAMS.form.title,
-        formUrl: `${MOCK_APP_URL}/${MOCK_AUTOREPLY_PARAMS.form._id}`,
-        refNo: MOCK_AUTOREPLY_PARAMS.submission.id,
-        submissionTime: moment(MOCK_AUTOREPLY_PARAMS.submission.created)
-          .tz('Asia/Singapore')
-          .format('ddd, DD MMM YYYY hh:mm:ss A'),
-      }
-      const expectedMailBody = (
-        await MailUtils.generateAutoreplyHtml({
-          submissionId: MOCK_AUTOREPLY_PARAMS.submission.id,
-          autoReplyBody: DEFAULT_AUTO_REPLY_BODY,
-          ...expectedRenderData,
-        })
-      )._unsafeUnwrap()
-
       const expectedArg = {
         ...defaultExpectedArg,
-        html: expectedMailBody,
         // Attachments should be concatted with mock pdf response
         attachments: [
           ...(MOCK_AUTOREPLY_PARAMS.submissionAttachments ?? []),
@@ -1037,26 +1065,8 @@ describe('mail.service', () => {
       customDataParams.pdfAttachment = MOCK_PDF_ATTACHMENT
       customDataParams.autoReplyMailDatas[0].includeFormSummary = true
 
-      const expectedRenderData: AutoreplySummaryRenderData = {
-        formData: MOCK_AUTOREPLY_PARAMS.responsesData,
-        formTitle: MOCK_AUTOREPLY_PARAMS.form.title,
-        formUrl: `${MOCK_APP_URL}/${MOCK_AUTOREPLY_PARAMS.form._id}`,
-        refNo: MOCK_AUTOREPLY_PARAMS.submission.id,
-        submissionTime: moment(MOCK_AUTOREPLY_PARAMS.submission.created)
-          .tz('Asia/Singapore')
-          .format('ddd, DD MMM YYYY hh:mm:ss A'),
-      }
-      const expectedMailBody = (
-        await MailUtils.generateAutoreplyHtml({
-          submissionId: MOCK_AUTOREPLY_PARAMS.submission.id,
-          autoReplyBody: DEFAULT_AUTO_REPLY_BODY,
-          ...expectedRenderData,
-        })
-      )._unsafeUnwrap()
-
       const expectedArg = {
         ...defaultExpectedArg,
-        html: expectedMailBody,
         // Attachments should be concatted with mock pdf response
         attachments: [
           ...(MOCK_AUTOREPLY_PARAMS.submissionAttachments ?? []),
@@ -1089,16 +1099,8 @@ describe('mail.service', () => {
       customDataParams.pdfAttachment = MOCK_PDF_ATTACHMENT
       customDataParams.autoReplyMailDatas[0].includeFormSummary = true
 
-      const expectedMailBody = (
-        await MailUtils.generateAutoreplyHtml({
-          submissionId: MOCK_AUTOREPLY_PARAMS_PAYMENT_ENABLED.submission.id,
-          autoReplyBody: DEFAULT_AUTO_REPLY_BODY,
-        })
-      )._unsafeUnwrap()
-
       const expectedArg = {
         ...defaultExpectedArg,
-        html: expectedMailBody,
         // Attachments should not be concatted with mock pdf response
         attachments: [
           ...(MOCK_AUTOREPLY_PARAMS_PAYMENT_ENABLED.submissionAttachments ??

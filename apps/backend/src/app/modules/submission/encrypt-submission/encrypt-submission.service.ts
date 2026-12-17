@@ -1,5 +1,4 @@
 import { GrowthBook } from '@growthbook/growthbook'
-import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import { FormResponseMode, PaymentChannel } from 'formsg-shared/types'
 import mongoose from 'mongoose'
 import { err, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -297,17 +296,6 @@ export const performEncryptPostSubmissionActions = ({
         responsesData: formData,
       }).orElse(() => okAsync(undefined))
 
-      // TODO (email-standardisation): remove when email standardisation is GA
-      const useStandardisedEmailTemplate: boolean =
-        growthbook?.getFeatureValue(
-          featureFlags.standardisedEmailTemplate,
-          false,
-        ) ?? false
-
-      // TODO (formid-json): remove when Form ID in response JSON is GA
-      const includeFormIdInResponseJson: boolean =
-        growthbook?.getFeatureValue(featureFlags.formIdJson, false) ?? false
-
       const includeResponseJson = shouldIncludeEmailJson({
         growthbook,
         isEmailJsonDisabled: form.isEmailJsonDisabled,
@@ -329,8 +317,6 @@ export const performEncryptPostSubmissionActions = ({
               ? formattedDataCollationData
               : undefined,
             pdfAttachment: isAdminPdfRequired ? pdfAttachment : undefined,
-            useStandardisedEmailTemplate,
-            includeFormIdInResponseJson,
           }).mapErr((error) => {
             logger.error({
               message:
@@ -350,7 +336,6 @@ export const performEncryptPostSubmissionActions = ({
               ? pdfAttachment
               : undefined,
             isPaymentEnabled,
-            useStandardisedEmailTemplate,
           }).mapErr((error) => {
             logger.error({
               message: 'Error while sending email confirmations to respondents',

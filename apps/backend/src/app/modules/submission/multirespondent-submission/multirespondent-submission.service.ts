@@ -739,10 +739,6 @@ const sendMrfOutcomeEmails = ({
           keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
         })
 
-        // TODO (formid-json): remove when Form ID in response JSON is GA
-        const includeFormIdInResponseJson: boolean =
-          growthbook?.getFeatureValue(featureFlags.formIdJson, false) ?? false
-
         const includeResponseJson = shouldIncludeEmailJson({
           growthbook,
           isEmailJsonDisabled,
@@ -752,9 +748,7 @@ const sendMrfOutcomeEmails = ({
           ? buildMrfResponseJson({
               formFields: form.form_fields,
               responses,
-              formId: includeFormIdInResponseJson
-                ? String(form._id)
-                : undefined,
+              formId: String(form._id),
               responseId: submissionId,
               timestamp: latestSubmissionTimestamp,
               delimiter: getFormDelimiter(form.metadata),

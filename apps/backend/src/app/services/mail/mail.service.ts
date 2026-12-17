@@ -45,7 +45,6 @@ import {
 } from './mail.errors'
 import {
   AutoReplyMailData,
-  AutoreplySummaryRenderData,
   BounceNotificationHtmlData,
   FormDeactivatedNotificationHtmlData,
   FormScheduledClosureNotificationHtmlData,
@@ -54,16 +53,12 @@ import {
   MailServiceParams,
   SendAutoReplyEmailsArgs,
   SendMailOptions,
-  SendSingleAutoreplyMailArgs,
   SmsThresholdWarningNotificationHtmlData,
-  SubmissionToAdminHtmlData,
 } from './mail.types'
 import {
-  generateAutoreplyHtml,
   generateIssueReportedNotificationHtml,
   generateLoginOtpHtml,
   generatePaymentOnboardingHtml,
-  generateSubmissionToAdminHtml,
   isToFieldValid,
 } from './mail.utils'
 
@@ -271,80 +266,6 @@ export class MailService {
         })
       },
     )
-  }
-
-  /**
-   * Private function to send a single autoreply mail to recipients.
-   * @param arg the autoreply mail arguments
-   * @param arg.autoReplyMailData the main mail data to populate mail params
-   * @param arg.attachments the attachments to add to the mail
-   * @param arg.form the form mongoose object to populate the email subject or to retrieve the sender from
-   * @param arg.submission the submission mongoose object to retrieve id from for metadata
-   * @param arg.index the index metadata of this mail for logging purposes
-   */
-  #sendSingleAutoreplyMail = ({
-    autoReplyMailData,
-    attachments,
-    formSummaryRenderData,
-    form,
-    submission,
-    index,
-    isPaymentEnabled,
-  }: SendSingleAutoreplyMailArgs): ResultAsync<
-    true,
-    MailSendError | MailGenerationError
-  > => {
-    const emailSubject =
-      autoReplyMailData.subject ||
-      DEFAULT_RESPONDENT_COPY_EMAIL.subject.replace('{formTitle}', form.title)
-
-    // Sender's name appearing after "("" symbol gets truncated. Escaping it
-    // solves the problem.
-    const emailSender = (
-      autoReplyMailData.sender || form.admin.agency.fullName
-    ).replace('(', '\\(')
-
-    const autoReplyBody = (
-      autoReplyMailData.body ||
-      DEFAULT_RESPONDENT_COPY_EMAIL.content.replace(
-        '{agencyName}',
-        form.admin.agency.fullName,
-      )
-    ).split('\n')
-
-    const templateData = {
-      submissionId: submission.id,
-      autoReplyBody,
-      // Only destructure formSummaryRenderData if form summary is included
-      // and there aren't any active payment fields (defaults to false)
-      ...(autoReplyMailData.includeFormSummary &&
-        !(isPaymentEnabled ?? false) &&
-        formSummaryRenderData),
-    }
-
-    return generateAutoreplyHtml(templateData).andThen((mailHtml) => {
-      const mail: MailOptions = {
-        to: autoReplyMailData.email,
-        // Quotes necessary to allow for special characters in emailSender, e.g. comma.
-        // See https://github.com/nodemailer/nodemailer/issues/377
-        from: `"${emailSender}" <${this.#senderMail}>`,
-        subject: emailSubject,
-        // Only send attachments if the admin has the box checked for email
-        // fields.
-        attachments: autoReplyMailData.includeFormSummary ? attachments : [],
-        html: mailHtml,
-        headers: {
-          [EMAIL_HEADERS.formId]: String(form._id),
-          [EMAIL_HEADERS.submissionId]: String(submission.id),
-          [EMAIL_HEADERS.emailType]: EmailType.EmailConfirmation,
-        },
-      }
-
-      return this.#sendNodeMail(mail, {
-        mailId: `${submission.id}-${index}`,
-        formId: form._id,
-      })
-    })
   }
 
   /**
@@ -853,8 +774,6 @@ export class MailService {
     dataCollationData,
     formData,
     pdfAttachment,
-    useStandardisedEmailTemplate,
-    includeFormIdInResponseJson,
   }: {
     replyToEmails?: string[]
     form: Pick<IFormHasEmailSchema, '_id' | 'title' | 'emails'>
@@ -866,8 +785,6 @@ export class MailService {
       answer: string | number
     }[]
     pdfAttachment?: Mail.Attachment
-    useStandardisedEmailTemplate?: boolean
-    includeFormIdInResponseJson?: boolean
   }): ResultAsync<true, MailGenerationError | MailSendError> => {
     const logMeta = {
       action: 'sendSubmissionToAdmin',
@@ -897,105 +814,41 @@ export class MailService {
       .tz('Asia/Singapore')
       .format('ddd, DD MMM YYYY hh:mm:ss A')
 
-    // Add in additional metadata to dataCollationData.
-    // Unshift is not used as it mutates the array.
-    const htmlData: SubmissionToAdminHtmlData = {
-      appName: this.#appName,
+    // Form ID comes first so admins feeding this JSON through an automation
+    // can tell which form a response came from. Form ID is the stable
+    // identifier automations should route on.
+    const fullDataCollationData = dataCollationData && [
+      { question: 'Form ID', answer: formId },
+      { question: 'Response ID', answer: refNo },
+      { question: 'Timestamp', answer: submissionTime },
+      ...dataCollationData,
+    ]
+
+    const formQuestionAnswers: QuestionAnswer[] = formData.map(
+      ({ question, answerTemplate, fieldType }) => ({
+        question,
+        answer: answerTemplate.join('\n'),
+        fieldType,
+      }),
+    )
+    const emailData: EmailData = {
       formTitle,
-      refNo,
-      submissionTime,
-      formData,
+      responseId: refNo,
+      timestamp: submissionTime,
+      formQuestionAnswers,
+      responseJson: JSON.stringify(fullDataCollationData),
     }
 
-    let fullDataCollationData
-    if (dataCollationData) {
-      fullDataCollationData = [
-        // Surface the form ID first so admins feeding this JSON through an
-        // automation can tell which form a response came from. Form ID is the
-        // stable identifier automations should route on.
-        ...(includeFormIdInResponseJson
-          ? [
-              {
-                question: 'Form ID',
-                answer: formId,
-              },
-            ]
-          : []),
-        {
-          question: 'Response ID',
-          answer: refNo,
-        },
-        {
-          question: 'Timestamp',
-          answer: submissionTime,
-        },
-        ...dataCollationData,
-      ]
-      htmlData.dataCollationData = fullDataCollationData
-    }
-
-    const adminEmails: string[] = getAdminEmails(form)
-
-    //TODO (email-standardisation): remove when email standardisation is GA
-    if (useStandardisedEmailTemplate) {
-      const formQuestionAnswers: QuestionAnswer[] = formData.map(
-        ({ question, answerTemplate, fieldType }) => ({
-          question,
-          answer: answerTemplate.join('\n'),
-          fieldType,
-        }),
-      )
-      const emailData: EmailData = {
-        formTitle,
-        responseId: refNo,
-        timestamp: submissionTime,
-        formQuestionAnswers,
-        responseJson: JSON.stringify(fullDataCollationData),
-      }
-
-      return this.#sendEmailWithTemplate({
-        emails: adminEmails,
-        formId,
-        subject: `Response received - ${formTitle} (${refNo})`,
-        htmlData: emailData,
-        attachments: attachmentsToInclude,
-        replyTo: replyToEmails?.join(', '),
-        emailType: EmailType.AdminResponse,
-        actionName: 'sendSubmissionToAdmin',
-        submissionId: refNo,
-      })
-    }
-
-    return generateSubmissionToAdminHtml(htmlData).andThen((mailHtml) => {
-      const mail: MailOptions = {
-        to: adminEmails,
-        from: this.#senderFromString,
-        subject: `formsg-auto: ${formTitle} (#${refNo})`,
-        html: mailHtml,
-        attachments: attachmentsToInclude,
-        headers: {
-          [EMAIL_HEADERS.formId]: String(form._id),
-          [EMAIL_HEADERS.submissionId]: refNo,
-          [EMAIL_HEADERS.emailType]: EmailType.AdminResponse,
-        },
-        // replyTo options only allow string format.
-        replyTo: replyToEmails?.join(', '),
-      }
-
-      return this.#sendNodeMail(mail, {
-        mailId: refNo,
-        formId: String(form._id),
-      }).mapErr((error) => {
-        // Add additional logging.
-        logger.error({
-          message: 'Error sending submission to admin email',
-          meta: {
-            action: 'sendSubmissionToAdmin',
-          },
-          error,
-        })
-        return error
-      })
+    return this.#sendEmailWithTemplate({
+      emails: getAdminEmails(form),
+      formId,
+      subject: `Response received - ${formTitle} (${refNo})`,
+      htmlData: emailData,
+      attachments: attachmentsToInclude,
+      replyTo: replyToEmails?.join(', '),
+      emailType: EmailType.AdminResponse,
+      actionName: 'sendSubmissionToAdmin',
+      submissionId: refNo,
     })
   }
 
@@ -1023,7 +876,6 @@ export class MailService {
     submissionAttachments = [],
     pdfAttachment,
     isPaymentEnabled,
-    useStandardisedEmailTemplate,
   }: SendAutoReplyEmailsArgs): Promise<
     PromiseSettledResult<
       Result<
@@ -1032,25 +884,11 @@ export class MailService {
       >
     >[]
   > => {
-    // Data to render both the submission details mail HTML body and PDF.
-
-    const strippedRenderData: AutoreplySummaryRenderData = {
-      refNo: submission.id,
-      formTitle: form.title,
-      submissionTime: moment(submission.created)
-        .tz('Asia/Singapore')
-        .format('ddd, DD MMM YYYY hh:mm:ss A'),
-      // strip answer from renderData to always use answerTemplate for email body responses
-      formData: responsesData.map(({ question, answerTemplate }) => ({
-        question,
-        answerTemplate,
-      })),
-      formUrl: `${this.#appUrl}/${form._id}`,
-    }
-
     const getAttachmentsToInclude = (mailData: AutoReplyMailData) => {
-      const shouldPdfAttachmentBeIncluded =
-        !isPaymentEnabled && mailData.includeFormSummary
+      // The form summary toggle governs everything attached to the copy:
+      // the responses in the body, the submission attachments and the PDF.
+      if (!mailData.includeFormSummary) return []
+      const shouldPdfAttachmentBeIncluded = !isPaymentEnabled
 
       if (shouldPdfAttachmentBeIncluded && !pdfAttachment) {
         logger.error({
@@ -1069,43 +907,33 @@ export class MailService {
         : [...submissionAttachments]
     }
 
+    const formQuestionAnswers: QuestionAnswer[] = responsesData.map(
+      ({ question, answerTemplate, fieldType }) => ({
+        question,
+        // answerTemplate holds one entry per line; keep the line breaks.
+        answer: answerTemplate.join('\n'),
+        fieldType,
+      }),
+    )
+    const timestamp = moment(submission.created)
+      .tz('Asia/Singapore')
+      .format('ddd, DD MMM YYYY hh:mm:ss A')
+
     // Prepare mail sending for each autoreply mail.
     return Promise.allSettled(
-      autoReplyMailDatas.map((mailData, index) => {
-        //TODO (email-standardisation): remove when email standardisation is GA
-        if (useStandardisedEmailTemplate) {
-          const formQuestionAnswers: QuestionAnswer[] = responsesData.map(
-            ({ question, answerTemplate, fieldType }) => ({
-              question,
-              answer: String(answerTemplate), // fallback to answerTemplate if answer is empty to still show the question in the email
-              fieldType,
-            }),
-          )
-
-          return this.sendRespondentCopyEmail({
-            formId: form._id,
-            formTitle: form.title,
-            responseId: submission.id,
-            timestamp: moment(submission.created)
-              .tz('Asia/Singapore')
-              .format('ddd, DD MMM YYYY hh:mm:ss A'),
-            attachments: getAttachmentsToInclude(mailData),
-            autoReplyMailData: mailData,
-            agencyName: form.admin.agency.fullName,
-            hasStatusTracker: false, // encrypt mode emails has no status tracker
-            ...(mailData.includeFormSummary && { formQuestionAnswers }),
-          })
-        }
-        return this.#sendSingleAutoreplyMail({
-          form,
-          submission,
+      autoReplyMailDatas.map((mailData) =>
+        this.sendRespondentCopyEmail({
+          formId: form._id,
+          formTitle: form.title,
+          responseId: submission.id,
+          timestamp,
           attachments: getAttachmentsToInclude(mailData),
           autoReplyMailData: mailData,
-          formSummaryRenderData: strippedRenderData,
-          index,
-          isPaymentEnabled,
-        })
-      }),
+          agencyName: form.admin.agency.fullName,
+          hasStatusTracker: false, // encrypt mode emails has no status tracker
+          ...(mailData.includeFormSummary && { formQuestionAnswers }),
+        }),
+      ),
     )
   }
 
