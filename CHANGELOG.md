@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.102.0](https://github.com/opengovsg/formsg/compare/v9.101.0...v9.102.0) (2026-12-17)
+
+
+### Features
+
+* **i18n:** extract text from Calendar, DatePicker and SecretKeyVerificationInput (#10818) ([#10818](https://github.com/opengovsg/formsg/commit/40d3ee0344f2979d13818f2210a7cbe4f4111f7b))
+* **login:** clarify which login methods one.gov.sg supports (#10831) ([#10831](https://github.com/opengovsg/formsg/commit/d55cc72621d0c4a300584c000a6f391e91d1ddec))
+* add a public key fingerprint to the public form view (#10829) ([#10829](https://github.com/opengovsg/formsg/commit/6624a5fecd165c0db46aae1df7cf66fcbeadcfc4))
+
+
+### Chores
+
+* **flags:** give one-zip downloads their own flag (#10836) ([#10836](https://github.com/opengovsg/formsg/commit/ebcf7dce955d3cd45c4292172de939406cbcdfdb))
+
+
+### Refactors
+
+* **i18n/submission:** map msgs to keys (#10830) ([#10830](https://github.com/opengovsg/formsg/commit/a2cfbb7908fe13766b319f310a8041ff6ddd5a78))
+* **webhooks:** remove references to email mode (#10833) ([#10833](https://github.com/opengovsg/formsg/commit/ae093398bb747132b4d88b83a078661274fece94))
+
 ## [9.101.0](https://github.com/opengovsg/formsg/compare/v9.100.0...v9.101.0) (2026-12-16)
 
 
