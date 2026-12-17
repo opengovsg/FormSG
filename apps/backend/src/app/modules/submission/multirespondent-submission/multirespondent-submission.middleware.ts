@@ -44,7 +44,6 @@ import {
   MultirespondentFormLoadedDto,
   SnapshottedFormDef,
 } from '../../../../types/api/multirespondent_submission'
-import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
@@ -71,7 +70,12 @@ import { VerifiedContentV3 } from '../../verified-content/verified-content.types
 import { attachmentHash } from '../attachment-content'
 import {
   addAttachmentFiles,
+  attachmentShapeV4,
+  getMultiAttachmentFieldIds,
   getMultiAttachmentQuestionNumbers,
+  nameMultiAttachmentAnswersV4,
+  scanAttachmentResponse,
+  scanAttachments,
   toEmailAttachments,
 } from '../attachments'
 import { FormsgReqBodyExistsError } from '../encrypt-submission/encrypt-submission.errors'
@@ -81,6 +85,7 @@ import {
   getLoginIdentityValuesFromCookies,
 } from '../login-identity-answers'
 import {
+  AttachmentTooLargeError,
   InvalidSubmissionTypeError,
   MissingSubmitterIdError,
   MrfStepLoginSuspendedError,
@@ -94,6 +99,7 @@ import {
 } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
+  areAttachmentsMoreThanLimit,
   generateHashedSubmitterId,
   generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
@@ -498,74 +504,6 @@ type IdTaggedParsedClearAttachmentResponseV4 =
   ParsedClearAttachmentFieldResponseV4 & { id: string }
 
 /**
- * Asynchronous virus scanning for storage submissions v2.1+. This is used for non-dev environments.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const asyncVirusScanning = (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): ResultAsync<
-  IdTaggedParsedClearAttachmentResponseV4,
-  SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
->[] => {
-  return responses.map((response) => {
-    // we'll invoke both lambdas and one of them will be in-shadow in order
-    // for us to compare the reliability of the services
-
-    // use guardduty scan results
-    const { id, ...attachmentResponse } = response
-    return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-      attachmentResponse,
-      formId,
-    ).map(
-      (scannedResponse) =>
-        ({
-          ...scannedResponse,
-          id,
-        }) as IdTaggedParsedClearAttachmentResponseV4,
-    )
-  })
-}
-
-/**
- * Synchronous virus scanning for storage submissions v2.1+. This is used for dev environment.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const devModeSyncVirusScanning = async (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): Promise<
-  Result<
-    IdTaggedParsedClearAttachmentResponseV4,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[]
-> => {
-  const results = []
-  for (const response of responses) {
-    // await to pause for...of loop until the virus scanning and downloading of clean file is completed.
-    const { id, ...attachmentResponse } = response
-    const scannedResult =
-      await SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-        attachmentResponse,
-        formId,
-      )
-    if (scannedResult.isErr()) {
-      results.push(err(scannedResult.error))
-      break
-    }
-    results.push(
-      ok({
-        ...scannedResult.value,
-        id,
-      } as IdTaggedParsedClearAttachmentResponseV4),
-    )
-  }
-  return results
-}
-
-/**
  * Scan attachments on quarantine bucket and retrieve attachments from the clean bucket.
  */
 export const scanAndRetrieveAttachments = async (
@@ -600,26 +538,24 @@ export const scanAndRetrieveAttachments = async (
           value !== null,
       )
 
-  // Step 2: For each attachment, trigger lambda to scan and if it succeeds, retrieve attachment from clean bucket. Do this asynchronously.
-  const scanAndRetrieveFilesResult =
-    // On the local development environment, there is only 1 lambda and the virus scanning service WILL CRASH if multiple lambda invocations are
-    // attempted at the same time. Reference: https://www.notion.so/opengov/Encryption-Boundary-Shift-the-journey-so-far-dfc6e15fc65f45eba3dd6a9af48eebea?pvs=4#d0944ba61aad45ce988ed0474f131e59
-    // As such, in dev mode, we want to run the virus scanning synchronously. In non-dev mode, as we'll be using the lambdas on AWS, we should
-    // run the virus scanning asynchronously for better performance (lower latency).
-    // Note on .combine: if any scans or downloads error out, it will short circuit and return the first error.
-    isDev
-      ? Result.combine(
-          await devModeSyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
+  const multi = getMultiAttachmentFieldIds(respondentFormDef)
+  const formId = String(req.formsg.formDef._id)
+  const scanAndRetrieveFilesResult = await scanAttachments(
+    attachmentResponsesToRetrieve,
+    ({ id, ...response }) =>
+      scanAttachmentResponse({
+        id,
+        response,
+        isMulti: multi.has(id),
+        shape: attachmentShapeV4,
+        scan: (file) =>
+          SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
+            file,
+            formId,
           ),
-        )
-      : await ResultAsync.combine(
-          asyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
+      }).map((scanned) => ({ ...scanned, id })),
+  )
 
   if (scanAndRetrieveFilesResult.isErr()) {
     logger.error({
@@ -636,20 +572,37 @@ export const scanAndRetrieveAttachments = async (
     meta: logMeta,
   })
 
+  const attachments = scanAndRetrieveFilesResult.value.flatMap(
+    ({ id, answer }) =>
+      toEmailAttachments({
+        fieldId: id,
+        filename: answer.filename,
+        content: answer.content,
+      }),
+  )
+  if (
+    areAttachmentsMoreThanLimit(attachments, FormResponseMode.Multirespondent)
+  )
+    return sendRouteError(res, mapRouteError(new AttachmentTooLargeError()))
+
+  const namedResult = nameMultiAttachmentAnswersV4(
+    respondentFormDef,
+    scanAndRetrieveFilesResult.value,
+  )
+  if (namedResult.isErr()) {
+    return sendRouteError(res, mapRouteError(namedResult.error))
+  }
+
   // Step 3: Update responses with new values.
-  for (const idTaggedAttachmentResponse of scanAndRetrieveFilesResult.value) {
-    const { id, ...attachmentResponseRaw } = idTaggedAttachmentResponse
-    const attachmentResponse =
-      attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
+  for (const idTaggedAttachmentResponse of namedResult.value) {
+    const { id, ...attachmentResponse } = idTaggedAttachmentResponse
     const { answer } = attachmentResponse
     // A multi-file answer keeps these on each file instead.
     if ('hasBeenScanned' in answer && Buffer.isBuffer(answer.content)) {
-      // TODO: FRM-1839 Skip scanning if attachment has already been scanned
       answer.hasBeenScanned = true
       answer.md5Hash = attachmentHash(answer.content)
     }
-    req.body.responses[id] =
-      attachmentResponse as unknown as FieldResponsesV4[string]
+    req.body.responses[id] = attachmentResponse
   }
 
   return next()
@@ -929,11 +882,14 @@ export const validateMultirespondentSubmission = async (
                         /**
                          * Files are verified to have the same md5 hash, so we can safely assume that the files are the same.
                          * We should also ignore attachment names from submissions as handleDuplicatesInAttachments may rename files
+                         * A multi-file answer has no `value`, and its names were matched above
                          */
                         if (
                           incomingResField.fieldType ===
                             BasicField.Attachment &&
-                          prevResField.fieldType === BasicField.Attachment
+                          prevResField.fieldType === BasicField.Attachment &&
+                          typeof (prevResField.answer as { value?: unknown })
+                            .value === 'string'
                         ) {
                           ;(
                             incomingResField.answer as { value: string }

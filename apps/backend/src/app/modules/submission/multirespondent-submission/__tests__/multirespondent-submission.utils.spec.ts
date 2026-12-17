@@ -1565,6 +1565,44 @@ describe('multirespondent-submission.utils', () => {
       ])
     })
 
+    it('lists each file in a multi-file answer', () => {
+      const formFields: FormFieldSchema[] = [
+        {
+          _id: '1',
+          title: 'File Upload',
+          fieldType: BasicField.Attachment,
+          allowMultiple: true,
+        } as IAttachmentFieldSchema,
+      ]
+      const responses = {
+        '1': {
+          fieldType: BasicField.Attachment,
+          answer: {
+            value: [
+              { filename: 'a.pdf', hasBeenScanned: true },
+              { filename: 'b.jpg', hasBeenScanned: true },
+            ],
+          },
+          question: 'File Upload',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result).toEqual([
+        {
+          question: '[attachment] File Upload',
+          answer: 'a.pdf;b.jpg',
+          fieldType: BasicField.Attachment,
+        },
+      ])
+    })
+
     it('should keep the [Attachment] label when keep-v4-response-format is on', () => {
       const formFields: FormFieldSchema[] = [
         {
