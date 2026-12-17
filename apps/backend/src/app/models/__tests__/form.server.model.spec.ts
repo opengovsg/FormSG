@@ -30,9 +30,12 @@ import {
   WhitelistedSubmitterIdsWithReferenceOid,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 import { cloneDeep, map, merge, omit, orderBy, pick } from 'lodash'
 import mongoose, { Types } from 'mongoose'
+import nacl from 'tweetnacl'
+import { encodeBase64 } from 'tweetnacl-util'
 
 import { aws } from 'src/app/config/config'
 import getFormModel, {
@@ -3282,6 +3285,30 @@ describe('Form Model', () => {
         )
         // Admin should be plain admin id since form is not populated.
         expect(actual.admin).toBeInstanceOf(ObjectId)
+      })
+
+      it('should return a fingerprint of the public key on storage and multirespondent forms', async () => {
+        const publicKey = encodeBase64(nacl.box.keyPair().publicKey)
+        const forms = await Promise.all(
+          [FormResponseMode.Encrypt, FormResponseMode.Multirespondent].map(
+            (responseMode) =>
+              Form.create({
+                admin: populatedAdmin._id,
+                responseMode,
+                title: 'mock fingerprint form',
+                publicKey,
+              }),
+          ),
+        )
+
+        for (const form of forms) {
+          const actual = form.getPublicView()
+          expect(actual).toHaveProperty(
+            'publicKeyFingerprint',
+            getPublicKeyFingerprint(publicKey),
+          )
+          expect(actual.publicKeyFingerprint).toBeDefined()
+        }
       })
 
       it('should correctly return public view of populated encrypt mode form', async () => {
