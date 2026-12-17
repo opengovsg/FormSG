@@ -11,6 +11,9 @@ import {
   useBreakpointValue,
   useDisclosure,
 } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
+
+import { featureFlags } from 'formsg-shared/constants'
 
 import Button from '~components/Button'
 import { ModalCloseButton } from '~components/Modal'
@@ -27,6 +30,7 @@ export const GuidedSetupToggle = (): JSX.Element | null => {
   const { isOpen, onOpen, onClose } = useDisclosure()
   const { isGuidedSetup, setGuidedSetup } = useGuidedSetupPreference()
   const { formWorkflow } = useAdminFormWorkflow()
+  const offersGuidedSetup = useFeatureIsOn(featureFlags.mrfGuidedMode)
 
   const modalSize = useBreakpointValue({ base: 'mobile', md: 'md' })
 
@@ -46,6 +50,8 @@ export const GuidedSetupToggle = (): JSX.Element | null => {
   }
 
   const label = t(`${WORKFLOW_I18N_PREFIX}.guidedMode.label`)
+
+  if (!offersGuidedSetup) return null
 
   return (
     <>

@@ -351,6 +351,10 @@ WithWorkflow.parameters = {
   },
 }
 
+export const WithWorkflowGuidedModeNotOffered = Template.bind({})
+WithWorkflowGuidedModeNotOffered.decorators = NoWorkflow.decorators
+WithWorkflowGuidedModeNotOffered.parameters = WithWorkflow.parameters
+
 export const MobileWithWorkflow = Template.bind({})
 MobileWithWorkflow.parameters = {
   msw: { handlers: { default: buildMswRoutes(FORM_WITH_WORKFLOW) } },
