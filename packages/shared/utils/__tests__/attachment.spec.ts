@@ -1,6 +1,7 @@
 import {
   formatAttachmentAnswer,
   formatAttachmentAnswerV4,
+  getOrderedAttachmentFiles,
   getAttachmentFilenames,
 } from '../attachment'
 
@@ -15,22 +16,34 @@ describe('formatAttachmentAnswer', () => {
 })
 
 describe('V4 attachment answers', () => {
-  const files = [
-    { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'abc123' },
-    { filename: 'b.jpg', hasBeenScanned: true, md5Hash: 'def456' },
-  ]
+  const files = {
+    second: {
+      order: 1,
+      value: { filename: 'b.jpg', hasBeenScanned: true, md5Hash: 'def456' },
+    },
+    first: {
+      order: 0,
+      value: { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'abc123' },
+    },
+  }
 
-  it('reads the names of a multi-file answer in order', () => {
-    expect(getAttachmentFilenames({ value: files })).toEqual(['a.pdf', 'b.jpg'])
-    expect(formatAttachmentAnswerV4({ value: files })).toBe('a.pdf;b.jpg')
+  it('reads the files of a multi-file answer by order, with their IDs', () => {
+    expect(getOrderedAttachmentFiles(files)?.map(({ id }) => id)).toEqual([
+      'first',
+      'second',
+    ])
+    expect(getAttachmentFilenames(files)).toEqual(['a.pdf', 'b.jpg'])
+    expect(formatAttachmentAnswerV4(files)).toBe('a.pdf;b.jpg')
   })
 
-  it.each([{ value: 'a.pdf' }, { value: [{}] }, undefined])(
-    'lists no names for %j',
-    (answer) => {
-      expect(getAttachmentFilenames(answer)).toBeUndefined()
-    },
-  )
+  it.each([
+    { value: 'a.pdf', hasBeenScanned: true },
+    { first: { order: 0, value: {} } },
+    { first: { value: { filename: 'a.pdf' } } },
+    undefined,
+  ])('lists no names for %j', (answer) => {
+    expect(getAttachmentFilenames(answer)).toBeUndefined()
+  })
 
   it('shows a single-file answer as its filename', () => {
     expect(formatAttachmentAnswerV4({ value: 'a.pdf' })).toBe('a.pdf')

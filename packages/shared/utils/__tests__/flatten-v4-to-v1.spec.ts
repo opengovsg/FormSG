@@ -283,7 +283,7 @@ describe('Children fields explode like encrypt mode stores them', () => {
 })
 
 describe('a multi-file attachment answer', () => {
-  it('lists attachment filenames in answerArray only', () => {
+  it('lists attachment filenames by order in answerArray only', () => {
     expect(
       flattenV4ToFormFields({
         formLogics: [],
@@ -291,10 +291,14 @@ describe('a multi-file attachment answer', () => {
           [FIELD_ID]: {
             fieldType: BasicField.Attachment,
             answer: {
-              value: [
-                { filename: 'a.pdf', hasBeenScanned: true },
-                { filename: 'b.jpg', hasBeenScanned: true },
-              ],
+              fileB: {
+                order: 1,
+                value: { filename: 'b.jpg', hasBeenScanned: true },
+              },
+              fileA: {
+                order: 0,
+                value: { filename: 'a.pdf', hasBeenScanned: true },
+              },
             },
           },
         },

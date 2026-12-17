@@ -3,6 +3,7 @@ import type {
   FieldResponseV4,
   TableAnswerV4,
 } from '@opengovsg/formsg-sdk'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import _ from 'lodash'
 
 const isMd5Equal = (lMd5?: string, rMd5?: string) => {
@@ -22,9 +23,11 @@ const isMd5Equal = (lMd5?: string, rMd5?: string) => {
 const attachmentFiles = (
   answer: AttachmentAnswerV4,
 ): { filename?: string; md5Hash?: string }[] =>
-  Array.isArray(answer.value)
-    ? answer.value
-    : [{ md5Hash: 'md5Hash' in answer ? answer.md5Hash : undefined }]
+  getOrderedAttachmentFiles(answer)?.map(({ file }) => file) ?? [
+    {
+      md5Hash: typeof answer.md5Hash === 'string' ? answer.md5Hash : undefined,
+    },
+  ]
 
 export const isFieldResponseV4Equal = (
   l: FieldResponseV4,

@@ -3,45 +3,66 @@ import nacl from 'tweetnacl'
 
 import {
   areAttachmentFieldIdsValid,
+  AttachmentFilenames,
   convertEncryptedAttachmentToFileContent,
   generateKeypair,
 } from './util/crypto'
 import { decodeBase64, encodeBase64 } from './util/encoding'
 import { AttachmentDecryptionError } from './errors'
 import {
-  DecryptedAttachments,
   DecryptedFile,
   EncryptedAttachmentContent,
-  EncryptedAttachmentRecords,
   EncryptedFileContent,
 } from './types'
+
+type KeyedStrings = string | string[] | Record<string, string>
+type DecryptedFiles =
+  | DecryptedFile
+  | DecryptedFile[]
+  | Record<string, DecryptedFile>
+
+const shapeOf = (strings: unknown) => {
+  if (typeof strings === 'string') return 'single'
+  if (Array.isArray(strings)) return 'list'
+  if (typeof strings === 'object' && strings !== null) return 'record'
+  return undefined
+}
+
+const toKeyedRecord = (
+  strings: KeyedStrings | AttachmentFilenames[string]
+): Record<string, string | undefined> =>
+  typeof strings === 'string' ? { '': strings } : { ...(strings as object) }
 
 // Caps parallel downloads so a webhook with many files doesn't open them all at once.
 const MAX_CONCURRENT_DOWNLOADS = 4
 
 export default class CryptoBase {
-  protected decryptAttachments = async (
+  protected decryptAttachments = async <
+    T extends Record<string, DecryptedFiles>,
+  >(
     secretKey: string,
-    urls: EncryptedAttachmentRecords | undefined,
-    filenames: Record<string, string | string[]>
-  ): Promise<DecryptedAttachments | null> => {
-    if (!urls) return {}
+    urls: Record<string, KeyedStrings> | undefined,
+    filenames: AttachmentFilenames
+  ): Promise<T | null> => {
+    if (!urls) return {} as T
     // Every URL must belong to an attachment question in the answers.
     if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null
-    const attachments: DecryptedAttachments = {}
+    const attachments: Record<string, DecryptedFiles> = {}
     const downloads: Array<() => Promise<void>> = []
-    // Pair URL i with filename i. Single-file questions are a list of one.
     for (const [id, value] of Object.entries(urls)) {
-      const names = filenames[id]
-      if (Array.isArray(value) !== Array.isArray(names)) return null
-      const links = Array.isArray(value) ? value : [value]
-      const labels = Array.isArray(names) ? names : [names]
-      if (!links.length || links.length !== labels.length) return null
-      const files: DecryptedFile[] = []
-      if (Array.isArray(value)) attachments[id] = files
-      for (let index = 0; index < links.length; index++) {
-        const url = links[index]
-        const filename = labels[index]
+      const shape = shapeOf(value)
+      if (!shape || shape !== shapeOf(filenames[id])) return null
+      const links = toKeyedRecord(value)
+      const labels = toKeyedRecord(filenames[id])
+      const keys = Object.keys(links)
+      if (!keys.length || keys.length !== Object.keys(labels).length)
+        return null
+      const files: Record<string, DecryptedFile> | DecryptedFile[] =
+        shape === 'list' ? [] : {}
+      if (shape !== 'single') attachments[id] = files
+      for (const key of keys) {
+        const url = links[key]
+        const filename = labels[key]
         if (
           typeof url !== 'string' ||
           !url ||
@@ -60,8 +81,8 @@ export default class CryptoBase {
           )
           if (!content) throw new AttachmentDecryptionError()
           const file = { filename, content }
-          if (Array.isArray(value)) files[index] = file
-          else attachments[id] = file
+          if (shape === 'single') attachments[id] = file
+          else (files as Record<string, DecryptedFile>)[key] = file
         })
       }
     }
@@ -75,7 +96,7 @@ export default class CryptoBase {
       await Promise.all(
         Array.from({ length: MAX_CONCURRENT_DOWNLOADS }, worker)
       )
-      return attachments
+      return attachments as T
     } catch {
       failed = true
       return null
