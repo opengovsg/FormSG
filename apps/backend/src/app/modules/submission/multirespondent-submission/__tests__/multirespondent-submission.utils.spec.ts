@@ -1445,6 +1445,44 @@ describe('multirespondent-submission.utils', () => {
       ])
     })
 
+    it('should emit section headers from the form definition even without a response', () => {
+      const formFields: FormFieldSchema[] = [
+        {
+          _id: '1',
+          title: 'Personal details',
+          fieldType: BasicField.Section,
+        } as FormFieldSchema,
+        {
+          _id: '2',
+          title: 'Name',
+          fieldType: BasicField.ShortText,
+        } as IShortTextFieldSchema,
+      ]
+      const responses = {
+        '2': {
+          fieldType: BasicField.ShortText,
+          answer: { value: 'Alice' },
+          question: 'Name',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result).toEqual([
+        {
+          question: 'Personal details',
+          answer: '',
+          fieldType: BasicField.Section,
+        },
+        { question: 'Name', answer: 'Alice', fieldType: BasicField.ShortText },
+      ])
+    })
+
     it('should label attachments [attachment] by default', () => {
       const formFields: FormFieldSchema[] = [
         {
