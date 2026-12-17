@@ -36,13 +36,14 @@ vi.mock('react-router', () => ({
 }))
 
 let mockResponseMode: FormResponseMode = FormResponseMode.Encrypt
+let mockWorkflow = [{ _id: 'mock-step-id' }]
 
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminForm: () => ({
     data: {
       _id: 'mock-form-id',
       responseMode: mockResponseMode,
-      workflow: [{ _id: 'mock-step-id' }],
+      workflow: mockWorkflow,
     },
   }),
 }))
@@ -135,6 +136,7 @@ describe('IndividualResponsePage', () => {
   })
   afterEach(() => {
     mockResponseMode = FormResponseMode.Encrypt
+    mockWorkflow = [{ _id: 'mock-step-id' }]
     mockSubmissionId = 'mock-submission-id'
     mockIsWorkflowActionsOn = false
     mockMrf = undefined
@@ -244,6 +246,22 @@ describe('IndividualResponsePage', () => {
     )
     expect(scroller.scrollTop).toBe(0)
     expect(screen.getByText(MOCK_DECRYPTED_ANSWER)).toBeVisible()
+  })
+
+  it('shows the workflow section for a response that went through a workflow after every step was deleted', () => {
+    mockResponseMode = FormResponseMode.Multirespondent
+    mockWorkflow = []
+    mockMrf = {
+      workflowStatus: WorkflowStatus.PENDING,
+      workflowCurrentStepNumber: 1,
+      workflowNumTotalSteps: 2,
+      lastSubmittedAt: undefined,
+      hasNextStepRecipientEmails: true,
+    }
+
+    render(<IndividualResponsePage />)
+
+    expect(screen.getByText(MRF_WORKFLOW_STATUS_LABEL)).toBeInTheDocument()
   })
 
   describe('a stopped workflow', () => {
