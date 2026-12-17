@@ -100,6 +100,7 @@ export type RadioResponse = z.infer<typeof RadioResponse>
 
 export const AttachmentResponse = SingleAnswerResponse.extend({
   fieldType: z.literal(BasicField.Attachment),
+  answerArray: z.array(z.string()).optional(),
 })
 export type AttachmentResponse = z.infer<typeof AttachmentResponse>
 

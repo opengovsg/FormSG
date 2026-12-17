@@ -255,6 +255,14 @@ describe('response value rules', () => {
     expect('signature' in computeVerifiableAnswerValue(undefined)).toBe(true)
   })
 
+  it('keeps the ordered filenames alongside the display value', () => {
+    expect(
+      JSON.stringify(
+        computeAttachmentAnswerValue('a.pdf;b.jpg', ['a.pdf', 'b.jpg']),
+      ),
+    ).toBe('{"answer":"a.pdf;b.jpg","answerArray":["a.pdf","b.jpg"]}')
+  })
+
   describe('checkbox', () => {
     it('leaves a selection without Others in its original order', () => {
       expect(computeCheckboxAnswerValue({ value: ['b', 'a'] })).toEqual({

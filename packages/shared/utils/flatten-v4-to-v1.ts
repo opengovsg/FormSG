@@ -33,7 +33,6 @@ import {
 import {
   AddressAnswerV4,
   AnswerV4,
-  AttachmentAnswerV4,
   CheckboxAnswerV4,
   ChildrenAnswerV4,
   FieldResponsesV4Input,
@@ -44,6 +43,7 @@ import {
   VerifiableAnswerV4,
 } from './v4-answer'
 import { getVisibleFieldIds } from './logic'
+import { formatAttachmentAnswerV4, getAttachmentFilenames } from './attachment'
 import { validateResponses } from './validate-responses'
 import { fieldResponsesV4ToLogicFieldResponseTransformer } from './v4-logic'
 
@@ -179,7 +179,10 @@ const buildEntry = (
     case BasicField.Attachment:
       return {
         ...pickBase(field),
-        ...computeAttachmentAnswerValue((answer as AttachmentAnswerV4)?.value),
+        ...computeAttachmentAnswerValue(
+          formatAttachmentAnswerV4(answer),
+          getAttachmentFilenames(answer),
+        ),
       }
     case BasicField.Checkbox:
       return {
