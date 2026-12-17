@@ -5,6 +5,8 @@ import { createLoggerWithLabel } from '../../config/logger'
 
 import {
   DUE_TIME_TOLERANCE_SECONDS,
+  MAX_THROTTLE_REQUEUES,
+  QUEUE_MESSAGE_EGRESS_VERSION,
   QUEUE_MESSAGE_LIVE_ROW_VERSION,
   QUEUE_MESSAGE_SNAPSHOT_VERSION,
 } from './webhook.constants'
@@ -121,10 +123,59 @@ export class WebhookQueueMessage {
     )
   }
 
-  /**
-   * Serialises for enqueueing.
-   * @returns Serialised message
-   */
+  static fromInitialSend({
+    submissionId,
+    formId,
+    lane,
+    snapshotRef,
+  }: {
+    submissionId: string
+    formId: string
+    lane: string
+    snapshotRef?: SnapshotRef
+  }): WebhookQueueMessage {
+    const enqueuedAt = Date.now()
+    return new WebhookQueueMessage({
+      _v: QUEUE_MESSAGE_EGRESS_VERSION,
+      submissionId,
+      formId,
+      lane,
+      enqueuedAt,
+      previousAttempts: [],
+      nextAttempt: enqueuedAt,
+      ...(snapshotRef ? { snapshotRef } : {}),
+    })
+  }
+
+  toLane(lane: string, formId: string): WebhookQueueMessage {
+    const snapshotRef = this.snapshotRef
+    return new WebhookQueueMessage({
+      _v: QUEUE_MESSAGE_EGRESS_VERSION,
+      submissionId: this.submissionId,
+      formId,
+      lane,
+      enqueuedAt: this.enqueuedAt ?? Date.now(),
+      previousAttempts: this.message.previousAttempts,
+      nextAttempt: this.message.nextAttempt,
+      ...(snapshotRef ? { snapshotRef } : {}),
+      ...(this.throttledCount ? { throttledCount: this.throttledCount } : {}),
+    })
+  }
+
+  canRequeueThrottled(): boolean {
+    return (
+      this.message._v === QUEUE_MESSAGE_EGRESS_VERSION &&
+      this.throttledCount < MAX_THROTTLE_REQUEUES
+    )
+  }
+
+  incrementThrottled(): WebhookQueueMessage {
+    return new WebhookQueueMessage({
+      ...this.message,
+      throttledCount: this.throttledCount + 1,
+    } as WebhookQueueMessageObject)
+  }
+
   serialise(): string {
     return JSON.stringify(this.message)
   }
@@ -189,13 +240,43 @@ export class WebhookQueueMessage {
       nextAttempt: prettifyEpoch(this.nextAttempt),
       _v: this.message._v,
       snapshotRef: this.snapshotRef,
+      lane: this.lane,
     }
   }
 
   get snapshotRef(): SnapshotRef | undefined {
-    return this.message._v === QUEUE_MESSAGE_SNAPSHOT_VERSION
+    return this.message._v === QUEUE_MESSAGE_SNAPSHOT_VERSION ||
+      this.message._v === QUEUE_MESSAGE_EGRESS_VERSION
       ? this.message.snapshotRef
       : undefined
+  }
+
+  get isInitialAttempt(): boolean {
+    return this.message.previousAttempts.length === 0
+  }
+
+  get lane(): string | undefined {
+    return this.message._v === QUEUE_MESSAGE_EGRESS_VERSION
+      ? this.message.lane
+      : undefined
+  }
+
+  get formId(): string | undefined {
+    return this.message._v === QUEUE_MESSAGE_EGRESS_VERSION
+      ? this.message.formId
+      : undefined
+  }
+
+  get enqueuedAt(): number | undefined {
+    return this.message._v === QUEUE_MESSAGE_EGRESS_VERSION
+      ? this.message.enqueuedAt
+      : undefined
+  }
+
+  get throttledCount(): number {
+    return this.message._v === QUEUE_MESSAGE_EGRESS_VERSION
+      ? (this.message.throttledCount ?? 0)
+      : 0
   }
 
   get submissionId(): string {

@@ -93,6 +93,21 @@ on:
         required: false
         default: 3600
         type: number
+      deploy-webhook-worker:
+        description: 'Also deploy the webhook egress worker service with the same image'
+        required: false
+        default: false
+        type: boolean
+      ecs-webhook-worker-service-name:
+        description: 'ECS service running the webhook egress worker'
+        required: false
+        default: ''
+        type: string
+      ecs-webhook-worker-task-definition:
+        description: 'Task definition family for the webhook egress worker'
+        required: false
+        default: ''
+        type: string
 
     secrets:
       cicd-role:
@@ -315,6 +330,48 @@ jobs:
             --release-version="$APP_VERSION" \
             --minified-path-prefix="$APP_URL" \
             --repository-url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+
+      - name: Deploy webhook egress worker
+        if: inputs.deploy-webhook-worker
+        env:
+          RENDERED_TASK_DEF: ${{ steps.task-def.outputs.task-definition }}
+          WORKER_FAMILY: ${{ inputs.ecs-webhook-worker-task-definition }}
+          WORKER_SERVICE: ${{ inputs.ecs-webhook-worker-service-name }}
+          ECS_CLUSTER: ${{ inputs.ecs-cluster-name }}
+          ENVIRONMENT_SITE_NAME: ${{ inputs.environment-site-name }}
+          AWS_ACCOUNT_ID: ${{ secrets.aws-account-id }}
+        run: |
+          set -euo pipefail
+          jq --arg family "$WORKER_FAMILY" \
+             --arg site "$ENVIRONMENT_SITE_NAME" \
+             --arg account "$AWS_ACCOUNT_ID" '
+            .family = $family
+            | .taskRoleArn = "arn:aws:iam::\($account):role/\($family)-task-role"
+            | .executionRoleArn = "arn:aws:iam::\($account):role/\($family)-task-exec-role"
+            | .cpu = "512"
+            | .memory = "1024"
+            | .containerDefinitions |= map(
+                if .name == "formsg-app" then
+                  .name = "formsg-webhook-worker"
+                  | del(.portMappings)
+                  | .cpu = 384
+                  | .command = ["pnpm", "start:webhook-worker"]
+                  | .logConfiguration.options["awslogs-group"] = "formsg-\($site)/ecs/formsg-webhook-worker"
+                  | .environment |= map(if .name == "DD_SERVICE" then .value = "formsg-webhook-worker" else . end)
+                  | .environment += [{"name": "WEBHOOK_EGRESS_LANES_SSM_PARAMETER", "value": "/\($site)/WEBHOOK_EGRESS_LANES"}]
+                elif .name == "dd-agent" then
+                  .logConfiguration.options["awslogs-group"] = "formsg-\($site)/ecs/webhook-worker-dd-agent"
+                  | .environment |= map(if .name == "DD_SERVICE" then .value = "formsg-webhook-worker" else . end)
+                else . end)
+          ' "$RENDERED_TASK_DEF" > "$RUNNER_TEMP/webhook-worker-task-def.json"
+
+          TASK_DEF_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "file://$RUNNER_TEMP/webhook-worker-task-def.json" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "Registered $TASK_DEF_ARN"
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$WORKER_SERVICE" \
+            --task-definition "$TASK_DEF_ARN" --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$WORKER_SERVICE"
 
       - name: Hand off from an in-progress deployment
         env:

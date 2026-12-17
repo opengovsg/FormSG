@@ -138,6 +138,8 @@ describe('webhook.consumer', () => {
         .fn()
         .mockReturnValue(errAsync(new WebhookPushToQueueError())),
     } as unknown as WebhookProducer
+
+    MockWebhookService.saveWebhookRecord.mockReturnValue(okAsync({} as never))
   })
   afterAll(async () => await dbHandler.closeDatabase())
 

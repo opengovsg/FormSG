@@ -36,13 +36,17 @@ export class WebhookProducer {
   sendMessage(
     queueMessage: WebhookQueueMessage,
     retryOptions?: OperationOptions,
+    sendOptions?: { delaySeconds?: number },
   ): ResultAsync<true, WebhookPushToQueueError> {
     const sendMessageRetry = promiseRetry<true>(async (retry, attemptNum) => {
       try {
         await this.producer.send({
           body: queueMessage.serialise(),
           id: queueMessage.submissionId, // only needs to be unique within request
-          delaySeconds: calculateDelaySeconds(queueMessage.nextAttempt),
+          delaySeconds:
+            sendOptions?.delaySeconds ??
+            calculateDelaySeconds(queueMessage.nextAttempt),
+          ...(queueMessage.formId ? { groupId: queueMessage.formId } : {}),
         })
         logger.info({
           message: `Pushed webhook to queue`,

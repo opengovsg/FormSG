@@ -38,6 +38,10 @@ jobs:
       codedeploy-application: 'formsg-prod-ecs-app'
       codedeploy-appspec-path: deploy/appspec.yml
       codedeploy-deployment-group: 'formsg-prod-ecs-dg'
+      # Webhook egress worker
+      deploy-webhook-worker: true
+      ecs-webhook-worker-service-name: 'formsg-prod-webhook-ecs-worker-service'
+      ecs-webhook-worker-task-definition: 'formsg-prod-webhook-ecs-worker'
       # Datadog config
       dd-env: 'production'
     secrets:
