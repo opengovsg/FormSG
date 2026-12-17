@@ -5,6 +5,7 @@ import {
   FormFieldDto,
   FormResponseMode,
   FormSettings,
+  PaymentChannel,
   PaymentType,
 } from 'formsg-shared/types'
 import { getCompletionEmailFieldIds } from 'formsg-shared/utils/completion-email-fields'
@@ -59,6 +60,14 @@ export const canIncludeResponseSummary = (
   },
 ) =>
   form.responseMode === FormResponseMode.Email || !form.payments_field?.enabled
+
+// Payment forms cannot send PDF responses, so the toggle is locked for them.
+export const isResponseSummaryLocked = (form?: AdminFormDto) =>
+  (form?.responseMode === FormResponseMode.Encrypt &&
+    form.payments_channel.channel !== PaymentChannel.Unconnected) ||
+  ((form?.responseMode === FormResponseMode.Encrypt ||
+    form?.responseMode === FormResponseMode.Multirespondent) &&
+    !!form.payments_field.enabled)
 
 const kinds = ['completion', 'confirmation', 'payment'] as const
 

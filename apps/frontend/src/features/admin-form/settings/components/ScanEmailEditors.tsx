@@ -4,11 +4,9 @@ import { useMutation, useQueryClient } from 'react-query'
 import { Divider, FormControl, HStack, Stack, Text } from '@chakra-ui/react'
 import { isEqual, pick } from 'lodash'
 
-import { PaymentChannel } from 'formsg-shared/types'
 import { EmailFieldBase, FormFieldDto } from 'formsg-shared/types/field'
 import {
   AdminFormDto,
-  FormResponseMode,
   MultirespondentFormSettings,
 } from 'formsg-shared/types/form'
 
@@ -34,7 +32,10 @@ import { updateSingleFormField } from '~features/admin-form/create/builder-and-d
 import { getMutationToastDescriptionFieldName } from '~features/admin-form/create/builder-and-design/utils/getMutationMessage'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
 
-import { canIncludeResponseSummary } from '../../preview/emailPreviewCatalog'
+import {
+  canIncludeResponseSummary,
+  isResponseSummaryLocked,
+} from '../../preview/emailPreviewCatalog'
 import { useMutateFormSettings } from '../mutations'
 
 import {
@@ -204,12 +205,7 @@ export const ConfirmationEditor = ({
   const invalidSender =
     options.hasAutoReply && options.autoReplySender?.includes(':')
   const summaryAvailable = !!form && canIncludeResponseSummary(form)
-  const pdfRestricted =
-    (form?.responseMode === FormResponseMode.Encrypt &&
-      form.payments_channel.channel !== PaymentChannel.Unconnected) ||
-    ((form?.responseMode === FormResponseMode.Encrypt ||
-      form?.responseMode === FormResponseMode.Multirespondent) &&
-      !!form.payments_field.enabled)
+  const pdfRestricted = isResponseSummaryLocked(form)
   const resetDraft = () => onDraftChange(undefined)
   const save = useMutation(
     async (copy: ConfirmationOptions) => {

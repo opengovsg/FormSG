@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Box, FormControl, useMergeRefs } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
-import { PaymentChannel } from 'formsg-shared/types'
 import { EmailFieldBase } from 'formsg-shared/types/field'
-import { FormResponseMode } from 'formsg-shared/types/form'
 import { validateEmailDomains } from 'formsg-shared/utils/email-domain-validation'
 
 import { createBaseValidationRules } from '~utils/fieldValidation'
@@ -15,6 +13,8 @@ import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
 import Textarea from '~components/Textarea'
 import Toggle from '~components/Toggle'
+
+import { isResponseSummaryLocked } from '~features/admin-form/preview/emailPreviewCatalog'
 
 import { CreatePageDrawerContentContainer } from '../../../../../common'
 import { useCreateTabForm } from '../../../../useCreateTabForm'
@@ -145,10 +145,7 @@ export const EditEmail = ({ field }: EditEmailProps): JSX.Element => {
 
   const { data: form } = useCreateTabForm()
 
-  const isEncryptMode = form?.responseMode === FormResponseMode.Encrypt
-  const isPaymentDisabledForm =
-    isEncryptMode &&
-    form.payments_channel.channel !== PaymentChannel.Unconnected
+  const isPaymentDisabledForm = isResponseSummaryLocked(form)
 
   // For payment forms inclusion of PDF responses are disallowed
   const pdfResponseToggleDescription = isPaymentDisabledForm
