@@ -355,7 +355,7 @@ const addAdminEmails = async (
   ).toBeVisible()
 
   if (formSettings.emails) {
-    const emailInput = page.getByLabel('Notifications for new responses')
+    const emailInput = page.getByLabel('Recipients')
     await emailInput.focus()
 
     await emailInput.fill(formSettings.emails.join(', '))

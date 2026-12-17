@@ -17,8 +17,7 @@ export interface EmailNotifications extends HasTitle {
   pdfPopupBlocked: string
   pdfOpenFailed: string
   previewEmpty: string
-  describeConfirmationStep: string
-  describeConfirmationResponse: string
+  describeConfirmation: string
   describePaymentReceipt: string
   recipients: string
   completionRecipients: string
@@ -54,7 +53,6 @@ export interface EmailNotifications extends HasTitle {
       }
     }
     regular: {
-      label: string
       info: string
       description: string
       statusTrackerInfo: string

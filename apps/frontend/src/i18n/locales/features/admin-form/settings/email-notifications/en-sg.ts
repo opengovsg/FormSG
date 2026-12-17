@@ -16,10 +16,7 @@ export const enSG = {
   pdfOpenFailed:
     'The sample PDF could not be opened. Select the attachment to try again.',
   previewEmpty: 'This form has no emails configured to send.',
-  describeConfirmationStep:
-    'Choose which Email fields send an acknowledgement when their workflow step is submitted.',
-  describeConfirmationResponse:
-    'Choose which Email fields send an acknowledgement when a response is submitted.',
+  describeConfirmation: 'Choose which Email fields get an acknowledgement.',
   describePaymentReceipt:
     'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
   recipients: 'Recipients',
@@ -36,9 +33,9 @@ export const enSG = {
   section: {
     mrf: {
       selectRecipientNoWorkflow:
-        'Select who to notify when a response has been submitted',
+        'Choose who gets an email for each new response.',
       selectRecipientWorkflow:
-        'Select who to notify when the workflow is complete',
+        'Choose who gets an email when the workflow ends.',
       respondents: {
         step1: {
           label: 'An email address collected from an Email field',
@@ -60,7 +57,6 @@ export const enSG = {
       },
     },
     regular: {
-      label: 'Notifications for new responses',
       info: 'Allow people to receive a copy of their submission',
       description: 'Separate multiple emails with a comma',
       statusTrackerInfo: 'Allow people to track their submission status',
