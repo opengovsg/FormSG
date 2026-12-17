@@ -4,10 +4,9 @@ import {
   MAX_SAVED_VIEWS,
 } from 'formsg-shared/constants'
 
+import { adminFormErrorKey } from '../../../utils/i18n-error/prefix'
 import { ApplicationError, ErrorCodes } from '../../core/core.errors'
 import { InvalidPaymentAmountError } from '../../payments/payments.errors'
-
-import { adminFormErrorKey } from './admin-form.i18n'
 
 export class InvalidFileTypeError extends ApplicationError {
   constructor(message?: string) {

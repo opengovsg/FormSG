@@ -81,6 +81,10 @@ import {
   attachErrorI18nByCode,
   buildErrorDto,
 } from '../../../utils/i18n-error'
+import {
+  adminFormErrorKey,
+  adminFormSuccessKey,
+} from '../../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import {
@@ -106,7 +110,6 @@ import {
   EditFieldError,
   GoGovServerError,
 } from './admin-form.errors'
-import { adminFormErrorKey, adminFormSuccessKey } from './admin-form.i18n'
 import {
   createWorkflowStepValidator,
   deleteWorkflowStepValidator,

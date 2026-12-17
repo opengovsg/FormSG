@@ -25,6 +25,7 @@ import {
 } from 'src/types'
 
 import { createLoggerWithLabel } from '../../../config/logger'
+import { publicFormErrorKey } from '../../../utils/i18n-error/prefix'
 import { ApplicationError, DatabaseError } from '../../core/core.errors'
 import { ErrorResponseData } from '../../core/core.types'
 import {
@@ -35,8 +36,6 @@ import { getUniqueMyInfoAttrsForFields } from '../../myinfo/myinfo.util'
 import { CreateRedirectUrlError } from '../../spcp/spcp.errors'
 import * as FormErrors from '../form.errors'
 import { isFormMultirespondent } from '../form.utils'
-
-import { publicFormErrorKey } from './public-form.i18n'
 
 const logger = createLoggerWithLabel(module)
 

@@ -9,13 +9,13 @@ import JSONStream from 'JSONStream'
 
 import { createLoggerWithLabel } from '../../../config/logger'
 import { buildErrorDto } from '../../../utils/i18n-error'
+import { adminFormErrorKey } from '../../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import { ControllerHandler } from '../../core/core.types'
 import * as IssueService from '../../issue/issue.service'
 import * as UserService from '../../user/user.service'
 
-import { adminFormErrorKey } from './admin-form.i18n'
 import { PermissionLevel } from './admin-form.types'
 import { mapRouteError } from './admin-form.utils'
 

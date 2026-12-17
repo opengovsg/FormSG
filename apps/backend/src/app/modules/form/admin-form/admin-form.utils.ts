@@ -18,6 +18,7 @@ import { EditFormFieldParams } from '../../../../types/api'
 import { createLoggerWithLabel } from '../../../config/logger'
 import { CreatePresignedPostError } from '../../../utils/aws-s3'
 import { isPossibleEmailFieldSchema } from '../../../utils/field-validation/field-validation.guards'
+import { adminFormErrorKey } from '../../../utils/i18n-error/prefix'
 import {
   ApplicationError,
   DatabaseConflictError,
@@ -68,7 +69,6 @@ import {
   SavedViewLimitError,
   SavedViewNotFoundError,
 } from './admin-form.errors'
-import { adminFormErrorKey } from './admin-form.i18n'
 import {
   AssertFormFn,
   EditFormFieldResult,
