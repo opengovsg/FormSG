@@ -34,7 +34,7 @@ export type SubmissionData = {
 export interface DraftSubmission {
   retainedAttachments?: {
     submissionPublicKey: string
-    indices: Record<string, (number | null)[]>
+    fileIds: Record<string, (string | null)[]>
   }
   lastUpdated: number | null
   draftResponses: FormFieldValues | null

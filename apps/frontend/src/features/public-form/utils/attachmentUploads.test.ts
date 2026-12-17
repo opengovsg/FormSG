@@ -4,8 +4,14 @@ import { BasicField, FormFieldDto } from 'formsg-shared/types'
 
 import { cloneNewFiles } from '~templates/Field/Attachment/cloneNewFiles'
 
-import { prepareAttachmentUploads } from './attachmentUploads'
+import {
+  keepAttachmentFileId,
+  prepareAttachmentUploads,
+} from './attachmentUploads'
 import { getDraftToSave, getRestoreDraftFormValues } from './saveDraft'
+
+const FIRST_ID = '6b23c3d63639a7a25df81b4a'
+const SECOND_ID = '6b23c3d63639a7a25df81b4b'
 
 const fields = [
   { _id: 'multi', fieldType: BasicField.Attachment, allowMultiple: true },
@@ -39,9 +45,12 @@ describe('prepareAttachmentUploads', () => {
     keys.delete('multi:1')
     expect(() => answers(keys)).toThrow()
   })
-  it('retains by previous position after removal and uploads a same-name replacement', async () => {
-    const first = new File(['old'], 'a.pdf')
-    const second = new File(['second'], 'b.pdf')
+  it('keeps a file by its earlier ID after a removal and uploads a same-name replacement', async () => {
+    const first = keepAttachmentFileId(new File(['old'], 'a.pdf'), FIRST_ID)
+    const second = keepAttachmentFileId(
+      new File(['second'], 'b.pdf'),
+      SECOND_ID,
+    )
     const replacement = new File(['new'], 'a.pdf')
     const previous = { multi: [first, second] }
     const unchanged = prepareAttachmentUploads(fields, previous, previous)
@@ -49,8 +58,8 @@ describe('prepareAttachmentUploads', () => {
     expect(
       JSON.parse(unchanged.answers(new Map())[0].quarantineBucketKey),
     ).toEqual([
-      { name: 'a.pdf', retainedIndex: 0 },
-      { name: 'b.pdf', retainedIndex: 1 },
+      { id: FIRST_ID, name: 'a.pdf' },
+      { id: SECOND_ID, name: 'b.pdf' },
     ])
     const cloned = await cloneNewFiles(
       previous.multi,
@@ -68,13 +77,13 @@ describe('prepareAttachmentUploads', () => {
           .quarantineBucketKey,
       ),
     ).toEqual([
-      { name: 'b.pdf', retainedIndex: 1 },
+      { id: SECOND_ID, name: 'b.pdf' },
       { name: 'a.pdf', key: 'new-key' },
     ])
   })
   it('retains only the previous files after a draft round trip and a second save', () => {
-    const original = new File(['old'], 'a.pdf')
-    const kept = new File(['kept'], 'b.pdf')
+    const original = keepAttachmentFileId(new File(['old'], 'a.pdf'), FIRST_ID)
+    const kept = keepAttachmentFileId(new File(['kept'], 'b.pdf'), SECOND_ID)
     const replacement = new File(['new'], 'a.pdf')
     const previousAttachments = {
       submissionPublicKey: 'previous',
@@ -95,7 +104,7 @@ describe('prepareAttachmentUploads', () => {
         previousAttachments,
       })
     const draft = save()
-    expect(draft.retainedAttachments?.indices.multi).toEqual([1, null])
+    expect(draft.retainedAttachments?.fileIds.multi).toEqual([SECOND_ID, null])
     const copied = [kept, replacement].map(
       (file) => new File([file], file.name),
     )

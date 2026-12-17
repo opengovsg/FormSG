@@ -22,7 +22,7 @@ import { isFieldEnabledByMrfWorkflow } from '~features/form/utils/augmentFieldWi
 import { DraftSubmission } from '../PublicFormContext'
 
 import {
-  getRetainedIndex,
+  getKeptAttachmentFileId,
   isFileArray,
   type PreviousMultiAttachments,
 } from './attachmentUploads'
@@ -37,15 +37,17 @@ const getRetainedAttachments = (
   previous?: PreviousAttachments,
 ) => {
   if (!previous) return
-  const indices: Record<string, (number | null)[]> = {}
+  const fileIds: Record<string, (string | null)[]> = {}
   for (const [id, originals] of Object.entries(previous.files)) {
     const files = responses[id]
     if (!isFileArray(files)) continue
-    const positions = files.map((file) => getRetainedIndex(originals, file))
-    if (positions.some((index) => index !== null)) indices[id] = positions
+    const keptIds = files.map(
+      (file) => getKeptAttachmentFileId(originals, file) ?? null,
+    )
+    if (keptIds.some((keptId) => keptId !== null)) fileIds[id] = keptIds
   }
-  if (!isEmpty(indices))
-    return { submissionPublicKey: previous.submissionPublicKey, indices }
+  if (!isEmpty(fileIds))
+    return { submissionPublicKey: previous.submissionPublicKey, fileIds }
 }
 
 const getFormFieldIdsToChecksumMap = (formFields: FormFieldDto[]) => {
@@ -205,13 +207,16 @@ export const getRestoreDraftFormValues = ({
     previousAttachments &&
     retained?.submissionPublicKey === previousAttachments.submissionPublicKey
   ) {
-    for (const [id, positions] of Object.entries(retained.indices)) {
+    for (const [id, keptIds] of Object.entries(retained.fileIds)) {
       const files = formFieldsToRestore[id]
       if (!isFileArray(files)) continue
       formFieldsToRestore[id] = files.map((file, i) => {
-        const index = positions[i]
-        if (index == null) return file
-        const original = previousAttachments.files[id]?.[index]
+        const keptId = keptIds[i]
+        if (keptId == null) return file
+        const originals = previousAttachments.files[id]
+        const original = originals?.find(
+          (previous) => getKeptAttachmentFileId(originals, previous) === keptId,
+        )
         return original?.name === file.name ? original : file
       })
     }

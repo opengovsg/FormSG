@@ -22,7 +22,10 @@ import {
 import bufferToFile from '~utils/bufferToFile'
 import formsgSdk from '~utils/formSdk'
 
-import type { PreviousMultiAttachments } from './attachmentUploads'
+import {
+  keepAttachmentFileId,
+  type PreviousMultiAttachments,
+} from './attachmentUploads'
 
 export type DecryptedSubmission = Omit<
   PublicMultirespondentSubmissionDto,
@@ -192,9 +195,12 @@ export const decryptPreviousAttachments = async (
         if (!files?.length) throw new Error('Missing attachment names')
         multiple[fieldId] = await Promise.all(
           files.map(async ({ id, file }) =>
-            bufferToFile(
-              await decrypt(attachmentFileId(fieldId, id)),
-              file.filename,
+            keepAttachmentFileId(
+              bufferToFile(
+                await decrypt(attachmentFileId(fieldId, id)),
+                file.filename,
+              ),
+              id,
             ),
           ),
         )
