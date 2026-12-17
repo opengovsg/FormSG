@@ -78,6 +78,10 @@ import { CreatePresignedPostError } from '../../utils/aws-s3'
 import { genericMapRouteErrorTransform } from '../../utils/error'
 import { buildErrorDto } from '../../utils/i18n-error'
 import {
+  publicFormPageErrorKey,
+  submissionErrorKey,
+} from '../../utils/i18n-error/prefix'
+import {
   DatabaseConflictError,
   DatabaseError,
   DatabasePayloadSizeError,
@@ -185,11 +189,6 @@ type ResponseModeFilterParam = {
 }
 
 const MB_MULTIPLIER = 1000000
-const PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX =
-  'features.publicForm.backendErrors.submission'
-
-const submissionErrorKey = (suffix: string) =>
-  `${PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX}.${suffix}`
 
 export const sendRouteError = (
   res: Response,
@@ -300,7 +299,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
-        errorMessageKey: 'features.publicForm.errors.notFound',
+        errorMessageKey: publicFormPageErrorKey('notFound'),
       }
     case ResponseModeError:
     case InvalidPaymentProductsError:
@@ -318,14 +317,14 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.GONE,
         errorMessage: error.message,
-        errorMessageKey: 'features.publicForm.errors.deleted',
+        errorMessageKey: publicFormPageErrorKey('deleted'),
       }
     case PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: 'features.publicForm.errors.takenDown',
+        errorMessageKey: publicFormPageErrorKey('takenDown'),
       }
     case CaptchaConnectionError:
       return {
@@ -508,8 +507,7 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'This workflow is no longer pending. Refresh to see its latest status.',
-        errorMessageKey:
-          'features.publicForm.backendErrors.submission.mrf.noLongerPending',
+        errorMessageKey: submissionErrorKey('mrf.noLongerPending'),
       }
     case MrfWorkflowOverflowError:
       return {

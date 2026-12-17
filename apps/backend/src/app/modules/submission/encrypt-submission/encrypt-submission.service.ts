@@ -19,6 +19,7 @@ import { AutoreplyPdfGenerationError } from '../../../services/mail/mail.errors'
 import MailService from '../../../services/mail/mail.service'
 import { AutoReplyMailData } from '../../../services/mail/mail.types'
 import { generateAutoreplyPdf } from '../../../services/mail/mail.utils'
+import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
 import { PossibleDatabaseError } from '../../core/core.errors'
 import { FormNotFoundError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
@@ -32,7 +33,6 @@ import {
   SendEmailConfirmationError,
   UnsupportedSettingsError,
 } from '../submission.errors'
-import { submissionErrorKey } from '../submission.i18n'
 import { sendEmailConfirmations } from '../submission.service'
 import { ProcessedFieldResponse } from '../submission.types'
 import {

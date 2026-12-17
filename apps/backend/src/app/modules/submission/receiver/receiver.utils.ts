@@ -17,7 +17,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../../types/api'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { submissionErrorKey } from '../submission.i18n'
+import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
 
 import {
   InitialiseMultipartReceiverError,

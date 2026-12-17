@@ -19,6 +19,7 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import { createLoggerWithLabel } from '../../config/logger'
 import { buildErrorDto } from '../../utils/i18n-error'
+import { submissionErrorKey } from '../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
@@ -30,7 +31,6 @@ import { getPopulatedUserById } from '../user/user.service'
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
 import { createMultirespondentSubmissionDto } from './multirespondent-submission/multirespondent-submission.utils'
 import { InvalidSubmissionTypeError } from './submission.errors'
-import { submissionErrorKey } from './submission.i18n'
 import {
   addMrfMetadata,
   addPaymentDataStream,

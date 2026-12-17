@@ -40,6 +40,7 @@ import {
   isProcessedSignatureResponse,
   isProcessedTableResponse,
 } from '../../../utils/field-validation/field-validation.guards'
+import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -74,7 +75,6 @@ import {
   ResponseModeError,
   ValidateFieldError,
 } from '../submission.errors'
-import { submissionErrorKey } from '../submission.i18n'
 import {
   ProcessedAddressResponse,
   ProcessedCheckboxResponse,
