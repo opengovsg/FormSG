@@ -15,16 +15,6 @@ export type SendMailOptions = {
   formId?: string
 }
 
-export type SendSingleAutoreplyMailArgs = {
-  form: Pick<IPopulatedForm, 'admin' | '_id' | 'title'>
-  submission: Pick<ISubmissionSchema, 'id' | 'created'>
-  autoReplyMailData: AutoReplyMailData
-  attachments: Mail.Attachment[]
-  formSummaryRenderData: AutoreplySummaryRenderData
-  index: number
-  isPaymentEnabled?: boolean
-}
-
 export type SendAutoReplyEmailsArgs = {
   form: IPopulatedForm
   submission: Pick<ISubmissionSchema, 'id' | 'created'>
@@ -38,7 +28,6 @@ export type SendAutoReplyEmailsArgs = {
   autoReplyMailDatas: AutoReplyMailData[]
   pdfAttachment?: Mail.Attachment
   isPaymentEnabled: boolean
-  useStandardisedEmailTemplate?: boolean
 }
 
 export type MailServiceParams = {
@@ -71,27 +60,6 @@ export type AutoreplySummaryRenderData = {
 export type MailOptions = Omit<Mail.Options, 'to'> & {
   to: string | string[]
 }
-
-export type SubmissionToAdminHtmlData = {
-  refNo: string
-  formTitle: string
-  submissionTime: string
-  formData: EmailDataField[]
-  dataCollationData?: {
-    question: string
-    answer: string | number
-  }[]
-  appName: string
-}
-
-type AutoreplyHtmlDefaultBody = {
-  submissionId: string
-  autoReplyBody: string[]
-}
-
-export type AutoreplyHtmlData =
-  | (AutoreplyHtmlDefaultBody & AutoreplySummaryRenderData)
-  | AutoreplyHtmlDefaultBody
 
 export type BounceNotificationHtmlData = {
   formTitle: string

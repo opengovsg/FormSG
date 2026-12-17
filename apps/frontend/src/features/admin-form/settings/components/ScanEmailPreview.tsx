@@ -59,11 +59,9 @@ export function EmailMessagePreview({
   const { t } = useTranslation()
   const observer = useRef<ResizeObserver>()
   useEffect(() => () => observer.current?.disconnect(), [])
-  const standardised = useFeatureIsOn(featureFlags.standardisedEmailTemplate)
   const canDisableEmailJson = useFeatureIsOn(
     featureFlags.settingsIntegrationsJson,
   )
-  const includeFormIdInJson = useFeatureIsOn(featureFlags.formIdJson)
   // Match sendMrfOutcomeEmails, including the admin notification on a
   // no-step MRF. Confirmation and receipt emails use separate mail paths.
   const includeWorkflowJson =
@@ -78,8 +76,7 @@ export function EmailMessagePreview({
         ? WorkflowOutcome.NOT_APPROVED
         : WorkflowOutcome.APPROVED
       : undefined
-  const branded =
-    receipt || isMrf || isWorkflow || (!isEmailMode && standardised)
+  const branded = receipt || isMrf || isWorkflow || !isEmailMode
   const content =
     body ||
     DEFAULT_RESPONDENT_COPY_EMAIL.content.replace(
@@ -131,9 +128,7 @@ export function EmailMessagePreview({
         responseJson={
           includeWorkflowJson
             ? JSON.stringify([
-                ...(includeFormIdInJson && formId
-                  ? [{ question: 'Form ID', answer: formId }]
-                  : []),
+                ...(formId ? [{ question: 'Form ID', answer: formId }] : []),
                 { question: 'Response ID', answer: responseId },
                 { question: 'Timestamp', answer: timestamp },
                 ...exampleAnswers,
@@ -199,7 +194,6 @@ export function EmailMessagePreview({
     receipt,
     fixedAmountCents,
     includeWorkflowJson,
-    includeFormIdInJson,
     formId,
   ])
 
