@@ -65,7 +65,8 @@ export default class CryptoV4 extends CryptoBase {
    * URLs may be empty or omitted when no files were uploaded.
    * @returns Decrypted content and attachments (filename and file content) keyed
    * by field ID, or null if decryption fails.
-   * @note `attachments` is empty when no `attachmentDownloadUrls` are provided.
+   * @note A question without an entry in `attachmentDownloadUrls` has no entry
+   * in `attachments`; its answer is still decrypted.
    * @throws {MissingPublicKeyError} If signed verified content is present but
    * the SDK was created without a `signingPublicKey`.
    */
