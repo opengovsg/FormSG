@@ -30,16 +30,16 @@ Both return `null` if decryption or validation fails.
 
 ## Format of the webhook request
 
-| Key                      | Type                     | Description                                                                                                  |
-| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `formId`                 | string                   | The form ID.                                                                                                 |
-| `submissionId`           | string                   | The submission ID, shown to respondents as **Response ID**.                                                  |
-| `encryptedContent`       | string                   | The encrypted submission in base64.                                                                          |
-| `verifiedContent`        | string                   | Optional. The encrypted, signed Singpass or Corppass data.                                                   |
-| `version`                | number                   | `2.1`.                                                                                                       |
-| `created`                | string                   | Creation timestamp.                                                                                          |
+| Key                      | Type                                 | Description                                                                                                  |
+| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `formId`                 | string                               | The form ID.                                                                                                 |
+| `submissionId`           | string                               | The submission ID, shown to respondents as **Response ID**.                                                  |
+| `encryptedContent`       | string                               | The encrypted submission in base64.                                                                          |
+| `verifiedContent`        | string                               | Optional. The encrypted, signed Singpass or Corppass data.                                                   |
+| `version`                | number                               | `2.1`.                                                                                                       |
+| `created`                | string                               | Creation timestamp.                                                                                          |
 | `attachmentDownloadUrls` | `Record<string, string \| string[]>` | Field IDs mapped to URLs of encrypted attachments.                                                           |
-| `paymentContent`         | `Record<string, string>` | Payment details for forms with payments. `{}` otherwise. The deprecated Fixed Payment type is not supported. |
+| `paymentContent`         | `Record<string, string>`             | Payment details for forms with payments. `{}` otherwise. The deprecated Fixed Payment type is not supported. |
 
 ## Format of decrypted submissions
 
@@ -54,13 +54,13 @@ Both return `null` if decryption or validation fails.
 
 `responses` is an array in form order. Each entry has this shape:
 
-| Key           | Type                       | Description                                                                  |
-| ------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `question`    | string                     | The question on the form. Read-only Myinfo questions start with `[Myinfo] `. |
-| `answer`      | string                     | The answer. Either this key or `answerArray` exists, except multi-file questions have both. |
-| `answerArray` | `string[]` or `string[][]` | The answer, for checkbox, table, address, and signature fields, or the filenames of a multi-file question. |
-| `fieldType`   | string                     | The field type.                                                              |
-| `_id`         | string                     | The field ID. It changes when a field is deleted and added again.            |
+| Key           | Type                       | Description                                                                            |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `question`    | string                     | The question on the form. Read-only Myinfo questions start with `[Myinfo] `.           |
+| `answer`      | string                     | The answer. Each entry has either this key or `answerArray`, never both.               |
+| `answerArray` | `string[]` or `string[][]` | The answer, for checkbox, table, address, signature, and multi-file attachment fields. |
+| `fieldType`   | string                     | The field type.                                                                        |
+| `_id`         | string                     | The field ID. It changes when a field is deleted and added again.                      |
 
 Legacy entries can also carry `isHeader`, `isUserVerified`, `isVisible`, `signature`, and `myInfo`. FormSG may add internal fields from time to time. Do not reject a webhook because it has keys you do not expect.
 
@@ -79,6 +79,7 @@ If `verifiedContent` exists, the SDK decrypts it, checks its signature with the 
 | `table`          | `answerArray: [["row1col1", "row1col2"], ...]`. `question` is `"Title (Col A, Col B)"`.                            |
 | `address`        | `answerArray: [blockNumber, streetName, buildingName, levelNumber, unitNumber, postalCode]`, always in this order. |
 | `signature`      | `answerArray: ["draw", "<JSON of strokes>"]`.                                                                      |
+| `attachment`     | `answer: "file.pdf"`. A multi-file question has `answerArray: ["a.pdf", "b.pdf"]` in upload order instead.         |
 | `section`        | `answer: ""`, `isHeader: true`.                                                                                    |
 
 Unanswered fields appear with `answer: ""` or an empty `answerArray`.

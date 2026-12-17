@@ -333,7 +333,6 @@ it.each([
           _id: 'proof',
           fieldType: 'attachment',
           question: 'Proof',
-          answer: filenames.join(';'),
           answerArray: filenames,
         },
       ],
@@ -382,7 +381,6 @@ it.each([1, 2])(
     const { crypto } = formsg({ mode: 'test' })
     const keys = crypto.generate()
     const filenames = ['a;b.pdf', 'c.pdf'].slice(0, count)
-    const value = filenames.join(';')
     const urls = filenames.map((_, i) => 'https://files.example/' + i)
     const legacy = crypto.encrypt(
       [
@@ -390,7 +388,6 @@ it.each([1, 2])(
           _id: 'attachment',
           fieldType: 'attachment',
           question: 'Evidence',
-          answer: value,
           answerArray: filenames,
         },
       ],
