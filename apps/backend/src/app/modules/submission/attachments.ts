@@ -6,6 +6,7 @@ import { ObjectId } from 'bson'
 import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { BasicField, FormResponseMode } from 'formsg-shared/types'
 import {
+  ATTACHMENT_FILE_ID_REGEX,
   attachmentFileId,
   findFileNameClash,
   findInvalidFileNameReason,
@@ -152,12 +153,8 @@ const uploadList = z
       z.object({ name: z.string().min(1), key: z.string().uuid() }).strict(),
       z
         .object({
+          id: z.string().regex(ATTACHMENT_FILE_ID_REGEX),
           name: z.string().min(1),
-          retainedIndex: z
-            .number()
-            .int()
-            .min(0)
-            .max(MAX_ATTACHMENTS_PER_FIELD - 1),
         })
         .strict(),
     ]),
@@ -204,7 +201,10 @@ export const scanMultiAttachment = <E>({
   id: string
   manifest: string
   scan: (file: { name: string; key: string }) => ResultAsync<Buffer, E>
-  retained?: (index: number, name: string) => ResultAsync<Buffer, KeptFileError>
+  retained?: (
+    fileId: string,
+    name: string,
+  ) => ResultAsync<Buffer, KeptFileError>
 }): ResultAsync<MultiAttachmentFiles, E | KeptFileError> => {
   const reject = (reason: string) => {
     logger.error({
@@ -221,21 +221,19 @@ export const scanMultiAttachment = <E>({
   if (parsed.isErr()) return errAsync(parsed.error)
   const entries = parsed.value
   const names = entries.map((entry) => entry.name)
+  const keys = entries.flatMap((entry) => ('key' in entry ? [entry.key] : []))
+  const keptIds = entries.flatMap((entry) => ('id' in entry ? [entry.id] : []))
   const invalidNameReason =
     (names.some((name) => name.includes('/')) && 'filename_has_folder') ||
     findInvalidFileNameReason(names) ||
     findFileNameClash(names)?.reason ||
-    (new Set(
-      entries.map((entry) =>
-        'key' in entry ? entry.key : entry.retainedIndex,
-      ),
-    ).size !== entries.length &&
-      'duplicate_key')
+    (new Set(keys).size !== keys.length && 'duplicate_key') ||
+    (new Set(keptIds).size !== keptIds.length && 'duplicate_id')
   if (invalidNameReason) return errAsync(reject(invalidNameReason))
   const reads = entries.map((entry): ReadFile<E> | undefined =>
     'key' in entry
       ? () => scan(entry)
-      : retained && (() => retained(entry.retainedIndex, entry.name)),
+      : retained && (() => retained(entry.id, entry.name)),
   )
   if (!reads.every((read) => read !== undefined))
     return errAsync(reject('retained_without_previous_step'))
@@ -260,9 +258,9 @@ export const scanMultiAttachment = <E>({
     .andThen((contents) => {
       if (contents.some((content) => !content.length))
         return errAsync(reject('empty_file'))
-      const named = entries.map(({ name }, i) => ({
-        id: new ObjectId().toHexString(),
-        filename: name,
+      const named = entries.map((entry, i) => ({
+        id: 'id' in entry ? entry.id : new ObjectId().toHexString(),
+        filename: entry.name,
         content: contents[i],
       }))
       return ResultAsync.fromPromise(
@@ -321,7 +319,10 @@ export const scanAttachmentResponse = <R, S extends R, E>({
   isMulti: boolean
   shape: AttachmentShape<R, S>
   scan: (response: R) => ResultAsync<S, E>
-  retained?: (index: number, name: string) => ResultAsync<Buffer, KeptFileError>
+  retained?: (
+    fileId: string,
+    name: string,
+  ) => ResultAsync<Buffer, KeptFileError>
 }): ResultAsync<R, E | KeptFileError> =>
   isMulti
     ? scanMultiAttachment({

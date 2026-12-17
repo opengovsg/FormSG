@@ -569,7 +569,7 @@ export const scanAndRetrieveAttachments = async (
             formId,
           ),
         retained:
-          readRetained && ((index, name) => readRetained(id, index, name)),
+          readRetained && ((fileId, name) => readRetained(id, fileId, name)),
       }).map((scanned) => ({ ...scanned, id })),
   )
 

@@ -2,6 +2,7 @@ import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import { ObjectId } from 'bson'
 import { randomUUID } from 'crypto'
 import { BasicField } from 'formsg-shared/types'
+import { ATTACHMENT_FILE_ID_REGEX } from 'formsg-shared/utils/attachment'
 import { okAsync, ResultAsync } from 'neverthrow'
 
 import formsgSdk from 'src/app/config/formsg-sdk'
@@ -33,11 +34,20 @@ const id = new ObjectId().toHexString()
 const token = stepToken.generate()
 const { publicKey } = formsgSdk.crypto.generate()
 const names = ['jan.pdf', 'feb.pdf']
-const storedFiles = names.map((filename) => ({
-  filename,
-  hasBeenScanned: true,
-  md5Hash: attachmentHash(Buffer.from(filename)),
-}))
+const fileIds = names.map(() => String(new ObjectId()))
+const storedFiles = Object.fromEntries(
+  names.map((filename, order) => [
+    fileIds[order],
+    {
+      order,
+      value: {
+        filename,
+        hasBeenScanned: true,
+        md5Hash: attachmentHash(Buffer.from(filename)),
+      },
+    },
+  ]),
+)
 const fieldType = BasicField.Attachment
 
 const setup = async () => {
@@ -48,14 +58,16 @@ const setup = async () => {
         [id]: {
           fieldType,
           question: 'Documents',
-          answer: { value: storedFiles },
+          answer: storedFiles,
           provenance: {},
         },
       },
       publicKey,
     )
   const map = await getEncryptedAttachmentsMapFromAttachmentsMap(
-    { [id + ':0']: Buffer.from(names[0]), [id + ':1']: Buffer.from(names[1]) },
+    Object.fromEntries(
+      names.map((name, i) => [`${id}:${fileIds[i]}`, Buffer.from(name)]),
+    ),
     submissionPublicKey,
     4,
   )
@@ -80,7 +92,7 @@ const setup = async () => {
 const keep = (
   manifest: unknown[],
   retained?: (
-    index: number,
+    fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>,
 ) => {
@@ -98,16 +110,20 @@ afterEach(() => jest.restoreAllMocks())
 
 it('reads kept files without scanning them, only on a later step', async () => {
   const { read } = await setup()
-  const manifest = names.map((name, retainedIndex) => ({ name, retainedIndex }))
+  const manifest = names.map((name, i) => ({ id: fileIds[i], name }))
 
   expect((await keep(manifest).result).isErr()).toBe(true)
-  const { result, scan } = keep(manifest, (index, name) =>
-    read(id, index, name),
+  const { result, scan } = keep(manifest, (fileId, name) =>
+    read(id, fileId, name),
   )
 
   const files = (await result)._unsafeUnwrap()
   expect(files).toEqual(
-    names.map((name) => ({ filename: name, content: Buffer.from(name) })),
+    names.map((name, i) => ({
+      id: fileIds[i],
+      filename: name,
+      content: Buffer.from(name),
+    })),
   )
   expect(scan).not.toHaveBeenCalled()
   const named = nameMultiAttachmentAnswersV4(
@@ -124,25 +140,27 @@ it('reads kept files without scanning them, only on a later step', async () => {
       },
     ],
   )
-  expect(named._unsafeUnwrap()[0].answer.value).toEqual(storedFiles)
+  expect(named._unsafeUnwrap()[0].answer).toMatchObject(storedFiles)
 })
 
 it.each([
   [
-    'the same index twice',
-    [0, 0].map((i) => ({ name: names[i], retainedIndex: i })),
+    'the same file twice',
+    [0, 0].map((i) => ({ id: fileIds[i], name: names[i] })),
   ],
-  ['an index past the earlier answer', [{ name: names[0], retainedIndex: 5 }]],
-  ['a name that is not at that index', [{ name: names[1], retainedIndex: 0 }]],
   [
-    'a key and an index together',
-    [{ name: names[0], retainedIndex: 0, key: randomUUID() }],
+    'a file the earlier answer does not have',
+    [{ id: String(new ObjectId()), name: names[0] }],
   ],
-  ['a negative index', [{ name: names[0], retainedIndex: -1 }]],
+  ['a name that is not that file', [{ id: fileIds[0], name: names[1] }]],
+  [
+    'a position instead of a file ID',
+    [{ id: fileIds[0], name: names[0], retainedIndex: 0 }],
+  ],
 ])('rejects %s', async (_case, manifest) => {
   const { read } = await setup()
 
-  const { result } = keep(manifest, (index, name) => read(id, index, name))
+  const { result } = keep(manifest, (fileId, name) => read(id, fileId, name))
 
   expect((await result).isErr()).toBe(true)
 })
@@ -151,17 +169,17 @@ it('binds kept files to the previous form, field and key', async () => {
   const { read, previous, submissionSecretKey } = await setup()
 
   const results = await Promise.all([
-    read(new ObjectId().toHexString(), 0, names[0]),
+    read(new ObjectId().toHexString(), fileIds[0], names[0]),
     createRetainedAttachmentReader({
       previous,
       formId: 'other',
       secretKey: submissionSecretKey,
-    })(id, 0, names[0]),
+    })(id, fileIds[0], names[0]),
     createRetainedAttachmentReader({
       previous,
       formId: String(form),
       secretKey: formsgSdk.crypto.generate().secretKey,
-    })(id, 0, names[0]),
+    })(id, fileIds[0], names[0]),
   ])
   for (const result of results) {
     expect(result._unsafeUnwrapErr()).toBeInstanceOf(
@@ -177,8 +195,8 @@ it('fails with a server error when a kept file cannot be downloaded', async () =
     .mockRejectedValue(Object.assign(new Error('gone'), { name: 'NoSuchKey' }))
 
   const { result } = keep(
-    [{ name: names[0], retainedIndex: 0 }],
-    (index, name) => read(id, index, name),
+    [{ id: fileIds[0], name: names[0] }],
+    (fileId, name) => read(id, fileId, name),
   )
 
   expect((await result)._unsafeUnwrapErr()).toBeInstanceOf(
@@ -200,7 +218,7 @@ it('rejects an expired token, then scans only a replacement and re-encrypts both
       }),
     )
   const value = JSON.stringify([
-    { name: names[1], retainedIndex: 1 },
+    { id: fileIds[1], name: names[1] },
     { name: names[0], key: randomUUID() },
   ])
   const req = {
@@ -251,7 +269,10 @@ it('rejects an expired token, then scans only a replacement and re-encrypts both
   const attachmentMetadata = (
     await SubmissionService.uploadAttachments(String(form), payload.attachments)
   )._unsafeUnwrap()
-  expect([...attachmentMetadata.keys()]).toEqual([id + ':0', id + ':1'])
+  const [keptKey, newKey] = [...attachmentMetadata.keys()]
+  expect(keptKey).toBe(`${id}:${fileIds[1]}`)
+  const newId = newKey.slice(`${id}:`.length)
+  expect(newId).toMatch(ATTACHMENT_FILE_ID_REGEX)
   const read = createRetainedAttachmentReader({
     previous: {
       ...previous,
@@ -261,10 +282,10 @@ it('rejects an expired token, then scans only a replacement and re-encrypts both
     formId: String(form),
     secretKey: payload.submissionSecretKey,
   })
-  expect((await read(id, 0, names[1]))._unsafeUnwrap()).toEqual(
+  expect((await read(id, fileIds[1], names[1]))._unsafeUnwrap()).toEqual(
     Buffer.from(names[1]),
   )
-  expect((await read(id, 1, names[0]))._unsafeUnwrap()).toEqual(
+  expect((await read(id, newId, names[0]))._unsafeUnwrap()).toEqual(
     Buffer.from('replacement'),
   )
 })
