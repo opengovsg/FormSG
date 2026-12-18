@@ -4,9 +4,10 @@ import { BasicField, StrippedFormFieldDto } from 'formsg-shared/types'
 
 import formsgSdk from '~utils/formSdk'
 
+import { getKeptAttachmentFileId } from './attachmentUploads'
 import { decryptPreviousAttachments } from './decryptSubmission'
 
-it('decrypts originals by file ID in answer order and isolates failures', async () => {
+it('decrypts originals by file ID in answer order, keeps their IDs and isolates failures', async () => {
   const { secretKey, publicKey } = formsgSdk.crypto.generate()
   const file = (size: number) =>
     formsgSdk.crypto.encryptFile(new Uint8Array(size), publicKey)
@@ -42,6 +43,9 @@ it('decrypts originals by file ID in answer order and isolates failures', async 
     ['a.pdf', 1],
     ['b.pdf', 2],
   ])
+  expect(
+    multiple.multi.map((file) => getKeptAttachmentFileId(multiple.multi, file)),
+  ).toEqual(['fileA', 'fileB'])
   expect(multiple.missing).toBeUndefined()
   expect(errors.map(({ fieldId }) => fieldId)).toEqual(['missing'])
 })

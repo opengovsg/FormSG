@@ -10,7 +10,10 @@ import {
 import { useToast } from '~hooks/useToast'
 
 import { useStorePrefillQuery } from './hooks/useStorePrefillQuery'
-import { prepareAttachmentUploads } from './utils/attachmentUploads'
+import {
+  prepareAttachmentUploads,
+  type PreviousMultiAttachments,
+} from './utils/attachmentUploads'
 import { setExpectedAuthFormId } from './utils/authRedirectStorage'
 import { uploadAttachments } from './utils/uploadAttachments'
 import {
@@ -100,6 +103,7 @@ export const usePublicFormMutations = (
   submissionId?: string,
   submissionSecretKey?: string,
   stepToken?: string,
+  previousFiles?: PreviousMultiAttachments,
 ) => {
   const submitEmailModeFormMutation = useMutation(
     (args: Omit<SubmitEmailFormArgs, 'formId'>) => {
@@ -126,6 +130,7 @@ export const usePublicFormMutations = (
       const { uploads, answers } = prepareAttachmentUploads(
         args.formFields,
         args.formInputs,
+        submissionId ? previousFiles : undefined,
       )
       return f({
         ...args,
