@@ -14,6 +14,8 @@ import { IPopulatedMultirespondentForm } from '../form'
 import { IMultirespondentSubmissionSchema } from '../submission'
 
 export type ParsedMultirespondentSubmissionBody = {
+  submissionSecretKey?: string
+  stepToken?: string
   responses: FieldResponsesV4
   responseMetadata?: ResponseMetadata
   version: number

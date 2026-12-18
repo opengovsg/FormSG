@@ -15,7 +15,6 @@ import {
   FormField,
   FormResponseMode,
   MyInfoAttribute,
-  SubmissionAttachment,
   SubmissionAttachmentsMap,
   SubmissionMrfMetadata,
   SubmittedApprovalStep,
@@ -37,6 +36,7 @@ import {
 } from 'lodash'
 import mongoose from 'mongoose'
 import { err, ok, Result } from 'neverthrow'
+import { z } from 'zod'
 
 import {
   FieldResponse,
@@ -857,11 +857,19 @@ export const mapAttachmentsFromResponses = (
     )
 }
 
+export const storedAttachmentSchema = z.object({
+  encryptedFile: z.object({
+    submissionPublicKey: z.string(),
+    nonce: z.string(),
+    binary: z.string(),
+  }),
+})
+
 const encryptAttachment = async (
   attachment: Buffer,
   { id, publicKey }: { id: string; publicKey: string },
   version: number,
-): Promise<SubmissionAttachment & { id: string }> => {
+): Promise<z.infer<typeof storedAttachmentSchema> & { id: string }> => {
   let label
 
   try {
