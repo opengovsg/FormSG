@@ -1,24 +1,15 @@
 import { useCallback, useMemo } from 'react'
-import { DropzoneProps, useDropzone } from 'react-dropzone'
+import { DropzoneProps } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  forwardRef,
-  Text,
-  useFormControl,
-  UseFormControlProps,
-  useMergeRefs,
-  useMultiStyleConfig,
-} from '@chakra-ui/react'
-import omit from 'lodash/omit'
+import { Box, forwardRef, Text, UseFormControlProps } from '@chakra-ui/react'
 
-import { ATTACHMENT_THEME_KEY } from '~theme/components/Field/Attachment'
 import { ThemeColorScheme } from '~theme/foundations/colours'
 
 import { downloadFile } from './utils/downloadFile'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
+import { useAttachmentDropzone } from './useAttachmentDropzone'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
 import { getFileSizeInUnitOf } from './utils'
 
@@ -139,8 +130,6 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
     ref,
   ) => {
     const { t } = useTranslation()
-    // Merge given props with any form control props, if they exist.
-    const inputProps = useFormControl(props)
     // id to set on the rendered max size FormFieldMessage component.
     const maxSizeTextId = useMemo(() => `${name}-max-size`, [name])
 
@@ -148,12 +137,12 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       readableMaxSize,
       getRejectionErrorMessage,
       prepareFile,
+      getZipError,
       fileValidator,
     } = useAttachmentFileChecks({ allowedFileTypes, maxSize })
 
-    // The whitelist settings field holds a stand-in file with no size
-    const showCounters =
-      showFileSize && readableMaxSize && (!value || Number.isFinite(value.size))
+    const hasKnownFileSize = !value || Number.isFinite(value.size)
+    const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
     const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
       async ([acceptedFile], rejectedFiles) => {
@@ -161,27 +150,32 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
         if (firstRejection) {
           return onError?.(getRejectionErrorMessage(firstRejection))
         }
+        const zipError = await getZipError([acceptedFile])
+        if (zipError) return onError?.(zipError)
         const prepared = await prepareFile(acceptedFile)
         if (prepared.kind === 'error') return onError?.(prepared.errorMessage)
         onChange(prepared.file)
       },
-      [getRejectionErrorMessage, onChange, onError, prepareFile],
+      [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
     )
 
-    const { getRootProps, getInputProps, isDragActive, rootRef } = useDropzone({
-      multiple: false,
-      accept: allowedFileTypes ?? accept,
-      disabled: inputProps.disabled,
-      validator: fileValidator,
-      noClick: inputProps.readOnly,
-      noDrag: inputProps.readOnly,
-      onDrop: handleFileDrop,
-    })
-
-    const mergedRefs = useMergeRefs(rootRef, ref)
-
-    const styles = useMultiStyleConfig(ATTACHMENT_THEME_KEY, {
+    const {
+      inputProps,
+      rootRef,
+      mergedRefs,
       isDragActive,
+      styles,
+      rootProps,
+      dropzoneInputProps,
+    } = useAttachmentDropzone({
+      formControlProps: props,
+      ref,
+      name,
+      multiple: false,
+      accept,
+      allowedFileTypes,
+      validator: fileValidator,
+      onDrop: handleFileDrop,
       colorScheme,
     })
 
@@ -207,35 +201,11 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
 
     const handleReplaceFile = handleReplaceFileOverride ?? _handleReplaceFile
 
-    // Bunch of memoization to avoid unnecessary re-renders.
-    const processedRootProps = useMemo(() => {
-      return getRootProps({
-        // Root div does not need id prop, prevents duplicate ids.
-        ...omit(inputProps, ['id', 'aria-describedby']),
-        // Bunch of extra work to prevent field from being used when in readOnly
-        // state.
-        onKeyDown: (e) => {
-          if (inputProps.readOnly) {
-            e.stopPropagation()
-            return
-          }
-        },
-        tabIndex: value ? -1 : 0,
-      })
-    }, [getRootProps, inputProps, value])
-
-    const processedInputProps = useMemo(() => {
-      return getInputProps({
-        name,
-        ...inputProps,
-      })
-    }, [getInputProps, inputProps, name])
-
     return (
       <AttachmentStylesProvider value={styles}>
         <Box __css={styles.container}>
           <Box
-            {...processedRootProps}
+            {...rootProps}
             {...(!value
               ? { role: 'button', ref: mergedRefs, __css: styles.dropzone }
               : {})}
@@ -256,7 +226,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
             ) : (
               <AttachmentDropzone
                 isDragActive={isDragActive}
-                inputProps={processedInputProps}
+                inputProps={dropzoneInputProps}
                 readableMaxSize={readableMaxSize}
                 question={title}
               />

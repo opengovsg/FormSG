@@ -17,6 +17,8 @@ export const zhSG: PartialDeep<Fields> = {
   attachment: {
     attachmentSizeCounter:
       '文件大小：{usedSize, number, ::@##}/{readableMaxSize}',
+    maxAttachmentSize:
+      '文件总大小：{usedSize, number, ::@##}/{readableMaxSize}\n文件数量：{fileCount}/{maxFiles}',
   },
   email: {
     validation: {

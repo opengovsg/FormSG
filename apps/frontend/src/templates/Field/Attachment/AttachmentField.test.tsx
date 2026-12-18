@@ -312,8 +312,7 @@ describe('attachment validation', () => {
       expect(processingError).not.toBeNull()
     })
 
-    const removeFileAffordance =
-      screen.queryByLabelText(/click to remove file/i)
+    const removeFileAffordance = screen.queryByLabelText(/remove photo\.png/i)
     expect(removeFileAffordance).toBeNull()
 
     expect(datadogLogs.logger.warn).toHaveBeenCalledTimes(1)
@@ -355,8 +354,7 @@ describe('attachment validation', () => {
       expect(readingError).not.toBeNull()
     })
 
-    const removeFileAffordance =
-      screen.queryByLabelText(/click to remove file/i)
+    const removeFileAffordance = screen.queryByLabelText(/remove doc\.pdf/i)
     expect(removeFileAffordance).toBeNull()
 
     expect(datadogLogs.logger.warn).toHaveBeenCalledTimes(1)

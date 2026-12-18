@@ -13,6 +13,7 @@ import {
   BasicField,
   FormFieldDto,
 } from 'formsg-shared/types/field'
+import { isMultiAttachmentField } from 'formsg-shared/utils/attachment'
 import { allowsEveryFileType } from 'formsg-shared/utils/file-validation'
 
 import {
@@ -47,6 +48,7 @@ const EDIT_ATTACHMENT_FIELD_KEYS = [
   'description',
   'required',
   'attachmentSize',
+  'allowMultiple',
 ] as const
 
 type EditAttachmentKeys = (typeof EDIT_ATTACHMENT_FIELD_KEYS)[number]
@@ -103,6 +105,12 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
     },
   })
 
+  const isMultiUploadEnabled = useFeatureIsOn(
+    featureFlags.attachmentsMultiUpload,
+  )
+  const isMultirespondent =
+    form?.responseMode === FormResponseMode.Multirespondent
+  const allowMultiple = watch('allowMultiple')
   const isRestrictFileTypesEnabled = useFeatureIsOn(
     featureFlags.attachmentsRestrictFileTypes,
   )
@@ -116,6 +124,9 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
       form.responseMode !== FormResponseMode.Email) ||
     wasSavedRestricted
   const hasAllowedFileTypes = watch('hasAllowedFileTypes')
+  const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
+  const canAllowMultiple =
+    isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
 
   const requiredValidationRule = useMemo(
     () =>
@@ -261,13 +272,27 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
           ) : null}
         </Box>
       ) : null}
+      {canAllowMultiple ? (
+        <FormControl isReadOnly={isLoading}>
+          <Toggle
+            {...register('allowMultiple')}
+            label={t(
+              'features.adminForm.sidebar.fields.attachment.allowMultiple',
+            )}
+          />
+        </FormControl>
+      ) : null}
       <FormControl
         id="attachmentSize"
         isReadOnly={isLoading}
         isInvalid={!!errors.attachmentSize}
       >
         <FormLabel isRequired>
-          {t('features.adminForm.sidebar.fields.attachment.maximumSize')}
+          {allowMultiple
+            ? t(
+                'features.adminForm.sidebar.fields.attachment.maximumSizeMultiple',
+              )
+            : t('features.adminForm.sidebar.fields.attachment.maximumSize')}
         </FormLabel>
         <Skeleton isLoaded={!!form}>
           <Controller

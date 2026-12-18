@@ -7,7 +7,11 @@ import { RADIO_OTHERS_INPUT_VALUE } from '~templates/Field/Radio/constants'
 
 import { FieldIdToQuarantineKeyType } from '../PublicFormService'
 
-import { createResponsesV4 } from './createSubmission'
+import {
+  createClearSubmissionWithVirusScanningFormData,
+  createClearSubmissionWithVirusScanningFormDataV4,
+  createResponsesV4,
+} from './createSubmission'
 
 const fieldId = (n: number) => n.toString(16).padStart(24, '0')
 
@@ -242,3 +246,28 @@ describe('createResponsesV4', () => {
     }
   })
 })
+
+it.each([
+  createClearSubmissionWithVirusScanningFormData,
+  createClearSubmissionWithVirusScanningFormDataV4,
+])(
+  'sends only a multipart header and the manifest for a multi-file answer',
+  (build) => {
+    const formFields = [mockField(ATTACHMENT_ID, BasicField.Attachment)]
+    const files = [new File(['a'], 'first.pdf'), new File(['b'], 'second.pdf')]
+    const args = {
+      formFields,
+      formInputs: { [ATTACHMENT_ID]: files },
+      version: 4,
+    }
+    const data = build(args, QUARANTINE_MAP)
+    expect(data.get(ATTACHMENT_ID)).toMatchObject({
+      name: ATTACHMENT_ID,
+      size: 0,
+      type: 'application/octet-stream',
+    })
+    expect(data.get('body')).toContain('quarantine/key-123')
+    const empty = build({ ...args, formInputs: { [ATTACHMENT_ID]: [] } }, [])
+    expect(empty.has(ATTACHMENT_ID)).toBe(false)
+  },
+)

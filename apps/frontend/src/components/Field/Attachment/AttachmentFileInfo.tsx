@@ -16,7 +16,7 @@ export interface AttachmentFileInfoProps {
   isRemoveDisabled?: boolean
   handleRemoveFile: () => void
   handleDownloadFile: () => void
-  handleReplaceFile: () => void
+  handleReplaceFile?: () => void
 }
 
 export const AttachmentFileInfo = ({
@@ -61,6 +61,7 @@ export const AttachmentFileInfo = ({
             colorScheme="danger"
             aria-label={t(
               'features.publicForm.components.fields.attachment.ariaLabelRemove',
+              { fileName: file.name },
             )}
             icon={<BiTrash />}
             onClick={handleRemoveFile}
