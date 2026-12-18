@@ -47,7 +47,8 @@ RUN apk upgrade --no-cache && \
     cairo \
     pango \
     librsvg \
-    giflib
+    giflib \
+    libjpeg-turbo
 
 # Pre-create non-root user
 RUN addgroup -S formsguser && adduser -S -g formsguser formsguser
