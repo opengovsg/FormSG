@@ -7,10 +7,10 @@ import saveAs from 'file-saver'
 import JSZip from 'jszip'
 
 import { featureFlags } from 'formsg-shared/constants'
+import { sanitizeFilename } from 'formsg-shared/utils/filename'
 
 import { env } from '~/env'
 
-import { sanitizeFilename } from '~utils/sanitizeFilename'
 import { waitForMs } from '~utils/waitForMs'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
@@ -320,7 +320,7 @@ const useDecryptionWorkers = ({
             const pdfTitle = `${responseName}.pdf`
             for (const { filename, content } of files) {
               entries.push({
-                name: `${folderPath}${sanitizeFilename(filename)}`,
+                name: `${folderPath}${filename}`,
                 content,
               })
             }
@@ -328,9 +328,7 @@ const useDecryptionWorkers = ({
               for (const { filename, reason } of attachments.failed) {
                 addPlaceholder(
                   { refNo, name: filename, reason },
-                  `${folderPath}${getTombstoneName(
-                    sanitizeFilename(filename),
-                  )}`,
+                  `${folderPath}${getTombstoneName(filename)}`,
                 )
               }
             }

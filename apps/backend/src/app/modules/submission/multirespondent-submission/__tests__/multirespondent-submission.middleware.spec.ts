@@ -1,9 +1,11 @@
+import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
   isFieldResponsesV4,
 } from '@opengovsg/formsg-sdk/adapters'
 import { ObjectId } from 'bson'
+import crypto from 'crypto'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   BasicField,
@@ -13,6 +15,7 @@ import {
   MyInfoAttribute,
   MyInfoChildAttributes,
 } from 'formsg-shared/types'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import { StatusCodes } from 'http-status-codes'
 import { err, errAsync, ok, okAsync } from 'neverthrow'
 import nacl from 'tweetnacl'
@@ -137,7 +140,7 @@ describe('Multirespondent Submission Middleware', () => {
         get: jest.fn(),
         headers: {},
         body: { responses: { [fieldId]: scanned } },
-        formsg: { formDef: { _id: new ObjectId() } },
+        formsg: { formDef: { _id: new ObjectId(), form_fields: [] } },
       }
       const next = jest.fn()
 
@@ -151,6 +154,133 @@ describe('Multirespondent Submission Middleware', () => {
         md5Hash: '5d41402abc4b2a76b9719d911017c592',
       })
       expect(next).toHaveBeenCalledWith()
+    })
+
+    describe('a later step', () => {
+      const fieldId = new ObjectId().toHexString()
+      const attachmentField = (allowMultiple: boolean) => ({
+        _id: fieldId,
+        fieldType: BasicField.Attachment,
+        allowMultiple,
+      })
+      const md5 = (content: Buffer) =>
+        crypto.createHash('md5').update(content).digest('hex')
+
+      const runLaterStep = async (
+        { allowMultipleThen, allowMultipleNow }: Record<string, boolean>,
+        answer: Record<string, unknown>,
+      ) => {
+        const response = {
+          fieldType: BasicField.Attachment,
+          answer,
+          provenance: {},
+        }
+        jest
+          .spyOn(
+            SubmissionService,
+            'triggerGuardDutyScanThenDownloadCleanFileChainV4',
+          )
+          .mockImplementation((file) =>
+            allowMultipleThen
+              ? okAsync({
+                  ...file,
+                  answer: {
+                    ...file.answer,
+                    content: Buffer.from(file.answer.filename),
+                  },
+                })
+              : okAsync(response as any),
+          )
+        const req = {
+          get: jest.fn(),
+          headers: {},
+          body: { responses: { [fieldId]: response } },
+          formsg: {
+            formDef: {
+              _id: new ObjectId(),
+              form_fields: [attachmentField(allowMultipleNow)],
+            },
+            snapshottedFormDef: {
+              form_fields: [attachmentField(allowMultipleThen)],
+            },
+          },
+        }
+        const res = expressHandler.mockResponse()
+        const next = jest.fn()
+
+        await scanAndRetrieveAttachments(req as any, res, next)
+
+        expect(res.status).not.toHaveBeenCalled()
+        expect(next).toHaveBeenCalledWith()
+        return req.body.responses[fieldId].answer
+      }
+
+      it('keeps one file sent before the field took several files', async () => {
+        const content = Buffer.from('%PDF-1.7')
+
+        const answer = await runLaterStep(
+          { allowMultipleThen: false, allowMultipleNow: true },
+          { value: 'report.pdf', content, hasBeenScanned: true },
+        )
+
+        expect(answer).toEqual({
+          value: 'report.pdf',
+          content,
+          hasBeenScanned: true,
+          md5Hash: md5(content),
+        })
+      })
+
+      it('keeps individual files when the live field switches to single upload', async () => {
+        const files = ['a.pdf', 'b.pdf'].map((name) => ({
+          name,
+          key: crypto.randomUUID(),
+        }))
+        const value = JSON.stringify(files)
+        const answer = await runLaterStep(
+          { allowMultipleThen: true, allowMultipleNow: false },
+          {
+            value,
+            filename: fieldId,
+            content: Buffer.alloc(0),
+            hasBeenScanned: false,
+          },
+        )
+
+        expect(
+          getOrderedAttachmentFiles(answer)?.map(({ order, file }) => ({
+            order,
+            file,
+          })),
+        ).toEqual(
+          files.map(({ name }, order) => ({
+            order,
+            file: {
+              filename: name,
+              hasBeenScanned: true,
+              md5Hash: md5(Buffer.from(name)),
+            },
+          })),
+        )
+        expect(answer).not.toHaveProperty('hasBeenScanned')
+      })
+
+      it('stores an ordinary attachment sent again unchanged as before', async () => {
+        const content = Buffer.from('%PDF-1.7')
+        const stepOneAnswer = {
+          value: 'report.pdf',
+          content,
+          hasBeenScanned: true,
+          md5Hash: md5(content),
+        }
+
+        const answer = await runLaterStep(
+          { allowMultipleThen: false, allowMultipleNow: false },
+          { ...stepOneAnswer },
+        )
+
+        expect(answer).toEqual(stepOneAnswer)
+      })
     })
   })
 
@@ -2339,6 +2469,72 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockReq.body.responses[NON_EDITABLE_FIELD_ID].provenance).toEqual({
         myinfoVerified: true,
       })
+    })
+
+    it('keeps every file of a re-submitted non-editable multi-file answer', async () => {
+      const [first, second] = [1, 2].map(() => new ObjectId().toHexString())
+      const files = {
+        [first]: {
+          order: 0,
+          value: { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'aa' },
+        },
+        [second]: {
+          order: 1,
+          value: { filename: 'b.pdf', hasBeenScanned: true, md5Hash: 'bb' },
+        },
+      }
+      const multiFileResponse = (answer: object) => ({
+        fieldType: BasicField.Attachment,
+        answer,
+        question: 'Non-editable Field',
+        provenance: {},
+      })
+      ;(
+        formsgSdk.cryptoV3.decryptFromSubmissionKey as jest.Mock
+      ).mockReturnValue({
+        responses: {
+          [EDITABLE_FIELD_ID]: MOCK_V4_ADAPTED_RESPONSES[EDITABLE_FIELD_ID],
+          [NON_EDITABLE_FIELD_ID]: multiFileResponse(files),
+        },
+        verified: {},
+        submissionSecretKey: '',
+      })
+      jest.mocked(isFieldResponsesV4).mockReturnValue(true)
+
+      const mockReq = createMockReq({
+        formId: MOCK_FORM_ID,
+        submissionId: MOCK_SUBMISSION_ID,
+      })
+      mockReq.body.responses = {
+        [EDITABLE_FIELD_ID]: MOCK_V4_ADAPTED_RESPONSES[EDITABLE_FIELD_ID],
+        [NON_EDITABLE_FIELD_ID]: multiFileResponse({
+          ...files,
+          filename: 'a.pdf;b.pdf',
+          content: [],
+        }),
+      }
+      mockReq.body.submissionSecretKey = 'submission-secret-key'
+      mockReq.formsg = {
+        formDef: {
+          _id: MOCK_FORM_ID,
+          form_fields: SNAPSHOT_FORM_FIELDS,
+          form_logics: [],
+          workflow: SNAPSHOT_WORKFLOW,
+        },
+        mrfSubmission: { ...MOCK_MRF_SUBMISSION_V1, mrfVersion: 2 },
+      }
+
+      const mockNext = jest.fn()
+      const mockRes = createMockRes()
+
+      await validateMultirespondentSubmission(mockReq, mockRes as any, mockNext)
+
+      expect(mockNext).toHaveBeenCalled()
+      expect(
+        getOrderedAttachmentFiles(
+          mockReq.body.responses[NON_EDITABLE_FIELD_ID].answer,
+        )?.map(({ id }) => id),
+      ).toEqual([first, second])
     })
 
     describe('step-token write-guard', () => {

@@ -2619,7 +2619,9 @@ const clearSentBackResponses = ({
       ),
     },
     $unset: Object.fromEntries(
-      clearedFieldIds.map((fieldId) => [`attachmentMetadata.${fieldId}`, '']),
+      Array.from(submission.attachmentMetadata?.keys() ?? [])
+        .filter((key) => clearedFieldIds.includes(key.split(':')[0]))
+        .map((key) => ['attachmentMetadata.' + key, '']),
     ),
   })
 }

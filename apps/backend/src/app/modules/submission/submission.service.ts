@@ -106,6 +106,7 @@ import {
   fileSizeLimitBytes,
   getEncryptedSubmissionModelByResponseMode,
   getInvalidFileExtensions,
+  isValidAttachmentId,
   mapAttachmentsFromResponses,
 } from './submission.utils'
 
@@ -1174,8 +1175,7 @@ export const getQuarantinePresignedPostData = (
   const guarddutyQuarantineBucketPost = ResultAsync.combine(
     attachmentSizes.map(({ id, size }, index) => {
       // Check if id is a valid ObjectId
-      if (!mongoose.isValidObjectId(id))
-        return errAsync(new InvalidFieldIdError())
+      if (!isValidAttachmentId(id)) return errAsync(new InvalidFieldIdError())
 
       return createPresignedPostDataPromise({
         bucketName: AwsConfig.guarddutyQuarantineS3Bucket,
@@ -1265,7 +1265,7 @@ export const triggerGuardDutyScanning = (
   if (!validate(quarantineFileKey)) {
     logger.error({
       message: 'GUARDDUTY Invalid quarantine file key - not a valid uuid',
-      meta,
+      meta: omit(meta, 'quarantineFileKey'),
     })
 
     return errAsync(new GuardDutyInvalidFileKeyError())
@@ -1403,7 +1403,7 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
   response: ParsedClearAttachmentFieldResponseV4,
   formId: string,
 ): ResultAsync<
-  ParsedClearAttachmentFieldResponseV4,
+  ParsedClearAttachmentFieldResponseV4 & { answer: { content: Buffer } },
   TriggerGuardDutyScanThenDownloadCleanFileChainError
 > => {
   // Before scanning, `value` is the quarantine key the respondent sent.
@@ -1438,25 +1438,15 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
         cleanAttachment.cleanFileKey,
         cleanAttachment.destinationVersionId,
         AwsConfig.guarddutyCleanS3Bucket,
-      ).map(
-        (attachmentBuffer) =>
-          ({
-            ...response,
-            answer: {
-              ...response.answer,
-              content: attachmentBuffer,
-              filename: response.answer.filename,
-              // Promote the real filename into `value` (the canonical, durable
-              // answer field). Until now `value` held the quarantine bucket key
-              // (a bare UUID); every downstream sink — email/PDF Q&A, response
-              // JSON, the V4->V3 webhook adapter, the encrypted-at-rest answer,
-              // and the admin CSV/attachment download name — reads `value`, so
-              // leaving it as the UUID drops the filename (and its extension).
-              // This mirrors the V3 chain's `answer: response.filename`.
-              value: response.answer.filename,
-            },
-          }) as ParsedClearAttachmentFieldResponseV4,
-      ),
+      ).map((attachmentBuffer) => ({
+        ...response,
+        answer: {
+          value: response.answer.filename,
+          hasBeenScanned: true,
+          content: attachmentBuffer,
+          filename: response.answer.filename,
+        },
+      })),
     )
     .mapErr((error) => {
       if (error instanceof DownloadCleanFileFailedError) {

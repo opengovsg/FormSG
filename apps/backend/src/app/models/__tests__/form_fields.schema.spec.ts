@@ -39,6 +39,36 @@ describe('Form Field Schema', () => {
   afterEach(async () => await dbHandler.clearDatabase())
   afterAll(async () => await dbHandler.closeDatabase())
 
+  it('preserves legacy attachment fields for draft checksum comparisons', () => {
+    const form = Form.hydrate({
+      ...MOCK_ENCRYPTED_FORM_PARAMS,
+      form_fields: [{ fieldType: BasicField.Attachment, attachmentSize: '1' }],
+    })
+    expect(form.toObject().form_fields[0]).not.toHaveProperty('allowMultiple')
+  })
+
+  it.each([FormResponseMode.Email, FormResponseMode.Encrypt])(
+    'rejects multiple attachments on %s forms',
+    async (responseMode) => {
+      await expect(
+        createAndReturnFormField(
+          { fieldType: BasicField.Attachment, allowMultiple: true },
+          responseMode,
+        ),
+      ).rejects.toThrow(
+        'Only multi-respondent forms support multiple attachments',
+      )
+    },
+  )
+
+  it('allows multiple attachments on multi-respondent forms', async () => {
+    const field = await createAndReturnFormField(
+      { fieldType: BasicField.Attachment, allowMultiple: true },
+      FormResponseMode.Multirespondent,
+    )
+    expect(field.toObject()).toHaveProperty('allowMultiple', true)
+  })
+
   describe('Email Field', () => {
     describe('restrict email domains', () => {
       it('should allow email field with isVerifiable true and hasAllowedEmailDomains false with empty allowedEmailDomains', async () => {
@@ -404,6 +434,7 @@ const createAndReturnFormField = async (
       baseParams = MOCK_EMAIL_FORM_PARAMS
       break
     case FormResponseMode.Encrypt:
+    case FormResponseMode.Multirespondent:
       baseParams = MOCK_ENCRYPTED_FORM_PARAMS
       break
     default:

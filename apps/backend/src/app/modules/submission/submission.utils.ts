@@ -5,6 +5,7 @@ import type { Response } from 'express'
 import {
   AdminEmailPdfFeatureValue,
   featureFlags,
+  MAX_ATTACHMENTS_PER_FIELD,
 } from 'formsg-shared/constants'
 import { FIELDS_TO_REJECT } from 'formsg-shared/constants/field/basic'
 import { MYINFO_ATTRIBUTE_MAP } from 'formsg-shared/constants/field/myinfo'
@@ -21,6 +22,7 @@ import {
   SubmittedStep,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { parseAttachmentId } from 'formsg-shared/utils/attachment'
 import * as FileValidation from 'formsg-shared/utils/file-validation'
 import StatusCodes from 'http-status-codes'
 import {
@@ -143,6 +145,7 @@ import {
   InvalidFieldIdError,
   InvalidFileExtensionError,
   InvalidFileKeyError,
+  InvalidMultiAttachmentError,
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
@@ -401,6 +404,7 @@ const errorMapper: MapRouteError = (
     case ValidateFieldErrorV4:
     case DatabaseValidationError:
     case InvalidFileExtensionError:
+    case InvalidMultiAttachmentError:
     case AttachmentTooLargeError:
     case ProcessingError:
       return {
@@ -775,6 +779,7 @@ export const isQuarantinedAttachmentResponse = (
  */
 export const getInvalidFileExtensions = (
   attachments: IAttachmentInfo[],
+  zipBudget?: FileValidation.ZipBudget,
 ): Promise<string[]> => {
   // Turn it into an array of promises that each resolve
   // to an array of file extensions that are invalid (if any)
@@ -798,10 +803,22 @@ export const getInvalidFileExtensions = (
       return Promise.resolve([extension])
     }
     if (extension !== '.zip') return Promise.resolve([])
-    return FileValidation.getInvalidFileExtensionsInZip(attachment.content)
+    return FileValidation.getInvalidFileExtensionsInZip(
+      attachment.content,
+      zipBudget,
+    )
   })
 
   return Promise.all(promises).then((results) => flattenDeep(results))
+}
+
+export const isValidAttachmentId = (id: string) => {
+  const parsed = parseAttachmentId(id)
+  return (
+    !!parsed &&
+    mongoose.isObjectIdOrHexString(parsed.fieldId) &&
+    (parsed.index ?? 0) < MAX_ATTACHMENTS_PER_FIELD
+  )
 }
 
 export const fileSizeLimitBytes = (responseMode: FormResponseMode) => {
@@ -831,11 +848,13 @@ export const mapAttachmentsFromResponses = (
 ): IAttachmentInfo[] => {
   // look for attachments in parsedResponses
   // Could be undefined if it is not required, or hidden
-  return responses.filter(isAttachmentResponse).map((response) => ({
-    fieldId: response._id,
-    filename: response.filename,
-    content: response.content,
-  }))
+  return responses
+    .filter(isAttachmentResponse)
+    .flatMap(({ _id: fieldId, filename, content }) =>
+      Buffer.isBuffer(content)
+        ? [{ fieldId, filename, content }]
+        : content.map((file) => ({ ...file, fieldId })),
+    )
 }
 
 const encryptAttachment = async (
