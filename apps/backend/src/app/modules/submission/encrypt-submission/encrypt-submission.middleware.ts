@@ -21,7 +21,7 @@ import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as FeatureFlagService from '../../feature-flags/feature-flags.service'
 import { JoiPaymentProduct } from '../../form/admin-form/admin-form.payments.constants'
@@ -317,7 +317,10 @@ export const validatePaymentSubmission = async (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'The payment settings in this form have been updated. Please refresh and try again.',
-        errorMessageKey: submissionErrorKey('payment.settingsUpdated'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'payment.settingsUpdated',
+        ),
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -680,7 +683,7 @@ export const createFormsgAndRetrieveForm = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'Form does not have a public key',
-      messageKey: submissionErrorKey('missingPublicKey'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'missingPublicKey'),
     })
   }
 

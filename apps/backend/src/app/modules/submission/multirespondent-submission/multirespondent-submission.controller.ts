@@ -30,8 +30,9 @@ import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware
 import MailService from '../../../services/mail/mail.service'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
 import {
-  publicFormSuccessKey,
-  submissionErrorKey,
+  ErrorPrefix,
+  i18nKey,
+  SuccessPrefix,
 } from '../../../utils/i18n-error/prefix'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
@@ -166,7 +167,7 @@ const submitMultirespondentForm = async (
       return res.status(StatusCodes.UNPROCESSABLE_ENTITY).json({
         message:
           'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',
-        messageKey: submissionErrorKey('payment.unavailable'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'payment.unavailable'),
       })
     }
     return _createPaymentSubmission({
@@ -199,7 +200,7 @@ const submitMultirespondentForm = async (
   // Send success back to client
   res.json({
     message: 'Form submission successful.',
-    messageKey: publicFormSuccessKey('submittedWithPeriod'),
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId: submission._id,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
@@ -269,7 +270,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
-      messageKey: submissionErrorKey('payment.invalidSettings'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -288,7 +289,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
-      messageKey: submissionErrorKey('payment.invalidSettings'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -303,7 +304,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.BAD_REQUEST).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
-      messageKey: submissionErrorKey('payment.invalidSettings'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -340,7 +341,10 @@ const _createPaymentSubmission = async ({
       return res.status(StatusCodes.BAD_REQUEST).json({
         message:
           'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
-        messageKey: submissionErrorKey('payment.pendingSubmissionSaveFailed'),
+        messageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'payment.pendingSubmissionSaveFailed',
+        ),
       })
     }
     return sendRouteError(res, mapRouteError(error))
@@ -387,7 +391,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.BAD_GATEWAY).json({
       message:
         'There was a problem creating the payment intent. Please try again.',
-      messageKey: submissionErrorKey('payment.intentCreateFailed'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.intentCreateFailed'),
     })
   }
 
@@ -438,7 +442,10 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         'There was a problem updating the payment document. Please try again.',
-      messageKey: submissionErrorKey('payment.documentUpdateFailed'),
+      messageKey: i18nKey(
+        ErrorPrefix.Submission,
+        'payment.documentUpdateFailed',
+      ),
     })
   }
 
@@ -454,7 +461,7 @@ const _createPaymentSubmission = async ({
 
   return res.json({
     message: 'Form submission successful',
-    messageKey: publicFormSuccessKey('submitted'),
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submitted'),
     submissionId: pendingSubmissionId,
     timestamp: (pendingSubmission.created || new Date()).getTime(),
     paymentData: { paymentId },
@@ -531,7 +538,7 @@ const updateMultirespondentSubmission = async (
         {
           statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
           errorMessage: error.message,
-          errorMessageKey: submissionErrorKey('saveFailed'),
+          errorMessageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
         },
         { submissionId },
       )
@@ -552,7 +559,7 @@ const updateMultirespondentSubmission = async (
   // Send success back to client
   res.json({
     message: 'Form submission successful.',
-    messageKey: publicFormSuccessKey('submittedWithPeriod'),
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
@@ -857,7 +864,7 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
       })
       res.json({
         message: `Reminder sent successfully.`,
-        messageKey: publicFormSuccessKey('reminderSent'),
+        messageKey: i18nKey(SuccessPrefix.PublicForm, 'reminderSent'),
         submissionId: submissionId,
       })
 

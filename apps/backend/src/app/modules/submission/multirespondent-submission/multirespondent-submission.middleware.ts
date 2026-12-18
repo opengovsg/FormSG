@@ -49,7 +49,7 @@ import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 import {
   getLogicUnitPreventingSubmitV3,
   getVisibleFieldIdsV3,
@@ -325,7 +325,10 @@ export const createFormsgAndRetrieveForm = (
                 logger.warn({ message, meta: logMeta })
                 return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                   message,
-                  messageKey: submissionErrorKey('missingPublicKey'),
+                  messageKey: i18nKey(
+                    ErrorPrefix.Submission,
+                    'missingPublicKey',
+                  ),
                 })
               }
 
@@ -1033,7 +1036,7 @@ export const validatePaymentSubmission = async (
       return res.status(StatusCodes.BAD_REQUEST).json({
         message:
           'The payment settings in this form have been updated. Please refresh and try again.',
-        messageKey: submissionErrorKey('payment.settingsUpdated'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'payment.settingsUpdated'),
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -1429,7 +1432,7 @@ export const encryptSubmission = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'An error occurred while processing your submission',
-      messageKey: submissionErrorKey('processingFailed'),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'processingFailed'),
     })
   }
 
@@ -1567,7 +1570,10 @@ export const handleNdiResponses = async (
         return sendRouteError(res, {
           statusCode: StatusCodes.BAD_REQUEST,
           errorMessage: 'Invalid data was found. Please submit again.',
-          errorMessageKey: submissionErrorKey('validation.invalidData'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.Submission,
+            'validation.invalidData',
+          ),
         })
       }
 
@@ -1617,7 +1623,10 @@ export const handleNdiResponses = async (
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey: submissionErrorKey('validation.invalidData'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       })
     }
   }
@@ -1646,7 +1655,10 @@ export const handleNdiResponses = async (
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey: submissionErrorKey('validation.invalidData'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       })
     } else {
       req.formsg.encryptedPayload.verifiedContent =

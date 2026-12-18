@@ -17,7 +17,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../../types/api'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { submissionErrorKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 
 import {
   InitialiseMultipartReceiverError,
@@ -45,13 +45,19 @@ export const mapRouteError: MapRouteError = (error) => {
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Required headers are missing',
-        errorMessageKey: submissionErrorKey('multipart.missingHeaders'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'multipart.missingHeaders',
+        ),
       }
     case MultipartError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
         errorMessage: 'Submission could not be parsed.',
-        errorMessageKey: submissionErrorKey('multipart.parseFailed'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'multipart.parseFailed',
+        ),
       }
     default:
       logger.error({
@@ -64,7 +70,7 @@ export const mapRouteError: MapRouteError = (error) => {
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please refresh and try again.',
-        errorMessageKey: submissionErrorKey('refreshAndRetry'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'refreshAndRetry'),
       }
   }
 }

@@ -77,10 +77,7 @@ import {
 import { CreatePresignedPostError } from '../../utils/aws-s3'
 import { genericMapRouteErrorTransform } from '../../utils/error'
 import { buildErrorDto } from '../../utils/i18n-error'
-import {
-  publicFormPageErrorKey,
-  submissionErrorKey,
-} from '../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n-error/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -216,7 +213,7 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: submissionErrorKey('files.uploadFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'files.uploadFailed'),
       }
     case SnapshotWriteError:
     case V1ContentMappingError:
@@ -224,13 +221,13 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('saveFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
       }
     case CreateRedirectUrlError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: coreErrorMessage,
-        errorMessageKey: submissionErrorKey('loginFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case FormRespondentNotWhitelistedError:
       return {
@@ -268,27 +265,27 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage:
           'Something went wrong with your login. Please try logging in and submitting again.',
-        errorMessageKey: submissionErrorKey('loginFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
           'MyInfo verification expired, please refresh and try again.',
-        errorMessageKey: submissionErrorKey('myInfo.expired'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage: 'MyInfo verification failed.',
-        errorMessageKey: submissionErrorKey('myInfo.failed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
       }
     case MyInfoHashingError:
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         errorMessage:
           'MyInfo verification unavailable, please try again later.',
-        errorMessageKey: submissionErrorKey('myInfo.unavailable'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
       }
     case MissingUserError:
       return {
@@ -299,7 +296,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
-        errorMessageKey: publicFormPageErrorKey('notFound'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'notFound'),
       }
     case ResponseModeError:
     case InvalidPaymentProductsError:
@@ -317,54 +314,63 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.GONE,
         errorMessage: error.message,
-        errorMessageKey: publicFormPageErrorKey('deleted'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'deleted'),
       }
     case PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: publicFormPageErrorKey('takenDown'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'takenDown'),
       }
     case CaptchaConnectionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not verify captcha. Please submit again in a few minutes.',
-        errorMessageKey: submissionErrorKey('captcha.connection'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
       }
     case VerifyCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was incorrect. Please submit again.',
-        errorMessageKey: submissionErrorKey('captcha.incorrect'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.incorrect'),
       }
     case MissingCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was missing. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('captcha.missing'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.missing'),
       }
     case TurnstileConnectionError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage:
           'Error connecting to Turnstile server. Please submit again in a few minutes.',
-        errorMessageKey: submissionErrorKey('turnstile.connection'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.connection',
+        ),
       }
     case VerifyTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Incorrect Turnstile parameters. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('turnstile.incorrectParameters'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.incorrectParameters',
+        ),
       }
     case MissingTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Missing Turnstile challenge. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('turnstile.missingChallenge'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.missingChallenge',
+        ),
       }
     case MalformedParametersError:
       return {
@@ -387,14 +393,20 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Invalid data was found. Please check your responses and submit again.',
-        errorMessageKey: submissionErrorKey('validation.invalidData'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       }
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
         errorMessage:
           'Submission too large to be saved. Please reduce the size of your submission and try again.',
-        errorMessageKey: submissionErrorKey('validation.submissionTooLarge'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.submissionTooLarge',
+        ),
       }
     case ValidateFieldError:
     case ValidateFieldErrorV4:
@@ -406,7 +418,10 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'There is something wrong with your form submission. Please check your responses and try again. If the problem persists, please refresh the page.',
-        errorMessageKey: submissionErrorKey('validation.invalidSubmission'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidSubmission',
+        ),
       }
     case DatabaseConflictError:
     case ConflictError:
@@ -414,27 +429,39 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'The form has been updated. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('validation.formUpdated'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.formUpdated',
+        ),
       }
     case MissingSubmitterIdError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.missingSubmitterId'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.missingSubmitterId',
+        ),
       }
     case VirusScanFailedError:
     case GuardDutyVirusScanFailedError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.virusScanFailed'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.virusScanFailed',
+        ),
       }
     case DownloadCleanFileFailedError:
     case GuardDutyDownloadCleanFileFailedError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.cleanFileDownloadFailed'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.cleanFileDownloadFailed',
+        ),
       }
     case FormWhitelistSettingNotFoundError:
     case PaymentNotFoundError:
@@ -461,19 +488,28 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.totalSizeExceeded'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.totalSizeExceeded',
+        ),
       }
     case ExpectedResponseNotFoundError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.expectedResponseNotFound'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.expectedResponseNotFound',
+        ),
       }
     case InvalidWorkflowTypeError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.invalidWorkflowType'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.invalidWorkflowType',
+        ),
       }
     case MrfReminderInvalidWorkflowStepError:
     case MrfReminderLimitReachedError:
@@ -487,7 +523,7 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'This workflow has been stopped. Please contact the form admin that gave you this link.',
-        errorMessageKey: submissionErrorKey('mrf.workflowStopped'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:
     case MrfSendBackClearFailedError:
@@ -507,20 +543,20 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'This workflow is no longer pending. Refresh to see its latest status.',
-        errorMessageKey: submissionErrorKey('mrf.noLongerPending'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.noLongerPending'),
       }
     case MrfWorkflowOverflowError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'The link you used is no longer valid. Please contact the form admin that gave you this link.',
-        errorMessageKey: submissionErrorKey('mrf.invalidLink'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.invalidLink'),
       }
     case MailSendError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('generic'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'generic'),
       }
     default:
       logger.error({
@@ -534,7 +570,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: submissionErrorKey('generic'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'generic'),
       }
   }
 }
