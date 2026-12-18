@@ -82,8 +82,9 @@ import {
   buildErrorDto,
 } from '../../../utils/i18n-error'
 import {
-  adminFormErrorKey,
-  adminFormSuccessKey,
+  ErrorPrefix,
+  i18nKey,
+  SuccessPrefix,
 } from '../../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
@@ -269,7 +270,12 @@ const collaboratorEmailValidator = attachErrorI18nByCode(
     .lowercase(),
   (code) =>
     code === 'string.email'
-      ? { messageKey: adminFormErrorKey('collaborators.invalidEmail') }
+      ? {
+          messageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'collaborators.invalidEmail',
+          ),
+        }
       : undefined,
 )
 
@@ -804,7 +810,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error retrieving from database.',
-          errorMessageKey: adminFormErrorKey('exports.databaseRetrieval'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.databaseRetrieval',
+          ),
         }),
       )
     })
@@ -818,7 +827,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error converting feedback to JSON',
-          errorMessageKey: adminFormErrorKey('exports.feedback.jsonConversion'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.jsonConversion',
+          ),
         }),
       )
     })
@@ -832,7 +844,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error writing feedback to HTTP stream',
-          errorMessageKey: adminFormErrorKey('exports.feedback.stream'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.stream',
+          ),
         }),
       )
     })
@@ -941,7 +956,7 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
       .map(() =>
         res.json({
           message: 'Form has been archived',
-          messageKey: adminFormSuccessKey('archived'),
+          messageKey: i18nKey(SuccessPrefix.AdminForm, 'archived'),
         }),
       )
       .mapErr((error) => {
@@ -1182,7 +1197,10 @@ export const copyTemplateForm: ControllerHandler<
           return res.status(statusCode).json(
             buildErrorDto({
               errorMessage: 'Form must be public to be copied',
-              errorMessageKey: adminFormErrorKey('template.mustBePublic'),
+              errorMessageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'template.mustBePublic',
+              ),
             }),
           )
         }
@@ -2139,14 +2157,22 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
       (code) => {
         switch (code) {
           case 'string.empty':
-            return { messageKey: adminFormErrorKey('whitelist.emptyCsv') }
+            return {
+              messageKey: i18nKey(ErrorPrefix.AdminForm, 'whitelist.emptyCsv'),
+            }
           case 'string.pattern.base':
             return {
-              messageKey: adminFormErrorKey('whitelist.invalidCharacters'),
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.invalidCharacters',
+              ),
             }
           case 'string.max':
             return {
-              messageKey: adminFormErrorKey('whitelist.fileTooLarge'),
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.fileTooLarge',
+              ),
               messageParams: { limitKb: WHITELIST_CSV_LIMIT_IN_KB },
             }
         }
@@ -2232,7 +2258,10 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
       buildErrorDto({
         errorMessage: 'Form does not have a public key',
-        errorMessageKey: adminFormErrorKey('whitelist.missingPublicKey'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.AdminForm,
+          'whitelist.missingPublicKey',
+        ),
       }),
     )
   }
@@ -2543,7 +2572,7 @@ export const submitEncryptPreview: ControllerHandler<
       // Return the reply early to the submitter
       return res.json({
         message: 'Form submission successful.',
-        messageKey: adminFormSuccessKey('submission'),
+        messageKey: i18nKey(SuccessPrefix.AdminForm, 'submission'),
         submissionId: fakeSubmissionId,
       })
     })
@@ -3415,7 +3444,7 @@ export const handleUpdateEndPage = [
           .uri({ scheme: ['http', 'https'] })
           .allow('')
           .message('Please enter a valid HTTP or HTTPS URI'),
-        adminFormErrorKey('endPage.invalidUrl'),
+        i18nKey(ErrorPrefix.AdminForm, 'endPage.invalidUrl'),
       ),
       buttonText: Joi.string().allow(''),
       // TODO(#1895): Remove when deprecated `buttons` key is removed from all forms in the database

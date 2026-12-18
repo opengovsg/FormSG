@@ -4,7 +4,7 @@ import {
   MAX_SAVED_VIEWS,
 } from 'formsg-shared/constants'
 
-import { adminFormErrorKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 import { ApplicationError, ErrorCodes } from '../../core/core.errors'
 import { InvalidPaymentAmountError } from '../../payments/payments.errors'
 
@@ -16,7 +16,10 @@ export class InvalidFileTypeError extends ApplicationError {
       ErrorCodes.ADMIN_FORM_INVALID_FILE_TYPE,
     )
     if (message === undefined) {
-      this.messageKey = adminFormErrorKey('assets.unsupportedFileType')
+      this.messageKey = i18nKey(
+        ErrorPrefix.AdminForm,
+        'assets.unsupportedFileType',
+      )
     }
   }
 }
@@ -35,17 +38,20 @@ export class FieldNotFoundError extends ApplicationError {
       ErrorCodes.ADMIN_FORM_FIELD_NOT_FOUND,
     )
     if (message === undefined) {
-      this.messageKey = adminFormErrorKey('fields.notFound')
+      this.messageKey = i18nKey(ErrorPrefix.AdminForm, 'fields.notFound')
     }
   }
 }
 
 export class AdminFormInvalidPaymentAmountError extends InvalidPaymentAmountError {
-  readonly messageKey = adminFormErrorKey('payments.invalidAmount')
+  readonly messageKey = i18nKey(ErrorPrefix.AdminForm, 'payments.invalidAmount')
 }
 
 export class PaymentProductAmountLimitExceededError extends InvalidPaymentAmountError {
-  readonly messageKey = adminFormErrorKey('payments.productAmountLimitExceeded')
+  readonly messageKey = i18nKey(
+    ErrorPrefix.AdminForm,
+    'payments.productAmountLimitExceeded',
+  )
 
   constructor(
     message = 'Item and Quantity exceeded limit. Either lower your quantity or lower payment amount.',
@@ -69,7 +75,10 @@ export class PaymentChannelNotFoundError extends ApplicationError {
       ErrorCodes.ADMIN_FORM_PAYMENT_CHANNEL_NOT_FOUND,
     )
     if (message === undefined) {
-      this.messageKey = adminFormErrorKey('payments.channelNotFound')
+      this.messageKey = i18nKey(
+        ErrorPrefix.AdminForm,
+        'payments.channelNotFound',
+      )
     }
   }
 }

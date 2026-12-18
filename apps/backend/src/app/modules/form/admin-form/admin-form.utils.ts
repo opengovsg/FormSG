@@ -18,7 +18,7 @@ import { EditFormFieldParams } from '../../../../types/api'
 import { createLoggerWithLabel } from '../../../config/logger'
 import { CreatePresignedPostError } from '../../../utils/aws-s3'
 import { isPossibleEmailFieldSchema } from '../../../utils/field-validation/field-validation.guards'
-import { adminFormErrorKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 import {
   ApplicationError,
   DatabaseConflictError,
@@ -256,7 +256,7 @@ const _mapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Something went wrong. Please try creating fields again.',
-        errorMessageKey: adminFormErrorKey('fields.createFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'fields.createFailed'),
       }
     default:
       logger.error({
@@ -270,7 +270,7 @@ const _mapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: adminFormErrorKey('unknown'),
+        errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'unknown'),
       }
   }
 }
