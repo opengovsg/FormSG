@@ -9,13 +9,13 @@ import JSONStream from 'JSONStream'
 
 import { createLoggerWithLabel } from '../../../config/logger'
 import { buildErrorDto } from '../../../utils/i18n-error'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import { ControllerHandler } from '../../core/core.types'
 import * as IssueService from '../../issue/issue.service'
 import * as UserService from '../../user/user.service'
 
-import { adminFormErrorKey } from './admin-form.i18n'
 import { PermissionLevel } from './admin-form.types'
 import { mapRouteError } from './admin-form.utils'
 
@@ -128,7 +128,10 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error retrieving from database.',
-          errorMessageKey: adminFormErrorKey('exports.databaseRetrieval'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.databaseRetrieval',
+          ),
         }),
       )
     })
@@ -142,7 +145,10 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error converting issue to JSON.',
-          errorMessageKey: adminFormErrorKey('exports.issue.jsonConversion'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.issue.jsonConversion',
+          ),
         }),
       )
     })
@@ -156,7 +162,10 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error writing issue to HTTP stream.',
-          errorMessageKey: adminFormErrorKey('exports.issue.stream'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.issue.stream',
+          ),
         }),
       )
     })

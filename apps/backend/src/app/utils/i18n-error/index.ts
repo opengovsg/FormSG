@@ -1,7 +1,7 @@
 import { Joi } from 'celebrate'
 import { ErrorDto, I18nMessageParams } from 'formsg-shared/types'
 
-import { ErrorResponseData } from '../modules/core/core.types'
+import { ErrorResponseData } from '../../modules/core/core.types'
 
 export const buildErrorDto = ({
   errorMessage,

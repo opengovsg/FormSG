@@ -19,6 +19,7 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import { createLoggerWithLabel } from '../../config/logger'
 import { buildErrorDto } from '../../utils/i18n-error'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n-error/prefix'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
@@ -30,7 +31,6 @@ import { getPopulatedUserById } from '../user/user.service'
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
 import { createMultirespondentSubmissionDto } from './multirespondent-submission/multirespondent-submission.utils'
 import { InvalidSubmissionTypeError } from './submission.errors'
-import { submissionErrorKey } from './submission.i18n'
 import {
   addMrfMetadata,
   addPaymentDataStream,
@@ -387,7 +387,10 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving from database.',
-        messageKey: submissionErrorKey('exports.databaseRetrieval'),
+        messageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'exports.databaseRetrieval',
+        ),
       })
     })
     .pipe(
@@ -408,7 +411,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving URL for attachments',
-        messageKey: submissionErrorKey('exports.attachmentUrls'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.attachmentUrls'),
       })
     })
     // If you call JSONStream.stringify(false) the elements will only be
@@ -422,7 +425,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error converting submissions to JSON',
-        messageKey: submissionErrorKey('exports.jsonConversion'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.jsonConversion'),
       })
     })
     .pipe(res.type('application/x-ndjson'))
@@ -434,7 +437,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error writing submissions to HTTP stream',
-        messageKey: submissionErrorKey('exports.stream'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.stream'),
       })
     })
     .on('close', () => {

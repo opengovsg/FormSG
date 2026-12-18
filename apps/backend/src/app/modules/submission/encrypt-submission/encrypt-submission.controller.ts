@@ -29,6 +29,11 @@ import { getEncryptPendingSubmissionModel } from '../../../models/pending_submis
 import { getEncryptSubmissionModel } from '../../../models/submission.server.model'
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
+import {
+  ErrorPrefix,
+  i18nKey,
+  SuccessPrefix,
+} from '../../../utils/i18n-error/prefix'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
 import { ApplicationError } from '../../core/core.errors'
@@ -86,8 +91,7 @@ const paymentInvalidSettingsRouteError = {
   statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
   errorMessage:
     "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
-  errorMessageKey:
-    'features.publicForm.backendErrors.submission.payment.invalidSettings',
+  errorMessageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
 }
 
 const submitEncryptModeForm = async (
@@ -314,8 +318,10 @@ const submitEncryptModeForm = async (
         return sendRouteError(res, {
           statusCode: StatusCodes.BAD_REQUEST,
           errorMessage: 'Invalid data was found. Please submit again.',
-          errorMessageKey:
-            'features.publicForm.backendErrors.submission.validation.invalidData',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.Submission,
+            'validation.invalidData',
+          ),
         })
       } else {
         // No errors, set local variable to the encrypted string.
@@ -506,8 +512,10 @@ const _createPaymentSubmission = async ({
       statusCode: StatusCodes.BAD_REQUEST,
       errorMessage:
         'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
-      errorMessageKey:
-        'features.publicForm.backendErrors.submission.payment.pendingSubmissionSaveFailed',
+      errorMessageKey: i18nKey(
+        ErrorPrefix.Submission,
+        'payment.pendingSubmissionSaveFailed',
+      ),
     })
   }
 
@@ -562,8 +570,10 @@ const _createPaymentSubmission = async ({
       statusCode: StatusCodes.BAD_GATEWAY,
       errorMessage:
         'There was a problem creating the payment intent. Please try again.',
-      errorMessageKey:
-        'features.publicForm.backendErrors.submission.payment.intentCreateFailed',
+      errorMessageKey: i18nKey(
+        ErrorPrefix.Submission,
+        'payment.intentCreateFailed',
+      ),
     })
   }
 
@@ -615,8 +625,10 @@ const _createPaymentSubmission = async ({
       statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
       errorMessage:
         'There was a problem updating the payment document. Please try again.',
-      errorMessageKey:
-        'features.publicForm.backendErrors.submission.payment.documentUpdateFailed',
+      errorMessageKey: i18nKey(
+        ErrorPrefix.Submission,
+        'payment.documentUpdateFailed',
+      ),
     })
   }
 
@@ -632,7 +644,7 @@ const _createPaymentSubmission = async ({
 
   return res.json({
     message: 'Form submission successful',
-    messageKey: 'features.publicForm.backendSuccess.submitted',
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submitted'),
     submissionId: pendingSubmissionId,
     timestamp: (pendingSubmission.created || new Date()).getTime(),
     paymentData: { paymentId },
@@ -719,7 +731,7 @@ const _createSubmission = async ({
     return res.status(StatusCodes.BAD_REQUEST).json({
       message:
         'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
-      messageKey: 'features.publicForm.backendErrors.submission.sendFailed',
+      messageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
     })
   }
 
@@ -753,7 +765,7 @@ const _createSubmission = async ({
   }
   res.json({
     message: 'Form submission successful.',
-    messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId,
     timestamp: createdTime.getTime(),
   })
