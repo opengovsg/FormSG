@@ -3,7 +3,6 @@ export const featureFlags = {
   turnstile: 'turnstile' as const,
   chartsMaxResponseCount: 'charts-max-response-count' as const,
   mrfWebhooksV4: 'mrf-webhooks-v4' as const,
-  enableMrfWebhooks: 'enable-mrf-webhooks' as const,
   adminEmailPdf: 'admin-email-pdf' as const,
   ddSampleRateAdmin: 'dd-sample-rate-admin' as const,
   ddSampleRatePublic: 'dd-sample-rate-public' as const,

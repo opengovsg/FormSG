@@ -153,86 +153,75 @@ const ROWS: {
 ]
 
 describe('webhookFormat resolution', () => {
-  describe.each([true, false])(
-    'with enable-mrf-webhooks %s',
-    (isMrfWebhooksEnabled) => {
-      it.each(ROWS)(
-        'resolves $name to $expectedContentFormat',
-        ({ webhookUrl, webhookFormat, expectedContentFormat }) => {
-          const webhookType = toConsumerType(getWebhookType(webhookUrl))
+  describe('per consumer', () => {
+    it.each(ROWS)(
+      'resolves $name to $expectedContentFormat',
+      ({ webhookUrl, webhookFormat, expectedContentFormat }) => {
+        const webhookType = toConsumerType(getWebhookType(webhookUrl))
 
-          expect(
-            getWebhookPayloadPolicy({
-              webhookType,
+        expect(
+          getWebhookPayloadPolicy({
+            webhookType,
+            webhookFormat,
+          }).contentFormat,
+        ).toBe(expectedContentFormat)
+      },
+    )
+
+    it.each(ROWS)(
+      'delivers $name within the V1 step limit',
+      ({ webhookUrl, webhookFormat }) => {
+        const webhookConsumerType = toConsumerType(getWebhookType(webhookUrl))
+        expect(
+          shouldSendMrfWebhook({
+            webhookConsumerType,
+            contentFormat: resolveWebhookContentFormat({
+              webhookType: webhookConsumerType,
               webhookFormat,
-            }).contentFormat,
-          ).toBe(expectedContentFormat)
-        },
-      )
-
-      it.each(ROWS)(
-        'gates delivery of $name on the flag for every non-plumber consumer',
-        ({ webhookUrl, webhookFormat }) => {
-          const webhookConsumerType = toConsumerType(getWebhookType(webhookUrl))
-          // The flag is the delivery gate, not a term in the resolution:
-          // wiring `webhookFormat` is inert while the flag is off, in both
-          // directions.
-          expect(
-            shouldSendMrfWebhook({
-              webhookConsumerType,
-              contentFormat: resolveWebhookContentFormat({
-                webhookType: webhookConsumerType,
-                webhookFormat,
-              }),
-              isMrfWebhooksEnabled,
-              workflowStepCount: MAX_V1_WORKFLOW_STEP_COUNT, // RATIONALE: Set within the acceptable range for V1 since we are evaluating the flag.
             }),
-          ).toBe(
-            webhookConsumerType === 'plumber' ? true : isMrfWebhooksEnabled,
-          )
-        },
-      )
+            workflowStepCount: MAX_V1_WORKFLOW_STEP_COUNT,
+          }),
+        ).toBe(true)
+      },
+    )
 
-      it.each(
-        ROWS.filter(
-          (row) =>
-            row.webhookUrl !== PLUMBER_URL &&
-            row.expectedContentFormat === 'v1',
-        ),
-      )(
-        'keeps the wrapped submission secret key and the step token off $name',
-        ({ webhookUrl, webhookFormat }) => {
-          const data = reconstructNonPlumberPayload(webhookUrl, webhookFormat)
+    it.each(
+      ROWS.filter(
+        (row) =>
+          row.webhookUrl !== PLUMBER_URL && row.expectedContentFormat === 'v1',
+      ),
+    )(
+      'keeps the wrapped submission secret key and the step token off $name',
+      ({ webhookUrl, webhookFormat }) => {
+        const data = reconstructNonPlumberPayload(webhookUrl, webhookFormat)
 
-          // A step token is a write credential and has never been part of a
-          // non-plumber payload; asserted so it cannot quietly become one.
-          expect(data).not.toHaveProperty('encryptedStepToken')
-          // V1 content is encrypted to the form public key, so a wrapped
-          // per-submission key would be both useless and a leak.
-          expect(data).not.toHaveProperty('encryptedSubmissionSecretKey')
-        },
-      )
+        // A step token is a write credential and has never been part of a
+        // non-plumber payload; asserted so it cannot quietly become one.
+        expect(data).not.toHaveProperty('encryptedStepToken')
+        // V1 content is encrypted to the form public key, so a wrapped
+        // per-submission key would be both useless and a leak.
+        expect(data).not.toHaveProperty('encryptedSubmissionSecretKey')
+      },
+    )
 
-      it.each(
-        ROWS.filter(
-          (row) =>
-            row.webhookUrl !== PLUMBER_URL &&
-            row.expectedContentFormat === 'v4',
-        ),
-      )(
-        'puts the wrapped submission secret key on $name without a step token',
-        ({ webhookUrl, webhookFormat }) => {
-          const data = reconstructNonPlumberPayload(webhookUrl, webhookFormat)
+    it.each(
+      ROWS.filter(
+        (row) =>
+          row.webhookUrl !== PLUMBER_URL && row.expectedContentFormat === 'v4',
+      ),
+    )(
+      'puts the wrapped submission secret key on $name without a step token',
+      ({ webhookUrl, webhookFormat }) => {
+        const data = reconstructNonPlumberPayload(webhookUrl, webhookFormat)
 
-          // A step token is a write credential and has never been part of a
-          // non-plumber payload; asserted so it cannot quietly become one.
-          expect(data).not.toHaveProperty('encryptedStepToken')
-          // Generic on V4 needs this wrapped key to be able to decrypt the content.
-          expect(data).toHaveProperty('encryptedSubmissionSecretKey')
-        },
-      )
-    },
-  )
+        // A step token is a write credential and has never been part of a
+        // non-plumber payload; asserted so it cannot quietly become one.
+        expect(data).not.toHaveProperty('encryptedStepToken')
+        // Generic on V4 needs this wrapped key to be able to decrypt the content.
+        expect(data).toHaveProperty('encryptedSubmissionSecretKey')
+      },
+    )
+  })
 
   describe('version value parity', () => {
     it('maps v1 to the shared virus-scanner submission version', () => {

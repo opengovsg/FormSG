@@ -1820,12 +1820,10 @@ describe('Multirespondent Submission Middleware', () => {
       const runGate = async ({
         webhookUrl,
         webhookFormat,
-        flags = [],
       }: {
         webhookUrl?: string
         webhookFormat?: 'v1' | 'v4'
-        flags?: string[]
-      }) => {
+      } = {}) => {
         jest.mocked(adaptV4ToV3).mockClear()
         jest.mocked(adaptV4ToV3).mockReturnValue(V3_ADAPTED as any)
         jest.mocked(formsgSdk.cryptoV3.encrypt).mockClear()
@@ -1836,9 +1834,7 @@ describe('Multirespondent Submission Middleware', () => {
             webhook: { url: webhookUrl, isRetryEnabled: false, webhookFormat },
           }
         }
-        mockReq.growthbook.isOn = jest.fn((flag: string) =>
-          flags.includes(flag),
-        )
+        mockReq.growthbook.isOn = jest.fn(() => false)
         await encryptSubmission(mockReq, createMockRes() as any, jest.fn())
         return mockReq
       }
@@ -1879,7 +1875,7 @@ describe('Multirespondent Submission Middleware', () => {
         })
 
         it('no webhook URL is V4', async () => {
-          expectEncryptedAs(await runGate({ flags: [] }), 2)
+          expectEncryptedAs(await runGate(), 2)
         })
       })
 
@@ -1894,43 +1890,22 @@ describe('Multirespondent Submission Middleware', () => {
           )
         })
 
-        it('ignores webhookFormat and enableMrfWebhooks on generic (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
-
-        it('ignores webhookFormat and enableMrfWebhooks on zapier (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
+        it.each([
+          ['generic', GENERIC_URL],
+          ['zapier', ZAPIER_URL],
+        ])(
+          'ignores webhookFormat on %s (V4 either way)',
+          async (_name, webhookUrl) => {
+            expectEncryptedAs(
+              await runGate({ webhookUrl, webhookFormat: 'v1' }),
+              2,
+            )
+            expectEncryptedAs(
+              await runGate({ webhookUrl, webhookFormat: 'v4' }),
+              2,
+            )
+          },
+        )
       })
     })
   })
