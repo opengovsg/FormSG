@@ -1,12 +1,27 @@
+import { AttachmentFilenames } from './util/crypto'
 import CryptoBase from './crypto-base'
 import CryptoV3 from './crypto-v3'
 import { EncryptedContentV3 } from './types'
 import {
+  DecryptedAttachmentsV4,
   DecryptedContentAndAttachmentsV4,
   DecryptedContentV4,
   DecryptParamsV4,
   FieldResponsesV4,
 } from './types-v4'
+
+const filenameOf = (entry: unknown) => {
+  const file =
+    typeof entry === 'object' && entry !== null && 'value' in entry
+      ? entry.value
+      : undefined
+  return typeof file === 'object' &&
+    file !== null &&
+    'filename' in file &&
+    typeof file.filename === 'string'
+    ? file.filename
+    : undefined
+}
 
 /** Encrypt form responses and decrypt webhook submissions in V4 format. */
 export default class CryptoV4 extends CryptoBase {
@@ -57,7 +72,8 @@ export default class CryptoV4 extends CryptoBase {
    * URLs may be empty or omitted when no files were uploaded.
    * @returns Decrypted content and attachments (filename and file content) keyed
    * by field ID, or null if decryption fails.
-   * @note `attachments` is empty when no `attachmentDownloadUrls` are provided.
+   * @note A question without an entry in `attachmentDownloadUrls` has no entry
+   * in `attachments`; its answer is still decrypted.
    * @throws {MissingPublicKeyError} If signed verified content is present but
    * the SDK was created without a `signingPublicKey`.
    */
@@ -68,21 +84,28 @@ export default class CryptoV4 extends CryptoBase {
     const content = this.decrypt(formSecretKey, decryptParams)
     if (!content) return null
 
-    const filenames: Record<string, string> = {}
+    const filenames: AttachmentFilenames = Object.create(null)
     for (const [fieldId, response] of Object.entries(content.responses)) {
+      const { answer } = response
       if (
-        response.fieldType === 'attachment' &&
-        response.answer !== null &&
-        typeof response.answer === 'object' &&
-        'value' in response.answer &&
-        typeof response.answer.value === 'string'
-      ) {
-        filenames[fieldId] = response.answer.value
+        response.fieldType !== 'attachment' ||
+        answer === null ||
+        typeof answer !== 'object'
+      )
+        continue
+      if ('value' in answer && typeof answer.value === 'string') {
+        filenames[fieldId] = answer.value
+        continue
       }
+      const names: Record<string, string | undefined> = {}
+      for (const [fileId, entry] of Object.entries(answer)) {
+        names[fileId] = filenameOf(entry)
+      }
+      filenames[fieldId] = names
     }
-    const attachments = await this.decryptAttachments(
+    const attachments = await this.decryptAttachments<DecryptedAttachmentsV4>(
       content.submissionSecretKey,
-      decryptParams.attachmentDownloadUrls ?? {},
+      decryptParams.attachmentDownloadUrls,
       filenames
     )
     return attachments ? { content, attachments } : null

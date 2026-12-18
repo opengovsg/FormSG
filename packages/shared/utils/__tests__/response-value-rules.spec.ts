@@ -6,6 +6,7 @@ import {
   computeCheckboxAnswerValue,
   computeChildrenAnswerValue,
   computeDateAnswerValue,
+  computeMultiAttachmentAnswerValue,
   computeRadioAnswerValue,
   computeSectionAnswerValue,
   computeSignatureAnswerValue,
@@ -253,6 +254,12 @@ describe('response value rules', () => {
 
   it('keeps an absent verifiable signature as a present key', () => {
     expect('signature' in computeVerifiableAnswerValue(undefined)).toBe(true)
+  })
+
+  it('lists multi-file names in answerArray only, like a checkbox', () => {
+    expect(
+      JSON.stringify(computeMultiAttachmentAnswerValue(['a.pdf', 'b.jpg'])),
+    ).toBe('{"answerArray":["a.pdf","b.jpg"]}')
   })
 
   describe('checkbox', () => {

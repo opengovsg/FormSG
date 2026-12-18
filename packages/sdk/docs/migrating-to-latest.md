@@ -520,7 +520,9 @@ attachmentField?.answer.value // 'report.pdf'
 attachmentField?.answer.hasBeenScanned // true if FormSG scanned the file
 ```
 
-To download the file, use `formsg.cryptoV4.decryptWithAttachments`. See [Download attachments](../README.md#download-attachments).
+For a multi-file question, the answer maps each file's ID to `{ order, value: { filename, hasBeenScanned, md5Hash? } }`. Sort by `order` for the respondent's order.
+
+To download the files, use `formsg.cryptoV4.decryptWithAttachments`. See [Download attachments](../README.md#download-attachments).
 
 ### Signature (`signature`)
 

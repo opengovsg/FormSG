@@ -9,6 +9,7 @@ import {
 } from '@opengovsg/formsg-sdk'
 import { FIELDS_TO_REJECT } from 'formsg-shared/constants/field/basic'
 import { BasicField, FormField, FormFieldDto } from 'formsg-shared/types'
+import { formatAttachmentAnswerV4 } from 'formsg-shared/utils/attachment'
 import { Either, isLeft, left, right } from 'fp-ts/lib/Either'
 import { err, ok, Result } from 'neverthrow'
 
@@ -391,7 +392,7 @@ const isResponsePresentOnHiddenFieldV4 = ({
     case BasicField.Attachment: {
       const a = response.answer as ParsedClearAttachmentAnswerV4
       return ok(
-        a.value.trim() !== '' ||
+        formatAttachmentAnswerV4(a).trim() !== '' ||
           (!!a.filename && a.filename.trim() !== '') ||
           (!!a.content && a.content.byteLength > 0),
       )
@@ -490,7 +491,7 @@ const isValidationRequiredV4 = ({
       break
     case BasicField.Attachment: {
       const a = response.answer as ParsedClearAttachmentAnswerV4
-      return ok(requiredAndVisible || (!!a.value && a.value.trim() !== ''))
+      return ok(requiredAndVisible || formatAttachmentAnswerV4(a).trim() !== '')
     }
     case BasicField.Children: {
       // Optional-chain throughout: malformed bodies can send a null answer,
