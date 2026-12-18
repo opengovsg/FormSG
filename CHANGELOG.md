@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.103.2](https://github.com/opengovsg/formsg/compare/v9.103.1...v9.103.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **docker:** install libjpeg-turbo in runtime-base (#10848) ([#10848](https://github.com/opengovsg/formsg/commit/38dc3bb3242dcd3143c1691480dfb7727b07e5c7))
+
 ## [9.103.1](https://github.com/opengovsg/formsg/compare/v9.103.0...v9.103.1) (2026-12-17)
 
 
