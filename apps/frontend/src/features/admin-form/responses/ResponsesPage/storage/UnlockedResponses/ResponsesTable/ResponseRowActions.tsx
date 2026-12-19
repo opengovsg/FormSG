@@ -72,10 +72,7 @@ export const ResponseRowActions = ({
               { responseNumber },
             )}
             icon={<BiDotsVerticalRounded />}
-            color="secondary.300"
-            _hover={{ bg: 'secondary.200' }}
-            _groupHover={{ color: 'secondary.500' }}
-            _expanded={{ bg: 'secondary.200', color: 'secondary.500' }}
+            _expanded={{ bg: 'secondary.200' }}
           />
         </Tooltip>
         <Portal>
