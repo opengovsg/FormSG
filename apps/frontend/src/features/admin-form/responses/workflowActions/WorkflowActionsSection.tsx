@@ -5,11 +5,7 @@ import { useParams } from 'react-router'
 import { Flex, MenuDivider, Text, useDisclosure } from '@chakra-ui/react'
 
 import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
-import {
-  FormAuthType,
-  SubmissionMrfMetadata,
-  WorkflowStatus,
-} from 'formsg-shared/types'
+import { FormAuthType, SubmissionMrfMetadata } from 'formsg-shared/types'
 
 import Tooltip from '~components/Tooltip'
 
@@ -17,6 +13,7 @@ import {
   useAdminForm,
   useAdminFormCollaborators,
 } from '~features/admin-form/common/queries'
+import { isWorkflowPending } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 
 import { ResponseOverview } from '../IndividualResponsePage/ResponseOverview'
@@ -94,8 +91,7 @@ export const WorkflowActionsSection = ({
       : ''
   }`
 
-  const isPending =
-    !mrf?.stoppedAt && mrf?.workflowStatus === WorkflowStatus.PENDING
+  const isPending = isWorkflowPending(mrf)
   if (!mrf || (!isPending && !asMenuItems)) {
     return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
   }

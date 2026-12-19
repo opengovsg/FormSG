@@ -4,13 +4,16 @@ import { FiMaximize2 } from 'react-icons/fi'
 import { useParams } from 'react-router'
 import { Box, MenuButton, Portal } from '@chakra-ui/react'
 
-import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
+import { SubmissionMrfMetadata } from 'formsg-shared/types'
 
 import IconButton from '~components/IconButton'
 import Menu from '~components/Menu'
 import Tooltip from '~components/Tooltip'
 
-import { hasWorkflowSubmission } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
+import {
+  hasWorkflowSubmission,
+  isWorkflowPending,
+} from '~features/admin-form/responses/common/utils/mrfSubmissionView'
 import { useGetIndividualDecryptedSubmission } from '~features/admin-form/responses/IndividualResponsePage/queries'
 import { WorkflowActionsSection } from '~features/admin-form/responses/workflowActions'
 
@@ -51,8 +54,6 @@ export const ResponseRowActions = ({
   onView,
 }: ResponseRowActionsProps): JSX.Element => {
   const { t } = useTranslation()
-  const isWorkflowPending =
-    !mrf?.stoppedAt && mrf?.workflowStatus === WorkflowStatus.PENDING
 
   return (
     // Menu clicks would otherwise also open the row.
@@ -87,16 +88,17 @@ export const ResponseRowActions = ({
                 'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.view',
               )}
             </Menu.Item>
-            {!hasWorkflowSubmission([{ mrf }]) ? null : isWorkflowPending ? (
-              <PendingWorkflowActions submissionId={submissionId} mrf={mrf} />
-            ) : (
-              <WorkflowActionsSection
-                asMenuItems
-                submissionId={submissionId}
-                mrf={mrf}
-                isLoading={false}
-              />
-            )}
+            {hasWorkflowSubmission([{ mrf }]) &&
+              (isWorkflowPending(mrf) ? (
+                <PendingWorkflowActions submissionId={submissionId} mrf={mrf} />
+              ) : (
+                <WorkflowActionsSection
+                  asMenuItems
+                  submissionId={submissionId}
+                  mrf={mrf}
+                  isLoading={false}
+                />
+              ))}
           </Menu.List>
         </Portal>
       </Menu>
