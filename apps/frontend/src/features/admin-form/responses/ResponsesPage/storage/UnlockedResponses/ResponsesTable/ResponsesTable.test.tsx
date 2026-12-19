@@ -13,11 +13,12 @@ const form = {
   responseMode: 'encrypt',
   payments_field: { enabled: false },
 }
-const metadata = Array.from({ length: 125 }, (_, index) => ({
+const firstMetadata = Array.from({ length: 125 }, (_, index) => ({
   refNo: `matching-${index}`,
   number: index + 1,
   submissionTime: '1 Jan 2026',
 })) as SubmissionMetadata[]
+let metadata = firstMetadata
 const reportMatchingCount = vi.fn()
 let scope: object = {}
 let columnFilters: SavedViewColumnFilter[] = []
@@ -105,6 +106,7 @@ describe('row actions menu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     columnFilters = []
+    metadata = firstMetadata
   })
 
   it('opens the response from View, not from the menu button', async () => {
@@ -126,5 +128,22 @@ describe('row actions menu', () => {
       { id: 'refNo', label: 'Response ID' },
       { id: 'submissionTime', label: 'Timestamp' },
     ])
+  })
+
+  it("doesn't pass one response's menu state to another in the same row", async () => {
+    const { rerender } = render(table())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More options for response 1' }),
+    )
+    // A new response arrives, so every response moves down a row.
+    metadata = [
+      { refNo: 'new', number: 126, submissionTime: '1 Jan 2026' },
+      ...firstMetadata,
+    ] as SubmissionMetadata[]
+    rerender(table())
+
+    expect(
+      screen.getByRole('button', { name: 'More options for response 126' }),
+    ).toHaveAttribute('aria-expanded', 'false')
   })
 })
