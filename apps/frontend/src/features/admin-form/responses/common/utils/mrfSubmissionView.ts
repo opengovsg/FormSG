@@ -20,6 +20,14 @@ export const hasWorkflowSubmission = (
   metadata: Pick<SubmissionMetadata, 'mrf'>[],
 ): boolean => metadata.some(({ mrf }) => (mrf?.workflowNumTotalSteps ?? 0) > 0)
 
+/** A stopped workflow is no longer pending, whatever its status says. */
+export const isWorkflowPending = (
+  mrf?: Pick<
+    NonNullable<SubmissionMrfMetadata>,
+    'workflowStatus' | 'stoppedAt'
+  >,
+): boolean => !mrf?.stoppedAt && mrf?.workflowStatus === WorkflowStatus.PENDING
+
 export enum MRF_STATUS {
   COMPLETED = 'Completed',
   PENDING = 'Pending',

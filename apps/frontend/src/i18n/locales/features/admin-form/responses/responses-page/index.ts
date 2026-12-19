@@ -76,6 +76,11 @@ export interface ResponsesResponsesPage {
           sendReminder: string
           reminderSent: string
         }
+        rowActions: {
+          heading: string
+          menuButton: string
+          view: string
+        }
       }
       submissionSearchbarPlaceholder: string
       searchResponsesPlaceholder: string
