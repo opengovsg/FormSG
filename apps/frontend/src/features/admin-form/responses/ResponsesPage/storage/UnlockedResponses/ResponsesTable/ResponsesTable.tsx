@@ -503,6 +503,8 @@ export const ResponsesTable = () => {
       ),
       Cell: ({ row }: CellProps<ResponseColumnData>) => (
         <ResponseRowActions
+          // Rows are keyed by position, so give each response its own menu.
+          key={row.original.refNo}
           submissionId={row.original.refNo}
           responseNumber={row.original.number}
           mrf={row.original.mrf}
