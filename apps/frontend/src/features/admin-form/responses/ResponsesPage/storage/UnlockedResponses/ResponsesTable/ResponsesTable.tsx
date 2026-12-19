@@ -382,9 +382,7 @@ export const ResponsesTable = () => {
 
   const isWorkflowActionsOn = useFeatureIsOn(featureFlags.workflowActions)
   const keepV4ResponseFormat = useFeatureIsOn(featureFlags.keepV4ResponseFormat)
-  const isRowActionsOn = useFeatureIsOn(
-    featureFlags.delightfulDashboardRowActions,
-  )
+  const isRowActionsOn = useFeatureIsOn(featureFlags.workflowActionsMenu)
 
   const metadataToUse = useMemo(() => {
     const rows = submissionId ? filteredMetadata : metadata
