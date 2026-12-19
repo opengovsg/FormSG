@@ -8,7 +8,6 @@ import { SubmissionMrfMetadata } from 'formsg-shared/types'
 
 import IconButton from '~components/IconButton'
 import Menu from '~components/Menu'
-import Tooltip from '~components/Tooltip'
 
 import {
   hasWorkflowSubmission,
@@ -60,21 +59,19 @@ export const ResponseRowActions = ({
     <Box mx="-0.25rem" onClick={(event) => event.stopPropagation()}>
       {/* Kept mounted so a pop-up outlives the closed menu. */}
       <Menu isLazy lazyBehavior="keepMounted" placement="bottom-start">
-        <Tooltip label={t('features.common.moreOptions')} placement="top">
-          <MenuButton
-            as={IconButton}
-            variant="clear"
-            colorScheme="secondary"
-            size="sm"
-            minW="2rem"
-            aria-label={t(
-              'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.menuButton',
-              { responseNumber },
-            )}
-            icon={<BiDotsVerticalRounded />}
-            _expanded={{ bg: 'secondary.200' }}
-          />
-        </Tooltip>
+        <MenuButton
+          as={IconButton}
+          variant="clear"
+          colorScheme="secondary"
+          size="sm"
+          minW="2rem"
+          aria-label={t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.menuButton',
+            { responseNumber },
+          )}
+          icon={<BiDotsVerticalRounded />}
+          _expanded={{ bg: 'secondary.200' }}
+        />
         <Portal>
           <Menu.List>
             <Menu.Item
