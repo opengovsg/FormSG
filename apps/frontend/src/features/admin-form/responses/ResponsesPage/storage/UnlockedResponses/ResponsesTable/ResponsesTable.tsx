@@ -865,7 +865,11 @@ export const ResponsesTable = () => {
                       transitionProperty="background"
                       transitionDuration="normal"
                       _groupHover={{ bg: 'primary.100' }}
-                      _groupActive={{ bg: 'primary.200' }}
+                      sx={{
+                        // Pressing the row's menu doesn't open the row.
+                        '[role=group]:active:not(:has([aria-haspopup]:active)) &':
+                          { bg: 'primary.200' },
+                      }}
                       h={ROW_HEIGHT}
                       py={0}
                     >
