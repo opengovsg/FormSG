@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { BiDotsVerticalRounded } from 'react-icons/bi'
 import { FiMaximize2 } from 'react-icons/fi'
 import { useParams } from 'react-router'
-import { Box, MenuButton, Portal } from '@chakra-ui/react'
+import { Box, MenuButton, Portal, useMenuContext } from '@chakra-ui/react'
 
 import { SubmissionMrfMetadata } from 'formsg-shared/types'
 
@@ -28,21 +28,26 @@ const PendingWorkflowActions = ({
   mrf,
 }: Pick<ResponseRowActionsProps, 'submissionId' | 'mrf'>) => {
   const { formId = '' } = useParams()
+  // Only while open, so closed menus don't reload on every refresh.
+  const { isOpen } = useMenuContext()
   const { data, isLoading, isError } = useGetIndividualDecryptedSubmission({
     formId,
     submissionId,
+    enabled: isOpen,
   })
 
   return (
-    <WorkflowActionsSection
-      asMenuItems
-      submissionId={submissionId}
-      mrf={data?.mrf ?? mrf}
-      history={data?.workflowHistory}
-      submissionSecretKey={data?.submissionSecretKey}
-      stepToken={data?.stepToken}
-      isLoading={isLoading || isError}
-    />
+    <>
+      <WorkflowActionsSection
+        asMenuItems
+        submissionId={submissionId}
+        mrf={data?.mrf ?? mrf}
+        history={data?.workflowHistory}
+        submissionSecretKey={data?.submissionSecretKey}
+        stepToken={data?.stepToken}
+        isLoading={isLoading || isError}
+      />
+    </>
   )
 }
 
