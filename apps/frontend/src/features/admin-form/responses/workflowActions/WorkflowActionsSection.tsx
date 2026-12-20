@@ -169,6 +169,19 @@ export const WorkflowActionsSection = ({
       { onSettled: stopModal.onClose },
     )
 
+  const sendBackTrigger = (
+    <WorkflowActionTrigger
+      asMenuItem={asMenuItems}
+      icon={<BiUndo fontSize="1.25rem" />}
+      isDisabled={
+        !canSendBack || isLoading || !submissionSecretKey || isBlockedByWebhook
+      }
+      onClick={sendBackModal.onOpen}
+    >
+      {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
+    </WorkflowActionTrigger>
+  )
+
   const triggers = (
     <>
       {asMenuItems || canRemind ? (
@@ -201,25 +214,18 @@ export const WorkflowActionsSection = ({
         </WorkflowActionTrigger>
       ) : null}
       {(asMenuItems ? isSendBackOn : canSendBack) ? (
-        <Tooltip
-          label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackWebhookUnsupported`)}
-          isDisabled={!isBlockedByWebhook || !canSendBack}
-          shouldWrapChildren
-        >
-          <WorkflowActionTrigger
-            asMenuItem={asMenuItems}
-            icon={<BiUndo fontSize="1.25rem" />}
-            isDisabled={
-              !canSendBack ||
-              isLoading ||
-              !submissionSecretKey ||
-              isBlockedByWebhook
-            }
-            onClick={sendBackModal.onOpen}
+        // Only where the webhook is why Send back is off. The tooltip's
+        // wrapper adds a Tab stop, so it's left out otherwise.
+        isBlockedByWebhook && canSendBack ? (
+          <Tooltip
+            label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackWebhookUnsupported`)}
+            shouldWrapChildren
           >
-            {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
-          </WorkflowActionTrigger>
-        </Tooltip>
+            {sendBackTrigger}
+          </Tooltip>
+        ) : (
+          sendBackTrigger
+        )
       ) : null}
       {asMenuItems && isWorkflowActionsOn ? (
         <MenuDivider aria-hidden borderColor="neutral.300" />
