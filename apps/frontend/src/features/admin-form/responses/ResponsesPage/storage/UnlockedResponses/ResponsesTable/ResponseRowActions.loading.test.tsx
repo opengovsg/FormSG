@@ -65,3 +65,15 @@ it('stops reloading the response once its menu closes', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(mockFetch).toHaveBeenCalledTimes(1)
 })
+
+it('offers to try again when the response fails to load', async () => {
+  mockFetch.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({})
+  await openMenu()
+
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'retry' }))
+
+  await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2))
+  await waitFor(() =>
+    expect(screen.queryByRole('menuitem', { name: 'retry' })).toBeNull(),
+  )
+})

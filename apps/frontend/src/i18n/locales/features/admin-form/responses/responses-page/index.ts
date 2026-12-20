@@ -80,6 +80,7 @@ export interface ResponsesResponsesPage {
           heading: string
           menuButton: string
           view: string
+          retry: string
         }
       }
       submissionSearchbarPlaceholder: string

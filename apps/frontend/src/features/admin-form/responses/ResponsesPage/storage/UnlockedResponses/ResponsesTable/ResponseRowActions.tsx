@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { BiDotsVerticalRounded } from 'react-icons/bi'
+import { BiDotsVerticalRounded, BiRefresh } from 'react-icons/bi'
 import { FiMaximize2 } from 'react-icons/fi'
 import { useParams } from 'react-router'
 import { Box, MenuButton, Portal, useMenuContext } from '@chakra-ui/react'
@@ -27,17 +27,30 @@ const PendingWorkflowActions = ({
   submissionId,
   mrf,
 }: Pick<ResponseRowActionsProps, 'submissionId' | 'mrf'>) => {
+  const { t } = useTranslation()
   const { formId = '' } = useParams()
   // Only while open, so closed menus don't reload on every refresh.
   const { isOpen } = useMenuContext()
-  const { data, isLoading, isError } = useGetIndividualDecryptedSubmission({
-    formId,
-    submissionId,
-    enabled: isOpen,
-  })
+  const { data, isLoading, isError, refetch } =
+    useGetIndividualDecryptedSubmission({
+      formId,
+      submissionId,
+      enabled: isOpen,
+    })
 
   return (
     <>
+      {isError ? (
+        <Menu.Item
+          icon={<BiRefresh fontSize="1.25rem" />}
+          closeOnSelect={false}
+          onClick={() => void refetch()}
+        >
+          {t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.retry',
+          )}
+        </Menu.Item>
+      ) : null}
       <WorkflowActionsSection
         asMenuItems
         submissionId={submissionId}

@@ -99,6 +99,7 @@ export const enSG: ResponsesResponsesPage = {
           heading: 'Actions',
           menuButton: 'More options for response {responseNumber}',
           view: 'View',
+          retry: "Couldn't load actions. Try again",
         },
       },
       submissionSearchbarPlaceholder: 'Search by response ID',
