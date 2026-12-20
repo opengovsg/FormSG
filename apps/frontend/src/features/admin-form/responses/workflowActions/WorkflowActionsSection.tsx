@@ -4,7 +4,10 @@ import { BiStopCircle, BiUndo, BiUser } from 'react-icons/bi'
 import { useParams } from 'react-router'
 import { Flex, Text, useDisclosure } from '@chakra-ui/react'
 
-import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
+import {
+  isSendBackBlockedByWebhook,
+  PLUMBER_WEBHOOK_URL_REGEX,
+} from 'formsg-shared/constants'
 import {
   FormAuthType,
   SubmissionMrfMetadata,
@@ -109,6 +112,7 @@ export const WorkflowActionsSection = ({
   const isPlumberConnected = PLUMBER_WEBHOOK_URL_REGEX.test(
     form?.webhook?.url ?? '',
   )
+  const isBlockedByWebhook = isSendBackBlockedByWebhook(form?.webhook?.url)
   const canSendBack =
     isSendBackOn &&
     hasEditAccess &&
@@ -193,8 +197,8 @@ export const WorkflowActionsSection = ({
       ) : null}
       {canSendBack ? (
         <Tooltip
-          label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackPlumberUnsupported`)}
-          isDisabled={!isPlumberConnected}
+          label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackWebhookUnsupported`)}
+          isDisabled={!isBlockedByWebhook}
           shouldWrapChildren
         >
           <Button
@@ -202,7 +206,7 @@ export const WorkflowActionsSection = ({
             variant="outline"
             colorScheme="secondary"
             leftIcon={<BiUndo fontSize="1.25rem" />}
-            isDisabled={isLoading || !submissionSecretKey || isPlumberConnected}
+            isDisabled={isLoading || !submissionSecretKey || isBlockedByWebhook}
             onClick={sendBackModal.onOpen}
           >
             {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
@@ -248,6 +252,7 @@ export const WorkflowActionsSection = ({
         canSendBackToStepOne={canSendBackToStepOne}
         canFixStep={canFixStep}
         canClearAnswers={canClearAnswers}
+        isPlumberConnected={isPlumberConnected}
       />
       {canActOnWorkflow && (
         <StopWorkflowModal

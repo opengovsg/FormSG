@@ -51,8 +51,8 @@ export const enSG: ResponsesIndividualResponse = {
     },
     reassignButton: 'Reassign',
     sendBackButton: 'Send back',
-    sendBackPlumberUnsupported:
-      'Currently unavailable for forms connected to Plumber',
+    sendBackWebhookUnsupported:
+      'Not available yet for forms with a webhook. Contact us to request it.',
     fixingStep:
       'Step {stepNumber} is being fixed. The response returns to Step {returnStepNumber} once it is submitted.',
     addAssigneeModal: {
