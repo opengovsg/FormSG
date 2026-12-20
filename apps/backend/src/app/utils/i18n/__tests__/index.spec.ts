@@ -1,10 +1,6 @@
 import { Joi } from 'celebrate'
 
-import {
-  attachErrorI18n,
-  buildErrorDto,
-  getCelebrateErrorI18n,
-} from '..'
+import { attachErrorI18n, buildErrorDto, getCelebrateErrorI18n } from '..'
 
 describe('i18n', () => {
   it('retains an explicitly supplied i18n key and fallback text', () => {
