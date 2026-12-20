@@ -21,7 +21,7 @@ import {
   SmsSendError,
 } from '../../services/postman-sms/postman-sms.errors'
 import { HashingError } from '../../utils/hash'
-import { ErrorPrefix, i18nKey } from '../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,

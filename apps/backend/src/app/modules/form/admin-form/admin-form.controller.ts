@@ -80,12 +80,12 @@ import {
   attachErrorI18n,
   attachErrorI18nByCode,
   buildErrorDto,
-} from '../../../utils/i18n-error'
+} from '../../../utils/i18n'
 import {
   ErrorPrefix,
   i18nKey,
   SuccessPrefix,
-} from '../../../utils/i18n-error/prefix'
+} from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import {

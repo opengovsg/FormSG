@@ -49,7 +49,7 @@ import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import {
   getLogicUnitPreventingSubmitV3,
   getVisibleFieldIdsV3,

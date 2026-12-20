@@ -25,7 +25,7 @@ import {
 } from 'src/types'
 
 import { createLoggerWithLabel } from '../../../config/logger'
-import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { ApplicationError, DatabaseError } from '../../core/core.errors'
 import { ErrorResponseData } from '../../core/core.types'
 import {

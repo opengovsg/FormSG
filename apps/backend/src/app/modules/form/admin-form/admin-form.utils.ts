@@ -18,7 +18,7 @@ import { EditFormFieldParams } from '../../../../types/api'
 import { createLoggerWithLabel } from '../../../config/logger'
 import { CreatePresignedPostError } from '../../../utils/aws-s3'
 import { isPossibleEmailFieldSchema } from '../../../utils/field-validation/field-validation.guards'
-import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import {
   ApplicationError,
   DatabaseConflictError,

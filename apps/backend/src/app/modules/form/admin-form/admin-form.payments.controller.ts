@@ -17,7 +17,7 @@ import { IEncryptedFormDocument, IPopulatedForm } from 'src/types'
 
 import { paymentConfig } from '../../../config/features/payment.config'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { buildErrorDto } from '../../../utils/i18n-error'
+import { buildErrorDto } from '../../../utils/i18n'
 import { createReqMeta } from '../../../utils/request'
 import { getFormAfterPermissionChecks } from '../../auth/auth.service'
 import * as AuthService from '../../auth/auth.service'

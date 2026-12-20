@@ -40,7 +40,7 @@ import {
   isProcessedSignatureResponse,
   isProcessedTableResponse,
 } from '../../../utils/field-validation/field-validation.guards'
-import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,

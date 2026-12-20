@@ -4,7 +4,7 @@ import {
   MAX_SAVED_VIEWS,
 } from 'formsg-shared/constants'
 
-import { ErrorPrefix, i18nKey } from '../../../utils/i18n-error/prefix'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { ApplicationError, ErrorCodes } from '../../core/core.errors'
 import { InvalidPaymentAmountError } from '../../payments/payments.errors'
 

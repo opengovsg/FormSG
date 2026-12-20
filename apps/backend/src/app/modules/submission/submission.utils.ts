@@ -76,8 +76,8 @@ import {
 } from '../../services/turnstile/turnstile.errors'
 import { CreatePresignedPostError } from '../../utils/aws-s3'
 import { genericMapRouteErrorTransform } from '../../utils/error'
-import { buildErrorDto } from '../../utils/i18n-error'
-import { ErrorPrefix, i18nKey } from '../../utils/i18n-error/prefix'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
