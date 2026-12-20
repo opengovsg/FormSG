@@ -72,6 +72,9 @@ const selectStep = async (stepNumber: number) => {
 
 export const NoStepSelected = Template.bind({})
 
+export const PlumberConnected = Template.bind({})
+PlumberConnected.args = { isPlumberConnected: true }
+
 export const LaterStepWithAddedAssignees = Template.bind({})
 LaterStepWithAddedAssignees.play = () => selectStep(2)
 

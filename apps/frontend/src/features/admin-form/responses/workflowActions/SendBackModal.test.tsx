@@ -87,7 +87,11 @@ const history = {
 
 const showModal = (
   onConfirm = vi.fn(),
-  { canFixStep = false, canClearAnswers = false } = {},
+  {
+    canFixStep = false,
+    canClearAnswers = false,
+    isPlumberConnected = false,
+  } = {},
 ) => {
   render(
     <SendBackModal
@@ -97,12 +101,22 @@ const showModal = (
       history={history}
       canFixStep={canFixStep}
       canClearAnswers={canClearAnswers}
+      isPlumberConnected={isPlumberConnected}
     />,
   )
   return onConfirm
 }
 
 describe('SendBackModal', () => {
+  it.each([true, false])(
+    'warns about Plumber only on a form connected to it: %s',
+    (isPlumberConnected) => {
+      showModal(vi.fn(), { isPlumberConnected })
+
+      expect(!!screen.queryByText('plumberWarning')).toBe(isPlumberConnected)
+    },
+  )
+
   it('offers steps 2 to the one before the pending step, with none selected', () => {
     showModal()
 

@@ -88,6 +88,8 @@ export const enSG: ResponsesIndividualResponse = {
       stepOneEmailDescription:
         'Step 1 has no set recipient, so we’ll email the new link to this email address.',
       remarksDescription: 'Tell them what they need to fix.',
+      plumberWarning:
+        'This form sends Plumber another webhook for each step completed again. Your pipes may not run as expected.',
       descriptionWithChoices:
         'We’ll email the people on that step a new link to amend their answers.',
       routeLabel: 'What happens after the correction?',
