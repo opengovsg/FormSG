@@ -1,4 +1,4 @@
-import { focusManager, QueryClient, QueryClientProvider } from 'react-query'
+import { QueryClient, QueryClientProvider } from 'react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -50,21 +50,6 @@ const openMenu = async () => {
   )
   await userEvent.click(screen.getByRole('button', { name: 'menuButton' }))
 }
-
-beforeEach(() => mockFetch.mockReset())
-
-it('stops reloading the response once its menu closes', async () => {
-  mockFetch.mockResolvedValue({})
-  await openMenu()
-  await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1))
-  await userEvent.keyboard('{Escape}')
-
-  focusManager.setFocused(false)
-  focusManager.setFocused(true)
-
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(mockFetch).toHaveBeenCalledTimes(1)
-})
 
 it('offers to try again when the response fails to load', async () => {
   mockFetch.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({})

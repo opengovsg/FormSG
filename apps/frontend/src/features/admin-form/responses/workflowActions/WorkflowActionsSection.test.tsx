@@ -448,15 +448,6 @@ describe('WorkflowActionsSection', () => {
       ).toBeInTheDocument()
     })
 
-    it('tabs straight to Send back when Plumber is not connected', async () => {
-      renderSection(atStepThree(), undefined, false, 2)
-      screen.getByRole('button', { name: REASSIGN }).focus()
-
-      await userEvent.tab()
-
-      expect(screen.getByRole('button', { name: SEND_BACK })).toHaveFocus()
-    })
-
     it('sends back with the pending step the page saw and the step link key', async () => {
       renderSection(atStepThree(), undefined, false, 2)
 

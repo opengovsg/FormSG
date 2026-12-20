@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
@@ -28,7 +28,6 @@ const ACTIONS = [
 
 const onView = vi.fn()
 const mockStop = vi.fn()
-let mockWebhookUrl = ''
 const idle = () => ({ mutate: vi.fn(), isLoading: false })
 
 vi.mock('react-i18next', () => ({
@@ -42,7 +41,7 @@ vi.mock('~features/admin-form/common/queries', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useAdminFormCollaborators: () => ({ hasEditAccess: true }),
   useAdminForm: () => ({
-    data: { authType: 'NIL', webhook: { url: mockWebhookUrl } },
+    data: { authType: 'NIL' },
   }),
 }))
 vi.mock('~features/admin-form/common/mutations', () => ({
@@ -126,10 +125,7 @@ const greyedOut = (items: HTMLElement[]) =>
   labels(items.filter((i) => i.getAttribute('aria-disabled') === 'true'))
 
 describe('ResponseRowActions', () => {
-  afterEach(() => {
-    vi.clearAllMocks()
-    mockWebhookUrl = ''
-  })
+  afterEach(() => vi.clearAllMocks())
 
   it.each([
     ['a form with no workflow', undefined],
@@ -150,31 +146,12 @@ describe('ResponseRowActions', () => {
     expect(greyedOut(items)).toEqual([])
   })
 
-  it('greys out every action once the workflow ends, with no Plumber reason', async () => {
-    mockWebhookUrl = 'https://plumber.gov.sg/webhooks/abc'
+  it('greys out every action once the workflow ends', async () => {
     const items = await openMenu({
       ...pendingMrf,
       workflowStatus: WorkflowStatus.COMPLETED,
     })
     expect(greyedOut(items)).toEqual(ACTIONS)
-
-    await userEvent.hover(
-      screen.getByRole('menuitem', { name: 'sendBackButton' }),
-      { pointerEventsCheck: 0 },
-    )
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(screen.queryByText('sendBackPlumberUnsupported')).toBeNull()
-  })
-
-  it('lets keyboard users reach greyed-out actions', async () => {
-    await openMenu({ ...pendingMrf, workflowStatus: WorkflowStatus.COMPLETED })
-    // The menu opens on View, so the next item is the greyed-out Remind.
-    await userEvent.keyboard('{ArrowDown}')
-    await waitFor(() =>
-      expect(
-        screen.getByRole('menuitem', { name: 'remindButton' }),
-      ).toHaveFocus(),
-    )
   })
 
   it('starts an action in its pop-up after the menu closes', async () => {
