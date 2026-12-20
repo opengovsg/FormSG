@@ -2,16 +2,23 @@ import { PropsWithChildren } from 'react'
 import { QueryClient, QueryClientProvider } from 'react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 
-import { useAddAssigneesMutation, useFixStepMutation } from './mutations'
+import {
+  useAddAssigneesMutation,
+  useFixStepMutation,
+  useSendBackWorkflowMutation,
+} from './mutations'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-const { mockToast, mockFixWorkflowStep } = vi.hoisted(() => ({
-  mockToast: vi.fn(),
-  mockFixWorkflowStep: vi.fn(),
-}))
+const { mockToast, mockFixWorkflowStep, mockSendBackWorkflow } = vi.hoisted(
+  () => ({
+    mockToast: vi.fn(),
+    mockFixWorkflowStep: vi.fn(),
+    mockSendBackWorkflow: vi.fn(),
+  }),
+)
 vi.mock('~hooks/useToast', () => ({ useToast: () => mockToast }))
 
 vi.mock('../AdminSubmissionsService', () => ({
@@ -19,6 +26,7 @@ vi.mock('../AdminSubmissionsService', () => ({
     Promise.resolve({ stepNumber: 2, emails: ['new@agency.gov.sg'] }),
   stopWorkflow: vi.fn(),
   fixWorkflowStep: mockFixWorkflowStep,
+  sendBackWorkflow: mockSendBackWorkflow,
 }))
 
 describe('useAddAssigneesMutation', () => {
@@ -86,5 +94,34 @@ describe('useFixStepMutation', () => {
         'features.adminForm.responses.individualResponse.workflowActions.sendBackModal.fixStepToastSuccess',
     })
     expect(invalidate).toHaveBeenCalled()
+  })
+})
+
+describe('useSendBackWorkflowMutation', () => {
+  it('refreshes the form when send back is refused', async () => {
+    mockSendBackWorkflow.mockRejectedValue(new Error('refused'))
+    const queryClient = new QueryClient()
+    const invalidate = vi
+      .spyOn(queryClient, 'invalidateQueries')
+      .mockResolvedValue()
+    const wrapper = ({ children }: PropsWithChildren) => (
+      // @ts-expect-error missing FC type in old version
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(
+      () => useSendBackWorkflowMutation('form-id'),
+      { wrapper },
+    )
+
+    result.current.mutate({
+      submissionId: 'submission-id',
+      targetStepNumber: 2,
+      expectedStepNumber: 4,
+      submissionSecretKey: 'key',
+      clearResponses: false,
+    })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(invalidate).toHaveBeenCalledWith(['adminForm', 'form-id'])
   })
 })

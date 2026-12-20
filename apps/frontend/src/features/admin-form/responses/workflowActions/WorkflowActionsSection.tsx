@@ -244,7 +244,7 @@ export const WorkflowActionsSection = ({
         stepName={pendingStepLabel}
       />
       <SendBackModal
-        isOpen={sendBackModal.isOpen}
+        isOpen={sendBackModal.isOpen && !isBlockedByWebhook}
         onClose={sendBackModal.onClose}
         onConfirm={handleSendBack}
         isLoading={sendBackMutation.isLoading || fixStepMutation.isLoading}

@@ -5,6 +5,7 @@ import { ApiError } from '~typings/core'
 
 import { useToast } from '~hooks/useToast'
 
+import { adminFormKeys } from '../../common/queries'
 import {
   addAssignees,
   fixWorkflowStep,
@@ -103,6 +104,7 @@ export const useSendBackWorkflowMutation = (formId: string) => {
       },
       onError: (error: ApiError) => {
         toast({ status: 'danger', description: error.message })
+        void queryClient.invalidateQueries(adminFormKeys.id(formId))
       },
       onSettled: () => {
         void queryClient.invalidateQueries(adminFormResponsesKeys.id(formId))
@@ -140,6 +142,7 @@ export const useFixStepMutation = (formId: string) => {
       },
       onError: (error: ApiError) => {
         toast({ status: 'danger', description: error.message })
+        void queryClient.invalidateQueries(adminFormKeys.id(formId))
       },
       onSettled: () => {
         void queryClient.invalidateQueries(adminFormResponsesKeys.id(formId))
