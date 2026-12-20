@@ -3,7 +3,7 @@ import express from 'express'
 import supertest, { Session } from 'supertest-session'
 
 import { createLoggerWithLabel } from '../../../config/logger'
-import { attachErrorI18n } from '../../../utils/i18n-error'
+import { attachErrorI18n } from '../../../utils/i18n'
 import { errorHandlerMiddlewares } from '../error-handler'
 import parserMiddlewares from '../parser'
 

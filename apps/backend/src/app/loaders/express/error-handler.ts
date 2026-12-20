@@ -9,7 +9,7 @@ import { types } from 'util'
 
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto, getCelebrateErrorI18n } from '../../utils/i18n-error'
+import { buildErrorDto, getCelebrateErrorI18n } from '../../utils/i18n'
 import { createReqMeta } from '../../utils/request'
 
 const logger = createLoggerWithLabel(module)

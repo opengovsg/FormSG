@@ -9,7 +9,7 @@ import { StatusCodes } from 'http-status-codes'
 import { okAsync } from 'neverthrow'
 
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto } from '../../utils/i18n-error'
+import { buildErrorDto } from '../../utils/i18n'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import { getMultirespondentSubmission } from '../submission/multirespondent-submission/multirespondent-submission.service'
