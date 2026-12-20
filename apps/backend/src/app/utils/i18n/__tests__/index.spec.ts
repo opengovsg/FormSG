@@ -4,7 +4,7 @@ import {
   attachErrorI18n,
   buildErrorDto,
   getCelebrateErrorI18n,
-} from '../i18n'
+} from '..'
 
 describe('i18n', () => {
   it('retains an explicitly supplied i18n key and fallback text', () => {
