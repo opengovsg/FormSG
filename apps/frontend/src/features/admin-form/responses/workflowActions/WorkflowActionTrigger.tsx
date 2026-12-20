@@ -23,6 +23,8 @@ export const WorkflowActionTrigger = ({
     <Menu.Item
       icon={icon}
       color={isDanger ? 'danger.500' : undefined}
+      // Greyed-out items stay reachable by keyboard, so they're heard.
+      isFocusable
       {...props}
     />
   ) : (

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
@@ -123,7 +123,7 @@ const openMenu = async (mrf?: SubmissionMrfMetadata) => {
 }
 const labels = (items: HTMLElement[]) => items.map((i) => i.textContent)
 const greyedOut = (items: HTMLElement[]) =>
-  labels(items.filter((i) => i.hasAttribute('disabled')))
+  labels(items.filter((i) => i.getAttribute('aria-disabled') === 'true'))
 
 describe('ResponseRowActions', () => {
   afterEach(() => {
@@ -164,6 +164,17 @@ describe('ResponseRowActions', () => {
     )
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText('sendBackPlumberUnsupported')).toBeNull()
+  })
+
+  it('lets keyboard users reach greyed-out actions', async () => {
+    await openMenu({ ...pendingMrf, workflowStatus: WorkflowStatus.COMPLETED })
+    // The menu opens on View, so the next item is the greyed-out Remind.
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('menuitem', { name: 'remindButton' }),
+      ).toHaveFocus(),
+    )
   })
 
   it('starts an action in its pop-up after the menu closes', async () => {
