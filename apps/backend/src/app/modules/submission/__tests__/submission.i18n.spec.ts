@@ -10,7 +10,7 @@ import {
   TurnstileConnectionError,
   VerifyTurnstileError,
 } from '../../../services/turnstile/turnstile.errors'
-import { buildErrorDto } from '../../../utils/i18n-error'
+import { buildErrorDto } from '../../../utils/i18n'
 import {
   ApplicationError,
   DatabaseError,

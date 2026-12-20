@@ -25,6 +25,7 @@ import {
 } from 'src/types'
 
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { ApplicationError, DatabaseError } from '../../core/core.errors'
 import { ErrorResponseData } from '../../core/core.types'
 import {
@@ -35,8 +36,6 @@ import { getUniqueMyInfoAttrsForFields } from '../../myinfo/myinfo.util'
 import { CreateRedirectUrlError } from '../../spcp/spcp.errors'
 import * as FormErrors from '../form.errors'
 import { isFormMultirespondent } from '../form.utils'
-
-import { publicFormErrorKey } from './public-form.i18n'
 
 const logger = createLoggerWithLabel(module)
 
@@ -123,7 +122,7 @@ const _mapRouteError = (
         errorMessageKey:
           error.messageKey ??
           (error.message === 'Form not found'
-            ? publicFormErrorKey('notFound')
+            ? i18nKey(ErrorPrefix.PublicForm, 'notFound')
             : undefined),
       }
     case FormErrors.FormDeletedError:
@@ -133,7 +132,7 @@ const _mapRouteError = (
         errorMessageKey:
           error.messageKey ??
           (error.message === 'This form is no longer active'
-            ? publicFormErrorKey('deleted')
+            ? i18nKey(ErrorPrefix.PublicForm, 'deleted')
             : undefined),
       }
     case FormErrors.PrivateFormError:
@@ -144,7 +143,7 @@ const _mapRouteError = (
           error.messageKey ??
           (error.message ===
           'If you require further assistance, please contact the agency that gave you the form link.'
-            ? publicFormErrorKey('private')
+            ? i18nKey(ErrorPrefix.PublicForm, 'private')
             : undefined),
       }
     case DatabaseError: {
@@ -155,7 +154,7 @@ const _mapRouteError = (
         errorMessageKey:
           (errorMessage === error.message ? error.messageKey : undefined) ??
           (errorMessage === 'Something went wrong. Please try again.'
-            ? publicFormErrorKey('unknown')
+            ? i18nKey(ErrorPrefix.PublicForm, 'unknown')
             : undefined),
       }
     }
@@ -171,7 +170,7 @@ const _mapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: publicFormErrorKey('unknown'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'unknown'),
       }
   }
 }
@@ -191,21 +190,24 @@ export const mapFormAuthError: MapRouteError = (
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'Could not find the form requested. Please refresh and try again.',
-        errorMessageKey: publicFormErrorKey('auth.notFound'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'auth.notFound'),
       }
     case FormErrors.FormAuthNoEsrvcIdError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'This form does not have a valid eServiceId. Please refresh and try again.',
-        errorMessageKey: publicFormErrorKey('auth.noEsrvcId'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'auth.noEsrvcId'),
       }
     case FormErrors.AuthTypeMismatchError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Please ensure that the form has authentication enabled. Please refresh and try again.',
-        errorMessageKey: publicFormErrorKey('auth.authTypeMismatch'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.PublicForm,
+          'auth.authTypeMismatch',
+        ),
       }
     case DatabaseError:
     case CreateRedirectUrlError:
@@ -216,7 +218,7 @@ export const mapFormAuthError: MapRouteError = (
         errorMessage: coreErrorMessage,
         errorMessageKey:
           coreErrorMessage === DEFAULT_AUTH_ERROR_MESSAGE
-            ? publicFormErrorKey('auth.unknown')
+            ? i18nKey(ErrorPrefix.PublicForm, 'auth.unknown')
             : undefined,
       }
     default:
@@ -230,7 +232,7 @@ export const mapFormAuthError: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: DEFAULT_AUTH_ERROR_MESSAGE,
-        errorMessageKey: publicFormErrorKey('auth.unknown'),
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'auth.unknown'),
       }
   }
 }
