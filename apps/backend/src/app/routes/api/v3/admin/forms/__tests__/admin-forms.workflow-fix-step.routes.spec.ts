@@ -160,9 +160,9 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/fix-step', () => {
     expect(stored?.workflowEvents ?? []).toHaveLength(0)
   })
 
-  it('returns 403 for a form with a Plumber webhook', async () => {
+  it('returns 403 for a form with a non-Plumber webhook', async () => {
     const ids = await createSubmission({
-      webhook: { url: 'https://plumber.gov.sg/webhooks/abc' },
+      webhook: { url: 'https://example.com/webhooks/abc' },
     })
 
     const response = await fixStep(ids)
