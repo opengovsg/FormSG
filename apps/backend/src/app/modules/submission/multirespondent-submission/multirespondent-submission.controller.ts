@@ -29,11 +29,7 @@ import getPaymentModel from '../../../models/payment.server.model'
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
 import MailService from '../../../services/mail/mail.service'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
-import {
-  ErrorPrefix,
-  i18nKey,
-  SuccessPrefix,
-} from '../../../utils/i18n/prefix'
+import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'

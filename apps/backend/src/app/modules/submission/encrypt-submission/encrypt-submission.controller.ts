@@ -29,11 +29,7 @@ import { getEncryptPendingSubmissionModel } from '../../../models/pending_submis
 import { getEncryptSubmissionModel } from '../../../models/submission.server.model'
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
-import {
-  ErrorPrefix,
-  i18nKey,
-  SuccessPrefix,
-} from '../../../utils/i18n/prefix'
+import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
 import { ApplicationError } from '../../core/core.errors'
