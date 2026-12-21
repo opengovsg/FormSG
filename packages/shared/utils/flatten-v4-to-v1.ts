@@ -4,11 +4,11 @@ import {
   AddressAttributes,
   BasicField,
   ChildBirthRecordsResponse,
-  FieldResponse,
   FormFieldDto,
   LogicDto,
   MyInfoAttribute,
   MyInfoChildAttributes,
+  WebhookFieldResponse,
 } from '../types'
 
 import {
@@ -17,6 +17,7 @@ import {
   computeAddressAnswerValue,
   computeAttachmentAnswerValue,
   computeCheckboxAnswerValue,
+  computeMultiAttachmentAnswerValue,
   computeChildrenAnswerValue,
   computeDateAnswerValue,
   computeRadioAnswerValue,
@@ -33,7 +34,6 @@ import {
 import {
   AddressAnswerV4,
   AnswerV4,
-  AttachmentAnswerV4,
   CheckboxAnswerV4,
   ChildrenAnswerV4,
   FieldResponsesV4Input,
@@ -44,14 +44,15 @@ import {
   VerifiableAnswerV4,
 } from './v4-answer'
 import { getVisibleFieldIds } from './logic'
-import { validateResponses } from './validate-responses'
+import { formatAttachmentAnswerV4, getAttachmentFilenames } from './attachment'
+import { validateWebhookResponses } from './validate-responses'
 import { fieldResponsesV4ToLogicFieldResponseTransformer } from './v4-logic'
 
 // Must match the backend's MYINFO_PREFIX (email-submission.constants.ts) so
 // exploded children questions line up byte-for-byte with encrypt-mode storage.
 const MYINFO_PREFIX = '[Myinfo] '
 
-export type FlattenedV1Response = FieldResponse & {
+export type FlattenedV1Response = WebhookFieldResponse & {
   isVisible?: true
   isUserVerified?: true
   myInfo?: { attr: MyInfoAttribute }
@@ -152,7 +153,7 @@ const buildEntry = (
   field: FormFieldDto,
   answer: AnswerV4 | undefined,
   isVisible: boolean,
-): FieldResponse | null => {
+): WebhookFieldResponse | null => {
   switch (field.fieldType) {
     // NOTE: Statement and Image fields never carry an answer.
     case BasicField.Statement:
@@ -176,11 +177,15 @@ const buildEntry = (
         ...pickBase(field),
         ...computeYesNoAnswerValue((answer as StringAnswerV4)?.value),
       }
-    case BasicField.Attachment:
+    case BasicField.Attachment: {
+      const names = getAttachmentFilenames(answer)
       return {
         ...pickBase(field),
-        ...computeAttachmentAnswerValue((answer as AttachmentAnswerV4)?.value),
+        ...(names
+          ? computeMultiAttachmentAnswerValue(names)
+          : computeAttachmentAnswerValue(formatAttachmentAnswerV4(answer))),
       }
+    }
     case BasicField.Checkbox:
       return {
         ...pickBase(field),
@@ -259,7 +264,7 @@ const buildEntry = (
  * `myInfo: { attr }`, which cannot be trusted.
  */
 const appendServerDerivedKeys = (
-  response: FieldResponse,
+  response: WebhookFieldResponse,
   field: FormFieldDto,
 ): FlattenedV1Response => {
   const entry: FlattenedV1Response = response
@@ -272,7 +277,10 @@ const appendServerDerivedKeys = (
   //
   // Byte parity requires matching it. The better fix is stripping `isVisible` in
   // storage mode and removing this if clause — a separate, larger change.
-  if (response.fieldType === BasicField.Attachment && response.answer) {
+  if (
+    response.fieldType === BasicField.Attachment &&
+    ('answer' in response ? response.answer : response.answerArray.length)
+  ) {
     entry.isVisible = true
   }
   if ('isVerifiable' in field && field.isVerifiable) {
@@ -369,7 +377,7 @@ export const flattenV4ToFormFields = ({
     formFields,
     formLogics,
   })
-  const entries: FieldResponse[] = []
+  const entries: WebhookFieldResponse[] = []
   const emittingFields: FormFieldDto[] = []
   for (const field of formFields) {
     const entry = buildEntry(
@@ -382,7 +390,7 @@ export const flattenV4ToFormFields = ({
     emittingFields.push(field)
   }
   let childQnIdx = 0
-  return validateResponses(entries).flatMap((response, index) => {
+  return validateWebhookResponses(entries).flatMap((response, index) => {
     const field = emittingFields[index]
     if (field.fieldType === BasicField.Children) {
       const children = response as ChildBirthRecordsResponse

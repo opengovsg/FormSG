@@ -1,7 +1,4 @@
-import type {
-  EncryptedAttachmentRecords,
-  FormField,
-} from '@opengovsg/formsg-sdk/dist/types'
+import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import { BasicField } from 'formsg-shared/types'
 
@@ -23,7 +20,7 @@ const isBasicField = (test: string): test is BasicField => {
 
 export const augmentDecryptedResponses = (
   formFields: FormField[],
-  attachmentMetadata: EncryptedAttachmentRecords,
+  attachmentMetadata: Record<string, string>,
 ): AugmentedDecryptedResponse[] => {
   const { fields } = formFields.reduce<AugmentedFieldAccumulator>(
     (acc, field, index) => {

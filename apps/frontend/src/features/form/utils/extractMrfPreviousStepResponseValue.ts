@@ -19,6 +19,7 @@ import {
   FormFieldDto,
   MyInfoChildrenScope,
 } from 'formsg-shared/types'
+import { formatAttachmentAnswerV4 } from 'formsg-shared/utils/attachment'
 
 import bufferToFile from '~utils/bufferToFile'
 import {
@@ -76,7 +77,7 @@ export const extractMrfPreviousStepResponseValue = (
       const answer = previousFieldResponse.answer as AttachmentAnswerV4
       const fileData = previousAttachmentFieldResponseFileBuffer
       if (fileData) {
-        return bufferToFile(fileData, answer.value)
+        return bufferToFile(fileData, formatAttachmentAnswerV4(answer))
       }
       return
     }
