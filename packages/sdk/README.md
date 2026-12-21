@@ -183,7 +183,7 @@ console.log(req.body.data.formFields)
 // }
 ```
 
-For attachment questions, `allowMultiple` is `true` for a file-ID map (even for one file) and `false` for a single file. You can check it before decryption, even for unanswered questions. Older webhooks may omit the flag. In that case, check whether the field's download URL entry is a string or a map, if present.
+For attachment questions, `allowMultiple` is `true` for a file-ID map (even for one file) and `false` for a single file. You can check it before decryption, even for unanswered questions. For answered questions, `cryptoV4.decrypt` copies the flag to `result.responses[fieldId].allowMultiple` and `cryptoV4.decryptWithAttachments` copies it to `result.content.responses[fieldId].allowMultiple`. Older webhooks may omit the flag. In that case, check whether the field's download URL entry is a string or a map, if present.
 
 Then read answers directly:
 

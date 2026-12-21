@@ -550,3 +550,64 @@ it('starts no new download after one fails', async () => {
 
   expect(mockAxios.get).toHaveBeenCalledTimes(4)
 })
+
+it('backfills attachment mode on both V4 decrypt methods without changing answers', async () => {
+  const keys = cryptoV4.generate()
+  const single = responses.attachment
+  const multi = { ...single, answer: multiFileAnswer(['a.pdf']) }
+  const text = {
+    fieldType: 'textfield' as const,
+    question: 'Name',
+    answer: { value: 'Alice' },
+    provenance: {},
+  }
+  const payload = {
+    ...cryptoV4.encrypt(
+      { single, multi, legacy: single, text },
+      keys.publicKey
+    ),
+    version: 4,
+    formFields: {
+      single: { question: 'Evidence', allowMultiple: false },
+      multi: { question: 'Evidence', allowMultiple: true },
+      legacy: { question: 'Evidence' },
+      blank: { question: 'Optional', allowMultiple: true },
+      text: { question: 'Name', allowMultiple: true },
+    },
+  }
+  const expected = {
+    single: { ...single, allowMultiple: false },
+    multi: { ...multi, allowMultiple: true },
+    legacy: single,
+    text,
+  }
+
+  expect(cryptoV4.decrypt(keys.secretKey, payload)?.responses).toStrictEqual(
+    expected
+  )
+  const result = await cryptoV4.decryptWithAttachments(keys.secretKey, payload)
+  expect(result?.content.responses).toStrictEqual(expected)
+  expect(result?.attachments).toEqual({})
+})
+
+it('includes attachment mode when decrypting a V3 response as V4', () => {
+  const keys = cryptoV3.generate()
+  const encrypted = cryptoV3.encrypt(
+    {
+      proof: {
+        fieldType: 'attachment',
+        answer: { answer: 'a.pdf', hasBeenScanned: true },
+      },
+    },
+    keys.publicKey
+  )
+  const result = cryptoV4.decrypt(keys.secretKey, {
+    ...encrypted,
+    version: 3,
+    formFields: { proof: { question: 'Proof', allowMultiple: false } },
+  })
+  expect(result?.responses.proof).toMatchObject({
+    allowMultiple: false,
+    answer: { value: 'a.pdf', hasBeenScanned: true },
+  })
+})
