@@ -2,15 +2,19 @@ import { Router } from 'express'
 
 import { rateLimitConfig } from '../../../../../config/config'
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
 import * as MultirespondentSubmissionController from '../../../../../modules/submission/multirespondent-submission/multirespondent-submission.controller'
 import * as WorkflowFixStepController from '../../../../../modules/submission/multirespondent-submission/workflow-fix-step.controller'
 import * as WorkflowReassignController from '../../../../../modules/submission/multirespondent-submission/workflow-reassign.controller'
 import * as WorkflowSendBackController from '../../../../../modules/submission/multirespondent-submission/workflow-send-back.controller'
 import * as WorkflowStopController from '../../../../../modules/submission/multirespondent-submission/workflow-stop.controller'
 import * as SubmissionController from '../../../../../modules/submission/submission.controller'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 import { limitRate } from '../../../../../utils/limit-rate'
 
 export const AdminFormsSubmissionsRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 /**
  * Count the number of submissions for a form
@@ -47,7 +51,10 @@ AdminFormsSubmissionsRouter.route(
  */
 AdminFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/download',
-).get(SubmissionController.handleStreamEncryptedResponses)
+).get(
+  blockIfArchivePending,
+  SubmissionController.handleStreamEncryptedResponses,
+)
 
 /**
  * Retrieve actual response for a storage mode form
@@ -67,7 +74,7 @@ AdminFormsSubmissionsRouter.route(
  */
 AdminFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})',
-).get(SubmissionController.handleGetEncryptedResponse)
+).get(blockIfArchivePending, SubmissionController.handleGetEncryptedResponse)
 
 /**
  * Retrieve metadata of responses for a form with encrypted storage
@@ -85,6 +92,7 @@ AdminFormsSubmissionsRouter.route(
  */
 AdminFormsSubmissionsRouter.get(
   '/:formId([a-fA-F0-9]{24})/submissions/metadata',
+  blockIfArchivePending,
   SubmissionController.handleGetMetadata,
 )
 
@@ -94,6 +102,7 @@ AdminFormsSubmissionsRouter.get(
 AdminFormsSubmissionsRouter.post(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})/remind',
   limitRate({ max: rateLimitConfig.mrfPendingSubmissionEmailReminder }),
+  blockIfArchivePending,
   MultirespondentSubmissionController.handlePendingMrfSubmissionRemind,
 )
 
@@ -111,6 +120,7 @@ AdminFormsSubmissionsRouter.post(
 AdminFormsSubmissionsRouter.post(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})/stop',
   limitRate({ max: rateLimitConfig.mrfPendingSubmissionEmailReminder }),
+  blockIfArchivePending,
   WorkflowStopController.handleStopPendingMrfSubmission,
 )
 
@@ -128,6 +138,7 @@ AdminFormsSubmissionsRouter.post(
 AdminFormsSubmissionsRouter.post(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})/assignees',
   limitRate({ max: rateLimitConfig.mrfPendingSubmissionEmailReminder }),
+  blockIfArchivePending,
   WorkflowReassignController.handleAddAssigneesToPendingMrfSubmission,
 )
 
@@ -145,6 +156,7 @@ AdminFormsSubmissionsRouter.post(
 AdminFormsSubmissionsRouter.post(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})/send-back',
   limitRate({ max: rateLimitConfig.mrfPendingSubmissionEmailReminder }),
+  blockIfArchivePending,
   WorkflowSendBackController.handleSendBackPendingMrfSubmission,
 )
 
@@ -163,5 +175,6 @@ AdminFormsSubmissionsRouter.post(
 AdminFormsSubmissionsRouter.post(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})/fix-step',
   limitRate({ max: rateLimitConfig.mrfPendingSubmissionEmailReminder }),
+  blockIfArchivePending,
   WorkflowFixStepController.handleFixStepOfPendingMrfSubmission,
 )

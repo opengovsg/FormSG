@@ -1,8 +1,12 @@
 import { Router } from 'express'
 
 import * as AdminPaymentsController from '../../../../../modules/form/admin-form/admin-form.payments.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 
 export const AdminFormsPaymentsRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 AdminFormsPaymentsRouter.route('/:formId([a-fA-F0-9]{24})/stripe')
   /**
@@ -19,7 +23,7 @@ AdminFormsPaymentsRouter.route('/:formId([a-fA-F0-9]{24})/stripe')
    * @returns 422 when the form to be updated is not an encrypt mode form
    * @returns 500 when database error occurs
    */
-  .post(AdminPaymentsController.handleConnectAccount)
+  .post(blockIfArchivePending, AdminPaymentsController.handleConnectAccount)
   /**
    * Delete the specified form stripe credentials
    * @route DELETE /:formId/stripe
@@ -34,7 +38,7 @@ AdminFormsPaymentsRouter.route('/:formId([a-fA-F0-9]{24})/stripe')
    * @returns 422 when the form to be updated is not an encrypt mode form
    * @returns 500 when database error occurs
    */
-  .delete(AdminPaymentsController.handleUnlinkAccount)
+  .delete(blockIfArchivePending, AdminPaymentsController.handleUnlinkAccount)
 
 /**
  * Validate that the connected Stripe account is able to receive payments.
@@ -70,6 +74,7 @@ AdminFormsPaymentsRouter.route('/:formId([a-fA-F0-9]{24})/stripe/validate').get(
  */
 AdminFormsPaymentsRouter.put(
   '/:formId([a-fA-F0-9]{24})/payments',
+  blockIfArchivePending,
   AdminPaymentsController.handleUpdatePayments,
 )
 
@@ -82,6 +87,7 @@ AdminFormsPaymentsRouter.put(
  */
 AdminFormsPaymentsRouter.put(
   '/:formId([a-fA-F0-9]{24})/payments/products',
+  blockIfArchivePending,
   AdminPaymentsController.handleUpdatePaymentsProduct,
 )
 

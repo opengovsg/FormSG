@@ -1,8 +1,12 @@
 import { Router } from 'express'
 
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 
 export const AdminFormsPresignRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 // Validators
 
@@ -22,6 +26,7 @@ export const AdminFormsPresignRouter = Router()
  */
 AdminFormsPresignRouter.post(
   '/:formId([a-fA-F0-9]{24})/images/presign',
+  blockIfArchivePending,
   AdminFormController.handleCreatePresignedPostUrlForImages,
 )
 
@@ -41,5 +46,6 @@ AdminFormsPresignRouter.post(
  */
 AdminFormsPresignRouter.post(
   '/:formId([a-fA-F0-9]{24})/logos/presign',
+  blockIfArchivePending,
   AdminFormController.handleCreatePresignedPostUrlForLogos,
 )
