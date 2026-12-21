@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.106.0](https://github.com/opengovsg/formsg/compare/v9.105.0...v9.106.0) (2026-12-21)
+
+
+### Features
+
+* **attachments:** let respondents attach several files to one question (#10597) ([#10597](https://github.com/opengovsg/formsg/commit/f293153eb1b356df12fc32cafb9ae842c77a00f4))
+* **attachments:** read multi-file answers in FormSG (#10866) ([#10866](https://github.com/opengovsg/formsg/commit/51eff2d5c4325dad65efcbf542f7b26b32b853b5))
+* **attachments:** store and deliver each uploaded file separately (#10809) ([#10809](https://github.com/opengovsg/formsg/commit/d22ca3ee01551b701b9f9450465f9f2cbdcfca08))
+* **mrf:** accept files kept from an earlier step without scanning them again (#10807) ([#10807](https://github.com/opengovsg/formsg/commit/572b5752a54ab024e95b67e2797f3509fda90e1c))
+* **mrf:** upload and scan only new files on later steps (#10816) ([#10816](https://github.com/opengovsg/formsg/commit/741e2bd88a37f241e2a3f78cee737ece6bd923bc))
+
 ## [9.105.0](https://github.com/opengovsg/formsg/compare/v9.104.0...v9.105.0) (2026-12-21)
 
 
