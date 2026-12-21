@@ -37,8 +37,9 @@ const baseStyle: PartsStyleFunction<typeof parts> = ({
       boxShadow: 'none',
     },
     _disabled: {
-      borderColor: getColor(theme, `neutral.500`),
-      bg: 'white',
+      // Match disabled inputs when unselected.
+      borderColor: getColor(theme, `neutral.400`),
+      bg: getColor(theme, `neutral.200`),
       cursor: 'not-allowed',
       _checked: {
         borderColor: getColor(theme, `neutral.500`),

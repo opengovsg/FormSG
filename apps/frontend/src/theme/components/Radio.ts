@@ -83,8 +83,9 @@ export const Radio: ComponentMultiStyleConfig<typeof parts> = {
         borderColor: `${c}.500`,
       },
       _disabled: {
-        borderColor: 'neutral.500',
-        bg: 'white',
+        // Match disabled inputs when unselected.
+        borderColor: 'neutral.400',
+        bg: 'neutral.200',
         cursor: 'not-allowed',
         _checked: {
           borderColor: 'neutral.500',
