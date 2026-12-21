@@ -99,6 +99,16 @@ export enum FormStatus {
   Archived = 'ARCHIVED',
 }
 
+export enum FormArchiveStatus {
+  Pending = 'PENDING',
+  Archived = 'ARCHIVED',
+}
+
+export type FormArchiveMetadata = {
+  status: FormArchiveStatus
+  lastModifiedAt: DateString
+}
+
 export type FormSupportedLanguages = {
   nextSupportedLanguages?: Language[]
   selectedLanguage?: Language | null
@@ -277,6 +287,7 @@ export interface FormBase {
    */
   closeAt: DateString | null
   isListed: boolean
+  archiveMetadata?: FormArchiveMetadata
 
   esrvcId?: string
   noSmsLimit?: boolean

@@ -104,6 +104,7 @@ export const ADMIN_FORM_META_FIELDS = [
   'status',
   '_id',
   'responseMode',
+  'archiveMetadata',
 ] as const
 
 export const PAYMENT_CONTACT_FIELD_ID = 'payment_contact_field'
