@@ -280,6 +280,51 @@ describe('attachment validation', () => {
     })
   })
 
+  it.each([false, true])(
+    'shows a processing error without saving the image when compression rejects (allowMultiple=%s)',
+    async (allowMultiple) => {
+      const user = userEvent.setup()
+      const schema: AttachmentFieldSchema = merge(
+        {},
+        ValidationOptional.args?.schema,
+        { attachmentSize: AttachmentSize.OneMb, allowMultiple },
+      )
+      render(<ValidationOptional schema={schema} />)
+      const input = screen.getByTestId(schema._id)
+      if (allowMultiple) {
+        await user.upload(
+          input,
+          new File(['pdf'], 'existing.pdf', { type: 'application/pdf' }),
+        )
+        await screen.findByText('existing.pdf')
+      }
+      vi.mocked(fileArrayBuffer).mockClear()
+      vi.mocked(imageCompression).mockRejectedValueOnce(
+        new Error('decode failed'),
+      )
+      const photo = allowMultiple
+        ? new File(['x'], 'photo.png', { type: 'image/png' })
+        : new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+      Object.defineProperty(photo, 'size', { value: 2 * MB })
+
+      const otherFile = new File(['pdf'], 'new.pdf', {
+        type: 'application/pdf',
+      })
+      await user.upload(input, allowMultiple ? [otherFile, photo] : photo)
+
+      await screen.findByText(/there was an issue processing your image/i)
+      expect(fileArrayBuffer).not.toHaveBeenCalled()
+      if (allowMultiple) {
+        expect(screen.getByText('existing.pdf')).not.toBeNull()
+        expect(screen.queryByText('new.pdf')).toBeNull()
+      }
+      expect(datadogLogs.logger.warn).toHaveBeenCalledWith(
+        'attachment compression failed',
+        expect.objectContaining({ reason: 'imageCompressionError' }),
+      )
+    },
+  )
+
   it('rejects empty image-compression blob, surfaces processing error, and logs warn', async () => {
     // Arrange
     const user = userEvent.setup()

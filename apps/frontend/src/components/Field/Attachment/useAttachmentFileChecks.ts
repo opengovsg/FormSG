@@ -88,21 +88,32 @@ export const useAttachmentFileChecks = ({
   const prepareFile = useCallback(
     async (file: File, compressTo = maxSize): Promise<PreparedFile> => {
       if (canCompressImage(file) && compressTo && file.size > compressTo) {
-        const blob = await imageCompression(file, {
-          maxSizeMB: compressTo / MB,
-          maxWidthOrHeight: 1440,
-          initialQuality: 0.8,
-          useWebWorker: false,
-          preserveExif: true,
-        })
-        if (blob.size === 0) {
-          datadogLogs.logger.warn('attachment empty after compression', {
-            formId: publicFormId,
-            fileName: file.name,
-            originalSize: file.size,
-            originalType: file.type,
-            reason: 'imageCompressionEmpty',
+        let blob: Blob | undefined
+        try {
+          blob = await imageCompression(file, {
+            maxSizeMB: compressTo / MB,
+            maxWidthOrHeight: 1440,
+            initialQuality: 0.8,
+            useWebWorker: false,
+            preserveExif: true,
           })
+        } catch {
+          // Keep decoder errors out of logs as they may contain image data.
+          blob = undefined
+        }
+        if (!blob || blob.size === 0) {
+          datadogLogs.logger.warn(
+            blob
+              ? 'attachment empty after compression'
+              : 'attachment compression failed',
+            {
+              formId: publicFormId,
+              fileName: file.name,
+              originalSize: file.size,
+              originalType: file.type,
+              reason: blob ? 'imageCompressionEmpty' : 'imageCompressionError',
+            },
+          )
           return {
             kind: 'error',
             errorMessage: t(
