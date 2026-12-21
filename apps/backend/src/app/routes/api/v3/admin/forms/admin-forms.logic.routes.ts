@@ -1,8 +1,12 @@
 import { Router } from 'express'
 
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 
 export const AdminFormsLogicRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 /**
  * Creates a logic.
@@ -17,6 +21,7 @@ export const AdminFormsLogicRouter = Router()
  * @returns 500 when database error occurs
  */
 AdminFormsLogicRouter.route('/:formId([a-fA-F0-9]{24})/logic').post(
+  blockIfArchivePending,
   AdminFormController.handleCreateLogic,
 )
 
@@ -34,7 +39,7 @@ AdminFormsLogicRouter.route('/:formId([a-fA-F0-9]{24})/logic').post(
  */
 AdminFormsLogicRouter.route(
   '/:formId([a-fA-F0-9]{24})/logic/:logicId([a-fA-F0-9]{24})',
-).delete(AdminFormController.handleDeleteLogic)
+).delete(blockIfArchivePending, AdminFormController.handleDeleteLogic)
 
 /**
  * Updates a logic.
@@ -50,4 +55,4 @@ AdminFormsLogicRouter.route(
  */
 AdminFormsLogicRouter.route(
   '/:formId([a-fA-F0-9]{24})/logic/:logicId([a-fA-F0-9]{24})',
-).put(AdminFormController.handleUpdateLogic)
+).put(blockIfArchivePending, AdminFormController.handleUpdateLogic)

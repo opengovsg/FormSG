@@ -2,9 +2,13 @@ import { Router } from 'express'
 
 import { rateLimitConfig } from '../../../../../config/config'
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 import { limitRate } from '../../../../../utils/limit-rate'
 
 export const AdminFormsSettingsRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/settings')
   /**
@@ -26,7 +30,7 @@ AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/settings')
    * @returns 422 when user in session cannot be retrieved from the database
    * @returns 500 when database error occurs
    */
-  .patch(AdminFormController.handleUpdateSettings)
+  .patch(blockIfArchivePending, AdminFormController.handleUpdateSettings)
   /**
    * Retrieve the settings of the specified form
    * @route GET /admin/forms/:formId/settings
@@ -55,7 +59,7 @@ AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/form-origins')
    * @returns 410 when form is archived
    * @returns 500 when database error occurs
    */
-  .put(AdminFormController.handleUpdateFormOrigins)
+  .put(blockIfArchivePending, AdminFormController.handleUpdateFormOrigins)
 
 AdminFormsSettingsRouter.route(
   '/:formId([a-fA-F0-9]{24})/settings/submitter-id-collection/convert',
@@ -74,7 +78,10 @@ AdminFormsSettingsRouter.route(
    * @returns 422 when the converted form fails validation
    * @returns 500 when database error occurs
    */
-  .post(AdminFormController.handleConvertSubmitterIdCollection)
+  .post(
+    blockIfArchivePending,
+    AdminFormController.handleConvertSubmitterIdCollection,
+  )
 
 AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/settings/whitelist')
   .get(
@@ -83,6 +90,7 @@ AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/settings/whitelist')
   )
   .put(
     limitRate({ max: rateLimitConfig.uploadFormWhitelist }),
+    blockIfArchivePending,
     AdminFormController.handleUpdateWhitelistSetting,
   )
 
@@ -101,7 +109,7 @@ AdminFormsSettingsRouter.route('/:formId([a-fA-F0-9]{24})/collaborators')
    * @returns 422 when user in session cannot be retrieved from the database
    * @returns 500 when database error occurs
    */
-  .put(AdminFormController.handleUpdateCollaborators)
+  .put(blockIfArchivePending, AdminFormController.handleUpdateCollaborators)
   /**
    * Retrieves the collaborators for a given formId
    * @route GET /admin/forms/:formId/collaborators

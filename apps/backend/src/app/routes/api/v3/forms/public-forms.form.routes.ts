@@ -1,12 +1,18 @@
 import { Router } from 'express'
 
 import { withUserAuthentication } from '../../../../modules/auth/auth.middlewares'
+import { ensureFormNotArchivePending } from '../../../../modules/form/archive/form-archive.middleware'
 import * as PublicFormController from '../../../../modules/form/public-form/public-form.controller'
 import * as WogaaController from '../../../../modules/wogaa/wogaa.controller'
+import { ErrorPrefix } from '../../../../utils/i18n/prefix'
 
 import { authAndInjectFeedbackFormUrl } from './public-form.middleware'
 
 export const PublicFormsFormRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(
+  ErrorPrefix.PublicForm,
+)
 
 /**
  * Returns the specified form to the user, along with any
@@ -23,6 +29,7 @@ export const PublicFormsFormRouter = Router()
  * @returns 500 when database error occurs
  */
 PublicFormsFormRouter.route('/:formId([a-fA-F0-9]{24})').get(
+  blockIfArchivePending,
   WogaaController.handleFormView,
   PublicFormController.handleGetPublicForm,
 )
