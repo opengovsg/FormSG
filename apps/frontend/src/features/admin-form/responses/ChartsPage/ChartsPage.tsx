@@ -13,8 +13,10 @@ import {
   dateRangePickerHelper,
 } from '~components/DateRangePicker'
 
+import { useIsFormArchivePending } from '~features/admin-form/common/archive/useIsFormArchivePending'
 import { useAdminForm } from '~features/admin-form/common/queries'
 
+import { ArchivedResponsesCount } from '../components/ArchivedResponsesCount'
 import { useResultsNavLayout } from '../components/FormResultsNavbar'
 import { SecretKeyVerification } from '../components/SecretKeyVerification'
 import { ResponsesPageSkeleton } from '../ResponsesPage/ResponsesPageSkeleton'
@@ -43,6 +45,7 @@ export const ChartsPage = (): JSX.Element => {
     CHARTS_FALLBACK_MAX_RESPONSE_COUNT,
   )
   const toast = useToast({ status: 'danger' })
+  const isArchivePending = useIsFormArchivePending(form)
 
   if (isLoading) return <ResponsesPageSkeleton />
 
@@ -109,6 +112,22 @@ export const ChartsPage = (): JSX.Element => {
           }
         />
       </EmptyChartsContainer>
+    )
+  }
+
+  if (isArchivePending) {
+    return (
+      <Flex
+        flexDir="column"
+        align="center"
+        pb="4rem"
+        px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
+        {...resultsNavBleed}
+      >
+        <Container p={0} maxW="42.5rem">
+          <ArchivedResponsesCount heroSvg={<ChartsSvgr />} />
+        </Container>
+      </Flex>
     )
   }
 
