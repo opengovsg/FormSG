@@ -111,9 +111,7 @@ Error.parameters = {
   },
 }
 
-const mrfWebhooksGrowthBook = new GrowthBook({
-  features: { [featureFlags.enableMrfWebhooks]: { defaultValue: true } },
-})
+const mrfWebhooksGrowthBook = new GrowthBook()
 
 const webhookWorkflowParameters = (
   stepCount: number,
@@ -200,7 +198,6 @@ const withV4Webhooks = (Story: StoryFn) => (
     growthbook={
       new GrowthBook({
         features: {
-          [featureFlags.enableMrfWebhooks]: { defaultValue: true },
           [featureFlags.mrfWebhooksV4]: { defaultValue: true },
         },
       })

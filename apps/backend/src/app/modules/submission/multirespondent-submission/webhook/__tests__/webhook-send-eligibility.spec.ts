@@ -14,103 +14,78 @@ describe('shouldSendMrfWebhook', () => {
   it.each<{
     webhookConsumerType: WebhookConsumerType
     webhookFormat: FormWebhook['webhookFormat']
-    isMrfWebhooksEnabled: boolean
     workflowStepCount: number
     expected: boolean
   }>([
     {
       webhookConsumerType: 'plumber',
       webhookFormat: undefined,
-      isMrfWebhooksEnabled: false,
       workflowStepCount: 0,
       expected: true,
     },
     {
       webhookConsumerType: 'plumber',
       webhookFormat: undefined,
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 3,
       expected: true,
     },
     {
       webhookConsumerType: 'plumber',
       webhookFormat: 'v1',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 3,
       expected: true,
-    },
-    {
-      webhookConsumerType: 'generic',
-      webhookFormat: undefined,
-      isMrfWebhooksEnabled: false,
-      workflowStepCount: 0,
-      expected: false,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v4',
-      isMrfWebhooksEnabled: false,
       workflowStepCount: 0,
-      expected: false,
+      expected: true,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: undefined,
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 0,
       expected: true,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v1',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 1,
       expected: true,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v1',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 2,
       expected: false,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: undefined,
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 2,
       expected: false,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v4',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 2,
       expected: true,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v4',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 7,
       expected: true,
     },
     {
       webhookConsumerType: 'generic',
       webhookFormat: 'v4',
-      isMrfWebhooksEnabled: true,
       workflowStepCount: 1,
       expected: true,
     },
   ])(
-    '$webhookConsumerType/$webhookFormat, flag=$isMrfWebhooksEnabled, $workflowStepCount step(s) => $expected',
-    ({
-      webhookConsumerType,
-      webhookFormat,
-      isMrfWebhooksEnabled,
-      workflowStepCount,
-      expected,
-    }) => {
+    '$webhookConsumerType/$webhookFormat, $workflowStepCount step(s) => $expected',
+    ({ webhookConsumerType, webhookFormat, workflowStepCount, expected }) => {
       expect(
         shouldSendMrfWebhook({
           webhookConsumerType,
@@ -118,7 +93,6 @@ describe('shouldSendMrfWebhook', () => {
             webhookType: webhookConsumerType,
             webhookFormat,
           }),
-          isMrfWebhooksEnabled,
           workflowStepCount,
         }),
       ).toBe(expected)

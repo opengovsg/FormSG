@@ -2,7 +2,6 @@ import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import axios, { AxiosResponse } from 'axios'
 import { ObjectId } from 'bson'
 import { VIRUS_SCANNER_SUBMISSION_VERSION } from 'formsg-shared/constants'
-import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import {
   BasicField,
   FormAuthType,
@@ -203,14 +202,10 @@ const buildPayload = (
     ...overrides,
   }) as unknown as MultirespondentSubmissionDto
 
-const growthbookWith = (enableMrfWebhooks: boolean) =>
-  ({
-    isOn: jest.fn(
-      (flag: string) =>
-        flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks,
-    ),
-    getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
-  }) as never
+const growthbook = {
+  isOn: jest.fn(),
+  getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+} as never
 
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
@@ -220,7 +215,6 @@ const serialisedKeysOf = (data: unknown): string[] =>
 const submitAndCapturePostedBody = async ({
   workflow,
   webhook,
-  enableMrfWebhooks = true,
   dropSnapshot = false,
   payloadOverrides = {},
   verifiedContentPlaintext,
@@ -230,7 +224,6 @@ const submitAndCapturePostedBody = async ({
 }: {
   workflow: FormWorkflowStepDto[]
   webhook: Record<string, unknown>
-  enableMrfWebhooks?: boolean
   dropSnapshot?: boolean
   payloadOverrides?: Partial<MultirespondentSubmissionDto>
   verifiedContentPlaintext?: Record<string, string>
@@ -243,7 +236,6 @@ const submitAndCapturePostedBody = async ({
   stepSubmittedSnapshots: SubmissionSnapshot[]
 }> => {
   const form = await buildForm({ workflow, webhook })
-  const growthbook = growthbookWith(enableMrfWebhooks)
   const payload = buildPayload(payloadOverrides)
   const formsg = {
     formDef: form,
@@ -397,7 +389,6 @@ describe('[GATE] generic V1 initial send', () => {
           FORM_FIELDS[1],
         ],
       })
-      const growthbook = growthbookWith(true)
       const payload = buildPayload({
         myInfoReadOnlyFields: [shortTextId],
       } as Partial<MultirespondentSubmissionDto>)
@@ -620,63 +611,42 @@ describe('[GATE] generic V1 initial send', () => {
       name: string
       workflow: FormWorkflowStepDto[]
       url: string
-      enableMrfWebhooks: boolean
       expectSent: boolean
     }>([
       {
         name: 'no workflow delivers',
         workflow: [],
         url: GENERIC_URL,
-        enableMrfWebhooks: true,
         expectSent: true,
       },
       {
         name: 'exactly one step delivers',
         workflow: [step()],
         url: GENERIC_URL,
-        enableMrfWebhooks: true,
         expectSent: true,
       },
       {
         name: 'zapier routes as generic and delivers',
         workflow: [step()],
         url: ZAPIER_URL,
-        enableMrfWebhooks: true,
         expectSent: true,
       },
       {
         name: 'two steps deliver nothing',
         workflow: [step(), step()],
         url: GENERIC_URL,
-        enableMrfWebhooks: true,
         expectSent: false,
       },
       {
         name: 'three steps deliver nothing',
         workflow: [step(), step(), step()],
         url: GENERIC_URL,
-        enableMrfWebhooks: true,
         expectSent: false,
       },
-      {
-        name: 'the flag off delivers nothing',
-        workflow: [step()],
-        url: GENERIC_URL,
-        enableMrfWebhooks: false,
-        expectSent: false,
-      },
-      {
-        name: 'the flag off delivers nothing to zapier either',
-        workflow: [step()],
-        url: ZAPIER_URL,
-        enableMrfWebhooks: false,
-        expectSent: false,
-      },
-    ])('$name', async ({ workflow, url, enableMrfWebhooks, expectSent }) => {
+    ])('$name', async ({ workflow, url, expectSent }) => {
       const { body } = await submitAndCapturePostedBody({
         workflow,
         webhook: { url, isRetryEnabled: true },
-        enableMrfWebhooks,
       })
 
       expect(body !== undefined).toBe(expectSent)
@@ -687,7 +657,6 @@ describe('[GATE] generic V1 initial send', () => {
         workflow: [step()],
         webhook: { url: GENERIC_URL, isRetryEnabled: true },
       })
-      const growthbook = growthbookWith(true)
       const created = await createMultiRespondentFormSubmission({
         form,
         encryptedPayload: buildPayload(),
@@ -739,7 +708,7 @@ describe('[GATE] generic V1 initial send', () => {
         form,
         encryptedPayload: buildPayload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWith(true),
+        growthbook,
       })
 
       const saved = await MultirespondentSubmissionModel.findById(
@@ -765,18 +734,6 @@ describe('[GATE] generic V1 initial send', () => {
         version: VIRUS_SCANNER_SUBMISSION_VERSION,
       })
       expect(recovered?.responses).toEqual(EXPECTED_V1_ARRAY)
-    })
-
-    it('should write no V1 snapshot with the flag off', async () => {
-      const { writtenSnapshots, stepSubmittedSnapshots } =
-        await submitAndCapturePostedBody({
-          workflow: [step()],
-          webhook: { url: GENERIC_URL, isRetryEnabled: true },
-          enableMrfWebhooks: false,
-        })
-
-      expect(writtenSnapshots).toHaveLength(0)
-      expect(stepSubmittedSnapshots).toHaveLength(1)
     })
   })
 
@@ -842,7 +799,7 @@ describe('[GATE] generic V1 initial send', () => {
         form,
         encryptedPayload: buildPayload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWith(true),
+        growthbook,
       })
 
       const saved = await MultirespondentSubmissionModel.findById(

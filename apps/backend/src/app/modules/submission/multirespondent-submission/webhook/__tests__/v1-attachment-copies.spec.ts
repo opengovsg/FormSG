@@ -183,16 +183,12 @@ const buildPayload = async (
   } as unknown as MultirespondentSubmissionDto
 }
 
-const growthbookWith = (
-  enableMrfWebhooks: boolean,
-  sharedAttachmentBucket = true,
-) =>
+const growthbookWith = (sharedAttachmentBucket = true) =>
   ({
     isOn: jest.fn(
       (flag: string) =>
-        (flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks) ||
-        (flag === featureFlags.mrfV1AttachmentsSharedBucket &&
-          sharedAttachmentBucket),
+        flag === featureFlags.mrfV1AttachmentsSharedBucket &&
+        sharedAttachmentBucket,
     ),
     getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
   }) as never
@@ -249,7 +245,7 @@ describe('[GATE] V1 attachment form-key copies', () => {
     form: await buildForm({ url: webhookUrl, isRetryEnabled }, attachments),
     encryptedPayload: await buildPayload(attachments),
     logMeta: { action: 'test' },
-    growthbook: growthbookWith(true, sharedAttachmentBucket),
+    growthbook: growthbookWith(sharedAttachmentBucket),
   })
 
   const submitThroughController = async (
