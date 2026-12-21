@@ -1381,13 +1381,13 @@ export const encryptSubmission = async (
     const strippedAttachment = {
       ...attachmentRes,
       answer: {
+        value: answer.value,
         ...('hasBeenScanned' in answer
           ? {
-              value: answer.value,
               hasBeenScanned: answer.hasBeenScanned,
               md5Hash: answer.md5Hash,
             }
-          : { value: answer.value }),
+          : {}),
         filename: undefined,
         content: undefined,
       },
