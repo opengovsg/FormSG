@@ -248,7 +248,7 @@ describe('confirmation settings and preview', () => {
     expect(saveField).not.toHaveBeenCalled()
   })
 
-  it('shows a saved response copy as on when Stripe locks editing but payments are disabled', () => {
+  it('lets a saved response copy be turned off, but not on again, on payment forms', async () => {
     payment.connected = true
     try {
       renderConfirmation()
@@ -256,7 +256,16 @@ describe('confirmation settings and preview', () => {
         name: 'Include a copy of their responses',
       })
       expect(toggle).toBeChecked()
+      expect(toggle).toBeEnabled()
+      expect(
+        screen.getByText(/send a separate payment confirmation email/),
+      ).toBeInTheDocument()
+      await userEvent.click(toggle)
+      expect(toggle).not.toBeChecked()
       expect(toggle).toBeDisabled()
+      expect(
+        screen.getByText('PDF responses are not available for payment forms.'),
+      ).toBeInTheDocument()
     } finally {
       payment.connected = false
     }
@@ -265,7 +274,13 @@ describe('confirmation settings and preview', () => {
   it('always shows subject, sender and content in that order and respects payment restrictions', () => {
     payment.enabled = true
     try {
-      renderConfirmation()
+      renderConfirmation({
+        ...emailField,
+        autoReplyOptions: {
+          ...emailField.autoReplyOptions,
+          includeFormSummary: false,
+        },
+      })
       expect(
         screen.getByRole('checkbox', {
           name: 'Include a copy of their responses',

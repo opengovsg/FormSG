@@ -165,6 +165,7 @@ export interface Fields {
       }
       includeResponse: string
       includePdfResponseWarning: string
+      includePdfResponseOnWarning: string
       includeResponseDescription: string
     }
   }

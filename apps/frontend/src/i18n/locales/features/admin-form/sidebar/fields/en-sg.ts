@@ -180,6 +180,8 @@ export const enSG: Fields = {
       includeResponse: 'Include a copy of their responses',
       includePdfResponseWarning:
         'PDF responses are not available for payment forms.',
+      includePdfResponseOnWarning:
+        'Responses are not included as payment forms send a separate payment confirmation email. Once turned off, this cannot be turned on again.',
       includeResponseDescription:
         'Responses are included in the email and as a PDF attachment',
     },
