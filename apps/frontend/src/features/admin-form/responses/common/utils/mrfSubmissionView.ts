@@ -9,8 +9,9 @@ import {
 } from 'formsg-shared/types'
 
 /**
- * A multi-respondent form with no steps has nothing to route, so none of the
- * workflow readings mean anything for it.
+ * Whether a multi-respondent form has workflow steps today. Responses may
+ * still carry a workflow after every step is deleted; check those with
+ * hasWorkflowSubmission.
  */
 export const hasWorkflowSteps = (form?: AdminFormDto): boolean =>
   form?.responseMode === FormResponseMode.Multirespondent &&

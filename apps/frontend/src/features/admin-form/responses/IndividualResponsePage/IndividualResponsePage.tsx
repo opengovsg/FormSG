@@ -43,6 +43,7 @@ import {
   getPendingResponseAtString,
   getStatusFromWorkflowStatus,
   hasWorkflowSteps,
+  hasWorkflowSubmission,
   MRF_STATUS,
 } from '../common/utils/mrfSubmissionView'
 import { SecretKeyVerification } from '../components/SecretKeyVerification'
@@ -176,11 +177,13 @@ const IndividualResponseContent = ({
 
   const { data: form } = useAdminForm()
 
-  const hasWorkflow = hasWorkflowSteps(form)
-
   const { user } = useUser()
   const { secretKey } = useStorageResponsesContext()
   const { data, isLoading, isError } = useIndividualSubmission()
+  // A response that went through a workflow keeps its workflow section after
+  // every step is deleted; its actions run on the workflow saved with it.
+  const hasWorkflow =
+    hasWorkflowSteps(form) || hasWorkflowSubmission([{ mrf: data?.mrf }])
   const isWorkflowActionsOn = useWorkflowActionsGate()
 
   // Logic to determine which key to use to decrypt attachments.

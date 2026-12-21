@@ -1,22 +1,28 @@
 import { ChakraProvider } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
 
-import { SavedViewColumnFilter, SubmissionMetadata } from 'formsg-shared/types'
+import {
+  SavedViewColumnFilter,
+  SubmissionMetadata,
+  WorkflowStatus,
+} from 'formsg-shared/types'
 
 import { theme } from '~theme/index'
 
 import { ResponsesTable } from './ResponsesTable'
 
-const form = {
+const storageForm = {
   form_fields: [],
   responseMode: 'encrypt',
   payments_field: { enabled: false },
 }
-const metadata = Array.from({ length: 125 }, (_, index) => ({
+let form: object = storageForm
+const storageMetadata = Array.from({ length: 125 }, (_, index) => ({
   refNo: `matching-${index}`,
   number: index + 1,
   submissionTime: '1 Jan 2026',
 })) as SubmissionMetadata[]
+let metadata = storageMetadata
 const reportMatchingCount = vi.fn()
 let scope: object = {}
 let columnFilters: SavedViewColumnFilter[] = []
@@ -95,5 +101,33 @@ describe('matching row count reporting', () => {
     expect(screen.queryAllByTestId(/^response-row-/)).toHaveLength(0)
     expect(reportMatchingCount).toHaveBeenCalledTimes(1)
     expect(reportMatchingCount).toHaveBeenLastCalledWith({ scope, count: 0 })
+  })
+})
+
+describe('workflow columns', () => {
+  beforeEach(() => {
+    columnFilters = []
+  })
+  afterEach(() => {
+    form = storageForm
+    metadata = storageMetadata
+  })
+
+  it('shows workflow columns when a submission went through a workflow, even after every step was deleted', () => {
+    form = { ...storageForm, responseMode: 'multirespondent', workflow: [] }
+    metadata = [
+      {
+        refNo: 'with-workflow',
+        number: 1,
+        submissionTime: '1 Jan 2026',
+        mrf: {
+          workflowStatus: WorkflowStatus.PENDING,
+          workflowCurrentStepNumber: 1,
+          workflowNumTotalSteps: 2,
+        },
+      },
+    ] as SubmissionMetadata[]
+    render(table())
+    expect(screen.getByText('Workflow status')).toBeInTheDocument()
   })
 })
