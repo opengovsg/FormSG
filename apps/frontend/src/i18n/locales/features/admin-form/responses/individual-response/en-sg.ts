@@ -51,8 +51,8 @@ export const enSG: ResponsesIndividualResponse = {
     },
     reassignButton: 'Reassign',
     sendBackButton: 'Send back',
-    sendBackPlumberUnsupported:
-      'Currently unavailable for forms connected to Plumber',
+    sendBackWebhookUnsupported:
+      'Not available yet for forms with a webhook. Contact us to request it.',
     fixingStep:
       'Step {stepNumber} is being fixed. The response returns to Step {returnStepNumber} once it is submitted.',
     addAssigneeModal: {
@@ -88,6 +88,8 @@ export const enSG: ResponsesIndividualResponse = {
       stepOneEmailDescription:
         'Step 1 has no set recipient, so we’ll email the new link to this email address.',
       remarksDescription: 'Tell them what they need to fix.',
+      plumberWarning:
+        'This form sends Plumber another webhook for each step completed again. Your pipes may not run as expected.',
       descriptionWithChoices:
         'We’ll email the people on that step a new link to amend their answers.',
       routeLabel: 'What happens after the correction?',

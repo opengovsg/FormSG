@@ -50,7 +50,7 @@ export interface ResponsesIndividualResponse {
     }
     reassignButton: string
     sendBackButton: string
-    sendBackPlumberUnsupported: string
+    sendBackWebhookUnsupported: string
     fixingStep: string
     addAssigneeModal: {
       currentlyAssignedLabel: string
@@ -79,6 +79,7 @@ export interface ResponsesIndividualResponse {
       stepOneEmailLabel: string
       stepOneEmailDescription: string
       remarksDescription: string
+      plumberWarning: string
       descriptionWithChoices: string
       routeLabel: string
       redoConsequence: string

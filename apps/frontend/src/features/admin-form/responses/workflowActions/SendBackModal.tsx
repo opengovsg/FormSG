@@ -12,6 +12,7 @@ import isEmail from 'validator/lib/isEmail'
 
 import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
+import InlineMessage from '~components/InlineMessage'
 import Input from '~components/Input'
 import Radio from '~components/Radio'
 
@@ -45,6 +46,7 @@ export interface SendBackModalProps {
   canSendBackToStepOne?: boolean
   canFixStep?: boolean
   canClearAnswers?: boolean
+  isPlumberConnected?: boolean
 }
 
 export const SendBackModal = ({
@@ -56,6 +58,7 @@ export const SendBackModal = ({
   canSendBackToStepOne = false,
   canFixStep = false,
   canClearAnswers = false,
+  isPlumberConnected = false,
 }: SendBackModalProps): JSX.Element => {
   const { t } = useTranslation()
   const { submittedSteps, workflow, workflowEvents } = history
@@ -122,6 +125,13 @@ export const SendBackModal = ({
       isOpen={isOpen}
       onClose={onClose}
       title={t(`${I18N_PREFIX}.title`)}
+      banner={
+        isPlumberConnected ? (
+          <InlineMessage variant="warning">
+            {t(`${I18N_PREFIX}.plumberWarning`)}
+          </InlineMessage>
+        ) : null
+      }
       description={t(
         `${I18N_PREFIX}.${canFixStep || canClearAnswers ? 'descriptionWithChoices' : 'description'}`,
       )}

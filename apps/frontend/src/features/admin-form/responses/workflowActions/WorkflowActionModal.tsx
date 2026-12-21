@@ -29,6 +29,7 @@ export interface WorkflowActionModalProps {
   isOpen: boolean
   onClose: () => void
   title: string
+  banner?: ReactNode
   description: string
   isBeta?: boolean
   children?: ReactNode
@@ -44,6 +45,7 @@ export const WorkflowActionModal = ({
   isOpen,
   onClose,
   title,
+  banner,
   description,
   isBeta,
   children,
@@ -84,6 +86,7 @@ export const WorkflowActionModal = ({
         <ModalBody>
           <DropdownMenuLayerProvider value="popover">
             <Stack spacing="1.5rem">
+              {banner}
               <Text textStyle="body-2" color="secondary.500">
                 {description}
               </Text>
