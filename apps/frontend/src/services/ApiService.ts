@@ -120,7 +120,7 @@ export const transformAxiosError = (error: Error): ApiError => {
       }
 
       return new HttpError(
-        `Your request could not be completed. Please try again.`,
+        `Something went wrong. Please try again.`,
         statusCode,
       )
     } else if (error.request) {

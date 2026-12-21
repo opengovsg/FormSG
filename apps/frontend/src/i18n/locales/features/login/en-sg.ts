@@ -16,10 +16,8 @@ export const enSG: Login = {
       'It is progressively being made available to agencies. In the meantime, please log in using your email address.',
     noWorkEmailCta: 'Back to login',
     invalidWorkEmailHeader: "You don't have access to this service",
-    invalidWorkEmailBodyRestriction:
-      'It may be available only to select agencies or authorised individuals.',
-    invalidWorkEmailBodyContact: 'Contact support',
-    invalidWorkEmailBodyHelp: 'for help.',
+    invalidWorkEmailBody:
+      'It may be available only to select agencies or authorised individuals. <supportLink>Contact support</supportLink> for help.',
     invalidWorkEmailCta: 'Choose another account',
   },
   components: {

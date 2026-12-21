@@ -2151,7 +2151,7 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
         .messages({
           'string.empty': 'This CSV file is empty.',
           'string.pattern.base': 'Your csv has one or more invalid characters.',
-          'string.max': `You have exceeded the file size limit, please upload a file below ${WHITELIST_CSV_LIMIT_IN_KB} kB.`,
+          'string.max': `This file is over the ${WHITELIST_CSV_LIMIT_IN_KB} kB limit.`,
         }),
       (code) => {
         switch (code) {

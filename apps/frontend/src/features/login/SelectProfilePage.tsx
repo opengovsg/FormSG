@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { BiChevronRight } from 'react-icons/bi'
 import { Link as ReactLink } from 'react-router'
 import {
@@ -117,11 +117,12 @@ export const SelectProfilePage = (): JSX.Element => {
       header: t('features.login.SelectProfilePage.invalidWorkEmailHeader'),
       body: () => (
         <Text>
-          {`${t('features.login.SelectProfilePage.invalidWorkEmailBodyRestriction')} `}
-          <Link isExternal href={SUPPORT_FORM_LINK}>
-            {t('features.login.SelectProfilePage.invalidWorkEmailBodyContact')}
-          </Link>
-          {` ${t('features.login.SelectProfilePage.invalidWorkEmailBodyHelp')}`}
+          <Trans
+            i18nKey="features.login.SelectProfilePage.invalidWorkEmailBody"
+            components={{
+              supportLink: <Link isExternal href={SUPPORT_FORM_LINK} />,
+            }}
+          />
         </Text>
       ),
       cta: t('features.login.SelectProfilePage.invalidWorkEmailCta'),

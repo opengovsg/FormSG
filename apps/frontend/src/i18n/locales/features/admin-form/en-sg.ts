@@ -30,13 +30,13 @@ export const enSG = {
       feedback: {
         stream: 'The feedback could not be downloaded. Please try again.',
         jsonConversion:
-          'Your download could not be prepared. Please try again.',
+          'The feedback could not be downloaded. Please try again.',
       },
       issue: {
         stream:
           'The reported issues could not be downloaded. Please try again.',
         jsonConversion:
-          'There was a problem preparing the issue export. Please try again.',
+          'The reported issues could not be downloaded. Please try again.',
       },
     },
     fields: {

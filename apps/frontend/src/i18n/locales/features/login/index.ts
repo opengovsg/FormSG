@@ -47,9 +47,7 @@ export interface Login {
     noWorkEmailBody: string
     noWorkEmailCta: string
     invalidWorkEmailHeader: string
-    invalidWorkEmailBodyRestriction: string
-    invalidWorkEmailBodyContact: string
-    invalidWorkEmailBodyHelp: string
+    invalidWorkEmailBody: string
     invalidWorkEmailCta: string
   }
 }
