@@ -48,31 +48,32 @@ export const AttachmentDropzone = ({
   const styles = useAttachmentStyles()
   const { t } = useTranslation()
 
-  if (isLoading) {
-    return (
-      <>
-        <Spinner aria-hidden size="sm" />
-        <Text role="status">
-          {t('features.publicForm.components.fields.attachment.processing')}
-        </Text>
-      </>
-    )
-  }
-
   return (
     <>
-      <VisuallyHidden>
-        {question} Click to upload file, maximum file size of {readableMaxSize}
-      </VisuallyHidden>
       <chakra.input {...inputProps} data-testid={inputProps.name} />
-      <Icon aria-hidden as={BxsCloudUpload} __css={styles.icon} />
-
-      {isDragActive ? (
-        <Text aria-hidden color="secondary.700">
-          Drop the file here...
-        </Text>
+      {isLoading ? (
+        <>
+          <Spinner aria-hidden size="sm" />
+          <Text role="status">
+            {t('features.publicForm.components.fields.attachment.processing')}
+          </Text>
+        </>
       ) : (
-        <DropzoneText inputProps={inputProps} />
+        <>
+          <VisuallyHidden>
+            {question} Click to upload file, maximum file size of{' '}
+            {readableMaxSize}
+          </VisuallyHidden>
+          <Icon aria-hidden as={BxsCloudUpload} __css={styles.icon} />
+
+          {isDragActive ? (
+            <Text aria-hidden color="secondary.700">
+              Drop the file here...
+            </Text>
+          ) : (
+            <DropzoneText inputProps={inputProps} />
+          )}
+        </>
       )}
     </>
   )
