@@ -1,0 +1,227 @@
+import { useState } from 'react'
+import { FormProvider, useForm } from 'react-hook-form'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import imageCompression from 'browser-image-compression'
+
+import { MB } from 'formsg-shared/constants/file'
+import { AttachmentSize, BasicField } from 'formsg-shared/types/field'
+import { FormColorTheme, FormResponseMode } from 'formsg-shared/types/form'
+
+import { render } from '~/test-utils'
+
+import { FormFieldValues } from '~templates/Field'
+
+import {
+  PublicFormContext,
+  PublicFormContextProps,
+} from '~features/public-form/PublicFormContext'
+import { createAttachmentWork } from '~features/public-form/utils/attachmentWork'
+
+import { FormFields } from './FormFields'
+
+vi.mock('browser-image-compression', () => ({
+  __esModule: true,
+  default: vi.fn(),
+}))
+
+vi.mock('~features/public-form/hooks/useFetchPrefillQuery', () => ({
+  useFetchPrefillQuery: () => false,
+}))
+
+vi.mock('./FormSectionsContext', async (importOriginal) => {
+  const formSections = { setVisibleFieldIdsForScrollData: () => {} }
+  return {
+    ...(await importOriginal<typeof import('./FormSectionsContext')>()),
+    useFormSections: () => formSections,
+  }
+})
+
+vi.mock('../FormPaymentPage/FormPaymentResumeModal', () => ({
+  PublicFormPaymentResumeModal: () => null,
+}))
+
+vi.mock('../FormPaymentPage/FormPaymentService', () => ({
+  getPreviousPaymentId: vi.fn().mockRejectedValue(new Error('no payment')),
+}))
+
+vi.mock('../FormPaymentModal/FormPaymentModal', () => ({
+  FormPaymentModal: () => <div>Payment modal</div>,
+}))
+
+vi.mock('../SingleSubmissionModal/SingleSubmissionModal', () => ({
+  SingleSubmissionModal: () => null,
+}))
+
+const FIELD_ID = '611b94dfbb9e300012f702a7'
+const DEFAULT_FORM_VALUES: FormFieldValues = { [FIELD_ID]: '' }
+
+const attachmentField = {
+  _id: FIELD_ID,
+  fieldType: BasicField.Attachment,
+  title: 'Upload your documents',
+  description: '',
+  required: false,
+  disabled: false,
+  attachmentSize: AttachmentSize.TwoMb,
+}
+
+const Form = ({
+  allowMultiple,
+  isPaymentEnabled = false,
+  onSubmit,
+}: {
+  allowMultiple: boolean
+  isPaymentEnabled?: boolean
+  onSubmit: (values: FormFieldValues) => void
+}) => {
+  const formMethods = useForm<FormFieldValues>({
+    defaultValues: DEFAULT_FORM_VALUES,
+    mode: 'onTouched',
+  })
+  const [attachmentWork] = useState(createAttachmentWork)
+  const formFields = [{ ...attachmentField, allowMultiple }]
+
+  return (
+    <PublicFormContext.Provider
+      value={
+        {
+          formId: 'form-id',
+          form: { responseMode: FormResponseMode.Encrypt, startPage: {} },
+          defaultFormValues: DEFAULT_FORM_VALUES,
+          fieldPrefillMap: {},
+          augmentedFormFields: formFields,
+          isPaymentEnabled,
+          isPreview: false,
+          isSaveDraftEnabled: false,
+          hasSingleSubmissionValidationError: false,
+          attachmentWork,
+        } as unknown as PublicFormContextProps
+      }
+    >
+      <FormProvider {...formMethods}>
+        <FormFields
+          formFields={formFields as never}
+          formLogics={[]}
+          colorTheme={FormColorTheme.Blue}
+          onSubmit={onSubmit}
+        />
+      </FormProvider>
+    </PublicFormContext.Provider>
+  )
+}
+
+const smallPdf = () =>
+  new File(['pdf'], 'form.pdf', { type: 'application/pdf' })
+
+const largePhoto = () => {
+  const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+  Object.defineProperty(photo, 'size', { value: 3 * MB })
+  return photo
+}
+
+const pendingCompression = () => {
+  let resolve!: (blob: Blob) => void
+  const compressed = new Promise<Blob>((r) => (resolve = r))
+  vi.mocked(imageCompression).mockReturnValueOnce(compressed as Promise<File>)
+  return resolve
+}
+
+const fileNames = (value: unknown) =>
+  (Array.isArray(value) ? value : [value]).map((file: File) => file.name)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('submitting while an attachment is still processing', () => {
+  it('waits for a multi-file drop before submitting, once, with both files', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple onSubmit={onSubmit} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    await user.upload(input, smallPdf())
+    await screen.findByText('form.pdf')
+
+    const resolveCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(submitButton)
+    await user.click(submitButton)
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText(/processing files/i)).toBeInTheDocument()
+
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(fileNames(onSubmit.mock.calls[0][0][FIELD_ID])).toEqual([
+      'form.pdf',
+      'photo.jpg',
+    ])
+  })
+
+  it('does not submit when the pending drop fails, and shows the error', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple onSubmit={onSubmit} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    await user.upload(input, smallPdf())
+    await screen.findByText('form.pdf')
+
+    const resolveCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(submitButton)
+    resolveCompression(new Blob([], { type: 'image/jpeg' }))
+
+    await screen.findByText(/there was an issue processing your image/i)
+    await waitFor(() => expect(submitButton).toBeEnabled())
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('waits for a single-file drop before submitting with the photo', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple={false} onSubmit={onSubmit} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    const resolveCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(submitButton)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(fileNames(onSubmit.mock.calls[0][0][FIELD_ID])).toEqual([
+      'photo.jpg',
+    ])
+  })
+
+  it('waits before opening the payment modal', async () => {
+    const user = userEvent.setup()
+    render(<Form allowMultiple={false} isPaymentEnabled onSubmit={vi.fn()} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const payButton = screen.getByRole('button', { name: /proceed to pay/i })
+
+    const resolveCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(payButton)
+    expect(screen.queryByText('Payment modal')).not.toBeInTheDocument()
+
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await screen.findByText('Payment modal')
+  })
+})
