@@ -15,6 +15,7 @@ export const msSG: PartialDeep<Fields> = {
     nothingFound: 'Tiada hasil yang sepadan',
   },
   attachment: {
+    processing: 'Memproses fail…',
     attachmentSizeCounter:
       'Saiz fail: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:

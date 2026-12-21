@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +17,7 @@ import {
   getInitialFormValues,
   useCommonFormProvider,
 } from '~/features/public-form/PublicFormProvider'
+import { createAttachmentWork } from '~/features/public-form/utils/attachmentWork'
 
 import { useTimeout } from '~hooks/useTimeout'
 import { HttpError } from '~services/ApiService'
@@ -94,6 +95,8 @@ export const TemplateFormProvider = ({
       ),
     })
   }
+
+  const [attachmentWork] = useState(createAttachmentWork)
 
   const [searchParams] = useSearchParams()
 
@@ -176,6 +179,7 @@ export const TemplateFormProvider = ({
         onTemplatePreviewSubmitClick,
         isPaymentEnabled: false,
         onSaveDraft,
+        attachmentWork,
         isSaveDraftEnabled,
         defaultFormValues,
         augmentedFormFields,

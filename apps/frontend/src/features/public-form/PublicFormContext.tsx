@@ -20,6 +20,7 @@ import {
 import { FormFieldValues } from '~templates/Field'
 
 import { PrefillMap } from './components/FormFields/FormFields'
+import { AttachmentWork } from './utils/attachmentWork'
 import { decryptSubmission } from './utils/decryptSubmission'
 import { MrfStepAuthTarget } from './mutations'
 
@@ -115,6 +116,8 @@ export interface PublicFormContextProps
   ) => void
   draftLastSavedDateTimeString?: string
   onSaveDraft: () => void
+  /** In-flight attachment drops; submit, save draft and pay wait on it. */
+  attachmentWork: AttachmentWork
   isSaveDraftEnabled: boolean
   defaultFormValues: FormFieldValues
   augmentedFormFields: FormFieldDto[]

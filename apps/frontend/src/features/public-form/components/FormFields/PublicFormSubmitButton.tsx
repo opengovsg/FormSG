@@ -81,6 +81,7 @@ export const PublicFormSubmitButton = ({
 }: PublicFormSubmitButtonProps): JSX.Element => {
   const { t, i18n } = useTranslation()
   const [prevPaymentId, setPrevPaymentId] = useState('')
+  const [isWaitingForAttachments, setIsWaitingForAttachments] = useState(false)
   const colorScheme = useFormColorScheme()
   const { isSaveDraftEnabled } = usePublicFormContext()
 
@@ -88,6 +89,7 @@ export const PublicFormSubmitButton = ({
   const { isSubmitting } = useFormState()
   const formInputs = useWatch<FormFieldValues>({}) as FormFieldValues
   const {
+    attachmentWork,
     formId,
     isPaymentEnabled,
     isPreview,
@@ -95,6 +97,21 @@ export const PublicFormSubmitButton = ({
     hasSingleSubmissionValidationError,
     setHasSingleSubmissionValidationError,
   } = usePublicFormContext()
+
+  // react-hook-form snapshots the values when the handler runs, so a drop
+  // that is still being compressed or cloned would be left out. A failed
+  // drop has already set its field error, so stop without re-validating.
+  const afterAttachmentsSettle =
+    <Args extends unknown[]>(handler: (...args: Args) => unknown) =>
+    async (...args: Args) => {
+      setIsWaitingForAttachments(true)
+      try {
+        if (!(await attachmentWork.waitForAll())) return
+      } finally {
+        setIsWaitingForAttachments(false)
+      }
+      return handler(...args)
+    }
 
   // True when we're in template preview mode and a handler was passed in.
   // In that case the submit button should look fully active and its click
@@ -185,7 +202,7 @@ export const PublicFormSubmitButton = ({
           isFullWidth={isMobile}
           colorScheme={colorScheme}
           type="button"
-          isLoading={isSubmitting}
+          isLoading={isSubmitting || isWaitingForAttachments}
           isDisabled={
             !!preventSubmissionLogic || (!onSubmit && !isTemplatePreview)
           }
@@ -194,10 +211,10 @@ export const PublicFormSubmitButton = ({
           )}
           onClick={
             isPaymentEnabled && !isPreview
-              ? checkBeforeOpen
+              ? afterAttachmentsSettle(checkBeforeOpen)
               : isTemplatePreview
                 ? onTemplatePreviewSubmitClick
-                : onSubmit
+                : onSubmit && afterAttachmentsSettle(onSubmit)
           }
         >
           <VisuallyHidden>

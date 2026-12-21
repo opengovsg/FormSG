@@ -17,6 +17,7 @@ export const enSG: Fields = {
     fileUploaderLink: 'Choose file',
     dragAndDrop: ' or drag and drop here',
     dragActive: 'Drop the file here',
+    processing: 'Processing files…',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:

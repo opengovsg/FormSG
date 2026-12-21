@@ -1,9 +1,11 @@
-import { useCallback, useMemo } from 'react'
-import { DropzoneProps } from 'react-dropzone'
+import { useCallback, useContext, useMemo, useState } from 'react'
+import { DropzoneProps, FileRejection } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import { Box, forwardRef, Text, UseFormControlProps } from '@chakra-ui/react'
 
 import { ThemeColorScheme } from '~theme/foundations/colours'
+
+import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
 import { downloadFile } from './utils/downloadFile'
 import { AttachmentStylesProvider } from './AttachmentContext'
@@ -17,8 +19,9 @@ export interface AttachmentProps extends UseFormControlProps<HTMLElement> {
   /**
    * Callback to be invoked when the file is attached or removed.
    * Do not use undefined to clear the value, use null instead.
+   * Resolves false when the file could not be stored.
    */
-  onChange: (file: File | null) => void
+  onChange: (file: File | null) => void | boolean | Promise<void | boolean>
   /**
    * If exists, callback to be invoked when file has errors.
    */
@@ -144,19 +147,46 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
     const hasKnownFileSize = !value || Number.isFinite(value.size)
     const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
-    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
-      async ([acceptedFile], rejectedFiles) => {
+    const [isProcessing, setIsProcessing] = useState(false)
+    const attachmentWork = useContext(PublicFormContext)?.attachmentWork
+
+    const fail = useCallback(
+      (errMsg: string) => {
+        onError?.(errMsg)
+        return false
+      },
+      [onError],
+    )
+
+    const addFile = useCallback(
+      async (
+        [acceptedFile]: File[],
+        rejectedFiles: FileRejection[],
+      ): Promise<boolean> => {
         const [firstRejection] = rejectedFiles
         if (firstRejection) {
-          return onError?.(getRejectionErrorMessage(firstRejection))
+          return fail(getRejectionErrorMessage(firstRejection))
         }
-        const zipError = await getZipError([acceptedFile])
-        if (zipError) return onError?.(zipError)
-        const prepared = await prepareFile(acceptedFile)
-        if (prepared.kind === 'error') return onError?.(prepared.errorMessage)
-        onChange(prepared.file)
+        setIsProcessing(true)
+        try {
+          const zipError = await getZipError([acceptedFile])
+          if (zipError) return fail(zipError)
+          const prepared = await prepareFile(acceptedFile)
+          if (prepared.kind === 'error') return fail(prepared.errorMessage)
+          return (await onChange(prepared.file)) !== false
+        } finally {
+          setIsProcessing(false)
+        }
       },
-      [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
+      [fail, getRejectionErrorMessage, onChange, prepareFile, getZipError],
+    )
+
+    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
+      (acceptedFiles, rejectedFiles) => {
+        const work = addFile(acceptedFiles, rejectedFiles)
+        attachmentWork?.track(work)
+      },
+      [addFile, attachmentWork],
     )
 
     const {
@@ -177,6 +207,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       validator: fileValidator,
       onDrop: handleFileDrop,
       colorScheme,
+      isDisabled: isProcessing,
     })
 
     const _handleRemoveFile = useCallback(() => {
@@ -210,6 +241,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
               ? { role: 'button', ref: mergedRefs, __css: styles.dropzone }
               : {})}
             tabIndex={inputProps.disabled ? -1 : 0} // prevent focus capture when disabled
+            aria-busy={isProcessing}
           >
             {value ? (
               <AttachmentFileInfo
@@ -226,6 +258,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
             ) : (
               <AttachmentDropzone
                 isDragActive={isDragActive}
+                isLoading={isProcessing}
                 inputProps={dropzoneInputProps}
                 readableMaxSize={readableMaxSize}
                 question={title}

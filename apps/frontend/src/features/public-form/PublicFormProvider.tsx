@@ -90,6 +90,7 @@ import {
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
 import type { PreviousMultiAttachments } from './utils/attachmentUploads'
+import { createAttachmentWork } from './utils/attachmentWork'
 import {
   decryptPreviousAttachments,
   decryptSubmission,
@@ -1061,7 +1062,10 @@ export const PublicFormProvider = ({
     mode: 'onTouched',
   })
 
-  const onSaveDraft = () => {
+  const [attachmentWork] = useState(createAttachmentWork)
+
+  const onSaveDraft = async () => {
+    if (!(await attachmentWork.waitForAll())) return
     // Used to track save draft usage
     datadogLogs.logger.info('Save draft used', {
       meta: {
@@ -1575,6 +1579,7 @@ export const PublicFormProvider = ({
         isSaveDraftEnabled,
         draftLastSavedDateTimeString,
         onSaveDraft,
+        attachmentWork,
         defaultFormValues,
         augmentedFormFields,
         fieldPrefillMap,
