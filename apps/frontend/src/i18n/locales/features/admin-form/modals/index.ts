@@ -29,4 +29,9 @@ export interface Modals {
   formOrigin: {
     description: string
   }
+  archivedForm: {
+    title: string
+    description: string
+    cta: string
+  }
 }
