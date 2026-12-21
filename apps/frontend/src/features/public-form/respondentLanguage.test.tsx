@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event'
 
 import * as stories from './PublicFormPage.stories'
 
-const { Default: EnglishOnly, MultiLanguage } = composeStories(stories)
+const {
+  Default: EnglishOnly,
+  MultiLanguage,
+  SingpassMyInfoError,
+} = composeStories(stories)
 
 type PageLoad = {
   /** Query string of the form link, e.g. `?lang=zh-SG`. */
@@ -133,4 +137,13 @@ describe('respondent language on page load', () => {
 
     expect(await findButton('华文')).toBeInTheDocument()
   })
+})
+
+it('shows the Myinfo error once after the form applies its language', async () => {
+  await openForm(SingpassMyInfoError)
+  await findButton(/Log in with Singpass/)
+
+  expect(
+    screen.getAllByText(/Myinfo details could not be retrieved/),
+  ).toHaveLength(1)
 })

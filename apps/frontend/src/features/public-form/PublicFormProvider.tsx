@@ -775,8 +775,11 @@ export const PublicFormProvider = ({
     (errorCode) => errorCode === ErrorCode.myInfo,
   )
 
+  const hasShownMyInfoErrorToast = useRef(false)
+
   useEffect(() => {
-    if (hasMyInfoError) {
+    if (hasMyInfoError && !hasShownMyInfoErrorToast.current) {
+      hasShownMyInfoErrorToast.current = true
       toast({
         status: 'danger',
         description: t('features.publicForm.errors.myinfo'),
