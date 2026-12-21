@@ -185,6 +185,21 @@ const toPlainFormLogics = (
   formLogics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[],
 ): LogicDto[] => JSON.parse(JSON.stringify(formLogics)) as LogicDto[]
 
+type FormWithLogics = {
+  form_fields: IPopulatedMultirespondentForm['form_fields'] | FormFieldDto[]
+  form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
+}
+
+const getVisibleFieldIds = (
+  form: FormWithLogics,
+  responses: FieldResponsesV4,
+): Set<string> =>
+  getVisibleFieldIdsV4({
+    v4Responses: responses,
+    formFields: toPlainFormFields(form.form_fields ?? []),
+    formLogics: toPlainFormLogics(form.form_logics ?? []),
+  })
+
 export type SavedMultirespondentSubmission = {
   submission: IMultirespondentSubmissionSchema & {
     _id: mongoose.Types.ObjectId
@@ -316,6 +331,7 @@ interface sendNextStepEmailProps {
   nextStepNumber: number
   form: Pick<IPopulatedMultirespondentForm, 'workflow'> & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
   formTitle: string
   responseUrl: string
@@ -353,6 +369,7 @@ const sendNextStepEmail = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
@@ -736,6 +753,7 @@ const sendMrfOutcomeEmails = ({
         const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
           formFields: form.form_fields,
           responses,
+          visibleFieldIds: getVisibleFieldIds(form, responses),
           keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
         })
 
@@ -752,12 +770,7 @@ const sendMrfOutcomeEmails = ({
               responseId: submissionId,
               timestamp: latestSubmissionTimestamp,
               delimiter: getFormDelimiter(form.metadata),
-              getVisibleFieldIds: () =>
-                getVisibleFieldIdsV4({
-                  v4Responses: responses,
-                  formFields: toPlainFormFields(form.form_fields),
-                  formLogics: toPlainFormLogics(form.form_logics ?? []),
-                }),
+              getVisibleFieldIds: () => getVisibleFieldIds(form, responses),
               keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
             })
           : undefined
@@ -846,6 +859,7 @@ const sendMrfRespondentCopyEmails = ({
     '_id' | 'title' | 'admin' | 'hasStatusTracker'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
   responses: FieldResponsesV4
   submission: IMultirespondentSubmissionSchema
@@ -885,6 +899,7 @@ const sendMrfRespondentCopyEmails = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
@@ -1503,6 +1518,7 @@ const generatePdfAttachmentIfRequired = ({
     | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
 }): ResultAsync<Mail.Attachment | undefined, AutoreplyPdfGenerationError> => {
   const submissionId = submission.id
@@ -1530,6 +1546,7 @@ const generatePdfAttachmentIfRequired = ({
   const responsesData = getResponsesDataFromMrfResponses({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 

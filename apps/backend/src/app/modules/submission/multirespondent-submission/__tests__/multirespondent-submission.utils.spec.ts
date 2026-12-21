@@ -9,6 +9,10 @@ import {
   FormFieldDto,
   FormWorkflowStepConditional,
   FormWorkflowStepDto,
+  LogicConditionState,
+  LogicDto,
+  LogicIfValue,
+  LogicType,
   LongTextResponseV3,
   MyInfoAttribute,
   MyInfoChildAttributes,
@@ -19,6 +23,7 @@ import {
   WorkflowStatus,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { omit } from 'lodash'
 import moment from 'moment-timezone'
 import { ok } from 'neverthrow'
@@ -1480,6 +1485,51 @@ describe('multirespondent-submission.utils', () => {
           fieldType: BasicField.Section,
         },
         { question: 'Name', answer: 'Alice', fieldType: BasicField.ShortText },
+      ])
+    })
+
+    it('should omit section headers that logic hides', () => {
+      const formFields = [
+        { _id: '1', title: 'Category', fieldType: BasicField.Dropdown },
+        { _id: '2', title: 'Shown header', fieldType: BasicField.Section },
+        { _id: '3', title: 'Hidden header', fieldType: BasicField.Section },
+      ] as FormFieldDto[]
+      const showWhen = (show: string, value: string) => ({
+        _id: `logic-${show}`,
+        logicType: LogicType.ShowFields,
+        show: [show],
+        conditions: [
+          {
+            field: '1',
+            state: LogicConditionState.Equal,
+            value,
+            ifValueType: LogicIfValue.SingleSelect,
+          },
+        ],
+      })
+      const responses = {
+        '1': {
+          fieldType: BasicField.Dropdown,
+          answer: { value: 'A' },
+          question: 'Category',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        visibleFieldIds: getVisibleFieldIdsV4({
+          v4Responses: responses,
+          formFields,
+          formLogics: [showWhen('2', 'A'), showWhen('3', 'B')] as LogicDto[],
+        }),
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result.map((pair) => pair.question)).toEqual([
+        'Category',
+        'Shown header',
       ])
     })
 

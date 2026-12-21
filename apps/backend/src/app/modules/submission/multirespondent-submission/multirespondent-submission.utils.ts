@@ -945,17 +945,20 @@ const getQuestionAnswerPairsForOneField = ({
  * Given multiple form fields and their responses, extracts question-answer pairs.
  * @param formFields - List of form fields schemas
  * @param responses - Corresponding list of responses to the given form fields
+ * @param visibleFieldIds - IDs of fields that logic shows. Section headers outside this set are omitted. Pass this whenever the output is shown to a person, otherwise headers hidden by logic leak into it.
  * @returns An array of QuestionAnswer pairs representing the extracted question-answer pairs for the all the given form fields.
  */
 export const getQuestionAnswerPairsForMultipleFields = ({
   formFields,
   responses,
+  visibleFieldIds,
   includeSignatureDataPngDataUri = false,
   includeVerifiedPrefix = true,
   keepV4ResponseFormat,
 }: {
   formFields: FormFieldSchema[] | FormFieldDto[]
   responses: FieldResponsesV4
+  visibleFieldIds?: Set<string>
   includeSignatureDataPngDataUri?: boolean
   includeVerifiedPrefix?: boolean
   keepV4ResponseFormat: boolean
@@ -972,7 +975,11 @@ export const getQuestionAnswerPairsForMultipleFields = ({
     // Section headers never carry a response (the FE skips them), so emit
     // them from the form definition. The email template styles them as
     // headings; the JSON dump excludes them via NON_RESPONSE_FIELD_TYPES.
+    // With no response to go by, logic is the only signal that a header was
+    // hidden from the respondent.
     if (currentFormField.fieldType === BasicField.Section) {
+      if (visibleFieldIds && !visibleFieldIds.has(String(currentFormField._id)))
+        continue
       questionAnswerPairs.push({
         question: questionTitle,
         answer: '',
@@ -1158,10 +1165,12 @@ export const buildMrfResponseJson = ({
 export const getResponsesDataFromMrfResponses = ({
   formFields,
   responses,
+  visibleFieldIds,
   keepV4ResponseFormat,
 }: {
   formFields: FormFieldSchema[] | FormFieldDto[]
   responses: FieldResponsesV4
+  visibleFieldIds?: Set<string>
   keepV4ResponseFormat: boolean
 }): EmailRespondentConfirmationField[] => {
   if (!formFields || !responses) return []
@@ -1169,6 +1178,7 @@ export const getResponsesDataFromMrfResponses = ({
   const questionAnswerPairs = getQuestionAnswerPairsForMultipleFields({
     formFields,
     responses,
+    visibleFieldIds,
     includeSignatureDataPngDataUri: true,
     keepV4ResponseFormat,
   })
