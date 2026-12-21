@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.0.0](https://github.com/opengovsg/formsg/compare/sdk-v8.6.2...sdk-v9.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGE
+
+* **sdk:** V4 `decryptWithAttachments` returns each multi-file
+question's files as a record keyed by file ID, matching the record of
+download URLs in `attachmentDownloadUrls`. Its result is now typed
+`DecryptedAttachmentsV4`. Single-file questions are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+* feat(sdk): expose allowMultiple in V4 webhook field metadata
+
+* feat(sdk): include allowMultiple on decrypted V4 attachment responses
+
+### Features
+
+* **sdk:** decrypt individual files for multi-file questions (#10819) ([#10819](https://github.com/opengovsg/formsg/commit/be411b5183151a92a04bc2483298ced27761055c))
+
 ## [8.6.2](https://github.com/opengovsg/formsg/compare/sdk-v8.6.1...sdk-v8.6.2) (2026-12-21)
 
 
