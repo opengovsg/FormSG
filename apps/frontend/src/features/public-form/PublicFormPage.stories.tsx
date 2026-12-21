@@ -550,6 +550,28 @@ SingpassMyInfoUnauthorizedSubmitterIdCollectionEnabled.parameters = {
   },
 }
 
+export const SingpassMyInfoError = Template.bind({})
+SingpassMyInfoError.storyName = 'SP_MyInfo/Myinfo Error'
+SingpassMyInfoError.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...envHandlers,
+        getPublicFormResponse({
+          delay: 0,
+          overrides: {
+            form: {
+              title: 'SP_MyInfo login form',
+              authType: FormAuthType.MyInfo,
+            },
+            errorCodes: [ErrorCode.myInfo],
+          },
+        }),
+      ],
+    },
+  },
+}
+
 export const SingpassSingleSubmissionFailureMessage = Template.bind({})
 SingpassSingleSubmissionFailureMessage.storyName =
   'Singpass/Single Submission Per NRIC/FIN/UEN Failure Sign In Screen Message'
