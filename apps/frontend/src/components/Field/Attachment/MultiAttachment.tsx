@@ -17,6 +17,7 @@ import {
 import { ThemeColorScheme } from '~theme/foundations/colours'
 
 import { downloadFile } from './utils/downloadFile'
+import { prepareAttachmentBatch } from './utils/prepareAttachmentBatch'
 import { totalFileSize } from './utils/totalFileSize'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
@@ -112,21 +113,14 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
         try {
           const zipError = await getZipError([...files, ...acceptedFiles])
           if (zipError) return onError?.(zipError)
-          const newFiles: File[] = []
-          for (const file of acceptedFiles) {
-            const result = await prepareFile(
-              file,
-              maxTotalSize &&
-                Math.max(
-                  0,
-                  maxTotalSize - totalFileSize([...files, ...newFiles]),
-                ),
-            )
-            if (result.kind === 'error') return onError?.(result.errorMessage)
-            newFiles.push(result.file)
-          }
-          const nextFiles = [...files, ...newFiles]
-          if (maxTotalSize && totalFileSize(nextFiles) > maxTotalSize) {
+          const result = await prepareAttachmentBatch(
+            files,
+            acceptedFiles,
+            maxTotalSize,
+            prepareFile,
+          )
+          if (result.kind === 'error') return onError?.(result.errorMessage)
+          if (result.kind === 'tooLarge') {
             return onError?.(
               t(
                 'features.publicForm.components.fields.attachment.error.totalSizeTooLarge',
@@ -134,7 +128,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
               ),
             )
           }
-          await onChange(nextFiles)
+          await onChange(result.files)
         } finally {
           setIsAddingFiles(false)
         }

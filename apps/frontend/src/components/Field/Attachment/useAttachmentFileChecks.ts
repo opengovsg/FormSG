@@ -13,14 +13,10 @@ import {
 
 import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
+import { canCompressImage } from './utils/canCompressImage'
+import type { PreparedFile } from './utils/prepareAttachmentBatch'
 import { validateAttachmentZips } from './utils/validateAttachmentZips'
 import { getReadableFileSize } from './utils'
-
-const IMAGE_UPLOAD_TYPES_TO_COMPRESS = ['image/jpeg', 'image/png']
-
-type PreparedFile =
-  | { kind: 'ok'; file: File }
-  | { kind: 'error'; errorMessage: string }
 
 export const useAttachmentFileChecks = ({
   allowedFileTypes,
@@ -91,11 +87,7 @@ export const useAttachmentFileChecks = ({
 
   const prepareFile = useCallback(
     async (file: File, compressTo = maxSize): Promise<PreparedFile> => {
-      if (
-        IMAGE_UPLOAD_TYPES_TO_COMPRESS.includes(file.type) &&
-        compressTo &&
-        file.size > compressTo
-      ) {
+      if (canCompressImage(file) && compressTo && file.size > compressTo) {
         const blob = await imageCompression(file, {
           maxSizeMB: compressTo / MB,
           maxWidthOrHeight: 1440,
@@ -139,11 +131,7 @@ export const useAttachmentFileChecks = ({
           ),
         }
       }
-      if (
-        !IMAGE_UPLOAD_TYPES_TO_COMPRESS.includes(file.type) &&
-        maxSize &&
-        file.size > maxSize
-      ) {
+      if (!canCompressImage(file) && maxSize && file.size > maxSize) {
         return {
           code: 'file-too-large',
           message: t(
