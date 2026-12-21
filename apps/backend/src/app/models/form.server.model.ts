@@ -15,6 +15,7 @@ import {
   AdminDashboardFormMetaDto,
   BasicField,
   EmailFormSettings,
+  FormArchiveStatus,
   FormAuthType,
   FormColorTheme,
   FormEndPage,
@@ -1039,6 +1040,21 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         default: null,
       },
 
+      archiveMetadata: {
+        type: new Schema(
+          {
+            status: {
+              type: String,
+              enum: Object.values(FormArchiveStatus),
+              required: true,
+            },
+            lastModifiedAt: { type: Date, required: true },
+          },
+          { _id: false },
+        ),
+        required: false,
+      },
+
       goLinkSuffix: {
         // GoGov link suffix
         type: String,
@@ -1185,6 +1201,15 @@ const compileFormModel = (db: Mongoose): IFormModel => {
     return this.save()
   }
 
+  FormSchema.methods.clearArchive = function () {
+    if (!this.archiveMetadata) {
+      return Promise.resolve(this)
+    }
+
+    this.archiveMetadata = undefined
+    return this.save()
+  }
+
   const FormDocumentSchema = FormSchema as unknown as Schema<IFormDocument>
 
   FormDocumentSchema.methods.getDashboardView = function (
@@ -1196,6 +1221,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       status: this.status,
       lastModified: this.lastModified,
       responseMode: this.responseMode,
+      archiveMetadata: this.archiveMetadata,
       admin,
     }
   }
