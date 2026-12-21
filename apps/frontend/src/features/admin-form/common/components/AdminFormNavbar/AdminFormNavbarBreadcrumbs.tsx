@@ -25,7 +25,9 @@ export const AdminFormNavbarBreadcrumbs = ({
     <Stack
       direction="row"
       textStyle="body-1"
-      overflow="hidden"
+      // minW, not overflow="hidden", lets the title shrink to an ellipsis
+      // without clipping the All forms link's focus ring.
+      minW={0}
       spacing="0.5rem"
     >
       <Link
