@@ -54,6 +54,29 @@ describe('required field', () => {
     expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
   })
 
+  it('submits selections in option order regardless of click order', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const checkboxOptions = WithoutOthersOption.args?.schema
+      ?.fieldOptions as string[]
+
+    render(<WithoutOthersOption />)
+    const submitButton = screen.getByRole('button', { name: /submit/i })
+
+    // Act
+    for (const idx of [1, 2, 0]) {
+      await user.click(screen.getByLabelText(checkboxOptions[idx]))
+    }
+    await user.click(submitButton)
+
+    // Assert
+    expect(
+      screen.getByText(JSON.stringify(checkboxOptions.slice(0, 3)), {
+        exact: false,
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('renders success when valid radio field selected when submitted (with others option)', async () => {
     // Arrange
     const user = userEvent.setup()
