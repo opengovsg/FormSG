@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Document readability at different attachment budgets</title>
+<script src="../../apps/frontend/node_modules/browser-image-compression/dist/browser-image-compression.js"></script>
+<pre id="results"></pre>
+<canvas width="1150" height="600"></canvas>
+<script type="module">
+  const comparison = document.querySelector('canvas').getContext('2d')
+  comparison.fillStyle = 'white'
+  comparison.fillRect(0, 0, 1150, 600)
+  comparison.font = '16px sans-serif'
+  comparison.fillStyle = 'black'
+
+  // A repeatable paper texture and small print on a 6 MP page.
+  const page = document.createElement('canvas')
+  page.width = 2000
+  page.height = 3000
+  const ctx = page.getContext('2d')
+  const pixels = ctx.createImageData(page.width, page.height)
+  let seed = 10865
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const tone = 197 + (seed >>> 27)
+    pixels.data.set([tone, tone, tone, 255], i)
+  }
+  ctx.putImageData(pixels, 0, 0)
+  ctx.fillStyle = '#333'
+  for (let y = 0; y < page.height; y += 250) {
+    ctx.font = '32px Arial'
+    ctx.fillText('Name   Morgan Lee', 50, y + 50)
+    ctx.font = '21px Arial'
+    ctx.fillText('Date    18/09/2026', 50, y + 90)
+    ctx.font = '16px Arial'
+    ctx.fillText('Ref     Q8B0-5S12-Z7', 50, y + 126)
+  }
+
+  const limit = 1_000_000
+  for (const [column, format] of ['jpeg', 'png'].entries()) {
+    const type = 'image/' + format
+    const original = await new Promise((resolve) =>
+      page.toBlob(resolve, type, 0.98),
+    )
+    const file = new File([original], 'page.' + format, { type })
+    let row = 0
+    for (const used of [null, 0, 500_000, 900_000, 990_000]) {
+      const target = limit - used
+      const blob =
+        used === null || file.size <= target
+          ? file
+          : await imageCompression(file, {
+              maxSizeMB: target / limit,
+              maxWidthOrHeight: 1440,
+              initialQuality: 0.8,
+              useWebWorker: false,
+              preserveExif: true,
+            })
+      const image = await createImageBitmap(blob)
+      const label = used === null ? 'Original' : target / 1000 + ' KB'
+      const fits = used === null || (blob.size > 0 && used + blob.size <= limit)
+      document.querySelector('#results').textContent +=
+        [format, label, blob.size, image.width, image.height, fits].join('  ') +
+        '\n'
+      const x = column * 575
+      comparison.fillText(
+        format.toUpperCase() + '  ' + label,
+        x + 10,
+        row * 120 + 60,
+      )
+      if (fits) {
+        comparison.drawImage(
+          image,
+          0,
+          0,
+          image.width * 0.3,
+          image.height * 0.055,
+          x + 160,
+          row * 120,
+          400,
+          110,
+        )
+      } else {
+        comparison.fillText('Over limit', x + 190, row * 120 + 60)
+      }
+      image.close()
+      row++
+    }
+  }
+  document.title = 'Done'
+</script>
