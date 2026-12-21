@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.103.3](https://github.com/opengovsg/formsg/compare/v9.103.2...v9.103.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **mrf:** omit section headers hidden by logic from emails and PDFs (#10861) ([#10861](https://github.com/opengovsg/formsg/commit/c3065f881fb8d25340358a76b8dd12e0a2816347))
+
+
+### Refactors
+
+* **utils/i18n:** centralize key prefixes (#10850) ([#10850](https://github.com/opengovsg/formsg/commit/486aa5d55fe2d16003409b437fa938b6cd242e0f))
+
 ## [9.103.2](https://github.com/opengovsg/formsg/compare/v9.103.1...v9.103.2) (2026-12-18)
 
 
