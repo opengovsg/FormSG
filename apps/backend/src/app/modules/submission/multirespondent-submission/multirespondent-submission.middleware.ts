@@ -636,13 +636,17 @@ export const scanAndRetrieveAttachments = async (
     const { id, ...attachmentResponseRaw } = idTaggedAttachmentResponse
     const attachmentResponse =
       attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
-    // TODO: FRM-1839 Skip scanning if attachment has already been scanned
-    attachmentResponse.answer.hasBeenScanned = true
-    // Store the md5 hash in the DB as well for comparison later on.
-    attachmentResponse.answer.md5Hash = crypto
-      .createHash('md5')
-      .update(Buffer.from(attachmentResponse.answer.content))
-      .digest('hex')
+    const { answer } = attachmentResponse
+    // A multi-file answer keeps these on each file instead.
+    if ('hasBeenScanned' in answer) {
+      // TODO: FRM-1839 Skip scanning if attachment has already been scanned
+      answer.hasBeenScanned = true
+      // Store the md5 hash in the DB as well for comparison later on.
+      answer.md5Hash = crypto
+        .createHash('md5')
+        .update(Buffer.from(answer.content))
+        .digest('hex')
+    }
     req.body.responses[id] =
       attachmentResponse as unknown as FieldResponsesV4[string]
   }
@@ -1373,12 +1377,17 @@ export const encryptSubmission = async (
     }
     attachmentsMap[id] = response.answer.content
     const attachmentRes = response as ParsedClearAttachmentFieldResponseV4
+    const { answer } = attachmentRes
     const strippedAttachment = {
       ...attachmentRes,
       answer: {
-        value: attachmentRes.answer.value,
-        hasBeenScanned: attachmentRes.answer.hasBeenScanned,
-        md5Hash: attachmentRes.answer.md5Hash,
+        value: answer.value,
+        ...('hasBeenScanned' in answer
+          ? {
+              hasBeenScanned: answer.hasBeenScanned,
+              md5Hash: answer.md5Hash,
+            }
+          : {}),
         filename: undefined,
         content: undefined,
       },
