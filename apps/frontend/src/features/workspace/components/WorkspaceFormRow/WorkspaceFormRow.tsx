@@ -100,7 +100,10 @@ export const WorkspaceFormRow = ({
           )}
         </Box>
         <Box gridArea="status" alignSelf="center">
-          <FormStatusLabel status={formMeta.status} />
+          <FormStatusLabel
+            status={formMeta.status}
+            archiveMetadata={formMeta.archiveMetadata}
+          />
         </Box>
         {/* Blank spacing for absolutely positioned RowActions component */}
         <Box gridArea="actions" />
