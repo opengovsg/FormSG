@@ -11,6 +11,7 @@ import { useToast } from '~hooks/useToast'
 
 import { useStorePrefillQuery } from './hooks/useStorePrefillQuery'
 import { setExpectedAuthFormId } from './utils/authRedirectStorage'
+import { attachmentUploadError } from './utils/createSubmission'
 import {
   FieldIdToQuarantineKeyType,
   getAttachmentPresignedPostData,
@@ -148,9 +149,7 @@ export const usePublicFormMutations = (
 
                     // Check if response is a File object (from an attachment field)
                     if (!(attachmentFile instanceof File))
-                      throw new Error(
-                        'Your files could not be uploaded. Please try again.',
-                      )
+                      throw attachmentUploadError('Field is not attachment')
 
                     const uploadResponse = await uploadAttachmentToQuarantine(
                       fieldToPresignedPostData.presignedPostData,
@@ -162,16 +161,16 @@ export const usePublicFormMutations = (
                       uploadResponse.status < 200 ||
                       uploadResponse.status > 299
                     )
-                      throw new Error(
-                        `Your files could not be uploaded. Please try again.`,
+                      throw attachmentUploadError(
+                        `Attachment upload failed - ${uploadResponse.statusText}`,
                       )
 
                     const quarantineBucketKey =
                       fieldToPresignedPostData.presignedPostData.fields.key
 
                     if (!quarantineBucketKey)
-                      throw new Error(
-                        'Your files could not be uploaded. Please try again.',
+                      throw attachmentUploadError(
+                        'key is not defined in presigned post data',
                       )
 
                     return {

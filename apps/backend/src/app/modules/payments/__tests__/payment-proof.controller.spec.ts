@@ -96,11 +96,7 @@ describe('stripe.controller', () => {
       const checkStripeReceiptIsReadySpy = jest
         .spyOn(PaymentProofService, 'checkStripeReceiptIsReady')
         .mockReturnValueOnce(
-          errAsync(
-            new StripeFetchError(
-              'Your proof of payment could not be retrieved. Please try again later.',
-            ),
-          ),
+          errAsync(new StripeFetchError('Receipt url not ready')),
         )
 
       // Act

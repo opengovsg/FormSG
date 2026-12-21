@@ -46,6 +46,15 @@ import { FieldIdToQuarantineKeyType } from '../PublicFormService'
 import { transformInputsToOutputs } from './inputTransformation'
 
 /**
+ * Logs what went wrong with an attachment upload, then returns the error
+ * respondents see, which leaves out those details.
+ */
+export const attachmentUploadError = (detail: string): Error => {
+  datadogLogs.logger.warn(detail)
+  return new Error('Your files could not be uploaded. Please try again.')
+}
+
+/**
  * @returns StorageModeSubmissionContentDto
  * @throws Error if form inputs are invalid.
  */
@@ -172,7 +181,9 @@ export const createClearSubmissionWithVirusScanningFormData = (
           (v) => v.fieldId === response._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(`Your files could not be uploaded. Please try again.`)
+          throw attachmentUploadError(
+            `Attachment response with fieldId ${response._id} not found among attachments uploaded to quarantine bucket`,
+          )
         // set response.answer as the quarantine bucket key
         response.answer = fieldIdToQuarantineKeyEntry.quarantineBucketKey
       }
@@ -429,7 +440,9 @@ export const createResponsesV4 = (
           (v) => v.fieldId === ff._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(`Your files could not be uploaded. Please try again.`)
+          throw attachmentUploadError(
+            `Attachment response with fieldId ${ff._id} not found among attachments uploaded to quarantine bucket`,
+          )
         returnedInputs[ff._id] = toWireResponseV4(ff.fieldType, {
           value: fieldIdToQuarantineKeyEntry.quarantineBucketKey,
           hasBeenScanned: false, //TODO: FRM-1839 + FRM-1590 conditionally set to true if not replaced by respondent 2 onwards

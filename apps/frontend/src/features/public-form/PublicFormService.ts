@@ -40,6 +40,7 @@ import {
 import { FormFieldValues } from '~templates/Field'
 
 import {
+  attachmentUploadError,
   createClearSubmissionFormData,
   createClearSubmissionWithVirusScanningFormData,
   createClearSubmissionWithVirusScanningFormDataV4,
@@ -578,7 +579,7 @@ export const getAttachmentSizes = async ({
     // Check if id is a valid ObjectId. mongoose.isValidaObjectId cannot be used as it will throw a Reference Error.
     const isValidObjectId = new RegExp(/^[0-9a-fA-F]{24}$/).test(id)
     if (!isValidObjectId)
-      throw new Error(`Your files could not be uploaded. Please try again.`)
+      throw attachmentUploadError(`Invalid attachment id: ${id}`)
     attachmentSizes.push({ id, size: attachmentsMap[id].size })
   }
   return attachmentSizes
