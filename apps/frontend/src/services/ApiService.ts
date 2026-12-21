@@ -11,6 +11,7 @@ import i18n from '~/i18n/i18n'
 
 import { ApiError } from '~typings/core'
 
+import { FORM_ARCHIVE_PENDING_EVENT } from '~constants/events'
 import { LOCAL_STORAGE_EVENT, LOGGED_IN_KEY } from '~constants/localStorage'
 
 import {
@@ -186,6 +187,10 @@ ApiService.interceptors.response.use(
       localStorage.removeItem(LOGGED_IN_KEY)
       // Event to let useLocalStorage know that key is being deleted.
       window.dispatchEvent(new Event(LOCAL_STORAGE_EVENT))
+    }
+
+    if (error.response?.status === StatusCodes.LOCKED) {
+      window.dispatchEvent(new Event(FORM_ARCHIVE_PENDING_EVENT))
     }
 
     const transformedError = transformAxiosError(error)

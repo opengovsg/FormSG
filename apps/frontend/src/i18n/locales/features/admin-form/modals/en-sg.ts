@@ -32,4 +32,10 @@ export const enSG = {
   formOrigin: {
     description: 'Help us measure how many paper forms have moved to FormSG.',
   },
+  archivedForm: {
+    title: 'This form has been archived',
+    description:
+      'This form has had no responses for over a year, so it has been archived and is now read-only. You can still see how many responses it received, but you cannot edit the form, view its responses or collect new ones.',
+    cta: 'Okay',
+  },
 }
