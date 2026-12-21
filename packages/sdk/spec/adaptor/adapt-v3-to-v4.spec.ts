@@ -474,15 +474,14 @@ describe('adaptV3ToV4', () => {
       expect(result.field1.provenance).toEqual(provenance)
     })
 
-    it('should generate default provenance if none provided', () => {
+    it('should leave provenance empty when none is provided', () => {
       const v3: FormFieldsV3 = {
         field1: { fieldType: 'textfield', answer: 'hi' },
       }
 
       const result = adaptV3ToV4(v3)
 
-      expect(result.field1.provenance).toHaveProperty('submittedAt')
-      expect(typeof result.field1.provenance.submittedAt).toBe('string')
+      expect(result.field1.provenance).toStrictEqual({})
     })
 
     it('should populate question from formFields metadata', () => {
