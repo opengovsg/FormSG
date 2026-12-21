@@ -11,6 +11,8 @@ import {
   FailedAttachmentFile,
 } from '../types'
 
+import { getAttachmentFileName } from './downloadFileNames'
+
 type EncryptedFile = Parameters<
   DecryptionCtx['formsgSdk']['crypto']['decryptFile']
 >[1]
@@ -64,7 +66,7 @@ const toNamedAttachments = (attachmentDownloadUrls: AttachmentsDownloadMap) =>
   Array.from(attachmentDownloadUrls).map(
     ([questionNum, { url, filename }]) => ({
       url,
-      filename: `Question ${questionNum} - ${filename}`,
+      filename: getAttachmentFileName(questionNum, filename),
     }),
   )
 
