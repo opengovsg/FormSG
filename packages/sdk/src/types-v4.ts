@@ -191,6 +191,8 @@ export type FormFieldMeta = {
   question: string
   /** Absent on payloads sent before field types were included. */
   fieldType?: FieldType
+  /** Attachment fields only. Older webhooks may omit this flag. */
+  allowMultiple?: boolean
   myInfo?: { attr: string }
 }
 
@@ -207,7 +209,10 @@ export interface DecryptParamsV4 extends DecryptParamsV3 {
   /** Original question titles from the submission snapshot. */
   formFields?: Record<
     string,
-    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
+    Pick<
+      FormFieldMeta,
+      'question' | 'subFields' | 'fieldType' | 'allowMultiple'
+    >
   >
   attachmentDownloadUrls?: EncryptedAttachmentRecordsV4
 }
