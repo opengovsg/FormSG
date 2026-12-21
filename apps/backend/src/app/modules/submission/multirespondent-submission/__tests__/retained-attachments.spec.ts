@@ -16,11 +16,15 @@ import {
   scanMultiAttachment,
 } from '../../attachments'
 import {
+  AttachmentIdCollisionError,
   DownloadCleanFileFailedError,
   InvalidMultiAttachmentError,
 } from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
-import { getEncryptedAttachmentsMapFromAttachmentsMap } from '../../submission.utils'
+import {
+  getEncryptedAttachmentsMapFromAttachmentsMap,
+  mapRouteError,
+} from '../../submission.utils'
 import {
   encryptSubmission,
   scanAndRetrieveAttachments,
@@ -164,6 +168,24 @@ it.each([
 
   expect((await result).isErr()).toBe(true)
 })
+
+it.each([
+  ['retained', { id: fileIds[0], name: names[0] }],
+  ['new', { key: randomUUID(), name: names[0] }],
+] as const)(
+  'returns a server error when a generated ID matches a %s file',
+  async (_, first) => {
+    jest.spyOn(ObjectId.prototype, 'toHexString').mockReturnValue(fileIds[0])
+    const { result } = keep(
+      [first, { key: randomUUID(), name: names[1] }],
+      () => okAsync(Buffer.from('kept')),
+    )
+
+    const error = (await result)._unsafeUnwrapErr()
+    expect(error).toBeInstanceOf(AttachmentIdCollisionError)
+    expect(mapRouteError(error).statusCode).toBe(500)
+  },
+)
 
 it('binds kept files to the previous form, field and key', async () => {
   const { read, previous, submissionSecretKey } = await setup()

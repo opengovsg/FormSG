@@ -32,6 +32,7 @@ import { createLoggerWithLabel } from '../../config/logger'
 
 import { attachmentHash } from './attachment-content'
 import {
+  AttachmentIdCollisionError,
   DownloadCleanFileFailedError,
   InvalidMultiAttachmentError,
 } from './submission.errors'
@@ -205,7 +206,10 @@ export const scanMultiAttachment = <E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
-}): ResultAsync<MultiAttachmentFiles, E | KeptFileError> => {
+}): ResultAsync<
+  MultiAttachmentFiles,
+  E | KeptFileError | AttachmentIdCollisionError
+> => {
   const reject = (reason: string) => {
     logger.error({
       message: 'Invalid multi-file attachment',
@@ -263,6 +267,13 @@ export const scanMultiAttachment = <E>({
         filename: entry.name,
         content: contents[i],
       }))
+      if (new Set(named.map(({ id }) => id)).size !== named.length) {
+        logger.error({
+          message: 'Generated a duplicate attachment ID',
+          meta: { action: 'scanMultiAttachment', fieldId: id },
+        })
+        return errAsync(new AttachmentIdCollisionError())
+      }
       return ResultAsync.fromPromise(
         getInvalidFileExtensions(
           named.map((file) => ({ ...file, fieldId: id })),
@@ -323,7 +334,7 @@ export const scanAttachmentResponse = <R, S extends R, E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
-}): ResultAsync<R, E | KeptFileError> =>
+}): ResultAsync<R, E | KeptFileError | AttachmentIdCollisionError> =>
   isMulti
     ? scanMultiAttachment({
         id,

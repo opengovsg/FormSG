@@ -129,6 +129,7 @@ import {
   V1ContentMappingError,
 } from './multirespondent-submission/webhook/submission-snapshot.errors'
 import {
+  AttachmentIdCollisionError,
   AttachmentSizeLimitExceededError,
   AttachmentTooLargeError,
   AttachmentUploadError,
@@ -556,6 +557,7 @@ const errorMapper: MapRouteError = (
           'The link you used is no longer valid. Please contact the form admin that gave you this link.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.invalidLink'),
       }
+    case AttachmentIdCollisionError:
     case MailSendError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
