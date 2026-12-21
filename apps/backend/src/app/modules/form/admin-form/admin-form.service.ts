@@ -359,6 +359,35 @@ export const archiveForm = (
 }
 
 /**
+ * Clears the pending-archive state of a form.
+ * @param form the form to restore
+ * @returns ok(IFormSchema) if successful
+ * @returns err(DatabaseError) if any database errors occur
+ */
+export const restoreArchivePendingForm = (
+  form: IPopulatedForm,
+): ResultAsync<
+  IFormSchema,
+  | DatabaseError
+  | DatabaseValidationError
+  | DatabaseConflictError
+  | DatabasePayloadSizeError
+> => {
+  return ResultAsync.fromPromise(form.clearArchive(), (error) => {
+    logger.error({
+      message: 'Database error encountered when restoring archived form',
+      meta: {
+        action: 'restoreArchivePendingForm',
+        formId: form._id,
+      },
+      error,
+    })
+
+    return transformMongoError(error)
+  })
+}
+
+/**
  * Transfer form ownership from current owner to the new email.
  * @param currentForm the form to transfer ownership for
  * @param newOwnerEmail the email of the new owner to transfer to
