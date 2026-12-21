@@ -191,6 +191,16 @@ describe('public form error metadata', () => {
     })
   })
 
+  it('keys the inactive message that older forms saved as their default', () => {
+    const error = new PrivateFormError(
+      'If you require further assistance, please contact the agency that gave you the form link.',
+      'Test form',
+    )
+    expect(mapRouteError(error).errorMessageKey).toBe(
+      'features.publicForm.backendErrors.private',
+    )
+  })
+
   it.each([
     new FormNotFoundError('Custom message'),
     new FormDeletedError('Custom message'),

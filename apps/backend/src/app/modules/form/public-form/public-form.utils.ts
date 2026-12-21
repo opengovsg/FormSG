@@ -42,6 +42,13 @@ const logger = createLoggerWithLabel(module)
 const DEFAULT_AUTH_ERROR_MESSAGE =
   'Sorry, something went wrong. Please try again.'
 
+// Forms save their inactive message when created, so older forms still hold
+// the previous default and need the same i18n key as the current one.
+const DEFAULT_INACTIVE_MESSAGES = [
+  'If you need help, contact the form admin.',
+  'If you require further assistance, please contact the agency that gave you the form link.',
+]
+
 /**
  * Whether each workflow step's Myinfo fields belong to that step. Only forms
  * with a later-step login split them; others let Step 1 fill everything.
@@ -141,7 +148,7 @@ const _mapRouteError = (
         errorMessage: error.message,
         errorMessageKey:
           error.messageKey ??
-          (error.message === 'If you need help, contact the form admin.'
+          (DEFAULT_INACTIVE_MESSAGES.includes(error.message)
             ? i18nKey(ErrorPrefix.PublicForm, 'private')
             : undefined),
       }
