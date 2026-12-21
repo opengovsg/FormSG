@@ -32,6 +32,7 @@ import { createLoggerWithLabel } from '../../config/logger'
 
 import { attachmentHash } from './attachment-content'
 import {
+  AttachmentIdCollisionError,
   DownloadCleanFileFailedError,
   InvalidMultiAttachmentError,
 } from './submission.errors'
@@ -192,6 +193,18 @@ export type KeptFileError =
 
 type ReadFile<E> = () => ResultAsync<Buffer, E | KeptFileError>
 
+const MAX_FILE_ID_RETRIES = 3
+
+const reserveFileId = (usedIds: Set<string>) => {
+  for (let attempt = 0; attempt <= MAX_FILE_ID_RETRIES; attempt++) {
+    const id = new ObjectId().toHexString()
+    if (usedIds.has(id)) continue
+    usedIds.add(id)
+    return id
+  }
+  return undefined
+}
+
 export const scanMultiAttachment = <E>({
   id,
   manifest,
@@ -205,7 +218,10 @@ export const scanMultiAttachment = <E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
-}): ResultAsync<MultiAttachmentFiles, E | KeptFileError> => {
+}): ResultAsync<
+  MultiAttachmentFiles,
+  E | KeptFileError | AttachmentIdCollisionError
+> => {
   const reject = (reason: string) => {
     logger.error({
       message: 'Invalid multi-file attachment',
@@ -223,12 +239,13 @@ export const scanMultiAttachment = <E>({
   const names = entries.map((entry) => entry.name)
   const keys = entries.flatMap((entry) => ('key' in entry ? [entry.key] : []))
   const keptIds = entries.flatMap((entry) => ('id' in entry ? [entry.id] : []))
+  const usedIds = new Set(keptIds)
   const invalidNameReason =
     (names.some((name) => name.includes('/')) && 'filename_has_folder') ||
     findInvalidFileNameReason(names) ||
     findFileNameClash(names)?.reason ||
     (new Set(keys).size !== keys.length && 'duplicate_key') ||
-    (new Set(keptIds).size !== keptIds.length && 'duplicate_id')
+    (usedIds.size !== keptIds.length && 'duplicate_id')
   if (invalidNameReason) return errAsync(reject(invalidNameReason))
   const reads = entries.map((entry): ReadFile<E> | undefined =>
     'key' in entry
@@ -258,11 +275,18 @@ export const scanMultiAttachment = <E>({
     .andThen((contents) => {
       if (contents.some((content) => !content.length))
         return errAsync(reject('empty_file'))
-      const named = entries.map((entry, i) => ({
-        id: 'id' in entry ? entry.id : new ObjectId().toHexString(),
-        filename: entry.name,
-        content: contents[i],
-      }))
+      const named: MultiAttachmentFiles = []
+      for (const [i, entry] of entries.entries()) {
+        const fileId = 'id' in entry ? entry.id : reserveFileId(usedIds)
+        if (!fileId) {
+          logger.error({
+            message: 'Could not generate a unique attachment ID after retries',
+            meta: { action: 'scanMultiAttachment', fieldId: id },
+          })
+          return errAsync(new AttachmentIdCollisionError())
+        }
+        named.push({ id: fileId, filename: entry.name, content: contents[i] })
+      }
       return ResultAsync.fromPromise(
         getInvalidFileExtensions(
           named.map((file) => ({ ...file, fieldId: id })),
@@ -323,7 +347,7 @@ export const scanAttachmentResponse = <R, S extends R, E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
-}): ResultAsync<R, E | KeptFileError> =>
+}): ResultAsync<R, E | KeptFileError | AttachmentIdCollisionError> =>
   isMulti
     ? scanMultiAttachment({
         id,

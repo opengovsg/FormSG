@@ -10,7 +10,7 @@ export const MISSING_KEY_ERROR = 'key is not defined in presigned post data'
 
 export type PreviousMultiAttachments = Record<string, File[]>
 
-const isFileArray = (value: unknown): value is File[] =>
+export const isFileArray = (value: unknown): value is File[] =>
   Array.isArray(value) && value.every((item) => item instanceof File)
 
 export const attachmentPartName = (value: unknown, fieldId: string) => {
@@ -18,11 +18,25 @@ export const attachmentPartName = (value: unknown, fieldId: string) => {
   if (isFileArray(value) && value.length) return fieldId
 }
 
+const keptFileIds = new WeakMap<File, string>()
+
+export const keepAttachmentFileId = (file: File, id: string) => {
+  keptFileIds.set(file, id)
+  return file
+}
+
+export const getKeptAttachmentFileId = (
+  previous: File[] | undefined,
+  file: File,
+) => (previous?.includes(file) ? keptFileIds.get(file) : undefined)
+
 export const prepareAttachmentUploads = (
   fields: FormFieldDto[],
   inputs: FormFieldValues,
+  previous: PreviousMultiAttachments = {},
 ) => {
   const uploads = new Map<string, File>()
+  const kept = new Map<string, string>()
   const fieldsWithFiles = new Map<string, File | File[]>()
   for (const field of fields) {
     if (field.fieldType !== BasicField.Attachment) continue
@@ -30,9 +44,12 @@ export const prepareAttachmentUploads = (
     const value = inputs[id]
     if (isMultiAttachmentField(field) && isFileArray(value)) {
       if (!value.length) continue
-      value.forEach((file, index) =>
-        uploads.set(attachmentFileId(id, index), file),
-      )
+      value.forEach((file, index) => {
+        const part = attachmentFileId(id, index)
+        const keptId = getKeptAttachmentFileId(previous[id], file)
+        if (keptId) kept.set(part, keptId)
+        else uploads.set(part, file)
+      })
       fieldsWithFiles.set(id, value)
     } else if (value instanceof File) {
       uploads.set(id, value)
@@ -50,10 +67,13 @@ export const prepareAttachmentUploads = (
       fieldId,
       quarantineBucketKey: Array.isArray(value)
         ? JSON.stringify(
-            value.map((file, index) => ({
-              name: file.name,
-              key: keyFor(attachmentFileId(fieldId, index)),
-            })),
+            value.map((file, index) => {
+              const part = attachmentFileId(fieldId, index)
+              const keptId = kept.get(part)
+              return keptId
+                ? { id: keptId, name: file.name }
+                : { name: file.name, key: keyFor(part) }
+            }),
           )
         : keyFor(fieldId),
     }))
