@@ -81,6 +81,7 @@ jobs:
       AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
       DD_TAGS: layer:e2e
       SHARD_COUNT: 4
+      PLAYWRIGHT_PROJECT: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -115,12 +116,11 @@ jobs:
           languages: js
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
-      - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps "${PLAYWRIGHT_PROJECT%%-*}"
       - name: Run Playwright tests
         env:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }}
-          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
         run: pnpm exec playwright test --project="$PLAYWRIGHT_PROJECT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
