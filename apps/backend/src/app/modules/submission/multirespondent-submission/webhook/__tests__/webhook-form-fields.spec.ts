@@ -1,4 +1,9 @@
-import { BasicField, FormFieldDto, MyInfoAttribute } from 'formsg-shared/types'
+import {
+  BasicField,
+  FormFieldDto,
+  MyInfoAttribute,
+  MyInfoChildAttributes,
+} from 'formsg-shared/types'
 
 import { WebhookData } from 'src/types/submission'
 
@@ -122,6 +127,53 @@ describe('V4 webhook field metadata', () => {
       ['country', 'dropdown'],
     ])
   })
+
+  const childAttributes = [
+    MyInfoChildAttributes.ChildName,
+    MyInfoChildAttributes.ChildDateOfBirth,
+    MyInfoChildAttributes.ChildGender,
+  ]
+  it.each([
+    { attributes: childAttributes },
+    { attributes: [...childAttributes].reverse() },
+  ])(
+    'preserves Children order $attributes on delivery and replay without answers',
+    ({ attributes }) => {
+      const formFields = buildWebhookFormFields([
+        {
+          _id: 'children',
+          title: 'Children',
+          fieldType: BasicField.Children,
+          childrenSubFields: attributes,
+        },
+      ] as FormFieldDto[])
+      const expected = {
+        childname: { question: 'Name' },
+        childdateofbirth: { question: 'Date of birth' },
+        childgender: { question: 'Sex' },
+      }
+      expect(formFields.children.subFields).toStrictEqual(expected)
+      expect(Object.keys(formFields.children.subFields ?? {})).toEqual(
+        attributes,
+      )
+
+      const snapshot = parseSnapshot(
+        JSON.stringify(buildV4Snapshot({ ...snapshotInput, formFields })),
+      )._unsafeUnwrap()
+      if (snapshot.contentFormat !== 'v4')
+        throw new Error('Expected V4 snapshot')
+
+      const replay = reconstructMrfWebhookData({
+        liveData: { ...liveData, formFields: buildWebhookFormFields(fields) },
+        snapshot,
+        submissionIndex: 0,
+        policy,
+      })._unsafeUnwrap()
+      const subFields = replay.formFields?.children.subFields
+      expect(subFields).toStrictEqual(expected)
+      expect(Object.keys(subFields ?? {})).toEqual(attributes)
+    },
+  )
 
   it('reports attachment settings even without answers and preserves them on replay', () => {
     const attachment = { title: 'Evidence', fieldType: BasicField.Attachment }
