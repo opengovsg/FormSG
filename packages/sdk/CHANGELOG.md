@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [8.6.2](https://github.com/opengovsg/formsg/compare/sdk-v8.6.1...sdk-v8.6.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sdk:** omit unknown submission time when adapting V3 responses (#10842) ([#10842](https://github.com/opengovsg/formsg/commit/ebfe2d758be5d8e120018cdcf79f18df1f088190))
+
 ## [8.6.1](https://github.com/opengovsg/formsg/compare/sdk-v8.6.0...sdk-v8.6.1) (2026-12-14)
 
 
