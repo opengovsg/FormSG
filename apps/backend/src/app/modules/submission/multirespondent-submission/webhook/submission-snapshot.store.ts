@@ -135,7 +135,7 @@ export const writeSnapshot = (
             })
             return errAsync(
               new SnapshotWriteError(
-                'Persistent precondition failure writing snapshot',
+                'Your form could not be submitted. Please try again.',
                 error,
               ),
             )

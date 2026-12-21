@@ -170,9 +170,7 @@ describe('attachment validation', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(
-      /your file's extension ending in \*.rubbish is not allowed/i,
-    )
+    const error = screen.getByText(/files ending in \.rubbish are not allowed/i)
     expect(error).not.toBeNull()
   })
 
@@ -190,7 +188,7 @@ describe('attachment validation', () => {
 
     expect(
       screen.getByText(
-        /\*\.jpg is not allowed\. Only these file types are accepted: \.pdf, \.zip/i,
+        /files ending in \.jpg are not allowed\. Upload one of these file types: \.pdf, \.zip/i,
       ),
     ).not.toBeNull()
   })
@@ -251,9 +249,7 @@ describe('attachment validation', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(
-      /You have exceeded the file size limit, please upload a file below 1 MB/i,
-    )
+    const error = screen.getByText(/This file is over the 1 MB limit/i)
     expect(error).not.toBeNull()
   })
 
@@ -273,9 +269,7 @@ describe('attachment validation', () => {
 
     // Assert
     await waitFor(() => {
-      const fileEmptyError = screen.queryByText(
-        /you have uploaded an empty file/i,
-      )
+      const fileEmptyError = screen.queryByText(/this file is empty/i)
       expect(fileEmptyError).not.toBeNull()
     })
   })
@@ -481,7 +475,7 @@ describe('attachment validation', () => {
     // Should show error message.
     await waitFor(() => {
       const error = screen.queryByText(
-        /The following file extensions in your zip file are not valid: .rubbish/i,
+        /Your zip file has file types that are not allowed \(\.rubbish\)/i,
       )
       expect(error).not.toBeNull()
     })

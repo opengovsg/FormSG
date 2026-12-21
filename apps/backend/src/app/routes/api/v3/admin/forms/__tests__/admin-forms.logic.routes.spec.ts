@@ -135,7 +135,7 @@ describe('admin-form.logic.routes', () => {
 
       // Assert
       const expectedResponse = {
-        message: 'logicId does not exist on form',
+        message: 'This logic rule no longer exists. Refresh the page.',
       }
       expect(response.status).toEqual(404)
       expect(response.body).toEqual(expectedResponse)
@@ -336,7 +336,7 @@ describe('admin-form.logic.routes', () => {
 
       // Assert
       const expectedResponse = {
-        message: 'logicId does not exist on form',
+        message: 'This logic rule no longer exists. Refresh the page.',
       }
       expect(response.status).toEqual(404)
       expect(response.body).toEqual(expectedResponse)

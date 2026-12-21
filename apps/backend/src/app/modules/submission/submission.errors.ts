@@ -15,7 +15,7 @@ export class ConflictError extends ApplicationError {
 export class SubmissionSaveError extends ApplicationError {
   constructor() {
     super(
-      'Failed to save submission. Please try again later.',
+      'Your form could not be submitted. Please try again.',
       undefined,
       ErrorCodes.SUBMISSION_SAVE_FAILURE,
     )
@@ -205,9 +205,7 @@ export class InvalidFileExtensionError extends ApplicationError {
 }
 
 export class SubmissionFailedError extends ApplicationError {
-  constructor(
-    message = 'The form submission could not be processed. Please try again.',
-  ) {
+  constructor(message = 'Your form could not be submitted. Please try again.') {
     super(message, undefined, ErrorCodes.SUBMISSION_FAILED)
   }
 }
@@ -221,9 +219,7 @@ export class InvalidFieldIdError extends ApplicationError {
 }
 
 export class AttachmentSizeLimitExceededError extends ApplicationError {
-  constructor(
-    message = `Total attachment size exceeds maximum file size limit. Please reduce your total attachment size and try again.`,
-  ) {
+  constructor(message = `Your files are over the total size limit.`) {
     super(
       message,
       undefined,
@@ -268,13 +264,17 @@ export class GuardDutyFileAlreadyScannedError extends ApplicationError {
 }
 
 export class VirusScanFailedError extends ApplicationError {
-  constructor(message = 'Virus scan failed. Please try again.') {
+  constructor(
+    message = 'Your files could not be checked for viruses. Please try again.',
+  ) {
     super(message, undefined, ErrorCodes.SUBMISSION_VIRUS_SCAN_FAILED)
   }
 }
 
 export class GuardDutyVirusScanFailedError extends ApplicationError {
-  constructor(message = 'Virus scan failed. Please try again.') {
+  constructor(
+    message = 'Your files could not be checked for viruses. Please try again.',
+  ) {
     super(message, undefined, ErrorCodes.SUBMISSION_GD_VIRUS_SCAN_FAILED)
   }
 }
@@ -287,7 +287,7 @@ export class JsonParseFailedError extends ApplicationError {
 
 export class DownloadCleanFileFailedError extends ApplicationError {
   constructor(
-    message = 'Attempt to download clean file failed. Please try again.',
+    message = 'Your files could not be processed. Please try again.',
   ) {
     super(message, undefined, ErrorCodes.SUBMISSION_DOWNLOAD_CLEAN_FILE_FAILED)
   }
@@ -295,7 +295,7 @@ export class DownloadCleanFileFailedError extends ApplicationError {
 
 export class GuardDutyDownloadCleanFileFailedError extends ApplicationError {
   constructor(
-    message = 'Attempt to download clean file failed. Please try again.',
+    message = 'Your files could not be processed. Please try again.',
   ) {
     super(
       message,
@@ -306,7 +306,9 @@ export class GuardDutyDownloadCleanFileFailedError extends ApplicationError {
 }
 
 export class ParseVirusScannerLambdaPayloadError extends ApplicationError {
-  constructor(message = 'Unexpected payload from virus scanning lambda.') {
+  constructor(
+    message = 'Your files could not be checked for viruses. Please try again.',
+  ) {
     super(
       message,
       undefined,
@@ -316,7 +318,9 @@ export class ParseVirusScannerLambdaPayloadError extends ApplicationError {
 }
 
 export class GuardDutyParseVirusScannerLambdaPayloadError extends ApplicationError {
-  constructor(message = 'Unexpected payload from virus scanning lambda.') {
+  constructor(
+    message = 'Your files could not be checked for viruses. Please try again.',
+  ) {
     super(
       message,
       undefined,
@@ -328,7 +332,7 @@ export class GuardDutyParseVirusScannerLambdaPayloadError extends ApplicationErr
 export class GuardDutyMaliciousFileDetectedError extends ApplicationError {
   constructor(filename?: string) {
     super(
-      `Your ${filename ? `file "${filename}"` : 'attachments(s)'} has failed our virus scan. Try to create and upload it again.`,
+      `${filename ? `The file "${filename}"` : 'Your file'} did not pass our virus scan. Create a new copy of the file and upload it again.`,
       undefined,
       ErrorCodes.SUBMISSION_GD_MALICIOUS_FILE_DETECTED,
     )
@@ -362,7 +366,7 @@ export class InvalidApprovalFieldTypeError extends ApplicationError {
 
 export class ExpectedResponseNotFoundError extends ApplicationError {
   constructor(
-    message = 'Response for the Yes/No field for this approval step is not found',
+    message = 'Select Yes or No for the approval question and submit again.',
   ) {
     super(message, undefined, ErrorCodes.SUBMISSION_EXPECTED_RESPONSE_NOT_FOUND)
   }

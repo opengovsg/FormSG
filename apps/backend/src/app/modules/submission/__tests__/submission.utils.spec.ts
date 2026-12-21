@@ -114,7 +114,7 @@ describe('submission.utils', () => {
       [
         new VerifyJwtError(),
         StatusCodes.UNAUTHORIZED,
-        'Something went wrong with your login. Please try logging in and submitting again.',
+        'Something went wrong with your login. Log in again and submit your form.',
         'loginFailed',
       ],
       [
@@ -126,31 +126,31 @@ describe('submission.utils', () => {
       [
         new AttachmentSizeLimitExceededError(),
         StatusCodes.BAD_REQUEST,
-        'Total attachment size exceeds maximum file size limit. Please reduce your total attachment size and try again.',
+        'Your files are over the total size limit.',
         'files.totalSizeExceeded',
       ],
       [
         new VirusScanFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Virus scan failed. Please try again.',
+        'Your files could not be checked for viruses. Please try again.',
         'files.virusScanFailed',
       ],
       [
         new GuardDutyVirusScanFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Virus scan failed. Please try again.',
+        'Your files could not be checked for viruses. Please try again.',
         'files.virusScanFailed',
       ],
       [
         new DownloadCleanFileFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Attempt to download clean file failed. Please try again.',
+        'Your files could not be processed. Please try again.',
         'files.cleanFileDownloadFailed',
       ],
       [
         new GuardDutyDownloadCleanFileFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Attempt to download clean file failed. Please try again.',
+        'Your files could not be processed. Please try again.',
         'files.cleanFileDownloadFailed',
       ],
       [
@@ -168,19 +168,19 @@ describe('submission.utils', () => {
       [
         new ExpectedResponseNotFoundError(),
         StatusCodes.BAD_REQUEST,
-        'Response for the Yes/No field for this approval step is not found',
+        'Select Yes or No for the approval question and submit again.',
         'mrf.expectedResponseNotFound',
       ],
       [
         new SnapshotWriteError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Failed to save submission. Please try again later.',
+        'Your form could not be submitted. Please try again.',
         'saveFailed',
       ],
       [
         new V1ContentMappingError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Failed to save submission. Please try again later.',
+        'Your form could not be submitted. Please try again.',
         'saveFailed',
       ],
     ])(

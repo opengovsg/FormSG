@@ -16,7 +16,7 @@ const createAttachmentFieldSchema = () => {
       default: undefined,
       validate: {
         validator: validateAllowedFileTypes,
-        message: 'There are one or more duplicate or invalid file types.',
+        message: 'Some allowed file types are repeated or not supported.',
       },
     },
   })

@@ -148,7 +148,9 @@ export const usePublicFormMutations = (
 
                     // Check if response is a File object (from an attachment field)
                     if (!(attachmentFile instanceof File))
-                      throw new Error('Field is not attachment')
+                      throw new Error(
+                        'Your files could not be uploaded. Please try again.',
+                      )
 
                     const uploadResponse = await uploadAttachmentToQuarantine(
                       fieldToPresignedPostData.presignedPostData,
@@ -161,7 +163,7 @@ export const usePublicFormMutations = (
                       uploadResponse.status > 299
                     )
                       throw new Error(
-                        `Attachment upload failed - ${uploadResponse.statusText}`,
+                        `Your files could not be uploaded. Please try again.`,
                       )
 
                     const quarantineBucketKey =
@@ -169,7 +171,7 @@ export const usePublicFormMutations = (
 
                     if (!quarantineBucketKey)
                       throw new Error(
-                        'key is not defined in presigned post data',
+                        'Your files could not be uploaded. Please try again.',
                       )
 
                     return {

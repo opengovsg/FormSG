@@ -156,12 +156,13 @@ export const isOtpRequestCountExceeded = (otpRequests: number): boolean => {
 
 export const mapRouteError: MapRouteError = (
   error,
-  coreErrorMsg = 'Sorry, something went wrong. Please refresh and try again.',
+  coreErrorMsg = 'Your request could not be completed. Please refresh the page and try again.',
 ) => {
   switch (error.constructor) {
     case TransactionExpiredError:
       return {
-        errorMessage: 'Your session has expired, please refresh and try again.',
+        errorMessage:
+          'Your session has expired. Refresh the page and try again.',
         errorMessageKey: i18nKey(ErrorPrefix.Verification, 'sessionExpired'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
@@ -180,7 +181,7 @@ export const mapRouteError: MapRouteError = (
       }
     case WrongOtpError:
       return {
-        errorMessage: 'Wrong OTP.',
+        errorMessage: 'This OTP is incorrect.',
         errorMessageKey: i18nKey(ErrorPrefix.Verification, 'wrongOtp'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
@@ -275,7 +276,7 @@ export const mapRouteError: MapRouteError = (
     case OtpRequestError:
       return {
         errorMessage:
-          'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+          'This form has been updated. Refresh the page and try again.',
         errorMessageKey: i18nKey(ErrorPrefix.Verification, 'outdatedForm'),
         statusCode: StatusCodes.BAD_REQUEST,
       }

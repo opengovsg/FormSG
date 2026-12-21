@@ -87,7 +87,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'List of allowed email domains should be empty if restrict email domains is disabled',
+          'Remove the allowed email domains, or turn on Restrict email domains.',
         )
       })
 
@@ -105,7 +105,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'List of allowed email domains should not be empty if restrict email domains is enabled',
+          'Enter at least one email domain, or turn off Restrict email domains.',
         )
       })
 
@@ -139,7 +139,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'List of allowed email domains should be empty if restrict email domains is disabled',
+          'Remove the allowed email domains, or turn on Restrict email domains.',
         )
       })
 
@@ -157,7 +157,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'List of allowed email domains should not be empty if restrict email domains is enabled',
+          'Enter at least one email domain, or turn off Restrict email domains.',
         )
       })
 

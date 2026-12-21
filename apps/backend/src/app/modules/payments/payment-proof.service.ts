@@ -31,7 +31,11 @@ export const checkStripeReceiptIsReady = (
   payment: IPaymentSchema,
 ): ResultAsync<ICompletedPaymentSchema, StripeFetchError> => {
   if (!payment.completedPayment?.receiptUrl) {
-    return errAsync(new StripeFetchError('Receipt url not ready'))
+    return errAsync(
+      new StripeFetchError(
+        'Your proof of payment could not be retrieved. Please try again later.',
+      ),
+    )
   }
   return okAsync(payment as ICompletedPaymentSchema)
 }
@@ -172,7 +176,9 @@ export const _retrieveReceiptUrlFromStripe = (
       .receipt_url
     if (!receiptUrl) {
       return errAsync(
-        new StripeFetchError('Receipt url not found in stripe latest_charge'),
+        new StripeFetchError(
+          'Your proof of payment could not be retrieved. Please try again later.',
+        ),
       )
     }
     return ok(receiptUrl)
@@ -185,7 +191,11 @@ const _generatePaymentInvoiceAsPdf = (
   receiptUrl: string,
 ): ResultAsync<Buffer, StripeFetchError | InvoicePdfGenerationError> => {
   if (!payment.completedPayment?.receiptUrl) {
-    return errAsync(new StripeFetchError('Receipt url not ready'))
+    return errAsync(
+      new StripeFetchError(
+        'Your proof of payment could not be retrieved. Please try again later.',
+      ),
+    )
   }
   return ResultAsync.fromPromise(
     axios.get<string>(receiptUrl),

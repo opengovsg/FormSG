@@ -471,7 +471,8 @@ describe('Verification controller', () => {
         errAsync(new MalformedParametersError('')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -500,7 +501,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'sessionExpired',
-        'Your session has expired, please refresh and try again.',
+        'Your session has expired. Refresh the page and try again.',
       )
 
       // Act
@@ -528,7 +529,8 @@ describe('Verification controller', () => {
         errAsync(new SmsSendError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -615,7 +617,7 @@ describe('Verification controller', () => {
       )
       const expected = expectedVerificationError(
         'outdatedForm',
-        'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+        'This form has been updated. Refresh the page and try again.',
       )
 
       // Act
@@ -636,7 +638,8 @@ describe('Verification controller', () => {
         errAsync(new NonVerifiedFieldTypeError('')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -668,7 +671,8 @@ describe('Verification controller', () => {
         err(new MissingJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -703,7 +707,8 @@ describe('Verification controller', () => {
         errAsync(new InvalidJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -739,7 +744,8 @@ describe('Verification controller', () => {
         err(new MissingJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -773,7 +779,8 @@ describe('Verification controller', () => {
         errAsync(new InvalidJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -808,7 +815,8 @@ describe('Verification controller', () => {
         err(new MyInfoMissingLoginCookieError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -844,7 +852,8 @@ describe('Verification controller', () => {
         err(new MyInfoInvalidLoginCookieError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -876,7 +885,8 @@ describe('Verification controller', () => {
         errAsync(new FormNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -954,7 +964,8 @@ describe('Verification controller', () => {
         errAsync(new TransactionNotFoundError('wad')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -982,7 +993,8 @@ describe('Verification controller', () => {
         errAsync(new FieldNotFoundInTransactionError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1067,7 +1079,8 @@ describe('Verification controller', () => {
         errAsync(new DatabaseError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1249,7 +1262,8 @@ describe('Verification controller', () => {
         errAsync(new MalformedParametersError('')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1278,7 +1292,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'sessionExpired',
-        'Your session has expired, please refresh and try again.',
+        'Your session has expired. Refresh the page and try again.',
       )
 
       // Act
@@ -1306,7 +1320,8 @@ describe('Verification controller', () => {
         errAsync(new SmsSendError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1393,7 +1408,7 @@ describe('Verification controller', () => {
       )
       const expected = expectedVerificationError(
         'outdatedForm',
-        'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+        'This form has been updated. Refresh the page and try again.',
       )
 
       // Act
@@ -1414,7 +1429,8 @@ describe('Verification controller', () => {
         errAsync(new NonVerifiedFieldTypeError('')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1446,7 +1462,8 @@ describe('Verification controller', () => {
         err(new MissingJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1481,7 +1498,8 @@ describe('Verification controller', () => {
         errAsync(new InvalidJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1517,7 +1535,8 @@ describe('Verification controller', () => {
         err(new MissingJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1551,7 +1570,8 @@ describe('Verification controller', () => {
         errAsync(new InvalidJwtError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1586,7 +1606,8 @@ describe('Verification controller', () => {
         err(new MyInfoMissingLoginCookieError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1622,7 +1643,8 @@ describe('Verification controller', () => {
         err(new MyInfoInvalidLoginCookieError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1654,7 +1676,8 @@ describe('Verification controller', () => {
         errAsync(new FormNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1680,7 +1703,8 @@ describe('Verification controller', () => {
         errAsync(new TransactionNotFoundError('wad')),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1708,7 +1732,8 @@ describe('Verification controller', () => {
         errAsync(new FieldNotFoundInTransactionError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1793,7 +1818,8 @@ describe('Verification controller', () => {
         errAsync(new DatabaseError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -1948,7 +1974,8 @@ describe('Verification controller', () => {
           errAsync(new SubmissionNotFoundError()),
         )
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2009,7 +2036,8 @@ describe('Verification controller', () => {
           },
         })
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2038,7 +2066,8 @@ describe('Verification controller', () => {
           } as any),
         )
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2071,7 +2100,8 @@ describe('Verification controller', () => {
           cookies: {}, // No MRF cookie
         })
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2109,7 +2139,8 @@ describe('Verification controller', () => {
           },
         })
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2135,7 +2166,8 @@ describe('Verification controller', () => {
           errAsync(new DatabaseError()),
         )
         const expectedResponse = {
-          message: 'Sorry, something went wrong. Please refresh and try again.',
+          message:
+            'Your request could not be completed. Please refresh the page and try again.',
         }
 
         // Act
@@ -2223,7 +2255,7 @@ describe('Verification controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expectedVerificationError(
           'sessionExpired',
-          'Your session has expired, please refresh and try again.',
+          'Your session has expired. Refresh the page and try again.',
         ),
       )
     })
@@ -2404,7 +2436,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'sessionExpired',
-        'Your session has expired, please refresh and try again.',
+        'Your session has expired. Refresh the page and try again.',
       )
 
       // Act
@@ -2431,7 +2463,8 @@ describe('Verification controller', () => {
         errAsync(new MissingHashDataError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2458,7 +2491,8 @@ describe('Verification controller', () => {
         errAsync(new FormNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2483,7 +2517,8 @@ describe('Verification controller', () => {
         errAsync(new TransactionNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2510,7 +2545,8 @@ describe('Verification controller', () => {
         errAsync(new FieldNotFoundInTransactionError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2598,7 +2634,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'wrongOtp',
-        'Wrong OTP.',
+        'This OTP is incorrect.',
       )
 
       // Act
@@ -2627,7 +2663,8 @@ describe('Verification controller', () => {
         errAsync(new HashingError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2656,7 +2693,8 @@ describe('Verification controller', () => {
         errAsync(new DatabaseError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2710,7 +2748,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'sessionExpired',
-        'Your session has expired, please refresh and try again.',
+        'Your session has expired. Refresh the page and try again.',
       )
 
       // Act
@@ -2737,7 +2775,8 @@ describe('Verification controller', () => {
         errAsync(new MissingHashDataError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2764,7 +2803,8 @@ describe('Verification controller', () => {
         errAsync(new FormNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2789,7 +2829,8 @@ describe('Verification controller', () => {
         errAsync(new TransactionNotFoundError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2816,7 +2857,8 @@ describe('Verification controller', () => {
         errAsync(new FieldNotFoundInTransactionError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2904,7 +2946,7 @@ describe('Verification controller', () => {
       )
       const expectedResponse = expectedVerificationError(
         'wrongOtp',
-        'Wrong OTP.',
+        'This OTP is incorrect.',
       )
 
       // Act
@@ -2933,7 +2975,8 @@ describe('Verification controller', () => {
         errAsync(new HashingError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -2962,7 +3005,8 @@ describe('Verification controller', () => {
         errAsync(new DatabaseError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act

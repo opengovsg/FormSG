@@ -14,7 +14,7 @@ import { transformEmails } from '../modules/form/form.utils'
 /** Shared by the form's `esrvcId` and a later step's `auth.esrvc_id`. */
 export const ESRVC_ID_SCHEMA = {
   type: String,
-  validate: [/^\S*$/i, 'e-service ID must not contain whitespace'] as [
+  validate: [/^\S*$/i, 'Remove any spaces from the e-service ID.'] as [
     RegExp,
     string,
   ],

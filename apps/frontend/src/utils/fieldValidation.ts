@@ -905,7 +905,9 @@ export const baseEmailValidationFn =
   ({
     schema,
     t,
-    validationErrorMessages = { domainDisallowed: 'Domain disallowed' },
+    validationErrorMessages = {
+      domainDisallowed: 'Please enter an email address from an allowed domain',
+    },
   }: {
     schema: MinimumFieldValidationProps<EmailFieldBase>
     t?: TFunction

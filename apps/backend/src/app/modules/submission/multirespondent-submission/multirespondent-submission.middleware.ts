@@ -1431,7 +1431,7 @@ export const encryptSubmission = async (
       error,
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      message: 'An error occurred while processing your submission',
+      message: 'Your form could not be submitted. Please try again.',
       messageKey: i18nKey(ErrorPrefix.Submission, 'processingFailed'),
     })
   }

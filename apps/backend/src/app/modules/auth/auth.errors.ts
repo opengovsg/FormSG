@@ -2,7 +2,7 @@ import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
 export class InvalidDomainError extends ApplicationError {
   constructor(
-    message = 'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+    message = 'This email address cannot be used to log in. Use your official government or government-linked email address.',
   ) {
     super(message, undefined, ErrorCodes.AUTH_INVALID_DOMAIN)
   }

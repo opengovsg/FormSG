@@ -34,7 +34,7 @@ const downloadEncryptedAttachment = async (
       },
     })
     throw new Error(
-      `This attachment could not be downloaded. Please refresh and try again.`,
+      `This attachment could not be downloaded. Refresh the page and try again.`,
     )
   }
   const data = await response.json()

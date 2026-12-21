@@ -805,7 +805,8 @@ export const handleStreamFormFeedback: ControllerHandler<{
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error retrieving from database.',
+          errorMessage:
+            'Your download could not be prepared. Please try again.',
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.databaseRetrieval',
@@ -822,7 +823,8 @@ export const handleStreamFormFeedback: ControllerHandler<{
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error converting feedback to JSON',
+          errorMessage:
+            'The feedback could not be downloaded. Please try again.',
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.feedback.jsonConversion',
@@ -839,7 +841,8 @@ export const handleStreamFormFeedback: ControllerHandler<{
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error writing feedback to HTTP stream',
+          errorMessage:
+            'The feedback could not be downloaded. Please try again.',
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.feedback.stream',
@@ -2137,7 +2140,7 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
     formId: Joi.string()
       .required()
       .pattern(/^[a-fA-F0-9]{24}$/)
-      .message('Your form ID is invalid.'),
+      .message('This form link is not valid.'),
   }),
   [Segments.BODY]: Joi.object({
     whitelistCsvString: attachErrorI18nByCode(
@@ -2146,7 +2149,7 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
         .max(WHITELIST_CSV_MAX_LENGTH)
         .pattern(/^[a-zA-Z0-9,\r\n]+$/)
         .messages({
-          'string.empty': 'Your csv is empty.',
+          'string.empty': 'This CSV file is empty.',
           'string.pattern.base': 'Your csv has one or more invalid characters.',
           'string.max': `You have exceeded the file size limit, please upload a file below ${WHITELIST_CSV_LIMIT_IN_KB} kB.`,
         }),
@@ -3439,7 +3442,7 @@ export const handleUpdateEndPage = [
         Joi.string()
           .uri({ scheme: ['http', 'https'] })
           .allow('')
-          .message('Please enter a valid HTTP or HTTPS URI'),
+          .message('Enter a full URL (starting with http:// or https://).'),
         i18nKey(ErrorPrefix.AdminForm, 'endPage.invalidUrl'),
       ),
       buttonText: Joi.string().allow(''),

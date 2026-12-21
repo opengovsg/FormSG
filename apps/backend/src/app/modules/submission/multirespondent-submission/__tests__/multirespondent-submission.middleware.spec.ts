@@ -1271,7 +1271,8 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.UNAUTHORIZED)
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: 'MyInfo verification failed.',
+          message:
+            'Your Myinfo details could not be verified. Refresh the page and submit again.',
           messageKey:
             'features.publicForm.backendErrors.submission.myInfo.failed',
           spcpSubmissionFailure: true,
@@ -1368,7 +1369,8 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.GONE)
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: 'MyInfo verification expired, please refresh and try again.',
+          message:
+            'Your Myinfo verification has expired. Refresh the page and submit again.',
           messageKey:
             'features.publicForm.backendErrors.submission.myInfo.expired',
           spcpSubmissionFailure: true,

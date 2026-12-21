@@ -121,7 +121,7 @@ export const SelectProfilePage = (): JSX.Element => {
           <Link isExternal href={SUPPORT_FORM_LINK}>
             {t('features.login.SelectProfilePage.invalidWorkEmailBodyContact')}
           </Link>
-          .
+          {` ${t('features.login.SelectProfilePage.invalidWorkEmailBodyHelp')}`}
         </Text>
       ),
       cta: t('features.login.SelectProfilePage.invalidWorkEmailCta'),

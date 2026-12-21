@@ -22,7 +22,7 @@ export const enSG = {
   input: {
     label: 'Webhooks endpoint URL',
     description:
-      "FormSG will POST the entire encrypted response to this endpoint. With your secret key, that system can decrypt and store every response, so ensure it supports the data's classification and sensitivity. [Learn more]({url})",
+      "FormSG will send each encrypted response to this webhook URL. With your secret key, that system can read and store every response, so make sure it supports the data's classification and sensitivity. [Learn more]({url})",
   },
   retry: {
     label: 'Enable retries',

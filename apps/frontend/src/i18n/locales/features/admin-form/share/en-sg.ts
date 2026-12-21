@@ -25,7 +25,7 @@ export const enSG: Share = {
     label: 'Embed HTML',
     copyAriaLabel: 'Copy HTML code for embedding this form',
     fallbackText:
-      'If the form below is not loaded, you can also fill it in at <a href="{link}">here</a>.',
+      'If the form below does not load, <a href="{link}">open the form directly</a>.',
     poweredBy: 'Powered by <a href="{origin}" style="color: #999">Form</a>',
   },
   goLink: {

@@ -133,7 +133,7 @@ const StripePaymentContainer = ({
               <PaymentStack>
                 <GenericMessageBlock
                   submissionId={paymentInfoData.submissionId}
-                  title="Payment request was canceled."
+                  title="This payment request was cancelled."
                   subtitle="The payment request has timed out. No payment has been taken. Please submit the form again."
                 />
               </PaymentStack>

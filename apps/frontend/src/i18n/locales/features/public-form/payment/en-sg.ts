@@ -32,8 +32,8 @@ export const enSG: Payment = {
     change: 'Change',
   },
   error: {
-    header: 'There was an error preparing the payment.',
-    body: 'For assistance, share the response ID with the agency that gave you the form link. No payment has been taken.',
+    header: 'Your payment could not be set up.',
+    body: 'No payment has been taken. Contact the form admin and give them the response ID below.',
     responseId: 'Response ID: {submissionId}',
     ariaLabel:
       'Error preparing payment for {formTitle}. Please contact the form creator for assistance and provide them the Response ID: {submissionId}.',

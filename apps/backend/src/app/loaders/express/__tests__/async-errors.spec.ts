@@ -10,7 +10,7 @@ import { forwardAsyncRejections } from '../async-errors'
 import { genericErrorHandlerMiddleware } from '../error-handler'
 
 const GENERIC_ERROR_MESSAGE =
-  'Apologies, something odd happened. Please try again later!'
+  'Your request could not be completed. Please try again later.'
 
 const createApp = (...handlers: RequestHandler[]) => {
   const app = express()

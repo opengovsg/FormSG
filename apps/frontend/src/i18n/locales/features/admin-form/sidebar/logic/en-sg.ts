@@ -100,7 +100,7 @@ export const enSG: Logic = {
   errors: {
     conditionRequired: 'Please select a condition',
     fieldRequired: 'Please select a field.',
-    fieldInvalid: 'Field is invalid or unable to accept logic.',
+    fieldInvalid: 'This field cannot be used in logic.',
     fieldDeleted: 'This field was deleted, please select another field',
     formError:
       "There are errors in your form's logic, please fix them before sharing your form",

@@ -416,7 +416,9 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Sign out failed' })
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: 'You could not be logged out. Please try again.',
+      })
       expect(mockDestroyWithErr).toHaveBeenCalledTimes(1)
       expect(mockClearCookie).not.toHaveBeenCalled()
     })

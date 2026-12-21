@@ -662,28 +662,28 @@ MultirespondentFormSchema.pre<IMultirespondentFormSchema>(
     if ((this.workflow?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with workflow steps',
+        'Payments cannot be used on forms with workflow steps.',
       )
       return next()
     }
     if ((this.emails?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with email notifications',
+        'Payments cannot be used with email notifications.',
       )
       return next()
     }
     if (this.stepOneEmailNotificationFieldId) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with a respondent email notification',
+        'Payments cannot be used with email notifications.',
       )
       return next()
     }
     if (this.isSingleSubmission) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with single submission enforcement',
+        'Payments cannot be used with single submission per NRIC/FIN/UEN.',
       )
       return next()
     }
@@ -991,8 +991,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       // the header is "{{ title }} is not available."
       inactiveMessage: {
         type: String,
-        default:
-          'If you require further assistance, please contact the agency that gave you the form link.',
+        default: 'If you need help, contact the form admin.',
       },
 
       isListed: {
@@ -1007,7 +1006,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
           validate: {
             validator: async (v: string) => !v || validateWebhookUrl(v),
             message:
-              'Webhook must be a valid URL over HTTPS and point to a public IP.',
+              'Enter a webhook URL that starts with https:// and is reachable from the internet.',
           },
         },
         isRetryEnabled: {

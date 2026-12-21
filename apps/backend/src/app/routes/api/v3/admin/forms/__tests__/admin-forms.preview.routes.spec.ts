@@ -190,7 +190,7 @@ describe('admin-form.preview.routes', () => {
       // Arrange
       expect(response.status).toEqual(410)
       expect(response.body).toEqual({
-        message: 'Form has been archived',
+        message: 'This form has been deleted.',
       })
     })
 
@@ -238,7 +238,7 @@ describe('admin-form.preview.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })

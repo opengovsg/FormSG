@@ -42,7 +42,7 @@ export const getPreviewFormResponse = ({
 export const getPreviewFormErrorResponse = ({
   delay = 0,
   status = 404,
-  message = 'If you require further assistance, please contact the agency that gave you the form link.',
+  message = 'If you need help, contact the form admin.',
 }: {
   delay?: number | 'infinite'
   status?: number

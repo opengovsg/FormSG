@@ -131,7 +131,7 @@ export const genericErrorHandlerMiddleware: ErrorRequestHandler = (
     return next()
   } else {
     const genericErrorMessage =
-      'Apologies, something odd happened. Please try again later!'
+      'Your request could not be completed. Please try again later.'
 
     const log_meta = {
       action: 'genericErrorHandlerMiddleware',

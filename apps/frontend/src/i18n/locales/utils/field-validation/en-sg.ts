@@ -99,7 +99,7 @@ interface DropdownFieldValidation {
 }
 
 const dropdownFieldValidation: DropdownFieldValidation = {
-  invalidDropdownOption: 'Entered value is not a valid dropdown option',
+  invalidDropdownOption: 'Please select an option from the dropdown list',
   invalidCountryRegion:
     'Please select a valid country/region from the dropdown list',
 }
@@ -129,7 +129,7 @@ const emailFieldValidation: EmailFieldValidation = {
   invalidEmail: 'Please enter a valid email',
   pleaseVerifyEmail: 'Please verify your email address',
   // TODO: decide how to combine with src/i18n/locales/features/public-form/fields/en-sg.ts
-  domainDisallowed: 'Domain disallowed',
+  domainDisallowed: 'Please enter an email address from an allowed domain',
 }
 
 interface MobileFieldValidation {

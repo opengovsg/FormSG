@@ -293,7 +293,7 @@ export const enSG: Fields = {
     },
     error: {
       exceedSize:
-        "You have exceeded your form's attachment size limit of {maxTotalSizeMb} MB",
+        'Attachment fields on this form cannot total more than {maxTotalSizeMb} MB.',
     },
   },
   fieldListOption: {

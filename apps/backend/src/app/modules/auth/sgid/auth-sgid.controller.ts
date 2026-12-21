@@ -42,7 +42,7 @@ export const generateAuthUrl: ControllerHandler<
         .status(StatusCodes.INTERNAL_SERVER_ERROR)
         .json({
           message:
-            'Generating SGID authentication url failed. Please try again later.',
+            'sgID login is unavailable right now. Please try again later.',
         })
         .clearCookie(SGID_CODE_VERIFIER_COOKIE_NAME)
     })

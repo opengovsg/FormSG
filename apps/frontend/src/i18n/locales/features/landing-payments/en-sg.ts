@@ -4,8 +4,7 @@ export const enSG: LandingPayments = {
   onboarding: {
     success: 'An email has been sent to this email address.',
     errors: {
-      forbidden:
-        'We are unable to send you our guide because your email is not whitelisted on FormSG.',
+      forbidden: 'The guide can only be sent to agency email addresses.',
       general: 'Something went wrong. Please try again later.',
     },
   },

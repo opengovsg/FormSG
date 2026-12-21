@@ -57,14 +57,14 @@ export const prepareAuthFieldDeletion = ({
   ) {
     return err(
       new MalformedParametersError(
-        'Review and confirm the authentication fields to delete before saving. The form may have changed.',
+        'Your form may have changed. Refresh the page, check which login fields will be deleted, and save again.',
       ),
     )
   }
   if (ids.length && form.status === FormStatus.Public) {
     return err(
       new FormOpenToResponsesError(
-        'Close your form before deleting authentication fields.',
+        'Close your form to new responses before deleting login fields.',
       ),
     )
   }
@@ -178,7 +178,7 @@ export const getRetainedWorkflowAuth = (
   ) {
     return err(
       new MalformedParametersError(
-        'Choose an authentication type already used by this workflow.',
+        'Select a login that is already used in this workflow.',
       ),
     )
   }

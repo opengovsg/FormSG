@@ -190,7 +190,9 @@ export const getDecryptedSubmissionById = async ({
         version: encryptedSubmission.version,
       })
       if (!decryptedContent) {
-        throw new Error('Could not decrypt the storage mode response')
+        throw new Error(
+          'This response could not be opened. Refresh the page and try again.',
+        )
       }
       processedContent = processDecryptedContent(decryptedContent)
       break
@@ -220,7 +222,9 @@ export const getDecryptedSubmissionById = async ({
             submissionId,
           },
         })
-        throw new Error('Could not process submission content')
+        throw new Error(
+          'This response could not be opened. Refresh the page and try again.',
+        )
       }
 
       processedContent = processDecryptedContentV4(
@@ -236,7 +240,10 @@ export const getDecryptedSubmissionById = async ({
     }
   }
 
-  if (!processedContent) throw new Error('Could not process submission content')
+  if (!processedContent)
+    throw new Error(
+      'This response could not be opened. Refresh the page and try again.',
+    )
 
   const responses = augmentDecryptedResponses(
     processedContent,
@@ -367,7 +374,9 @@ export const getAllDecryptedSubmission = async ({
             })
             .then((result) => {
               if (!result.isParseSuccessful || !result.isDecryptionSuccessful) {
-                throw new Error('One or more responses failed to decrypt.')
+                throw new Error(
+                  'Some responses could not be opened. Refresh the page and try again.',
+                )
               }
               const submission = {
                 submissionId: result.parsedSubmission._id,

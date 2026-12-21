@@ -46,7 +46,9 @@ describe('Webhook URL validation', () => {
   it('should reject non-HTTPS URLs', async () => {
     const httpUrl = 'http://website.com'
     await expect(validateWebhookUrl(httpUrl)).rejects.toStrictEqual(
-      new WebhookValidationError(`${httpUrl} is not a valid HTTPS URL.`),
+      new WebhookValidationError(
+        `The webhook URL ${httpUrl} is not valid. Enter a full URL (starting with https://).`,
+      ),
     )
   })
 

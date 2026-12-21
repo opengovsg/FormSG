@@ -195,7 +195,7 @@ describe('public-forms.verification.routes', () => {
         expireAt: subMinutes(Date.now(), 1),
       })
       const expectedResponse = {
-        message: 'Your session has expired, please refresh and try again.',
+        message: 'Your session has expired. Refresh the page and try again.',
         messageKey:
           'features.publicForm.backendErrors.verification.sessionExpired',
       }
@@ -213,7 +213,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when formId is invalid', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -229,7 +230,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when transactionId is invalid', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -245,7 +247,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when fieldId is invalid', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -348,7 +351,7 @@ describe('public-forms.verification.routes', () => {
         fields: [],
       })
       const expectedResponse = {
-        message: 'Your session has expired, please refresh and try again.',
+        message: 'Your session has expired. Refresh the page and try again.',
         messageKey:
           'features.publicForm.backendErrors.verification.sessionExpired',
       }
@@ -374,7 +377,8 @@ describe('public-forms.verification.routes', () => {
         errAsync(new SmsSendError()),
       )
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -419,7 +423,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the requested form was not found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -439,7 +444,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the transaction was not found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -459,7 +465,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the field was not found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -512,7 +519,8 @@ describe('public-forms.verification.routes', () => {
       // @ts-ignore
       jest.spyOn(bcrypt, 'hash').mockRejectedValueOnce('hashbrowns')
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -536,7 +544,8 @@ describe('public-forms.verification.routes', () => {
         exec: () => Promise.reject('no.'),
       })
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -603,7 +612,7 @@ describe('public-forms.verification.routes', () => {
         fields: [],
       })
       const expectedResponse = {
-        message: 'Your session has expired, please refresh and try again.',
+        message: 'Your session has expired. Refresh the page and try again.',
         messageKey:
           'features.publicForm.backendErrors.verification.sessionExpired',
       }
@@ -627,7 +636,8 @@ describe('public-forms.verification.routes', () => {
       await mockTransaction.save()
 
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -645,7 +655,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the form could not be found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -663,7 +674,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the transaction could not be found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -681,7 +693,8 @@ describe('public-forms.verification.routes', () => {
     it('should return 404 when the field could not be found', async () => {
       // Arrange
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -759,7 +772,7 @@ describe('public-forms.verification.routes', () => {
       // @ts-ignore
       jest.spyOn(bcrypt, 'compare').mockResolvedValueOnce(false)
       const expectedResponse = {
-        message: 'Wrong OTP.',
+        message: 'This OTP is incorrect.',
         messageKey: 'features.publicForm.backendErrors.verification.wrongOtp',
       }
 
@@ -780,7 +793,8 @@ describe('public-forms.verification.routes', () => {
       // @ts-ignore
       jest.spyOn(bcrypt, 'compare').mockRejectedValueOnce(false)
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act
@@ -802,7 +816,8 @@ describe('public-forms.verification.routes', () => {
         // @ts-ignore
         .mockReturnValue({ exec: jest.fn().mockRejectedValue('no') })
       const expectedResponse = {
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       }
 
       // Act

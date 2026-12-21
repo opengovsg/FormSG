@@ -84,7 +84,7 @@ export const enSG = {
     uploadFromFileAriaLabel: 'Pass secret key from file',
     validation: {
       required: "Please enter the form's secret key",
-      invalidSecretKey: 'The secret key provided is invalid',
+      invalidSecretKey: 'This is not the secret key for this form.',
     },
     placeholder: {
       dragging: 'Drop your Secret Key here',
@@ -104,7 +104,7 @@ export const enSG = {
   secretKeyVerification: {
     errors: {
       invalidFile: 'Selected file seems to be invalid',
-      invalidKey: 'The secret key provided is invalid',
+      invalidKey: 'This is not the secret key for this form.',
     },
   },
   mutations: {

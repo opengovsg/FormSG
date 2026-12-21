@@ -61,8 +61,7 @@ const generatePkcePair = () => {
 const validateWogadConfig: ControllerHandler = (_req, res, next) => {
   if (!isWogadConfigDefined || !ccaSingleton) {
     return res.status(StatusCodes.METHOD_NOT_ALLOWED).json({
-      message:
-        'WOG AD is not supported. Please use another authentication method.',
+      message: 'Logging in with WOG AD is not available.',
     })
   }
   return next()
@@ -166,7 +165,7 @@ const _handleVerifyWithCode: ControllerHandler<
       meta: logMeta,
     })
     return res.status(StatusCodes.FORBIDDEN).json({
-      message: 'CSRF token mismatch',
+      message: 'Something went wrong with your WOG AD login. Please try again.',
     })
   }
 
@@ -210,7 +209,7 @@ const _handleVerifyWithCode: ControllerHandler<
       },
     })
     return res.status(StatusCodes.FORBIDDEN).json({
-      message: 'Error acquiring token by code',
+      message: 'Something went wrong with your WOG AD login. Please try again.',
     })
   }
 
@@ -238,7 +237,7 @@ const _handleVerifyWithCode: ControllerHandler<
       meta: logMetaWithUserEmail,
     })
     return res.status(StatusCodes.FORBIDDEN).json({
-      message: 'WOG AD user is not whitelisted',
+      message: 'Your WOG AD email address cannot be used to log in.',
     })
   }
 
@@ -255,7 +254,9 @@ const _handleVerifyWithCode: ControllerHandler<
         return okAsync(
           res
             .status(StatusCodes.INTERNAL_SERVER_ERROR)
-            .json('Could not find valid session'),
+            .json(
+              'Something went wrong with your WOG AD login. Please try again.',
+            ),
         )
       }
 
@@ -278,7 +279,8 @@ const _handleVerifyWithCode: ControllerHandler<
         meta: logMetaWithUserEmail,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Failed to load or create user. Please try again.',
+        message:
+          'Something went wrong with your WOG AD login. Please try again.',
       })
     })
 }

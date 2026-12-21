@@ -7,37 +7,38 @@ export const DISALLOW_CONNECT_NON_WHITELIST_STRIPE_ACCOUNT = '100001'
 export const GO_VALIDATION_ERROR_MESSAGE =
   'Validation error when claiming GoGov link'
 
-export const GO_ALREADY_EXIST_ERROR_MESSAGE = 'GoGov link already exists'
+export const GO_ALREADY_EXIST_ERROR_MESSAGE =
+  'This short link is already in use.'
 
 export const FORM_SINGLE_SUBMISSION_VALIDATION_ERROR_MESSAGE =
-  'You have already submitted a response using this NRIC/FIN/UEN. If you require further assistance, please contact the agency that gave you the form link.'
+  'You have already submitted this form using this NRIC/FIN/UEN. If you need help, contact the form admin.'
 
 export const FORM_RESPONDENT_NOT_WHITELISTED_ERROR_MESSAGE =
-  'You do not have access to this form. If you require further assistance, please contact the agency that gave you the form link.'
+  'You do not have access to this form. If you need help, contact the form admin.'
 
 export const FORM_WHITELIST_SETTING_CONTAINS_DUPLICATES_ERROR_MESSAGE =
   'Your CSV contains duplicate entries.'
 
 export const FORM_WHITELIST_SETTING_CONTAINS_INVALID_FORMAT_SUBMITTERID_ERROR_MESSAGE =
   (exampleInvalidSubmitterId: string) =>
-    `Your CSV contains NRIC/FIN/UEN(s) that are not in the correct format (e.g, ${exampleInvalidSubmitterId}).`
+    `Some NRIC/FIN/UENs in your CSV file are not valid (such as ${exampleInvalidSubmitterId}).`
 
-export const FORM_WHITELIST_CONTAINS_EMPTY_ROWS_ERROR_MESSAGE = `Your CSV contains empty row(s).`
+export const FORM_WHITELIST_CONTAINS_EMPTY_ROWS_ERROR_MESSAGE = `Your CSV file has empty rows.`
 
 // Keep in sync with i18n.
 // TODO: Migrate to i18n
 
 export const CONDITIONAL_ROUTING_MISMATCHED_OPTIONS_ERROR_MESSAGE =
-  'The options in your CSV file and selected field do not match.'
+  "The options in your CSV file do not match the selected field's options."
 
 export const CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE =
-  'There are missing options and/or emails in your CSV file.'
+  'Some rows in your CSV file are missing an option or email.'
 
 export const CONDITIONAL_ROUTING_INVALID_CSV_FORMAT_ERROR_MESSAGE =
   'Your CSV file contains entries that are not in the correct format.'
 
 export const CONDITIONAL_ROUTING_DUPLICATE_OPTIONS_ERROR_MESSAGE =
-  'There are contains duplicate options in your CSV file.'
+  'Your CSV file has duplicate options.'
 
 export const CONDITIONAL_ROUTING_CSV_PARSE_ERROR_MESSAGE =
   'An error occurred when parsing your CSV file.'

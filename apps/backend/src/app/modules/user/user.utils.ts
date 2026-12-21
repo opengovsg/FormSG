@@ -51,7 +51,7 @@ export const mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
       }
   }
 }

@@ -280,7 +280,7 @@ describe('admin-form.settings.routes', () => {
       // Assert
       expect(response.status).toEqual(410)
       expect(response.body).toEqual({
-        message: 'Form has been archived',
+        message: 'This form has been deleted.',
       })
     })
 
@@ -405,7 +405,7 @@ describe('admin-form.settings.routes', () => {
       })
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Form has been archived',
+        message: 'This form has been deleted.',
       })
 
       // Act
@@ -442,7 +442,7 @@ describe('admin-form.settings.routes', () => {
       const { form, user } = await dbHandler.insertEmailForm()
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
       jest
         .spyOn(UserService, 'getPopulatedUserById')
@@ -542,7 +542,7 @@ describe('admin-form.settings.routes', () => {
       })
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Form has been archived',
+        message: 'This form has been deleted.',
       })
 
       // Act
@@ -579,7 +579,7 @@ describe('admin-form.settings.routes', () => {
       const { form, user } = await dbHandler.insertEmailForm()
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
       jest
         .spyOn(UserService, 'getPopulatedUserById')

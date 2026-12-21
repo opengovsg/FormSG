@@ -61,7 +61,7 @@ describe('issue.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
+          'Your report could not be sent because this form no longer exists. Contact the form admin directly.',
       })
     })
 
@@ -112,7 +112,8 @@ describe('issue.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       })
     })
 

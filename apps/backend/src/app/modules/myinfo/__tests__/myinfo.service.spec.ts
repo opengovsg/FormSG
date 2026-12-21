@@ -203,7 +203,7 @@ describe('MyInfoServiceClass', () => {
         undefined,
       )
       expect(result._unsafeUnwrapErr()).toEqual(
-        new Error('Error while fetching MyInfo hashes from database'),
+        new Error('Your form could not be submitted. Please try again.'),
       )
     })
   })

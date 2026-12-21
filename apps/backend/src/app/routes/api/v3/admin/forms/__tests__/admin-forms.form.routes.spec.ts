@@ -193,7 +193,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -1066,7 +1066,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {
@@ -1094,7 +1094,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -1194,7 +1194,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be found in the database', async () => {
@@ -1233,7 +1233,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -1689,7 +1689,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be found in the database', async () => {
@@ -2128,7 +2128,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(400)
       expect(response.body).toEqual({
-        message: `${emailNotInDb} must have logged in once before being added as Owner`,
+        message: `${emailNotInDb} needs to log in to FormSG once before they can become the owner.`,
       })
     })
 
@@ -2235,7 +2235,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when the user in session cannot be retrieved from the database', async () => {
@@ -2370,7 +2370,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be found in the database', async () => {
@@ -2415,7 +2415,7 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -2965,7 +2965,7 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be found in the database', async () => {
@@ -3107,7 +3107,7 @@ describe('admin-form.form.routes', () => {
         startPage: MOCK_START_PAGE,
         status: FormStatus.Archived,
       })
-      const expectedResponse = { message: 'Form has been archived' }
+      const expectedResponse = { message: 'This form has been deleted.' }
 
       // Act
       const resp = await request
@@ -3242,10 +3242,10 @@ describe('admin-form.form.routes', () => {
           {
             body: {
               key: 'buttonLink',
-              message: 'Please enter a valid HTTP or HTTPS URI',
+              message: 'Enter a full URL (starting with http:// or https://).',
             },
           },
-          { message: 'Please enter a valid HTTP or HTTPS URI' },
+          { message: 'Enter a full URL (starting with http:// or https://).' },
         ),
         messageKey: 'features.adminForm.backendErrors.endPage.invalidUrl',
       })
@@ -3537,7 +3537,8 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(resp.status).toEqual(500)
       expect(resp.body).toEqual({
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       })
     })
   })
@@ -3674,7 +3675,8 @@ describe('admin-form.form.routes', () => {
       // Assert
       expect(resp.status).toEqual(500)
       expect(resp.body).toEqual({
-        message: 'Sorry, something went wrong. Please refresh and try again.',
+        message:
+          'Your request could not be completed. Please refresh the page and try again.',
       })
     })
   })

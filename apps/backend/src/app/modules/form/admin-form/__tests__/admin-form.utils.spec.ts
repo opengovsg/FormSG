@@ -640,7 +640,7 @@ describe('admin-form.utils', () => {
 
       expect(mapRouteError(new SubclassedFieldNotFoundError())).toEqual({
         statusCode: 500,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
         errorMessageKey: 'features.adminForm.backendErrors.unknown',
       })
     })
@@ -649,7 +649,7 @@ describe('admin-form.utils', () => {
       expect(mapRouteError(new PaymentChannelNotFoundError())).toEqual({
         statusCode: 403,
         errorMessage:
-          'Please ensure that you have connected your Stripe account in settings to save this field',
+          'Connect your Stripe account in Settings to save this field.',
         errorMessageKey:
           'features.adminForm.backendErrors.payments.channelNotFound',
       })

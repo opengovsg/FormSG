@@ -75,7 +75,7 @@ describe('auth.routes', () => {
       // Assert
       expect(response.status).toEqual(401)
       expect(response.body).toEqual(
-        'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+        'This email address cannot be used to log in. Use your official government or government-linked email address.',
       )
     })
 
@@ -188,7 +188,7 @@ describe('auth.routes', () => {
       expect(response.status).toEqual(401)
       expect(response.body).toEqual({
         message:
-          'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+          'This email address cannot be used to log in. Use your official government or government-linked email address.',
       })
     })
 
@@ -399,7 +399,7 @@ describe('auth.routes', () => {
       // Assert
       expect(response.status).toEqual(401)
       expect(response.body).toEqual(
-        'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+        'This email address cannot be used to log in. Use your official government or government-linked email address.',
       )
     })
 
@@ -417,7 +417,9 @@ describe('auth.routes', () => {
       // Assert
       expect(getAgencySpy).toHaveBeenCalled()
       expect(response.status).toEqual(500)
-      expect(response.body).toEqual('Something went wrong. Please try again.')
+      expect(response.body).toEqual(
+        'Your request could not be completed. Please try again.',
+      )
     })
 
     it('should return 422 when hash does not exist for body.otp', async () => {

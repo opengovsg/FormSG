@@ -133,16 +133,20 @@ export const useMutateCollaborators = () => {
         defaultErrorMessage = 'Error adding collaborator.'
         break
       case FormCollaboratorAction.UPDATE:
-        defaultErrorMessage = 'Error updating collaborator.'
+        defaultErrorMessage =
+          "This collaborator's role could not be changed. Please try again."
         break
       case FormCollaboratorAction.REMOVE:
-        defaultErrorMessage = 'Error removing collaborator.'
+        defaultErrorMessage =
+          'This collaborator could not be removed. Please try again.'
         break
       case FormCollaboratorAction.REMOVE_SELF:
-        defaultErrorMessage = 'Error removing self.'
+        defaultErrorMessage =
+          'You could not be removed from this form. Please try again.'
         break
       case FormCollaboratorAction.TRANSFER_OWNERSHIP:
-        defaultErrorMessage = 'Error transfering form ownership.'
+        defaultErrorMessage =
+          'Ownership of this form could not be transferred. Please try again.'
         break
       //should not reach
       default:
@@ -163,7 +167,7 @@ export const useMutateCollaborators = () => {
         switch (error.code) {
           case 422:
             errorMessage = requestEmail
-              ? `${requestEmail} is not part of a whitelisted agency`
+              ? `${requestEmail} cannot be added. Collaborators need an official government or government-linked email address.`
               : `An unexpected error 422 happened`
             break
           case 400:
@@ -234,7 +238,7 @@ export const useMutateCollaborators = () => {
       )
       if (index === -1)
         throw new Error(
-          'Collaborator to update does not seem to exist. Refresh and try again.',
+          'This person is no longer a collaborator. Refresh the page.',
         )
       const permissionListToUpdate = currentPermissions.slice()
       // Replace old permissions with new permission.

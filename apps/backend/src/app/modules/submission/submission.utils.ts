@@ -264,27 +264,28 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage:
-          'Something went wrong with your login. Please try logging in and submitting again.',
+          'Something went wrong with your login. Log in again and submit your form.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
-          'MyInfo verification expired, please refresh and try again.',
+          'Your Myinfo verification has expired. Refresh the page and submit again.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: 'MyInfo verification failed.',
+        errorMessage:
+          'Your Myinfo details could not be verified. Refresh the page and submit again.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
       }
     case MyInfoHashingError:
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         errorMessage:
-          'MyInfo verification unavailable, please try again later.',
+          'Your Myinfo details cannot be verified right now. Please try again later.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
       }
     case MissingUserError:
@@ -327,7 +328,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'Could not verify captcha. Please submit again in a few minutes.',
+          'The captcha could not be verified. Please submit again in a few minutes.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
       }
     case VerifyCaptchaError:
@@ -346,7 +347,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage:
-          'Error connecting to Turnstile server. Please submit again in a few minutes.',
+          'The captcha could not be verified. Please submit again in a few minutes.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'turnstile.connection',
@@ -355,8 +356,7 @@ const errorMapper: MapRouteError = (
     case VerifyTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
-          'Incorrect Turnstile parameters. Please refresh and submit again.',
+        errorMessage: 'Captcha was incorrect. Please refresh and submit again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'turnstile.incorrectParameters',
@@ -365,8 +365,7 @@ const errorMapper: MapRouteError = (
     case MissingTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
-          'Missing Turnstile challenge. Please refresh and submit again.',
+        errorMessage: 'Captcha was missing. Please refresh and submit again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'turnstile.missingChallenge',
@@ -392,7 +391,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'Invalid data was found. Please check your responses and submit again.',
+          'Your form could not be submitted. Check your answers and submit again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'validation.invalidData',
@@ -522,7 +521,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'This workflow has been stopped. Please contact the form admin that gave you this link.',
+          'This workflow has been stopped. Contact the form admin who gave you this link.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:
@@ -569,7 +568,7 @@ const errorMapper: MapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'generic'),
       }
   }

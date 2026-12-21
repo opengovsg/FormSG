@@ -63,13 +63,12 @@ export const SmsCountsModal = ({
                 automatically closed to new responses.
               </Text>
               <Text textStyle="body-2" mt="1.5rem">
-                If you require more than the free limit, additional usage will
-                incur costs. Please reach out to the FormSG support team by
-                filling out this{' '}
+                If you need more than the free limit, extra SMS OTPs will be
+                charged.{' '}
                 <Link target="_blank" href={CONTACT_US}>
-                  form
-                </Link>
-                .
+                  Contact support
+                </Link>{' '}
+                for help.
               </Text>
               <Badge
                 colorScheme="primary"

@@ -6874,7 +6874,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Field to modify not found',
+        message: 'This field is no longer in your form. Refresh the page.',
         messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.updateFormField).toHaveBeenCalledWith(
@@ -7637,7 +7637,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Field to modify not found',
+        message: 'This field is no longer in your form. Refresh the page.',
         messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.duplicateFormField).toHaveBeenCalledWith(
@@ -7924,7 +7924,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Field to modify not found',
+        message: 'This field is no longer in your form. Refresh the page.',
         messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.reorderFormField).toHaveBeenCalledWith(
@@ -8241,7 +8241,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'logicId does not exist on form',
+        message: 'This logic rule no longer exists. Refresh the page.',
       })
     })
 
@@ -8313,7 +8313,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -8486,7 +8486,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })
@@ -8599,7 +8599,7 @@ describe('admin-form.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Field to modify not found',
+        message: 'This field is no longer in your form. Refresh the page.',
         messageKey: 'features.adminForm.backendErrors.fields.notFound',
       })
       expect(MockAdminFormService.deleteFormField).toHaveBeenCalledWith(
@@ -9430,7 +9430,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'logicId does not exist on form',
+        message: 'This logic rule no longer exists. Refresh the page.',
       })
     })
 
@@ -9502,7 +9502,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Something went wrong. Please try again.',
+        message: 'Your request could not be completed. Please try again.',
       })
     })
   })

@@ -326,7 +326,7 @@ const MagicFormBuilderCreateFormPrompt = ({
                     if (imageDataUrls.length > MFB_VISION_MAX_IMAGES_COUNT) {
                       setVisionError('attachment', {
                         type: 'manual',
-                        message: `Your pdf file must have less than or equal ${MFB_VISION_MAX_IMAGES_COUNT} pages.`,
+                        message: `This PDF is over the ${MFB_VISION_MAX_IMAGES_COUNT}-page limit.`,
                       })
                       return
                     }

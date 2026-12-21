@@ -62,7 +62,7 @@ export const mapRouteError: MapRouteError = (error, coreErrorMessage) => {
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
       }
   }
 }
@@ -95,7 +95,7 @@ export const mapRoutePublicApiError: MapRouteError = (error) => {
       })
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
       }
   }
 }

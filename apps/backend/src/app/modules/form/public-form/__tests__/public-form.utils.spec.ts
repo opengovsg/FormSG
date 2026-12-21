@@ -207,10 +207,13 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.database'
     error.messageParams = { detail: 'original' }
     expect(
-      mapRouteError(error, 'Something went wrong. Please try again.'),
+      mapRouteError(
+        error,
+        'Your request could not be completed. Please try again.',
+      ),
     ).toEqual({
       statusCode: 500,
-      errorMessage: 'Something went wrong. Please try again.',
+      errorMessage: 'Your request could not be completed. Please try again.',
       errorMessageKey: 'features.publicForm.backendErrors.unknown',
     })
   })
@@ -241,7 +244,7 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.original'
     expect(mapRouteError(error)).toEqual({
       statusCode: 500,
-      errorMessage: 'Something went wrong. Please try again.',
+      errorMessage: 'Your request could not be completed. Please try again.',
       errorMessageKey: 'features.publicForm.backendErrors.unknown',
     })
   })

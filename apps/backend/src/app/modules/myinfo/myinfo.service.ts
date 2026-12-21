@@ -201,7 +201,7 @@ export class MyInfoServiceClass {
     return ResultAsync.fromPromise(
       MyInfoHash.findHashes(uinFin, formId, scope),
       (error) => {
-        const message = 'Error while fetching MyInfo hashes from database'
+        const message = 'Your form could not be submitted. Please try again.'
         logger.error({
           message,
           meta: {

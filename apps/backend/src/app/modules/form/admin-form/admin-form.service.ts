@@ -269,7 +269,9 @@ const createPresignedPostUrl = (
       error,
     })
 
-    return new CreatePresignedPostError('Error occurred whilst uploading file')
+    return new CreatePresignedPostError(
+      'Your image could not be uploaded. Please try again.',
+    )
   })
 }
 
@@ -410,7 +412,7 @@ export const transferFormOwnership = (
             // cannot be found.
             if (error instanceof MissingUserError) {
               return new TransferOwnershipError(
-                `${newOwnerEmail} must have logged in once before being added as Owner`,
+                `${newOwnerEmail} needs to log in to FormSG once before they can become the owner.`,
               )
             }
             return error
@@ -548,12 +550,12 @@ const getHybridStepFieldError = (
     )
   if (!step.email_fields.every(isFieldOfType(BasicField.Email))) {
     return new MalformedParametersError(
-      'Respondent field must be a valid email field',
+      'To set who fills in this step, select an Email field.',
     )
   }
   if (!step.dropdown_fields.every(isFieldOfType(BasicField.Dropdown))) {
     return new MalformedParametersError(
-      'Routing field must be a valid dropdown field',
+      'To assign emails to options, select a Dropdown field.',
     )
   }
 }
@@ -1961,7 +1963,7 @@ export const createWorkflowStep = (
     if (!isEmailField) {
       return errAsync(
         new MalformedParametersError(
-          'Respondent field must be a valid email field',
+          'To set who fills in this step, select an Email field.',
         ),
       )
     }
@@ -2019,7 +2021,7 @@ export const createWorkflowStep = (
     if (!isApprovalFieldInEditFields) {
       return errAsync(
         new MalformedParametersError(
-          "Approval field must also be in the same step's edit fields",
+          "Add the approval field to this step's Fields to fill.",
         ),
       )
     }
@@ -2141,7 +2143,7 @@ export const updateFormWorkflowStep = (
     if (!isEmailField) {
       return errAsync(
         new MalformedParametersError(
-          'Respondent field must be a valid email field',
+          'To set who fills in this step, select an Email field.',
         ),
       )
     }
@@ -2198,7 +2200,7 @@ export const updateFormWorkflowStep = (
     if (!isApprovalFieldInEditFields) {
       return errAsync(
         new MalformedParametersError(
-          "Approval field must also be in the same step's edit fields",
+          "Add the approval field to this step's Fields to fill.",
         ),
       )
     }

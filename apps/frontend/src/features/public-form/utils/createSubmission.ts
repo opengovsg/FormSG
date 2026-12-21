@@ -172,9 +172,7 @@ export const createClearSubmissionWithVirusScanningFormData = (
           (v) => v.fieldId === response._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(
-            `Attachment response with fieldId ${response._id} not found among attachments uploaded to quarantine bucket`,
-          )
+          throw new Error(`Your files could not be uploaded. Please try again.`)
         // set response.answer as the quarantine bucket key
         response.answer = fieldIdToQuarantineKeyEntry.quarantineBucketKey
       }
@@ -431,9 +429,7 @@ export const createResponsesV4 = (
           (v) => v.fieldId === ff._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(
-            `Attachment response with fieldId ${ff._id} not found among attachments uploaded to quarantine bucket`,
-          )
+          throw new Error(`Your files could not be uploaded. Please try again.`)
         returnedInputs[ff._id] = toWireResponseV4(ff.fieldType, {
           value: fieldIdToQuarantineKeyEntry.quarantineBucketKey,
           hasBeenScanned: false, //TODO: FRM-1839 + FRM-1590 conditionally set to true if not replaced by respondent 2 onwards

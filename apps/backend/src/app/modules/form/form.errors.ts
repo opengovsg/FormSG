@@ -49,7 +49,7 @@ export class PrivateFormError extends ApplicationError {
    * @param formTitle Extra meta for form title
    */
   constructor(
-    message = 'If you require further assistance, please contact the agency that gave you the form link.',
+    message = 'If you need help, contact the form admin.',
     formTitle: string,
   ) {
     super(message, undefined, ErrorCodes.FORM_PRIVATE_FORM)
@@ -80,7 +80,7 @@ export class TransferOwnershipError extends ApplicationError {
  * Error to be returned when form logic cannot be found
  */
 export class LogicNotFoundError extends ApplicationError {
-  constructor(message = 'logicId does not exist on form') {
+  constructor(message = 'This logic rule no longer exists. Refresh the page.') {
     super(message, undefined, ErrorCodes.FORM_LOGIC_NOT_FOUND)
   }
 }
@@ -91,8 +91,8 @@ export class LogicNotFoundError extends ApplicationError {
 export class AuthTypeMismatchError extends ApplicationError {
   constructor(attemptedAuthType: FormAuthType, formAuthType?: FormAuthType) {
     super(
-      `Attempted authentication type ${attemptedAuthType} did not match form auth type ${formAuthType}`,
-      undefined,
+      'Your login could not be started. Refresh the page and try again.',
+      { attemptedAuthType, formAuthType },
       ErrorCodes.FORM_AUTH_TYPE_MISMATCH,
     )
   }

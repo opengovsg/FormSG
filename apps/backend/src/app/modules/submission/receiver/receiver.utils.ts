@@ -44,7 +44,7 @@ export const mapRouteError: MapRouteError = (error) => {
     case InitialiseMultipartReceiverError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Required headers are missing',
+        errorMessage: 'Your form could not be submitted. Please try again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'multipart.missingHeaders',
@@ -53,7 +53,7 @@ export const mapRouteError: MapRouteError = (error) => {
     case MultipartError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: 'Submission could not be parsed.',
+        errorMessage: 'Your form could not be submitted. Please try again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.Submission,
           'multipart.parseFailed',

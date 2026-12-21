@@ -20,47 +20,47 @@ export const enSG = {
     submission: 'Form submission successful.',
   },
   backendErrors: {
-    unknown: 'Something went wrong. Please try again.',
+    unknown: 'Your request could not be completed. Please try again.',
     collaborators: {
       invalidEmail: 'Please enter a valid email',
     },
     exports: {
       databaseRetrieval:
-        'There was a problem retrieving the export data. Please try again.',
+        'Your download could not be prepared. Please try again.',
       feedback: {
-        stream: 'Error writing feedback to HTTP stream',
+        stream: 'The feedback could not be downloaded. Please try again.',
         jsonConversion:
-          'There was a problem preparing the feedback export. Please try again.',
+          'Your download could not be prepared. Please try again.',
       },
       issue: {
-        stream: 'Error writing issue to HTTP stream.',
+        stream:
+          'The reported issues could not be downloaded. Please try again.',
         jsonConversion:
           'There was a problem preparing the issue export. Please try again.',
       },
     },
     fields: {
-      notFound: 'Field to modify not found',
-      createFailed: 'Something went wrong. Please try creating fields again.',
+      notFound: 'This field is no longer in your form. Refresh the page.',
+      createFailed: 'Your fields could not be created. Please try again.',
     },
     whitelist: {
       missingPublicKey: 'Form does not have a public key',
-      fileTooLarge:
-        'You have exceeded the file size limit, please upload a file below {{limitKb}} kB.',
+      fileTooLarge: 'This file is over the {{limitKb}} kB limit.',
       invalidCharacters: 'Your csv has one or more invalid characters.',
-      emptyCsv: 'Your csv is empty.',
+      emptyCsv: 'This CSV file is empty.',
     },
     template: {
       mustBePublic: 'Form must be public to be copied',
     },
     payments: {
       channelNotFound:
-        'Please ensure that you have connected your Stripe account in settings to save this field',
+        'Connect your Stripe account in Settings to save this field.',
       invalidAmount: 'Invalid payment amount',
       productAmountLimitExceeded:
-        'Item and Quantity exceeded limit. Either lower your quantity or lower payment amount.',
+        'The price multiplied by the maximum quantity is over the payment limit.',
     },
     endPage: {
-      invalidUrl: 'Please enter a valid HTTP or HTTPS URI',
+      invalidUrl: 'Enter a full URL (starting with http:// or https://).',
     },
     assets: {
       unsupportedFileType: 'Unsupported file type',

@@ -953,8 +953,7 @@ export const createMockForm = (
         isEmailJsonDisabled: false,
         authType: FormAuthType.NIL,
         status: FormStatus.Public,
-        inactiveMessage:
-          'If you require further assistance, please contact the agency that gave you the form link.',
+        inactiveMessage: 'If you need help, contact the form admin.',
         submissionLimit: null,
         closeAt: null,
         form_fields: [],

@@ -7,13 +7,17 @@ export class InvoicePdfGenerationError extends ApplicationError {
 }
 
 export class PaymentProofUploadS3Error extends ApplicationError {
-  constructor(message = "Can't upload payment proof to S3") {
+  constructor(
+    message = 'Your proof of payment could not be retrieved. Please try again later.',
+  ) {
     super(message, undefined, ErrorCodes.PAYMENT_PROOF_UPLOAD_S3)
   }
 }
 
 export class PaymentProofPresignS3Error extends ApplicationError {
-  constructor(message = "Can't generate payment proof presign url from S3") {
+  constructor(
+    message = 'Your proof of payment could not be retrieved. Please try again later.',
+  ) {
     super(message, undefined, ErrorCodes.PAYMENT_PROOF_PRESIGN_S3)
   }
 }

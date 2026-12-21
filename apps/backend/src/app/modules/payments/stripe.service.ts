@@ -782,7 +782,8 @@ export const unlinkStripeAccountFromForm = (
   form: IPopulatedEncryptedForm | IPopulatedMultirespondentForm,
 ): ResultAsync<IEncryptedFormSchema, DatabaseError> =>
   ResultAsync.fromPromise(form.removePaymentAccount(), (error) => {
-    const errMsg = 'Failed to remove payment account from form'
+    const errMsg =
+      'Your Stripe account could not be disconnected from this form. Please try again.'
     logger.error({
       message: errMsg,
       meta: {

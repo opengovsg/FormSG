@@ -141,8 +141,7 @@ const _mapRouteError = (
         errorMessage: error.message,
         errorMessageKey:
           error.messageKey ??
-          (error.message ===
-          'If you require further assistance, please contact the agency that gave you the form link.'
+          (error.message === 'If you need help, contact the form admin.'
             ? i18nKey(ErrorPrefix.PublicForm, 'private')
             : undefined),
       }
@@ -153,7 +152,8 @@ const _mapRouteError = (
         errorMessage,
         errorMessageKey:
           (errorMessage === error.message ? error.messageKey : undefined) ??
-          (errorMessage === 'Something went wrong. Please try again.'
+          (errorMessage ===
+          'Your request could not be completed. Please try again.'
             ? i18nKey(ErrorPrefix.PublicForm, 'unknown')
             : undefined),
       }
@@ -169,7 +169,7 @@ const _mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
         errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'unknown'),
       }
   }
@@ -203,7 +203,7 @@ export const mapFormAuthError: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'Please ensure that the form has authentication enabled. Please refresh and try again.',
+          'Your login could not be started. Refresh the page and try again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.PublicForm,
           'auth.authTypeMismatch',

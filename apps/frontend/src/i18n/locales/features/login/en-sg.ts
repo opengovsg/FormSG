@@ -17,8 +17,9 @@ export const enSG: Login = {
     noWorkEmailCta: 'Back to login',
     invalidWorkEmailHeader: "You don't have access to this service",
     invalidWorkEmailBodyRestriction:
-      'It may be available only to select agencies or authorised individuals. If you believe you should have access to this service, please',
-    invalidWorkEmailBodyContact: 'contact us',
+      'It may be available only to select agencies or authorised individuals.',
+    invalidWorkEmailBodyContact: 'Contact support',
+    invalidWorkEmailBodyHelp: 'for help.',
     invalidWorkEmailCta: 'Choose another account',
   },
   components: {

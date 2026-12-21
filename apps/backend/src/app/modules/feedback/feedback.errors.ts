@@ -8,7 +8,7 @@ export class InvalidSubmissionIdError extends ApplicationError {
 
 export class DuplicateFeedbackSubmissionError extends ApplicationError {
   constructor(
-    message = 'You have already submitted feedback for this submission. To provide additional feedback, please contact the form administrator.',
+    message = 'You have already given feedback. To add more, contact the form admin.',
   ) {
     super(message, undefined, ErrorCodes.FEEDBACK_DUPLICATE_SUBMISSION)
   }

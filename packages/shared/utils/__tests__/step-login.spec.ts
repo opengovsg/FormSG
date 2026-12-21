@@ -328,7 +328,7 @@ describe('step-login', () => {
           ],
           workflow: [{ edit: ['uen'] }],
         }),
-      ).toContain("UEN fields can't also be MyInfo fields.")
+      ).toContain('UEN fields cannot also be Myinfo fields.')
     })
 
     it('rejects identity fields on forms that do not support them', () => {

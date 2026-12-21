@@ -126,8 +126,7 @@ export const handleUpdateWorkspaceTitle: ControllerHandler<
           workspace
             ? res.status(StatusCodes.OK).json(workspace)
             : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-                message:
-                  'Sorry something went wrong, we are unable to update the workspace title',
+                message: 'This folder could not be renamed. Please try again.',
               }),
       ),
     )
@@ -186,8 +185,7 @@ export const deleteWorkspace: ControllerHandler<
               .status(StatusCodes.OK)
               .json({ message: 'Successfully deleted workspace' })
           : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-              message:
-                'Sorry something went wrong, we are unable to delete the workspace',
+              message: 'This folder could not be deleted. Please try again.',
             })
       }),
     )
@@ -240,7 +238,7 @@ export const moveFormsToWorkspace: ControllerHandler<
         ? res.status(StatusCodes.OK).json(workspace)
         : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
             message:
-              'Sorry something went wrong, we are unable to move the forms to another workspace',
+              'Your forms could not be moved to that folder. Please try again.',
           }),
     )
     .mapErr((error) => {

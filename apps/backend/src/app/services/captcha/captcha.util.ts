@@ -17,7 +17,7 @@ export const mapRouteError: MapRouteError = (error) => {
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'Could not verify captcha. Please submit again in a few minutes.',
+          'The captcha could not be verified. Please submit again in a few minutes.',
       }
     case VerifyCaptchaError:
       return {

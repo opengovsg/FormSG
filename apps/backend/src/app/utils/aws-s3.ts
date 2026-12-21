@@ -20,7 +20,7 @@ const logger = createLoggerWithLabel(module)
 
 export class CreatePresignedPostError extends ApplicationError {
   constructor(
-    message = 'Could not create presigned post data. Please try again.',
+    message = 'The file upload could not be started. Please try again.',
   ) {
     super(message)
   }

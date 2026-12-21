@@ -217,18 +217,19 @@ export const mapVerifyMyInfoError: MapRouteError = (error) => {
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         errorMessage:
-          'MyInfo verification unavailable, please try again later.',
+          'Your Myinfo details cannot be verified right now. Please try again later.',
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
-          'MyInfo verification expired, please refresh and try again.',
+          'Your Myinfo verification has expired. Refresh the page and submit again.',
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: 'MyInfo verification failed.',
+        errorMessage:
+          'Your Myinfo details could not be verified. Refresh the page and submit again.',
       }
     default:
       logger.error({
@@ -240,7 +241,7 @@ export const mapVerifyMyInfoError: MapRouteError = (error) => {
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: 'Your request could not be completed. Please try again.',
       }
   }
 }

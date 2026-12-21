@@ -49,6 +49,7 @@ export interface Login {
     invalidWorkEmailHeader: string
     invalidWorkEmailBodyRestriction: string
     invalidWorkEmailBodyContact: string
+    invalidWorkEmailBodyHelp: string
     invalidWorkEmailCta: string
   }
 }

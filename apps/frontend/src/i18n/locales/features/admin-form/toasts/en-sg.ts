@@ -22,7 +22,7 @@ export const enSG: Toasts = {
       successButNoLogic:
         'The {field} was duplicated. Associated logic was not duplicated.',
       attachmentLimitExceeded:
-        'The field "{fieldTitle}" could not be duplicated. The attachment size of **{attachmentSizeMb} MB** exceeds the form\'s remaining available attachment size of **{availableAttachmentSizeMb} MB**.',
+        '"{fieldTitle}" could not be duplicated because its {attachmentSizeMb} MB attachment size is more than the {availableAttachmentSizeMb} MB this form has left.',
       error:
         'Something went wrong when creating your field. Please refresh and try again.',
     },
@@ -40,7 +40,7 @@ export const enSG: Toasts = {
   },
   form: {
     retrieval: {
-      error: 'There was an error retrieving your form. Please try again later.',
+      error: 'This form could not be loaded. Refresh the page and try again.',
     },
   },
   statusTracker: {

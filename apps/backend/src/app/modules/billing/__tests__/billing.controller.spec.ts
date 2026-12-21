@@ -92,7 +92,8 @@ describe('billing.controller', () => {
       )
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Error in retrieving billing records',
+        message:
+          'The billing details for this e-service ID could not be loaded. Please try again.',
       })
     })
   })

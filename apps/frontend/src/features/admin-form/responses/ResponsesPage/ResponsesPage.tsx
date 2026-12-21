@@ -18,7 +18,7 @@ export const ResponsesPage = (): JSX.Element => {
   if (!form) {
     toast({
       description:
-        'There was an error retrieving your form. Please try again later.',
+        'This form could not be loaded. Refresh the page and try again.',
     })
     return <ResponsesPageSkeleton />
   }

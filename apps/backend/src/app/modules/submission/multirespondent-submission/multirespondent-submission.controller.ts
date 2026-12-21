@@ -265,7 +265,7 @@ const _createPaymentSubmission = async ({
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
-        "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+        'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
       messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
@@ -284,7 +284,7 @@ const _createPaymentSubmission = async ({
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
-        "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+        'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
       messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
@@ -299,7 +299,7 @@ const _createPaymentSubmission = async ({
     })
     return res.status(StatusCodes.BAD_REQUEST).json({
       message:
-        "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+        'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
       messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
@@ -385,8 +385,7 @@ const _createPaymentSubmission = async ({
     })
     // Return a 502 error here since the issue was with Stripe.
     return res.status(StatusCodes.BAD_GATEWAY).json({
-      message:
-        'There was a problem creating the payment intent. Please try again.',
+      message: 'Your payment could not be set up. Please try again.',
       messageKey: i18nKey(ErrorPrefix.Submission, 'payment.intentCreateFailed'),
     })
   }
@@ -436,8 +435,7 @@ const _createPaymentSubmission = async ({
     // Regardless of whether the cancellation succeeded or failed, block the
     // submission so that user can try to resubmit
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      message:
-        'There was a problem updating the payment document. Please try again.',
+      message: 'Your payment could not be set up. Please try again.',
       messageKey: i18nKey(
         ErrorPrefix.Submission,
         'payment.documentUpdateFailed',
