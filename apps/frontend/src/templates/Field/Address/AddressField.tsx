@@ -3,6 +3,7 @@ import { Controller, useFormContext, useFormState } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Box, Flex, FormControl, Stack } from '@chakra-ui/react'
 
+import { FormColorTheme } from 'formsg-shared/types'
 import { validatePostalCode } from 'formsg-shared/utils/address-validation'
 
 import {
@@ -30,6 +31,7 @@ export const AddressCompoundField = ({
   schema,
   disableRequiredValidation,
   isHighContrast,
+  colorTheme = FormColorTheme.Blue,
 }: AddressCompoundFieldProps): JSX.Element => {
   const formContext = useFormContext<AddressCompoundFieldInput>()
   const { getValues, setValue, trigger, setError, watch } = formContext
@@ -177,6 +179,7 @@ export const AddressCompoundField = ({
                   />
                   {schema.disabled ? null : (
                     <Button
+                      colorScheme={`theme-${colorTheme}`}
                       onClick={handleVerifyAddress}
                       isLoading={isSubmitting}
                       isDisabled={isButtonDisabled}
