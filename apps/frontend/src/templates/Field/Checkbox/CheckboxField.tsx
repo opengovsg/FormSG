@@ -106,7 +106,25 @@ export const CheckboxField = ({
           control={control}
           rules={validationRules}
           render={({ field: { ref, onBlur, value, ...field } }) => (
-            <CheckboxGroup {...field} value={value}>
+            <CheckboxGroup
+              {...field}
+              value={value}
+              // Chakra appends in click order. Store selections in the
+              // form's option order (Others last) so responses read the
+              // same no matter the order respondents clicked in.
+              onChange={(selected) => {
+                const order = [
+                  ...englishCheckboxOptions,
+                  CHECKBOX_OTHERS_INPUT_VALUE,
+                ]
+                field.onChange(
+                  [...selected].sort(
+                    (a, b) =>
+                      order.indexOf(String(a)) - order.indexOf(String(b)),
+                  ),
+                )
+              }}
+            >
               {fieldOptions.map((o, idx) => (
                 <Checkbox
                   name={checkboxInputName}

@@ -38,6 +38,7 @@ describe('auth.middlewares', () => {
       expect(mockRes.status).toHaveBeenCalledWith(401)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
       })
     })
   })

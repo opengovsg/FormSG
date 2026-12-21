@@ -34,7 +34,7 @@ export const handleAddressResponseDisplay = (responses: string[]): string[] => {
       : [formattedLevelUnitNumber]),
     formattedPostalCode,
   ]
-    .filter((s: string) => s !== '')
+    .filter((s) => !!s?.trim())
     .join(', ')
   return [formattedFullAddress]
 }

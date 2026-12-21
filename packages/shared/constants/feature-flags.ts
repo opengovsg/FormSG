@@ -10,6 +10,7 @@ export const featureFlags = {
   enablePaperTrackingSetUpPage: 'enable-paper-tracking-set-up-page' as const,
   mrfPayments: 'mrf-payments' as const,
   workflowActions: 'workflow-actions' as const,
+  workflowActionsMenu: 'workflow-actions-menu' as const,
   workflowActionsSendBack: 'workflow-actions-send-back' as const,
   workflowActionsSendBackMisc: 'workflow-actions-send-back-misc' as const,
   workflowEmailSourceInput: 'workflow-email-source-input' as const,

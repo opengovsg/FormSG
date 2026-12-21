@@ -1,5 +1,6 @@
 import { Request } from 'express'
 import { AuthedSessionData, SessionData } from 'express-session'
+import { ErrorDto } from 'formsg-shared/types'
 import { IncomingHttpHeaders } from 'http'
 import { StatusCodes } from 'http-status-codes'
 import { ResultAsync } from 'neverthrow'
@@ -10,6 +11,7 @@ import { cronScheduledClosureConfig } from '../../config/features/scheduled-clos
 import { createLoggerWithLabel } from '../../config/logger'
 import * as MailErrors from '../../services/mail/mail.errors'
 import { HashingError } from '../../utils/hash'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ApplicationError } from '../core/core.errors'
 import * as CoreErrors from '../core/core.errors'
 import * as UserErrors from '../user/user.errors'
@@ -18,6 +20,7 @@ import * as AuthSsoErrors from './sso/auth-sso.errors'
 import * as AuthErrors from './auth.errors'
 
 const logger = createLoggerWithLabel(module)
+const UNEXPECTED_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
 /**
  * Handler to map ApplicationErrors to their correct status code and error
@@ -25,13 +28,18 @@ const logger = createLoggerWithLabel(module)
  * @param error The error to retrieve the status codes and error messages
  * @param coreErrorMessage Any error message to return instead of the default core error message, if any
  */
-export const mapRouteError: MapRouteError = (error, coreErrorMessage) => {
+export const mapRouteError = (
+  error: ApplicationError,
+  coreErrorMessage?: string,
+  coreErrorI18n?: Pick<ErrorDto, 'messageKey' | 'messageParams'>,
+): ReturnType<MapRouteError> => {
   switch (error.constructor) {
     case AuthErrors.UnauthorizedError:
     case AuthErrors.InvalidDomainError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage: error.message,
+        errorMessageKey: error.messageKey,
       }
     case AuthSsoErrors.SsoNotWhitelistedError:
       return {
@@ -43,14 +51,25 @@ export const mapRouteError: MapRouteError = (error, coreErrorMessage) => {
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
         errorMessage: error.message,
+        errorMessageKey: error.messageKey,
+        errorMessageParams: error.messageParams,
       }
     case MailErrors.MailSendError:
     case HashingError:
-    case CoreErrors.DatabaseError:
+    case CoreErrors.DatabaseError: {
+      const errorMessage = coreErrorMessage ?? error.message
+      const messageI18n = coreErrorMessage === undefined ? error : coreErrorI18n
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        errorMessage,
+        errorMessageKey:
+          messageI18n?.messageKey ??
+          (errorMessage === UNEXPECTED_ERROR_MESSAGE
+            ? i18nKey(ErrorPrefix.Auth, 'unexpected')
+            : undefined),
+        errorMessageParams: messageI18n?.messageParams,
       }
+    }
     default:
       logger.error({
         message: 'Unknown route error observed',
@@ -62,7 +81,8 @@ export const mapRouteError: MapRouteError = (error, coreErrorMessage) => {
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: UNEXPECTED_ERROR_MESSAGE,
+        errorMessageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
       }
   }
 }
