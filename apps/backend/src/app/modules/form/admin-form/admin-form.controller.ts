@@ -973,6 +973,55 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
 }
 
 /**
+ * Handler for DELETE /:formId/archive
+ * Clears the pending-archive state of the form so it behaves as active again.
+ * @security session
+ *
+ * @returns 200 with success message
+ * @returns 403 when user does not have write permissions for the form
+ * @returns 404 when form cannot be found
+ * @returns 410 when form has been deleted by its admin
+ * @returns 422 when user in session cannot be retrieved from the database
+ * @returns 500 when database error occurs
+ */
+export const handleRestoreArchivePendingForm: ControllerHandler<{
+  formId: string
+}> = async (req, res) => {
+  const { formId } = req.params
+  const sessionUserId = (req.session as AuthedSessionData).user._id
+
+  return UserService.getPopulatedUserById(sessionUserId)
+    .andThen((user) =>
+      AuthService.getFormAfterPermissionChecks({
+        user,
+        formId,
+        level: PermissionLevel.Write,
+      }),
+    )
+    .andThen((form) => AdminFormService.restoreArchivePendingForm(form))
+    .map(() =>
+      res.json({
+        message: 'Form has been reactivated',
+        messageKey: i18nKey(SuccessPrefix.AdminForm, 'archiveRestored'),
+      }),
+    )
+    .mapErr((error) => {
+      logger.warn({
+        message: 'Error occurred when restoring archived form',
+        meta: {
+          action: 'handleRestoreArchivePendingForm',
+          ...createReqMeta(req),
+          userId: sessionUserId,
+          formId,
+        },
+        error,
+      })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
+    })
+}
+
+/**
  * Handler for POST /:formId/adminform
  * Duplicates the form corresponding to the formId. The currently logged in user
  * must have read permissions to the form being copied.
