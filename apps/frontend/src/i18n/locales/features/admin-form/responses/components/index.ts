@@ -8,4 +8,7 @@ export interface ResponsesComponents {
     responsesToDate: string
     secretKeyVerificationInputDescription: string
   }
+  archivedResponses: {
+    note: string
+  }
 }
