@@ -164,7 +164,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 422 when user of given id cannot be found in the database', async () => {
@@ -680,7 +683,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 413 when a payload for created form exceeds the size limit', async () => {
@@ -879,7 +885,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 422 when user of given id cannot be found in the database', async () => {
@@ -1007,7 +1016,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -1136,7 +1148,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have permissions to archive form', async () => {
@@ -1610,7 +1625,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -2800,7 +2818,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
   })
 
@@ -2871,7 +2892,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have permissions to update form', async () => {
@@ -3519,7 +3543,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(resp.status).toEqual(401)
-      expect(resp.body).toEqual({ message: 'User is unauthorized.' })
+      expect(resp.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 500 when db error occurs', async () => {
@@ -3628,7 +3655,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(resp.status).toEqual(401)
-      expect(resp.body).toEqual({ message: 'User is unauthorized.' })
+      expect(resp.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 404 when feedbackId cannot be found in database', async () => {

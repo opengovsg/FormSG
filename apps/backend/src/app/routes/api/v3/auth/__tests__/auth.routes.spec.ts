@@ -1,6 +1,7 @@
 import { setupApp } from '__tests__/integration/helpers/express-setup'
 import { buildCelebrateError } from '__tests__/unit/backend/helpers/celebrate'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
+import { SUPPORT_FORM_LINK } from 'formsg-shared/constants/links'
 import { pick } from 'lodash'
 import { errAsync, okAsync } from 'neverthrow'
 import supertest, { Session } from 'supertest-session'
@@ -167,11 +168,15 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'email', message: 'Please enter a valid email' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          {
+            body: { key: 'email', message: 'Please enter a valid email' },
+          },
+          { message: 'Please enter a valid email' },
+        ),
+        messageKey: 'features.login.backendErrors.invalidEmail',
+      })
     })
 
     it('should return 401 when domain of body.email does not exist in Agency collection', async () => {
@@ -189,6 +194,7 @@ describe('auth.routes', () => {
       expect(response.body).toEqual({
         message:
           'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+        messageKey: 'features.login.backendErrors.invalidDomain',
       })
     })
 
@@ -209,6 +215,7 @@ describe('auth.routes', () => {
       expect(response.body).toEqual({
         message:
           'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
+        messageKey: 'features.login.backendErrors.otpCreateFailed',
       })
     })
 
@@ -229,6 +236,7 @@ describe('auth.routes', () => {
       expect(response.body).toEqual({
         message:
           'Failed to send login OTP. Please try again later and if the problem persists, contact us.',
+        messageKey: 'features.login.backendErrors.otpSendFailed',
       })
     })
 
@@ -249,6 +257,7 @@ describe('auth.routes', () => {
       expect(response.body).toEqual({
         message:
           'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
+        messageKey: 'features.login.backendErrors.otpCreateFailed',
       })
     })
 
@@ -347,11 +356,15 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'email', message: 'Please enter a valid email' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          {
+            body: { key: 'email', message: 'Please enter a valid email' },
+          },
+          { message: 'Please enter a valid email' },
+        ),
+        messageKey: 'features.login.backendErrors.invalidEmail',
+      })
     })
 
     it('should return 400 when body.otp is not 8 characters long', async () => {
@@ -363,11 +376,15 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'otp', message: 'Please enter a valid OTP' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          {
+            body: { key: 'otp', message: 'Please enter a valid OTP' },
+          },
+          { message: 'Please enter a valid OTP' },
+        ),
+        messageKey: 'features.login.backendErrors.invalidOtpFormat',
+      })
     })
 
     it('should return 400 when body.otp is 8 characters but does not consist purely of alphanumeric characters', async () => {
@@ -379,11 +396,15 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'otp', message: 'Please enter a valid OTP' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          {
+            body: { key: 'otp', message: 'Please enter a valid OTP' },
+          },
+          { message: 'Please enter a valid OTP' },
+        ),
+        messageKey: 'features.login.backendErrors.invalidOtpFormat',
+      })
     })
 
     it('should return 401 when domain of body.email does not exist in Agency collection', async () => {
@@ -398,9 +419,11 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual(
-        'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
-      )
+      expect(response.body).toEqual({
+        message:
+          'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+        messageKey: 'features.login.backendErrors.invalidDomain',
+      })
     })
 
     it('should return 500 when validating domain returns a database error', async () => {
@@ -417,7 +440,10 @@ describe('auth.routes', () => {
       // Assert
       expect(getAgencySpy).toHaveBeenCalled()
       expect(response.status).toEqual(500)
-      expect(response.body).toEqual('Something went wrong. Please try again.')
+      expect(response.body).toEqual({
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.login.backendErrors.unexpected',
+      })
     })
 
     it('should return 422 when hash does not exist for body.otp', async () => {
@@ -428,11 +454,10 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(422)
-      expect(response.body).toEqual(
-        expect.stringContaining(
-          'OTP has expired. Please request for a new OTP.',
-        ),
-      )
+      expect(response.body).toEqual({
+        message: 'OTP has expired. Please request for a new OTP.',
+        messageKey: 'features.login.backendErrors.otpExpired',
+      })
     })
 
     it('should return 422 when body.otp is invalid', async () => {
@@ -448,7 +473,10 @@ describe('auth.routes', () => {
 
       // Assert
       expect(response.status).toEqual(422)
-      expect(response.body).toEqual('OTP is invalid. Please try again.')
+      expect(response.body).toEqual({
+        message: 'OTP is invalid. Please try again.',
+        messageKey: 'features.login.backendErrors.otpInvalid',
+      })
     })
 
     it('should return 422 when invalid body.otp has been attempted too many times', async () => {
@@ -473,7 +501,10 @@ describe('auth.routes', () => {
       expect(results).toEqual(
         Array(AuthService.MAX_OTP_ATTEMPTS).fill({
           status: 422,
-          body: 'OTP is invalid. Please try again.',
+          body: {
+            message: 'OTP is invalid. Please try again.',
+            messageKey: 'features.login.backendErrors.otpInvalid',
+          },
         }),
       )
 
@@ -485,9 +516,11 @@ describe('auth.routes', () => {
       // Assert
       // Should still reject with max OTP attempts error.
       expect(response.status).toEqual(422)
-      expect(response.body).toEqual(
-        'You have hit the max number of attempts. Please request for a new OTP.',
-      )
+      expect(response.body).toEqual({
+        message:
+          'You have hit the max number of attempts. Please request for a new OTP.',
+        messageKey: 'features.login.backendErrors.otpAttemptsExceeded',
+      })
     })
 
     it('should return 200 with user object when body.otp is a valid OTP', async () => {
@@ -563,9 +596,11 @@ describe('auth.routes', () => {
       // Should have reached this spy.
       expect(upsertSpy).toHaveBeenCalled()
       expect(response.status).toEqual(500)
-      expect(response.body).toEqual(
-        expect.stringContaining('Failed to process OTP.'),
-      )
+      expect(response.body).toEqual({
+        message: expect.stringContaining('Failed to process OTP.'),
+        messageKey: 'features.login.backendErrors.otpProcessFailed',
+        messageParams: { supportFormUrl: SUPPORT_FORM_LINK },
+      })
     })
   })
 
