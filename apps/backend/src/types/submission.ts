@@ -1,4 +1,4 @@
-import type { FormFieldMeta } from '@opengovsg/formsg-sdk'
+import type { DecryptParamsV4 } from '@opengovsg/formsg-sdk'
 import {
   EmailModeSubmissionBase,
   MultirespondentSubmissionBase,
@@ -39,10 +39,7 @@ export interface WebhookData {
   paymentContent?: PaymentWebhookEventObject | object
   workflowContent?: WorkflowWebhookEventObject
   encryptedSubmissionSecretKey?: string
-  formFields?: Record<
-    string,
-    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
-  >
+  formFields?: DecryptParamsV4['formFields']
 }
 
 export interface WebhookView {
