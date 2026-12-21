@@ -76,6 +76,9 @@ export const downloadPaymentInvoice: ControllerHandler<{
         },
         error,
       })
-      return res.status(StatusCodes.NOT_FOUND).json({ message: error })
+      return res.status(StatusCodes.NOT_FOUND).json({
+        message:
+          'Your proof of payment could not be retrieved. Please try again later.',
+      })
     })
 }

@@ -80,8 +80,11 @@ export const checkPaymentReceiptStatus: ControllerHandler<{
         paymentDate: payment.completedPayment?.paymentDate,
       })
     })
-    .mapErr((error) => {
-      return res.status(StatusCodes.NOT_FOUND).json({ message: error })
+    .mapErr(() => {
+      return res.status(StatusCodes.NOT_FOUND).json({
+        message:
+          'Your proof of payment could not be retrieved. Please try again later.',
+      })
     })
 }
 
@@ -223,7 +226,9 @@ export const getPaymentInfo: ControllerHandler<
                   error,
                 },
               })
-              return new StripeFetchError(String(error))
+              return new StripeFetchError(
+                'Your payment details could not be loaded. Refresh the page and try again.',
+              )
             },
           ).map((paymentIntent) => {
             const paymentIsActionable = !['succeeded', 'canceled'].includes(
