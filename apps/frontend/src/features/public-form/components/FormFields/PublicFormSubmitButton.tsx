@@ -34,7 +34,8 @@ import { getPreviousPaymentId } from '../FormPaymentPage/FormPaymentService'
 import { SingleSubmissionModal } from '../SingleSubmissionModal/SingleSubmissionModal'
 
 const PublicFormSaveDraftButton = (props: ButtonProps) => {
-  const { draftLastSavedDateTimeString, onSaveDraft } = usePublicFormContext()
+  const { draftLastSavedDateTimeString, onSaveDraft, pendingAttachments } =
+    usePublicFormContext()
   const { t } = useTranslation()
   const colorScheme = useFormColorScheme()
 
@@ -53,6 +54,8 @@ const PublicFormSaveDraftButton = (props: ButtonProps) => {
       <Button
         variant="outline"
         colorScheme={colorScheme}
+        isLoading={pendingAttachments?.waitingFor === 'draft'}
+        isDisabled={!!pendingAttachments?.waitingFor}
         onClick={onSaveDraft}
         {...props}
       >
@@ -82,7 +85,7 @@ export const PublicFormSubmitButton = ({
   const { t, i18n } = useTranslation()
   const [prevPaymentId, setPrevPaymentId] = useState('')
   const colorScheme = useFormColorScheme()
-  const { isSaveDraftEnabled } = usePublicFormContext()
+  const { isSaveDraftEnabled, pendingAttachments } = usePublicFormContext()
 
   const isMobile = useIsMobile()
   const { isSubmitting } = useFormState()
@@ -145,6 +148,14 @@ export const PublicFormSubmitButton = ({
     }
   }
 
+  const handleClick: MouseEventHandler<HTMLButtonElement> = (event) => {
+    if (isTemplatePreview) return onTemplatePreviewSubmitClick()
+    const proceed = () =>
+      isPaymentEnabled && !isPreview ? checkBeforeOpen() : onSubmit?.(event)
+    if (pendingAttachments) return pendingAttachments.run('submit', proceed)
+    return proceed()
+  }
+
   const isSingleSubmissionOnlyModalOpen = hasSingleSubmissionValidationError
   const onSingleSubmissionModalClose = () => {
     // the setter will only exist for public forms and will be undefined for preview
@@ -185,20 +196,20 @@ export const PublicFormSubmitButton = ({
           isFullWidth={isMobile}
           colorScheme={colorScheme}
           type="button"
-          isLoading={isSubmitting}
+          isLoading={
+            isSubmitting || pendingAttachments?.waitingFor === 'submit'
+          }
           isDisabled={
-            !!preventSubmissionLogic || (!onSubmit && !isTemplatePreview)
+            !!pendingAttachments?.waitingFor ||
+            !!preventSubmissionLogic ||
+            (!onSubmit && !isTemplatePreview)
           }
-          loadingText={t(
-            'features.publicForm.components.submitButton.loadingText',
-          )}
-          onClick={
-            isPaymentEnabled && !isPreview
-              ? checkBeforeOpen
-              : isTemplatePreview
-                ? onTemplatePreviewSubmitClick
-                : onSubmit
+          loadingText={
+            pendingAttachments?.waitingFor === 'submit'
+              ? t('features.publicForm.components.fields.attachment.processing')
+              : t('features.publicForm.components.submitButton.loadingText')
           }
+          onClick={handleClick}
         >
           <VisuallyHidden>
             {t('features.publicForm.components.submitButton.visuallyHidden')}

@@ -11,9 +11,11 @@ import { useFormColorScheme } from '~features/public-form/utils/useFormColorSche
 
 export const FormHeaderSaveDraftButton = ({
   onSaveDraft,
+  isDisabled,
   draftLastSavedDateTimeString,
 }: {
   onSaveDraft: () => void
+  isDisabled?: boolean
   draftLastSavedDateTimeString?: string
 }) => {
   const { t } = useTranslation()
@@ -41,10 +43,12 @@ export const FormHeaderSaveDraftButton = ({
             'features.publicForm.components.saveDraft.button.label',
           )}
           icon={<BiSave />}
+          isDisabled={isDisabled}
           onClick={onSaveDraft}
         />
       ) : (
         <Button
+          isDisabled={isDisabled}
           onClick={onSaveDraft}
           outline="1px solid"
           colorScheme={colorScheme}

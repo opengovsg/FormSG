@@ -20,6 +20,7 @@ import {
 import { FormFieldValues } from '~templates/Field'
 
 import { PrefillMap } from './components/FormFields/FormFields'
+import type { usePendingAttachments } from './hooks/usePendingAttachments'
 import { decryptSubmission } from './utils/decryptSubmission'
 import { MrfStepAuthTarget } from './mutations'
 
@@ -50,6 +51,7 @@ export interface PublicFormContextProps
   extends
     Partial<PublicFormViewDto>,
     Omit<UseQueryResult<PublicFormViewDto>, 'data'> {
+  pendingAttachments?: ReturnType<typeof usePendingAttachments>
   miniHeaderRef: RefObject<HTMLDivElement>
   formId: string
   previousSubmissionId?: string

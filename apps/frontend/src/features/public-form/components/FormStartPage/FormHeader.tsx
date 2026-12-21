@@ -48,6 +48,7 @@ export const MiniHeader = ({
   const {
     isSaveDraftEnabled,
     onSaveDraft,
+    pendingAttachments,
     draftLastSavedDateTimeString,
     formId,
   } = usePublicFormContext()
@@ -100,6 +101,7 @@ export const MiniHeader = ({
             </Flex>
             {isSaveDraftEnabled && (
               <FormHeaderSaveDraftButton
+                isDisabled={!!pendingAttachments?.waitingFor}
                 onSaveDraft={() => {
                   datadogLogs.logger.log(
                     'User clicked save draft from form header',

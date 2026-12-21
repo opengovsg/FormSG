@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { DropzoneProps } from 'react-dropzone'
+import { DropzoneProps, FileRejection } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import { Box, forwardRef, Text, UseFormControlProps } from '@chakra-ui/react'
 
@@ -18,7 +18,7 @@ export interface AttachmentProps extends UseFormControlProps<HTMLElement> {
    * Callback to be invoked when the file is attached or removed.
    * Do not use undefined to clear the value, use null instead.
    */
-  onChange: (file: File | null) => void
+  onChange: (file: File | null) => void | Promise<void | false>
   /**
    * If exists, callback to be invoked when file has errors.
    */
@@ -144,8 +144,8 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
     const hasKnownFileSize = !value || Number.isFinite(value.size)
     const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
-    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
-      async ([acceptedFile], rejectedFiles) => {
+    const handleFileDrop = useCallback(
+      async ([acceptedFile]: File[], rejectedFiles: FileRejection[]) => {
         const [firstRejection] = rejectedFiles
         if (firstRejection) {
           return onError?.(getRejectionErrorMessage(firstRejection))
@@ -154,12 +154,13 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
         if (zipError) return onError?.(zipError)
         const prepared = await prepareFile(acceptedFile)
         if (prepared.kind === 'error') return onError?.(prepared.errorMessage)
-        onChange(prepared.file)
+        return (await onChange(prepared.file)) !== false
       },
       [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
     )
 
     const {
+      isAddingFiles,
       inputProps,
       rootRef,
       mergedRefs,
@@ -176,6 +177,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       allowedFileTypes,
       validator: fileValidator,
       onDrop: handleFileDrop,
+      onError,
       colorScheme,
     })
 
@@ -206,12 +208,12 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
         <Box __css={styles.container}>
           <Box
             {...rootProps}
-            {...(!value
+            {...(!value || isAddingFiles
               ? { role: 'button', ref: mergedRefs, __css: styles.dropzone }
               : {})}
             tabIndex={inputProps.disabled ? -1 : 0} // prevent focus capture when disabled
           >
-            {value ? (
+            {value && !isAddingFiles ? (
               <AttachmentFileInfo
                 file={value}
                 handleRemoveFile={handleRemoveFile}
@@ -225,6 +227,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
               />
             ) : (
               <AttachmentDropzone
+                isLoading={isAddingFiles}
                 isDragActive={isDragActive}
                 inputProps={dropzoneInputProps}
                 readableMaxSize={readableMaxSize}

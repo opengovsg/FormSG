@@ -1,6 +1,6 @@
 import { DropzoneInputProps, DropzoneState } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
-import { chakra, Icon, Text, VisuallyHidden } from '@chakra-ui/react'
+import { chakra, Icon, Spinner, Text, VisuallyHidden } from '@chakra-ui/react'
 
 import { BxsCloudUpload } from '~assets/icons/BxsCloudUpload'
 import Link from '~components/Link'
@@ -8,6 +8,7 @@ import Link from '~components/Link'
 import { useAttachmentStyles } from './AttachmentContext'
 
 interface AttachmentDropzoneProps {
+  isLoading: boolean
   inputProps: DropzoneInputProps
   isDragActive: DropzoneState['isDragActive']
   readableMaxSize?: string
@@ -38,12 +39,25 @@ const DropzoneText = ({ inputProps }: { inputProps: DropzoneInputProps }) => {
 }
 
 export const AttachmentDropzone = ({
+  isLoading,
   inputProps,
   isDragActive,
   readableMaxSize,
   question,
 }: AttachmentDropzoneProps): JSX.Element => {
   const styles = useAttachmentStyles()
+  const { t } = useTranslation()
+
+  if (isLoading) {
+    return (
+      <>
+        <Spinner aria-hidden size="sm" />
+        <Text role="status">
+          {t('features.publicForm.components.fields.attachment.processing')}
+        </Text>
+      </>
+    )
+  }
 
   return (
     <>

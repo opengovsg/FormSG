@@ -117,8 +117,9 @@ export const AttachmentField = ({
               'features.publicForm.components.fields.attachment.error.fileReadError',
             ),
           )
+          return false as const
         }
-        return onChange(clone ?? undefined)
+        onChange(clone)
       },
     [clearErrors, cloneFile, fieldName, schema.disabled, setErrorMessage, t],
   )
@@ -130,14 +131,15 @@ export const AttachmentField = ({
         clearErrors(fieldName)
         const cloned = await cloneNewFiles(current, files, cloneFile)
         if (cloned.kind === 'unreadable') {
-          return setErrorMessage(
+          setErrorMessage(
             t(
               'features.publicForm.components.fields.attachment.error.fileReadErrorWithName',
               { fileName: cloned.file.name },
             ),
           )
+          return false as const
         }
-        return onChange(cloned.files)
+        onChange(cloned.files)
       },
     [clearErrors, cloneFile, fieldName, schema.disabled, setErrorMessage, t],
   )

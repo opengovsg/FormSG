@@ -89,6 +89,7 @@ import {
   REDIRECTED_QUERY_KEY,
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
+import { usePendingAttachments } from './hooks/usePendingAttachments'
 import type { PreviousMultiAttachments } from './utils/attachmentUploads'
 import {
   decryptPreviousAttachments,
@@ -1061,6 +1062,7 @@ export const PublicFormProvider = ({
     mode: 'onTouched',
   })
 
+  const pendingAttachments = usePendingAttachments()
   const onSaveDraft = () => {
     // Used to track save draft usage
     datadogLogs.logger.info('Save draft used', {
@@ -1574,7 +1576,8 @@ export const PublicFormProvider = ({
         setPreviousSubmission,
         isSaveDraftEnabled,
         draftLastSavedDateTimeString,
-        onSaveDraft,
+        pendingAttachments,
+        onSaveDraft: () => pendingAttachments.run('draft', onSaveDraft),
         defaultFormValues,
         augmentedFormFields,
         fieldPrefillMap,
