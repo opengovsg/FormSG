@@ -1,5 +1,4 @@
 import { expect, Page } from '@playwright/test'
-// import { readFileSync } from 'fs'
 import { BasicField, FormAuthType, FormResponseMode } from 'formsg-shared/types'
 
 import { IFormSchema, SPCPFieldTitle } from 'src/types'
@@ -7,7 +6,6 @@ import { IFormSchema, SPCPFieldTitle } from 'src/types'
 import {
   ADMIN_EMAIL,
   ADMIN_FORM_PAGE_RESPONSES,
-  // ADMIN_FORM_PAGE_RESPONSES_INDIVIDUAL,
   E2eFieldMetadata,
   E2eFormResponseMode,
   E2eSettingsOptions,
@@ -16,7 +14,6 @@ import {
   expectAttachment,
   expectContains,
   expectNotToContain,
-  // expectToast,
   getAutoreplyEmail,
   getResponseArray,
   getResponseTitle,
@@ -44,7 +41,9 @@ export type VerifySubmissionBaseInputs = {
  */
 export const verifySubmission = async (
   page: Page,
-  data: VerifySubmissionBaseInputs & { formResponseMode: E2eFormResponseMode },
+  data: VerifySubmissionBaseInputs & {
+    formResponseMode: E2eFormResponseMode
+  },
 ): Promise<void> => {
   const { formResponseMode, responseId, formFields } = data
 
@@ -54,10 +53,14 @@ export const verifySubmission = async (
       await verifyEmailSubmission(page, data)
       break
     case FormResponseMode.Encrypt:
-      await verifyEncryptSubmission(page, {
-        ...data,
-        ...formResponseMode,
-      })
+      await verifyEncryptSubmission(page, data)
+
+      await page.goto(ADMIN_FORM_PAGE_RESPONSES(data.form._id))
+      await page
+        .getByLabel(/Enter or upload Secret Key/)
+        .fill(formResponseMode.secretKey)
+      await page.getByRole('button', { name: 'Unlock responses' }).click()
+      await expect(page.getByText(responseId, { exact: true })).toBeVisible()
       break
   }
 
@@ -147,25 +150,9 @@ export const verifyEmailSubmission = async (
   }
 }
 
-/**
- * Read the submission from the individual response page, and ensure that the
- * contents and attachments match what is submitted.
- * @param {Page} page the Playwright page
- * @param {IFormSchema} form the form from the database
- * @param {string} secretKey the secret key for the encrypt form
- * @param {string} responseId the response id of the submission to be verified
- * @param {E2eFieldMetadata[]} formFields the field metadata used to create and fill the form
- * @param {E2eSettingsOptions} formSettings the form settings used to create the form
- */
 export const verifyEncryptSubmission = async (
   page: Page,
-  {
-    form,
-    responseId,
-    formFields,
-    formSettings,
-    secretKey,
-  }: VerifySubmissionBaseInputs & { secretKey: string },
+  { form, responseId, formFields, formSettings }: VerifySubmissionBaseInputs,
 ): Promise<void> => {
   if (formSettings.emails) {
     // (Optional) Step 1: Verify that there's an email notification in maildev
@@ -249,72 +236,4 @@ export const verifyEncryptSubmission = async (
       }
     }
   }
-
-  // Step 2: Download the response using secret key
-
-  // await page.evaluate(
-  //   ([responseId, form_title]) => {
-  //     console.log(
-  //       `Downloading response using secret key for submission_id=${responseId} for form=${form_title}`,
-  //     )
-  //   },
-  //   [responseId, form.title],
-  // )
-
-  // Go to the responses summary page and enter the secret key
-  await page.goto(ADMIN_FORM_PAGE_RESPONSES(form._id))
-  await page.getByLabel(/Enter or upload Secret Key/).fill(secretKey)
-  await page.getByRole('button', { name: 'Unlock responses' }).click()
-
-  // // Try downloading CSV and checking contents
-  // const downloadPromise = page.waitForEvent('download')
-  // await page.getByRole('button', { name: 'Download' }).click()
-  // await page.getByRole('menuitem', { name: 'CSV only' }).click()
-  // const download = await downloadPromise
-  // const path = await download.path()
-  // if (!path) throw new Error('CSV download failed')
-
-  // await expectToast(page, /Success\. 1\/1 response was decrypted\./)
-
-  // const content = readFileSync(path).toString()
-  // const expectSubmissionContains = expectContains(content)
-
-  // expectSubmissionContains([responseId])
-  // for (const field of formFields) {
-  //   const responseArray = getResponseArray(field, {
-  //     mode: FormResponseMode.Encrypt,
-  //     csv: true,
-  //   })
-  //   if (!responseArray) continue
-  //   expectSubmissionContains([field.title, ...responseArray])
-  // }
-
-  // // TODO: Attachments don't work in storage mode tests, so no need to download CSV with attachments.
-
-  // // Ensure there is a cell with the response ID and click into it
-  // await page.getByRole('cell', { name: responseId }).click()
-
-  // // We should be at the individual response page now.
-  // await expect(page).toHaveURL(
-  //   ADMIN_FORM_PAGE_RESPONSES_INDIVIDUAL(form._id, responseId),
-  // )
-
-  // // Expect all the content of the page
-  // for (const field of formFields) {
-  //   const responseArray = getResponseArray(field, {
-  //     mode: FormResponseMode.Encrypt,
-  //     csv: false,
-  //   })
-  //   if (!responseArray) continue
-  //   const responseTitle = getResponseTitle(field, {
-  //     mode: FormResponseMode.Encrypt,
-  //     csv: false,
-  //   })
-  //   await expect(page.getByText(responseTitle)).toBeVisible()
-  //   for (const response of responseArray) {
-  //     if (response) {
-  //       await expect(page.getByText(response, { exact: true })).toBeVisible()
-  //     }
-  //   }
-  // }
 }

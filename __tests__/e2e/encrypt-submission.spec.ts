@@ -60,7 +60,7 @@ test.describe('Storage form submission', () => {
     })
   })
 
-  test('Create and submit storage mode form with all fields', async ({
+  test('Submit all fields and unlock the saved response', async ({
     page,
     testForm,
   }) => {
