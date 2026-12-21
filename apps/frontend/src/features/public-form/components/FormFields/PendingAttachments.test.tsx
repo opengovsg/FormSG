@@ -54,7 +54,7 @@ vi.mock('../SingleSubmissionModal/SingleSubmissionModal', () => ({
 }))
 
 const FIELD_ID = '611b94dfbb9e300012f702a7'
-const DEFAULT_FORM_VALUES: FormFieldValues = { [FIELD_ID]: '' }
+const OTHER_FIELD_ID = '611b94dfbb9e300012f702a8'
 
 const attachmentField = {
   _id: FIELD_ID,
@@ -68,19 +68,36 @@ const attachmentField = {
 
 const Form = ({
   allowMultiple,
+  otherField = false,
   isPaymentEnabled = false,
   onSubmit,
 }: {
   allowMultiple: boolean
+  otherField?: boolean
   isPaymentEnabled?: boolean
   onSubmit: (values: FormFieldValues) => void
 }) => {
+  const formFields = [
+    { ...attachmentField, allowMultiple },
+    ...(otherField
+      ? [
+          {
+            ...attachmentField,
+            _id: OTHER_FIELD_ID,
+            title: 'Upload your photo',
+            allowMultiple: false,
+          },
+        ]
+      : []),
+  ]
+  const defaultFormValues = Object.fromEntries(
+    formFields.map(({ _id }) => [_id, '']),
+  )
   const formMethods = useForm<FormFieldValues>({
-    defaultValues: DEFAULT_FORM_VALUES,
+    defaultValues: defaultFormValues,
     mode: 'onTouched',
   })
   const [attachmentWork] = useState(createAttachmentWork)
-  const formFields = [{ ...attachmentField, allowMultiple }]
 
   return (
     <PublicFormContext.Provider
@@ -88,7 +105,7 @@ const Form = ({
         {
           formId: 'form-id',
           form: { responseMode: FormResponseMode.Encrypt, startPage: {} },
-          defaultFormValues: DEFAULT_FORM_VALUES,
+          defaultFormValues,
           fieldPrefillMap: {},
           augmentedFormFields: formFields,
           isPaymentEnabled,
@@ -223,5 +240,59 @@ describe('submitting while an attachment is still processing', () => {
     resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
 
     await screen.findByText('Payment modal')
+  })
+
+  it('waits for drops in every attachment field before submitting', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple otherField onSubmit={onSubmit} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const otherInput = screen.getByTestId(OTHER_FIELD_ID)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    await user.upload(input, smallPdf())
+    await screen.findByText('form.pdf')
+
+    const resolveCompression = pendingCompression()
+    const resolveOtherCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await user.upload(otherInput, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(2))
+
+    await user.click(submitButton)
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+    await screen.findByText('photo.jpg')
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    resolveOtherCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    const values = onSubmit.mock.calls[0][0]
+    expect(fileNames(values[FIELD_ID])).toEqual(['form.pdf', 'photo.jpg'])
+    expect(fileNames(values[OTHER_FIELD_ID])).toEqual(['photo.jpg'])
+  })
+
+  it('does not submit when a drop in one of several fields fails', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple otherField onSubmit={onSubmit} />)
+    const input = screen.getByTestId(FIELD_ID)
+    const otherInput = screen.getByTestId(OTHER_FIELD_ID)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    const resolveCompression = pendingCompression()
+    const resolveOtherCompression = pendingCompression()
+    await user.upload(input, largePhoto())
+    await user.upload(otherInput, largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(2))
+
+    await user.click(submitButton)
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+    resolveOtherCompression(new Blob([], { type: 'image/jpeg' }))
+
+    await screen.findByText(/there was an issue processing your image/i)
+    await waitFor(() => expect(submitButton).toBeEnabled())
+    expect(screen.getByText('photo.jpg')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 })
