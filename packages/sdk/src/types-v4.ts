@@ -1,7 +1,6 @@
 import {
-  DecryptedAttachments,
+  DecryptedFile,
   DecryptParamsV3,
-  EncryptedAttachmentRecords,
   EncryptedContent,
   FieldType,
 } from './types'
@@ -32,11 +31,21 @@ export type YesNoAnswerV4 = { value: 'Yes' | 'No' }
 export type VerifiableAnswerV4 = { value: string; signature?: string }
 export type RadioAnswerV4 = { value: string; isOthersInput: boolean }
 export type CheckboxAnswerV4 = { value: string[]; othersInput?: string }
-export type AttachmentAnswerV4 = {
-  value: string
+type AttachmentMetadata = {
   hasBeenScanned: boolean
   md5Hash?: string
 }
+export type AttachmentFileV4 = AttachmentMetadata & {
+  filename: string
+}
+/** Files keyed by a random ID that stays with each file across workflow steps. */
+export type AttachmentFilesAnswerV4 = {
+  [fileId: string]: { order: number; value: AttachmentFileV4 }
+}
+export type SingleAttachmentAnswerV4 = AttachmentMetadata & { value: string }
+export type AttachmentAnswerV4 =
+  | SingleAttachmentAnswerV4
+  | AttachmentFilesAnswerV4
 export type TableRowV4 = {
   rowNum: number
   value: { [columnId: string]: string | number }
@@ -81,6 +90,8 @@ export type AnswerV4 =
 export type FieldResponseV4 = {
   fieldType: FieldType
   answer: AnswerV4
+  /** Attachment questions only, when provided by the webhook. */
+  allowMultiple?: boolean
   question: string
   subFields?: Record<string, SubFieldMeta>
   provenance: ResponseProvenance
@@ -137,6 +148,7 @@ export type CheckboxFieldResponseV4 = BaseFieldResponseV4 & {
 
 export type AttachmentFieldResponseV4 = BaseFieldResponseV4 & {
   fieldType: 'attachment'
+  allowMultiple?: boolean
   answer: AttachmentAnswerV4
 }
 
@@ -182,6 +194,8 @@ export type FormFieldMeta = {
   question: string
   /** Absent on payloads sent before field types were included. */
   fieldType?: FieldType
+  /** Attachment fields only. Older webhooks may omit this flag. */
+  allowMultiple?: boolean
   myInfo?: { attr: string }
 }
 
@@ -198,10 +212,25 @@ export interface DecryptParamsV4 extends DecryptParamsV3 {
   /** Original question titles from the submission snapshot. */
   formFields?: Record<
     string,
-    Pick<FormFieldMeta, 'question' | 'subFields' | 'fieldType'>
+    Pick<
+      FormFieldMeta,
+      'question' | 'subFields' | 'fieldType' | 'allowMultiple'
+    >
   >
-  attachmentDownloadUrls?: EncryptedAttachmentRecords
+  attachmentDownloadUrls?: EncryptedAttachmentRecordsV4
 }
+
+/** Download URLs keyed by field ID. A multi-file question keys its URLs by file ID. */
+export type EncryptedAttachmentRecordsV4 = Record<
+  string,
+  string | Record<string, string>
+>
+
+/** Decrypted files keyed like `EncryptedAttachmentRecordsV4`. */
+export type DecryptedAttachmentsV4 = Record<
+  string,
+  DecryptedFile | Record<string, DecryptedFile>
+>
 
 /** Admin submission decryption can include a step token; webhooks never do. */
 export interface DecryptParamsV4WithStepToken extends DecryptParamsV4 {
@@ -222,5 +251,5 @@ export type DecryptedContentV4WithStepToken = DecryptedContentV4 & {
 
 export type DecryptedContentAndAttachmentsV4 = {
   content: DecryptedContentV4
-  attachments: DecryptedAttachments
+  attachments: DecryptedAttachmentsV4
 }
