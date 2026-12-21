@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.105.0](https://github.com/opengovsg/formsg/compare/v9.104.0...v9.105.0) (2026-12-21)
+
+
+### Features
+
+* **download:** preview how files are saved in the Download files modal (#10806) ([#10806](https://github.com/opengovsg/formsg/commit/fb8291727d8df89608b2bea973c61c417ed79bb7))
+* **responses:** add a row actions menu to the responses table (#10764) ([#10764](https://github.com/opengovsg/formsg/commit/876c2853318263897e7dcfe49fa26907c317a77d))
+
+
+### Bug Fixes
+
+* **checkbox:** store selections in option order, not click order (#10843) ([#10843](https://github.com/opengovsg/formsg/commit/5918f76aad74667bbe8d1b11d9106e607ce14a88))
+* **shared:** skip blank address parts when displaying an address (#10854) ([#10854](https://github.com/opengovsg/formsg/commit/3c725b33a42abc99d5037860afa65834ae474f32))
+
+
+### Refactors
+
+* **growthbook:** remove `enableMrfWebhooks`, now permanent (#10844) ([#10844](https://github.com/opengovsg/formsg/commit/73b9a16ab9e50d2ead5db4020186b18f97124d49))
+* **i18n/auth:** map messages to key (#10864) ([#10864](https://github.com/opengovsg/formsg/commit/2456d38cffbf95bf08735f209b4f13c4b3659d16))
+
 ## [9.104.0](https://github.com/opengovsg/formsg/compare/v9.103.3...v9.104.0) (2026-12-21)
 
 
