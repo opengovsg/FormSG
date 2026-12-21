@@ -326,8 +326,7 @@ export class ApplicationError extends Error {
     super()
 
     this.name = this.constructor.name
-    this.message =
-      message || 'Your request could not be completed. Please try again.'
+    this.message = message || 'Something went wrong. Please try again.'
     Error.captureStackTrace(this, this.constructor)
 
     this.meta = meta

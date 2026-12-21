@@ -7,8 +7,9 @@ export const enSG: PublicForm = {
   backendErrors: {
     notFound: 'Form not found',
     deleted: 'This form is no longer active',
-    private: 'If you need help, contact the form admin.',
-    unknown: 'Your request could not be completed. Please try again.',
+    private:
+      'If you require further assistance, please contact the agency that gave you the form link.',
+    unknown: 'Something went wrong. Please try again.',
     auth: {
       notFound:
         'Could not find the form requested. Please refresh and try again.',
@@ -114,7 +115,7 @@ export const enSG: PublicForm = {
         unavailable:
           'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',
       },
-      generic: 'Your request could not be completed. Please try again.',
+      generic: 'Something went wrong. Please try again.',
       processingFailed: 'Your form could not be submitted. Please try again.',
       sendFailed:
         'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
@@ -146,7 +147,8 @@ export const enSG: PublicForm = {
     deleted: 'This form is no longer active',
     authFormMismatch:
       'You logged in for a different form. Log in again to continue.',
-    private: 'If you need help, contact the form admin.',
+    private:
+      'If you require further assistance, please contact the agency that gave you the form link.',
     takenDown:
       'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
 

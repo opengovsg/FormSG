@@ -442,7 +442,7 @@ describe('admin-form.settings.routes', () => {
       const { form, user } = await dbHandler.insertEmailForm()
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
       jest
         .spyOn(UserService, 'getPopulatedUserById')
@@ -579,7 +579,7 @@ describe('admin-form.settings.routes', () => {
       const { form, user } = await dbHandler.insertEmailForm()
       const session = await createAuthedSession(user.email, request)
       const expectedResponse = jsonParseStringify({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
       jest
         .spyOn(UserService, 'getPopulatedUserById')

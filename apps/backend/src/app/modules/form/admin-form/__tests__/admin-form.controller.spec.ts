@@ -8313,7 +8313,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
     })
   })
@@ -8486,7 +8486,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
     })
   })
@@ -9502,7 +9502,7 @@ describe('admin-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
 
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
     })
   })

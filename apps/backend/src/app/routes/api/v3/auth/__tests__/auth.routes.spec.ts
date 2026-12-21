@@ -417,9 +417,7 @@ describe('auth.routes', () => {
       // Assert
       expect(getAgencySpy).toHaveBeenCalled()
       expect(response.status).toEqual(500)
-      expect(response.body).toEqual(
-        'Your request could not be completed. Please try again.',
-      )
+      expect(response.body).toEqual('Something went wrong. Please try again.')
     })
 
     it('should return 422 when hash does not exist for body.otp', async () => {

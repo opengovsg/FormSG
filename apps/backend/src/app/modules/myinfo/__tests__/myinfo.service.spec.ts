@@ -203,7 +203,9 @@ describe('MyInfoServiceClass', () => {
         undefined,
       )
       expect(result._unsafeUnwrapErr()).toEqual(
-        new Error('Your form could not be submitted. Please try again.'),
+        new Error(
+          'Your Myinfo details could not be verified. Please try again.',
+        ),
       )
     })
   })

@@ -49,7 +49,7 @@ export class PrivateFormError extends ApplicationError {
    * @param formTitle Extra meta for form title
    */
   constructor(
-    message = 'If you need help, contact the form admin.',
+    message = 'If you require further assistance, please contact the agency that gave you the form link.',
     formTitle: string,
   ) {
     super(message, undefined, ErrorCodes.FORM_PRIVATE_FORM)

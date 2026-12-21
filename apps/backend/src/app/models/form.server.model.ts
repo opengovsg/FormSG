@@ -662,28 +662,28 @@ MultirespondentFormSchema.pre<IMultirespondentFormSchema>(
     if ((this.workflow?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be used on forms with workflow steps.',
+        'Payments cannot be enabled together with workflow steps.',
       )
       return next()
     }
     if ((this.emails?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be used with email notifications.',
+        'Payments cannot be enabled together with email notifications.',
       )
       return next()
     }
     if (this.stepOneEmailNotificationFieldId) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be used with email notifications.',
+        'Payments cannot be enabled together with email notifications.',
       )
       return next()
     }
     if (this.isSingleSubmission) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be used with single submission per NRIC/FIN/UEN.',
+        'Payments cannot be enabled together with single submission per NRIC/FIN/UEN.',
       )
       return next()
     }
@@ -991,7 +991,8 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       // the header is "{{ title }} is not available."
       inactiveMessage: {
         type: String,
-        default: 'If you need help, contact the form admin.',
+        default:
+          'If you require further assistance, please contact the agency that gave you the form link.',
       },
 
       isListed: {

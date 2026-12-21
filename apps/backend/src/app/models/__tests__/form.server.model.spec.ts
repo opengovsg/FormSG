@@ -87,7 +87,8 @@ const FORM_DEFAULTS = {
   authType: 'NIL',
   isSubmitterIdCollectionEnabled: false,
   isSingleSubmission: false,
-  inactiveMessage: 'If you need help, contact the form admin.',
+  inactiveMessage:
+    'If you require further assistance, please contact the agency that gave you the form link.',
   isListed: true,
   startPage: {
     colorTheme: 'blue',
@@ -1134,7 +1135,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be used on forms with workflow steps.',
+            'Payments cannot be enabled together with workflow steps.',
           )
         })
 
@@ -1149,7 +1150,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be used with email notifications.',
+            'Payments cannot be enabled together with email notifications.',
           )
         })
 
@@ -1164,7 +1165,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be used with email notifications.',
+            'Payments cannot be enabled together with email notifications.',
           )
         })
 
@@ -1198,7 +1199,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be used with single submission per NRIC/FIN/UEN.',
+            'Payments cannot be enabled together with single submission per NRIC/FIN/UEN.',
           )
         })
 
@@ -1218,7 +1219,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(form.save()).rejects.toThrow(
-            'Payments cannot be used on forms with workflow steps.',
+            'Payments cannot be enabled together with workflow steps.',
           )
         })
       })

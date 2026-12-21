@@ -191,16 +191,6 @@ describe('public form error metadata', () => {
     })
   })
 
-  it('keys the inactive message that older forms saved as their default', () => {
-    const error = new PrivateFormError(
-      'If you require further assistance, please contact the agency that gave you the form link.',
-      'Test form',
-    )
-    expect(mapRouteError(error).errorMessageKey).toBe(
-      'features.publicForm.backendErrors.private',
-    )
-  })
-
   it.each([
     new FormNotFoundError('Custom message'),
     new FormDeletedError('Custom message'),
@@ -217,13 +207,10 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.database'
     error.messageParams = { detail: 'original' }
     expect(
-      mapRouteError(
-        error,
-        'Your request could not be completed. Please try again.',
-      ),
+      mapRouteError(error, 'Something went wrong. Please try again.'),
     ).toEqual({
       statusCode: 500,
-      errorMessage: 'Your request could not be completed. Please try again.',
+      errorMessage: 'Something went wrong. Please try again.',
       errorMessageKey: 'features.publicForm.backendErrors.unknown',
     })
   })
@@ -254,7 +241,7 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.original'
     expect(mapRouteError(error)).toEqual({
       statusCode: 500,
-      errorMessage: 'Your request could not be completed. Please try again.',
+      errorMessage: 'Something went wrong. Please try again.',
       errorMessageKey: 'features.publicForm.backendErrors.unknown',
     })
   })

@@ -83,7 +83,7 @@ export const checkPaymentReceiptStatus: ControllerHandler<{
     .mapErr(() => {
       return res.status(StatusCodes.NOT_FOUND).json({
         message:
-          'Your proof of payment could not be retrieved. Please try again later.',
+          'Your proof of payment could not be retrieved. Please try again.',
       })
     })
 }

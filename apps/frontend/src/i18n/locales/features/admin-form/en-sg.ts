@@ -20,7 +20,7 @@ export const enSG = {
     submission: 'Form submission successful.',
   },
   backendErrors: {
-    unknown: 'Your request could not be completed. Please try again.',
+    unknown: 'Something went wrong. Please try again.',
     collaborators: {
       invalidEmail: 'Please enter a valid email',
     },

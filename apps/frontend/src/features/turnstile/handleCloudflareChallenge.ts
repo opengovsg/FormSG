@@ -32,11 +32,7 @@ export const handleCloudflareChallengeError = async (
                 reject(error)
               })
           } else {
-            reject(
-              new Error(
-                'Your request could not be completed. Please try again.',
-              ),
-            )
+            reject(new Error('Something went wrong. Please try again.'))
           }
         },
         onError: () => {
@@ -63,5 +59,5 @@ export const handleCloudflareChallengeError = async (
       })
     })
   }
-  return new Error('Your request could not be completed. Please try again.')
+  return new Error('Something went wrong. Please try again.')
 }

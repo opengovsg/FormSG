@@ -519,7 +519,7 @@ describe('admin-form.submissions.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Your request could not be completed. Please try again.',
+        message: 'Something went wrong. Please try again.',
       })
     })
   })

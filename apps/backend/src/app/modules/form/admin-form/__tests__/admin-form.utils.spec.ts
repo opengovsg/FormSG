@@ -640,7 +640,7 @@ describe('admin-form.utils', () => {
 
       expect(mapRouteError(new SubclassedFieldNotFoundError())).toEqual({
         statusCode: 500,
-        errorMessage: 'Your request could not be completed. Please try again.',
+        errorMessage: 'Something went wrong. Please try again.',
         errorMessageKey: 'features.adminForm.backendErrors.unknown',
       })
     })

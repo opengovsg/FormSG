@@ -130,8 +130,7 @@ export const genericErrorHandlerMiddleware: ErrorRequestHandler = (
   if (!err) {
     return next()
   } else {
-    const genericErrorMessage =
-      'Your request could not be completed. Please try again later.'
+    const genericErrorMessage = 'Something went wrong. Please try again later.'
 
     const log_meta = {
       action: 'genericErrorHandlerMiddleware',

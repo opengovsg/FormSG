@@ -209,7 +209,7 @@ export class MyInfoServiceClass {
           error,
         })
         return new DatabaseError(
-          'Your form could not be submitted. Please try again.',
+          'Your Myinfo details could not be verified. Please try again.',
         )
       },
     ).andThen((hashes) => {

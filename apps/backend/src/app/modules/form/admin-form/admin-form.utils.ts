@@ -269,7 +269,7 @@ const _mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Your request could not be completed. Please try again.',
+        errorMessage: 'Something went wrong. Please try again.',
         errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'unknown'),
       }
   }
