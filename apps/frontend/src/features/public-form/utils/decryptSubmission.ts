@@ -1,4 +1,4 @@
-import type { FieldResponsesV4, FormFieldsV3 } from '@opengovsg/formsg-sdk'
+import type { FieldResponsesV4 } from '@opengovsg/formsg-sdk'
 import { adaptV3ToV4, isFieldResponsesV4 } from '@opengovsg/formsg-sdk'
 import {
   EncryptedAttachmentContent,
@@ -11,8 +11,18 @@ import {
   FieldResponsesV3,
   PublicMultirespondentSubmissionDto,
 } from 'formsg-shared/types'
+import {
+  attachmentFileId,
+  getOrderedAttachmentFiles,
+  hasAttachmentFiles,
+  isMultiAttachmentField,
+  parseAttachmentId,
+} from 'formsg-shared/utils/attachment'
 
+import bufferToFile from '~utils/bufferToFile'
 import formsgSdk from '~utils/formSdk'
+
+import type { PreviousMultiAttachments } from './attachmentUploads'
 
 export type DecryptedSubmission = Omit<
   PublicMultirespondentSubmissionDto,
@@ -116,7 +126,7 @@ export const decryptSubmission = ({
 export const decryptAttachment = async (
   attachment: EncryptedFileContent,
   secretKey: string,
-): Promise<Uint8Array<ArrayBuffer> | null> => {
+): Promise<Uint8Array<ArrayBuffer>> => {
   if (!attachment) throw Error('Encrypted submission undefined')
   if (!secretKey) throw Error('Secret key undefined')
 
@@ -144,3 +154,54 @@ export const convertEncryptedAttachmentToFileContent = (
   nonce: encryptedAttachment.encryptedFile.nonce,
   binary: decodeBase64(encryptedAttachment.encryptedFile.binary),
 })
+
+export const decryptPreviousAttachments = async (
+  {
+    form_fields,
+    responses,
+    submissionSecretKey,
+  }: Pick<
+    DecryptedSubmission,
+    'form_fields' | 'responses' | 'submissionSecretKey'
+  >,
+  encrypted: Record<string, EncryptedFileContent>,
+) => {
+  const singles: Record<string, Uint8Array<ArrayBuffer>> = {}
+  const multiple: PreviousMultiAttachments = {}
+  const errors: { fieldId: string; error: unknown }[] = []
+  const decrypt = (id: string) =>
+    decryptAttachment(encrypted[id], submissionSecretKey)
+  const singleIds = Object.keys(encrypted).filter(
+    (id) => parseAttachmentId(id)?.fieldId === id,
+  )
+  const multiIds = form_fields
+    .filter(
+      (field) =>
+        isMultiAttachmentField(field) &&
+        hasAttachmentFiles(encrypted, field._id),
+    )
+    .map((field) => field._id)
+  await Promise.all(
+    [...singleIds, ...multiIds].map(async (fieldId) => {
+      try {
+        if (!hasAttachmentFiles(encrypted, fieldId)) {
+          singles[fieldId] = await decrypt(fieldId)
+          return
+        }
+        const files = getOrderedAttachmentFiles(responses[fieldId]?.answer)
+        if (!files?.length) throw new Error('Missing attachment names')
+        multiple[fieldId] = await Promise.all(
+          files.map(async ({ id, file }) =>
+            bufferToFile(
+              await decrypt(attachmentFileId(fieldId, id)),
+              file.filename,
+            ),
+          ),
+        )
+      } catch (error) {
+        errors.push({ fieldId, error })
+      }
+    }),
+  )
+  return { singles, multiple, errors }
+}

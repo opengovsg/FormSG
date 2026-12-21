@@ -251,6 +251,8 @@ export interface Fields {
   attachment: {
     info: string
     maximumSize: string
+    maximumSizeMultiple: string
+    allowMultiple: string
     restrictFileTypes: {
       title: string
       inputLabel: string
