@@ -7,10 +7,10 @@ import saveAs from 'file-saver'
 import JSZip from 'jszip'
 
 import { featureFlags } from 'formsg-shared/constants'
+import { sanitizeFilename } from 'formsg-shared/utils/filename'
 
 import { env } from '~/env'
 
-import { sanitizeFilename } from '~utils/sanitizeFilename'
 import { waitForMs } from '~utils/waitForMs'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
@@ -32,6 +32,11 @@ import { generateResponsePdfBlob } from '../../IndividualResponsePage/utils/gene
 
 import { CsvExportView } from './utils/csvExportView'
 import { downloadResponseAttachment } from './utils/downloadCsv'
+import {
+  getCsvFileName,
+  getOneZipCsvFileName,
+  getOneZipFileName,
+} from './utils/downloadFileNames'
 import { EncryptedResponseCsvGenerator } from './utils/EncryptedResponseCsvGenerator'
 import {
   FAILED_RESPONSE_NAME,
@@ -258,7 +263,7 @@ const useDecryptionWorkers = ({
         'abort',
         releaseZipSlotOnCancel,
       )
-      const csvFilename = `${adminForm.title}-${adminForm._id}.csv`
+      const csvFilename = getCsvFileName(adminForm.title, adminForm._id)
 
       const failedDownloads: FailedDownload[] = []
 
@@ -319,7 +324,7 @@ const useDecryptionWorkers = ({
             const pdfTitle = `${responseName}.pdf`
             for (const { filename, content } of files) {
               entries.push({
-                name: `${folderPath}${sanitizeFilename(filename)}`,
+                name: `${folderPath}${filename}`,
                 content,
               })
             }
@@ -327,9 +332,7 @@ const useDecryptionWorkers = ({
               for (const { filename, reason } of attachments.failed) {
                 addPlaceholder(
                   { refNo, name: filename, reason },
-                  `${folderPath}${getTombstoneName(
-                    sanitizeFilename(filename),
-                  )}`,
+                  `${folderPath}${getTombstoneName(filename)}`,
                 )
               }
             }
@@ -413,14 +416,16 @@ const useDecryptionWorkers = ({
         if (csvBlob) {
           await workerApi.add([
             {
-              name: sanitizeFilename(csvFilename),
+              name: sanitizeFilename(
+                getOneZipCsvFileName(adminForm.title, adminForm._id),
+              ),
               content: csvBlob,
             },
           ])
         }
         const { zip, bytesWritten, fileCount } = await workerApi.finish()
         if (freshAbortController.signal.aborted) return
-        saveAs(zip, `${adminForm.title}-${adminForm._id}.zip`)
+        saveAs(zip, getOneZipFileName(adminForm.title, adminForm._id))
         return { zipBytes: bytesWritten, zipFileCount: fileCount }
       }
 

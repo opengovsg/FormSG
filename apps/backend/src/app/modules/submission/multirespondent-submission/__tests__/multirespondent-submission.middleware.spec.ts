@@ -1,9 +1,11 @@
+import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
   isFieldResponsesV4,
 } from '@opengovsg/formsg-sdk/adapters'
 import { ObjectId } from 'bson'
+import crypto from 'crypto'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   BasicField,
@@ -13,12 +15,14 @@ import {
   MyInfoAttribute,
   MyInfoChildAttributes,
 } from 'formsg-shared/types'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import { StatusCodes } from 'http-status-codes'
-import { errAsync, ok, okAsync } from 'neverthrow'
+import { err, errAsync, ok, okAsync } from 'neverthrow'
 import nacl from 'tweetnacl'
 import { decodeBase64, encodeBase64, encodeUTF8 } from 'tweetnacl-util'
 
 import formsgSdk from 'src/app/config/formsg-sdk'
+import { createLoggerWithLabel } from 'src/app/config/logger'
 import {
   MyInfoHashDidNotMatchError,
   MyInfoMissingHashError,
@@ -32,7 +36,10 @@ import * as LogicAdaptor from 'src/app/utils/logic-adaptor'
 
 import * as FeatureFlagService from '../../../feature-flags/feature-flags.service'
 import * as FormService from '../../../form/form.service'
-import { SubmissionNotFoundError } from '../../submission.errors'
+import {
+  SubmissionNotFoundError,
+  ValidateFieldErrorV4,
+} from '../../submission.errors'
 import * as SubmissionService from '../../submission.service'
 import {
   generateHashedSubmitterId,
@@ -58,6 +65,13 @@ import {
 import * as MrfUtils from '../multirespondent-submission.utils'
 import * as stepToken from '../step-token'
 
+jest.mock('src/app/config/logger', () => {
+  const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
+  return {
+    ...jest.requireActual('src/app/config/logger'),
+    createLoggerWithLabel: () => logger,
+  }
+})
 jest.mock('../../../feature-flags/feature-flags.service')
 jest.mock('../../../form/form.service')
 jest.mock('../multirespondent-submission.service')
@@ -126,7 +140,7 @@ describe('Multirespondent Submission Middleware', () => {
         get: jest.fn(),
         headers: {},
         body: { responses: { [fieldId]: scanned } },
-        formsg: { formDef: { _id: new ObjectId() } },
+        formsg: { formDef: { _id: new ObjectId(), form_fields: [] } },
       }
       const next = jest.fn()
 
@@ -140,6 +154,133 @@ describe('Multirespondent Submission Middleware', () => {
         md5Hash: '5d41402abc4b2a76b9719d911017c592',
       })
       expect(next).toHaveBeenCalledWith()
+    })
+
+    describe('a later step', () => {
+      const fieldId = new ObjectId().toHexString()
+      const attachmentField = (allowMultiple: boolean) => ({
+        _id: fieldId,
+        fieldType: BasicField.Attachment,
+        allowMultiple,
+      })
+      const md5 = (content: Buffer) =>
+        crypto.createHash('md5').update(content).digest('hex')
+
+      const runLaterStep = async (
+        { allowMultipleThen, allowMultipleNow }: Record<string, boolean>,
+        answer: Record<string, unknown>,
+      ) => {
+        const response = {
+          fieldType: BasicField.Attachment,
+          answer,
+          provenance: {},
+        }
+        jest
+          .spyOn(
+            SubmissionService,
+            'triggerGuardDutyScanThenDownloadCleanFileChainV4',
+          )
+          .mockImplementation((file) =>
+            allowMultipleThen
+              ? okAsync({
+                  ...file,
+                  answer: {
+                    ...file.answer,
+                    content: Buffer.from(file.answer.filename),
+                  },
+                })
+              : okAsync(response as any),
+          )
+        const req = {
+          get: jest.fn(),
+          headers: {},
+          body: { responses: { [fieldId]: response } },
+          formsg: {
+            formDef: {
+              _id: new ObjectId(),
+              form_fields: [attachmentField(allowMultipleNow)],
+            },
+            snapshottedFormDef: {
+              form_fields: [attachmentField(allowMultipleThen)],
+            },
+          },
+        }
+        const res = expressHandler.mockResponse()
+        const next = jest.fn()
+
+        await scanAndRetrieveAttachments(req as any, res, next)
+
+        expect(res.status).not.toHaveBeenCalled()
+        expect(next).toHaveBeenCalledWith()
+        return req.body.responses[fieldId].answer
+      }
+
+      it('keeps one file sent before the field took several files', async () => {
+        const content = Buffer.from('%PDF-1.7')
+
+        const answer = await runLaterStep(
+          { allowMultipleThen: false, allowMultipleNow: true },
+          { value: 'report.pdf', content, hasBeenScanned: true },
+        )
+
+        expect(answer).toEqual({
+          value: 'report.pdf',
+          content,
+          hasBeenScanned: true,
+          md5Hash: md5(content),
+        })
+      })
+
+      it('keeps individual files when the live field switches to single upload', async () => {
+        const files = ['a.pdf', 'b.pdf'].map((name) => ({
+          name,
+          key: crypto.randomUUID(),
+        }))
+        const value = JSON.stringify(files)
+        const answer = await runLaterStep(
+          { allowMultipleThen: true, allowMultipleNow: false },
+          {
+            value,
+            filename: fieldId,
+            content: Buffer.alloc(0),
+            hasBeenScanned: false,
+          },
+        )
+
+        expect(
+          getOrderedAttachmentFiles(answer)?.map(({ order, file }) => ({
+            order,
+            file,
+          })),
+        ).toEqual(
+          files.map(({ name }, order) => ({
+            order,
+            file: {
+              filename: name,
+              hasBeenScanned: true,
+              md5Hash: md5(Buffer.from(name)),
+            },
+          })),
+        )
+        expect(answer).not.toHaveProperty('hasBeenScanned')
+      })
+
+      it('stores an ordinary attachment sent again unchanged as before', async () => {
+        const content = Buffer.from('%PDF-1.7')
+        const stepOneAnswer = {
+          value: 'report.pdf',
+          content,
+          hasBeenScanned: true,
+          md5Hash: md5(content),
+        }
+
+        const answer = await runLaterStep(
+          { allowMultipleThen: false, allowMultipleNow: false },
+          { ...stepOneAnswer },
+        )
+
+        expect(answer).toEqual(stepOneAnswer)
+      })
     })
   })
 
@@ -1261,6 +1402,8 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'MyInfo verification failed.',
+          messageKey:
+            'features.publicForm.backendErrors.submission.myInfo.failed',
           spcpSubmissionFailure: true,
         }),
       )
@@ -1356,6 +1499,8 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'MyInfo verification expired, please refresh and try again.',
+          messageKey:
+            'features.publicForm.backendErrors.submission.myInfo.expired',
           spcpSubmissionFailure: true,
         }),
       )
@@ -1805,12 +1950,10 @@ describe('Multirespondent Submission Middleware', () => {
       const runGate = async ({
         webhookUrl,
         webhookFormat,
-        flags = [],
       }: {
         webhookUrl?: string
         webhookFormat?: 'v1' | 'v4'
-        flags?: string[]
-      }) => {
+      } = {}) => {
         jest.mocked(adaptV4ToV3).mockClear()
         jest.mocked(adaptV4ToV3).mockReturnValue(V3_ADAPTED as any)
         jest.mocked(formsgSdk.cryptoV3.encrypt).mockClear()
@@ -1821,9 +1964,7 @@ describe('Multirespondent Submission Middleware', () => {
             webhook: { url: webhookUrl, isRetryEnabled: false, webhookFormat },
           }
         }
-        mockReq.growthbook.isOn = jest.fn((flag: string) =>
-          flags.includes(flag),
-        )
+        mockReq.growthbook.isOn = jest.fn(() => false)
         await encryptSubmission(mockReq, createMockRes() as any, jest.fn())
         return mockReq
       }
@@ -1864,7 +2005,7 @@ describe('Multirespondent Submission Middleware', () => {
         })
 
         it('no webhook URL is V4', async () => {
-          expectEncryptedAs(await runGate({ flags: [] }), 2)
+          expectEncryptedAs(await runGate(), 2)
         })
       })
 
@@ -1879,43 +2020,22 @@ describe('Multirespondent Submission Middleware', () => {
           )
         })
 
-        it('ignores webhookFormat and enableMrfWebhooks on generic (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: GENERIC_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
-
-        it('ignores webhookFormat and enableMrfWebhooks on zapier (V4 either way)', async () => {
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v1',
-              flags: [featureFlags.enableMrfWebhooks],
-            }),
-            2,
-          )
-          expectEncryptedAs(
-            await runGate({
-              webhookUrl: ZAPIER_URL,
-              webhookFormat: 'v4',
-              flags: [],
-            }),
-            2,
-          )
-        })
+        it.each([
+          ['generic', GENERIC_URL],
+          ['zapier', ZAPIER_URL],
+        ])(
+          'ignores webhookFormat on %s (V4 either way)',
+          async (_name, webhookUrl) => {
+            expectEncryptedAs(
+              await runGate({ webhookUrl, webhookFormat: 'v1' }),
+              2,
+            )
+            expectEncryptedAs(
+              await runGate({ webhookUrl, webhookFormat: 'v4' }),
+              2,
+            )
+          },
+        )
       })
     })
   })
@@ -2191,14 +2311,44 @@ describe('Multirespondent Submission Middleware', () => {
         }
         const mockNext = jest.fn()
 
+        const mockRes = createMockRes()
         await validateMultirespondentSubmission(
           mockReq,
-          createMockRes() as any,
+          mockRes as any,
           mockNext,
         )
 
-        return { responses: mockReq.body.responses, mockNext }
+        return { responses: mockReq.body.responses, mockNext, mockRes }
       }
+
+      it('logs field identifiers without returning them to the respondent', async () => {
+        const error = new ValidateFieldErrorV4(
+          'Invalid answer submitted',
+        ).withField({
+          _id: EDITABLE_FIELD_ID,
+          fieldType: BasicField.ShortText,
+        })
+        jest
+          .mocked(MrfUtils.validateMrfFieldResponses)
+          .mockReturnValueOnce(err(error))
+
+        const { mockRes } = await submitEditableFieldOnly(ALL_VISIBLE_FIELD_IDS)
+
+        expect(createLoggerWithLabel(module).error).toHaveBeenCalledWith({
+          message: 'Validation failed on incoming multirespondent submission',
+          meta: expect.objectContaining({
+            formId: MOCK_FORM_ID,
+            fieldId: EDITABLE_FIELD_ID,
+            fieldType: BasicField.ShortText,
+          }),
+          error,
+        })
+        expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST)
+        expect(mockRes.json).toHaveBeenCalledTimes(1)
+        expect(JSON.stringify(mockRes.json.mock.calls[0])).not.toMatch(
+          /fieldId|fieldType|field1/,
+        )
+      })
 
       it('puts back a non-editable answer that is still visible', async () => {
         const { responses, mockNext } = await submitEditableFieldOnly(
@@ -2294,6 +2444,72 @@ describe('Multirespondent Submission Middleware', () => {
       expect(mockReq.body.responses[NON_EDITABLE_FIELD_ID].provenance).toEqual({
         myinfoVerified: true,
       })
+    })
+
+    it('keeps every file of a re-submitted non-editable multi-file answer', async () => {
+      const [first, second] = [1, 2].map(() => new ObjectId().toHexString())
+      const files = {
+        [first]: {
+          order: 0,
+          value: { filename: 'a.pdf', hasBeenScanned: true, md5Hash: 'aa' },
+        },
+        [second]: {
+          order: 1,
+          value: { filename: 'b.pdf', hasBeenScanned: true, md5Hash: 'bb' },
+        },
+      }
+      const multiFileResponse = (answer: object) => ({
+        fieldType: BasicField.Attachment,
+        answer,
+        question: 'Non-editable Field',
+        provenance: {},
+      })
+      ;(
+        formsgSdk.cryptoV3.decryptFromSubmissionKey as jest.Mock
+      ).mockReturnValue({
+        responses: {
+          [EDITABLE_FIELD_ID]: MOCK_V4_ADAPTED_RESPONSES[EDITABLE_FIELD_ID],
+          [NON_EDITABLE_FIELD_ID]: multiFileResponse(files),
+        },
+        verified: {},
+        submissionSecretKey: '',
+      })
+      jest.mocked(isFieldResponsesV4).mockReturnValue(true)
+
+      const mockReq = createMockReq({
+        formId: MOCK_FORM_ID,
+        submissionId: MOCK_SUBMISSION_ID,
+      })
+      mockReq.body.responses = {
+        [EDITABLE_FIELD_ID]: MOCK_V4_ADAPTED_RESPONSES[EDITABLE_FIELD_ID],
+        [NON_EDITABLE_FIELD_ID]: multiFileResponse({
+          ...files,
+          filename: 'a.pdf;b.pdf',
+          content: [],
+        }),
+      }
+      mockReq.body.submissionSecretKey = 'submission-secret-key'
+      mockReq.formsg = {
+        formDef: {
+          _id: MOCK_FORM_ID,
+          form_fields: SNAPSHOT_FORM_FIELDS,
+          form_logics: [],
+          workflow: SNAPSHOT_WORKFLOW,
+        },
+        mrfSubmission: { ...MOCK_MRF_SUBMISSION_V1, mrfVersion: 2 },
+      }
+
+      const mockNext = jest.fn()
+      const mockRes = createMockRes()
+
+      await validateMultirespondentSubmission(mockReq, mockRes as any, mockNext)
+
+      expect(mockNext).toHaveBeenCalled()
+      expect(
+        getOrderedAttachmentFiles(
+          mockReq.body.responses[NON_EDITABLE_FIELD_ID].answer,
+        )?.map(({ id }) => id),
+      ).toEqual([first, second])
     })
 
     describe('step-token write-guard', () => {

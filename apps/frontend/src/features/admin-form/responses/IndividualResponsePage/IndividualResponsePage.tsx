@@ -43,6 +43,7 @@ import {
   getPendingResponseAtString,
   getStatusFromWorkflowStatus,
   hasWorkflowSteps,
+  hasWorkflowSubmission,
   MRF_STATUS,
 } from '../common/utils/mrfSubmissionView'
 import { SecretKeyVerification } from '../components/SecretKeyVerification'
@@ -176,11 +177,13 @@ const IndividualResponseContent = ({
 
   const { data: form } = useAdminForm()
 
-  const hasWorkflow = hasWorkflowSteps(form)
-
   const { user } = useUser()
   const { secretKey } = useStorageResponsesContext()
   const { data, isLoading, isError } = useIndividualSubmission()
+  // A response that went through a workflow keeps its workflow section after
+  // every step is deleted; its actions run on the workflow saved with it.
+  const hasWorkflow =
+    hasWorkflowSteps(form) || hasWorkflowSubmission([{ mrf: data?.mrf }])
   const isWorkflowActionsOn = useWorkflowActionsGate()
 
   // Logic to determine which key to use to decrypt attachments.
@@ -193,16 +196,26 @@ const IndividualResponseContent = ({
         ? secretKey
         : data.submissionSecretKey
 
-  const attachmentDownloadUrls = useMemo(() => {
+  const { attachmentDownloadUrls, attachmentCount } = useMemo(() => {
     const attachmentDownloadUrls = new Map()
-    data?.responses.forEach(({ questionNumber, downloadUrl, answer }) => {
-      if (!questionNumber || !downloadUrl || !answer) return
-      attachmentDownloadUrls.set(questionNumber, {
-        url: downloadUrl,
-        filename: answer,
-      })
-    })
-    return attachmentDownloadUrls
+    let attachmentCount = 0
+    data?.responses.forEach(
+      ({ questionNumber, downloadUrl, answer, files }) => {
+        if (!questionNumber) return
+        if (files) {
+          attachmentDownloadUrls.set(questionNumber, { files })
+          attachmentCount += files.length
+          return
+        }
+        if (!downloadUrl || !answer) return
+        attachmentDownloadUrls.set(questionNumber, {
+          url: downloadUrl,
+          filename: answer,
+        })
+        attachmentCount += 1
+      },
+    )
+    return { attachmentDownloadUrls, attachmentCount }
   }, [data?.responses])
 
   const { downloadAttachmentsAsZipMutation } = useMutateDownloadAttachments()
@@ -355,7 +368,7 @@ const IndividualResponseContent = ({
             >
               {t(
                 'features.adminForm.responses.individualResponse.downloadAttachmentsAsZip',
-                { attachmentSize: attachmentDownloadUrls.size },
+                { attachmentSize: attachmentCount },
               )}
             </Button>
           </Skeleton>

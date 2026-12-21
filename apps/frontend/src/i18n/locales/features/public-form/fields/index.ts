@@ -21,7 +21,8 @@ export interface Fields {
     fileUploaderLink: string
     dragAndDrop: string
     dragActive: string
-    maxFileSize: string
+    attachmentSizeCounter: string
+    maxAttachmentSize: string
     fileConstraintsText: string
     ariaLabelRemove: string
     ariaLabelReplace: string
@@ -31,10 +32,16 @@ export interface Fields {
       fileInvalidType: string
       fileTypeNotAllowed: string
       tooManyFiles: string
+      tooManyAttachments: string
+      duplicateFilename: string
+      invalidFilename: string
+      totalSizeTooLarge: string
       zipFileInvalidType: string
+      zipLimitExceeded: string
       zipParsing: string
       imageProcessingError: string
       fileReadError: string
+      fileReadErrorWithName: string
     }
   }
   verification: {

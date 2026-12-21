@@ -6,6 +6,7 @@ import { useThrottle } from 'react-use'
 import {
   Box,
   CheckboxGroup,
+  Divider,
   Flex,
   MenuButton,
   MenuList,
@@ -113,11 +114,29 @@ const DownloadSelector = ({
   const onlyDownloadCsv = !isCsvConfirmed && isCsvOnlyDownload(downloadOptions)
   const isDownloadOptionSelected =
     isDownloadCsv || isDownloadAttachments || isDownloadPdf
+  const isAllSelected = isDownloadCsv && isDownloadAttachments && isDownloadPdf
 
   return (
     <Stack>
       <CheckboxGroup value={['csv', 'attachments']}>
-        <Stack direction="column">
+        <Stack direction="column" spacing={0}>
+          <Checkbox
+            px="1rem"
+            py="0.75rem"
+            isChecked={isAllSelected}
+            isIndeterminate={isDownloadOptionSelected && !isAllSelected}
+            onChange={() =>
+              setDownloadOptions({
+                ...downloadOptions,
+                isDownloadCsv: !isAllSelected,
+                isDownloadAttachments: !isAllSelected,
+                isDownloadPdf: !isAllSelected,
+              })
+            }
+          >
+            {t('all')}
+          </Checkbox>
+          <Divider />
           <DownloadSelectorCheckbox
             optionText={t('csv')}
             isChecked={isDownloadCsv}

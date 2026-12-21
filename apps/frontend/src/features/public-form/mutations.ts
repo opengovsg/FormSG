@@ -10,11 +10,14 @@ import {
 import { useToast } from '~hooks/useToast'
 
 import { useStorePrefillQuery } from './hooks/useStorePrefillQuery'
+import {
+  prepareAttachmentUploads,
+  type PreviousMultiAttachments,
+} from './utils/attachmentUploads'
 import { setExpectedAuthFormId } from './utils/authRedirectStorage'
+import { uploadAttachments } from './utils/uploadAttachments'
 import {
   FieldIdToQuarantineKeyType,
-  getAttachmentPresignedPostData,
-  getAttachmentSizes,
   getMrfStepAuthRedirectUrl,
   getPublicFormAuthRedirectUrl,
   logoutMrfStep,
@@ -29,7 +32,6 @@ import {
   submitStorageModeForm,
   submitStorageModeFormWithFetch,
   updateMultirespondentSubmission,
-  uploadAttachmentToQuarantine,
 } from './PublicFormService'
 
 /** The pending step of an MRF submission, whose login replaces Step 1's. */
@@ -101,6 +103,7 @@ export const usePublicFormMutations = (
   submissionId?: string,
   submissionSecretKey?: string,
   stepToken?: string,
+  previousFiles?: PreviousMultiAttachments,
 ) => {
   const submitEmailModeFormMutation = useMutation(
     (args: Omit<SubmitEmailFormArgs, 'formId'>) => {
@@ -124,72 +127,19 @@ export const usePublicFormMutations = (
     ) => Promise<SubmissionResponseDto>,
   ) =>
     useMutation(async (args: Omit<SubmitStorageFormClearArgs, 'formId'>) => {
-      const attachmentSizes = await getAttachmentSizes(args)
-      // If there are no attachments, submit form without virus scanning by passing in empty list
-      if (attachmentSizes.length === 0) {
-        return f({
-          ...args,
-          fieldIdToQuarantineKeyMap: [],
-          formId,
-          submissionId,
-        })
-      }
-      // Step 1: Get presigned post data for all attachment fields
-      return (
-        getAttachmentPresignedPostData({ ...args, formId, attachmentSizes })
-          .then(
-            // Step 2: Upload attachments to quarantine bucket asynchronously
-            (fieldToPresignedPostDataMap) =>
-              Promise.all(
-                fieldToPresignedPostDataMap.map(
-                  async (fieldToPresignedPostData) => {
-                    const attachmentFile =
-                      args.formInputs[fieldToPresignedPostData.id]
-
-                    // Check if response is a File object (from an attachment field)
-                    if (!(attachmentFile instanceof File))
-                      throw new Error('Field is not attachment')
-
-                    const uploadResponse = await uploadAttachmentToQuarantine(
-                      fieldToPresignedPostData.presignedPostData,
-                      attachmentFile,
-                    )
-
-                    // If status code is not 200-299, throw error
-                    if (
-                      uploadResponse.status < 200 ||
-                      uploadResponse.status > 299
-                    )
-                      throw new Error(
-                        `Attachment upload failed - ${uploadResponse.statusText}`,
-                      )
-
-                    const quarantineBucketKey =
-                      fieldToPresignedPostData.presignedPostData.fields.key
-
-                    if (!quarantineBucketKey)
-                      throw new Error(
-                        'key is not defined in presigned post data',
-                      )
-
-                    return {
-                      fieldId: fieldToPresignedPostData.id,
-                      quarantineBucketKey,
-                    } as FieldIdToQuarantineKeyType
-                  },
-                ),
-              ),
-          )
-          // Step 3: Submit form with keys to quarantine bucket attachments
-          .then((fieldIdToQuarantineKeyMap) => {
-            return f({
-              ...args,
-              fieldIdToQuarantineKeyMap,
-              formId,
-              submissionId,
-            })
-          })
+      const { uploads, answers } = prepareAttachmentUploads(
+        args.formFields,
+        args.formInputs,
+        submissionId ? previousFiles : undefined,
       )
+      return f({
+        ...args,
+        formId,
+        submissionId,
+        fieldIdToQuarantineKeyMap: answers(
+          await uploadAttachments(formId, uploads),
+        ),
+      })
     })
 
   const submitStorageModeFormMutation =

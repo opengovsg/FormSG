@@ -21,6 +21,7 @@ import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as FeatureFlagService from '../../feature-flags/feature-flags.service'
 import { JoiPaymentProduct } from '../../form/admin-form/admin-form.payments.constants'
@@ -28,6 +29,11 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import * as PaymentsService from '../../payments/payments.service'
+import {
+  addAttachmentFiles,
+  getMultiAttachmentQuestionNumbers,
+  toEmailAttachments,
+} from '../attachments'
 import { IPopulatedStorageFormWithResponsesAndHash } from '../email-submission/email-submission.types'
 import {
   checkLoginIdentityAnswers,
@@ -316,8 +322,10 @@ export const validatePaymentSubmission = async (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'The payment settings in this form have been updated. Please refresh and try again.',
-        errorMessageKey:
-          'features.publicForm.backendErrors.submission.payment.settingsUpdated',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'payment.settingsUpdated',
+        ),
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -488,8 +496,7 @@ export const encryptSubmission = async (
 
   // Populate attachment map
   req.body.responses.filter(isAttachmentResponse).forEach((response) => {
-    const fieldId = response._id
-    attachmentsMap[fieldId] = response.content
+    addAttachmentFiles(attachmentsMap, response._id, response.content)
   })
 
   const encryptedAttachments =
@@ -503,15 +510,20 @@ export const encryptSubmission = async (
   // but attachments are stripped here. To ensure that users receive their
   // attachments in the autoreply we keep the attachments in req.formsg
   if (req.formsg) {
+    const questionNumbers = getMultiAttachmentQuestionNumbers(
+      req.formsg.formDef,
+      req.body.responses,
+    )
     req.formsg.unencryptedAttachments = req.body.responses
       .filter(isAttachmentResponse)
-      .map((response) => {
-        return {
+      .flatMap((response) =>
+        toEmailAttachments({
           filename: response.filename,
           content: response.content,
           fieldId: response._id,
-        }
-      })
+          questionNumber: questionNumbers.get(response._id),
+        }),
+      )
   }
 
   const strippedBodyResponses = req.body.responses.map((response) => {
@@ -680,6 +692,7 @@ export const createFormsgAndRetrieveForm = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'Form does not have a public key',
+      messageKey: i18nKey(ErrorPrefix.Submission, 'missingPublicKey'),
     })
   }
 

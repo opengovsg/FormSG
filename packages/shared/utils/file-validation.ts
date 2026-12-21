@@ -93,14 +93,14 @@ export const VALID_WHITELIST_FILE_EXTENSIONS = ['.csv']
  * Extracts the file extension of a given filename.
  *
  * @param filename name of the file to check the extension for
- * @return the file extension if it exists, otherwise an empty string.
+ * @return the lowercase file extension if it exists, otherwise an empty string.
  */
 export const getFileExtension = (filename: string): string => {
   const splits = filename.split('.')
   if (splits.length < 2) {
     return ''
   }
-  return `.${splits[splits.length - 1]}`
+  return `.${splits[splits.length - 1].toLowerCase()}`
 }
 
 /**
@@ -112,11 +112,6 @@ export const getFileExtension = (filename: string): string => {
  */
 export const isInvalidFileExtension = (ext: string): boolean =>
   !VALID_EXTENSIONS.includes(ext.toLowerCase())
-
-export const normaliseFileType = (fileType: string): string => {
-  const lowerCased = fileType.trim().toLowerCase()
-  return lowerCased.startsWith('.') ? lowerCased : `.${lowerCased}`
-}
 
 export const allowsEveryFileType = (allowedFileTypes: string[] = []) =>
   allowedFileTypes.length === 0
@@ -135,7 +130,7 @@ export const isAllowedFileType = (
 ): boolean =>
   allowsEveryFileType(allowedFileTypes) ||
   (!hasControlCharacters(filename) &&
-    allowedFileTypes.includes(getFileExtension(filename).toLowerCase()))
+    allowedFileTypes.includes(getFileExtension(filename)))
 
 /**
  * Dives into a zip file and recursively checks if it contains
@@ -160,12 +155,17 @@ type ChunkStream = {
   resume(): ChunkStream
 }
 
+export type ZipBudget = { entryCount: number; unzippedBytes: number }
+
+export const createZipBudget = (): ZipBudget => ({
+  entryCount: 0,
+  unzippedBytes: 0,
+})
+
 export const getInvalidFileExtensionsInZip = (
   file: Blob | Buffer,
+  budget = createZipBudget(),
 ): Promise<string[]> => {
-  let entryCount = 0
-  let unzippedBytes = 0
-
   const unzipWithinLimit = (
     fileEntry: JSZip.JSZipObject,
   ): Promise<Uint8Array> =>
@@ -179,8 +179,8 @@ export const getInvalidFileExtensionsInZip = (
       ).internalStream('uint8array')
       stream
         .on('data', (chunk) => {
-          unzippedBytes += chunk.length
-          if (unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
+          budget.unzippedBytes += chunk.length
+          if (budget.unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
             stream.pause()
             chunks.length = 0
             return reject(new Error('Zip file is too large when unzipped'))
@@ -210,8 +210,8 @@ export const getInvalidFileExtensionsInZip = (
     }
     const zip = await JSZip.loadAsync(file)
     const fileEntries = zip.filter((_relativePath, fileEntry) => !fileEntry.dir)
-    entryCount += fileEntries.length
-    if (entryCount > MAX_ZIP_ENTRY_COUNT) {
+    budget.entryCount += fileEntries.length
+    if (budget.entryCount > MAX_ZIP_ENTRY_COUNT) {
       throw new Error('Zip file has too many entries')
     }
     const invalidFileExtensions: (string | string[] | Promise<string[]>)[] = []

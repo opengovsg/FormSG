@@ -37,6 +37,7 @@ import {
   LogicDto,
   LogicType,
   MultirespondentFormSettings,
+  PaymentCardBrands,
   PaymentChannel,
   PaymentType,
   PublicMultirespondentFormDto,
@@ -45,6 +46,7 @@ import {
   StorageFormSettings,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { reorder } from 'formsg-shared/utils/immutable-array-fns'
 import { getApplicableIfStates } from 'formsg-shared/utils/logic'
 import {
@@ -257,6 +259,19 @@ export const formPaymentsChannelSchema = {
     type: [String],
     default: [],
   },
+  mcc_by_card_brand: Object.fromEntries(
+    PaymentCardBrands.map((brand) => [
+      brand,
+      {
+        type: String,
+        validate: [
+          (value: string | null | undefined) =>
+            value == null || /^\d{4}$/.test(value),
+          `mcc_by_card_brand.${brand} must be a four-digit merchant category code.`,
+        ],
+      },
+    ]),
+  ),
 }
 
 export const formBusinessSchema = {
@@ -1254,6 +1269,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       const encryptedFormPublicView = {
         ...encryptFormPublicViewFields,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')
@@ -1282,6 +1298,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         ...mrfPublicViewFields,
         workflow: strippedWorkflow,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')

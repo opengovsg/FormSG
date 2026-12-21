@@ -80,7 +80,6 @@ const GENERIC_URL = 'https://example.com/hook'
 const growthbook = new GrowthBook()
 const setSharedAttachmentBucketFlag = (on: boolean) =>
   growthbook.setFeatures({
-    [featureFlags.enableMrfWebhooks]: { defaultValue: true },
     [featureFlags.mrfV1AttachmentsSharedBucket]: { defaultValue: on },
   })
 

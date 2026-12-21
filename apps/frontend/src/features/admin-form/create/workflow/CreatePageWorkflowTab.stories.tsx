@@ -49,10 +49,22 @@ const buildMswRoutes = (
 
 const GUIDED_SETUP_KEY = `${GUIDED_WORKFLOW_MODE_KEY_PREFIX}${MOCK_USER._id}`
 
+const withGuidedMode = (isOffered: boolean) => {
+  const growthbook = new GrowthBook({
+    features: { [featureFlags.mrfGuidedMode]: { defaultValue: isOffered } },
+  })
+  return (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={growthbook}>
+      <Story />
+    </GrowthBookProvider>
+  )
+}
+
 export default {
   title: 'Pages/AdminFormPage/Create/WorkflowTab',
   component: CreatePageWorkflowTab,
   decorators: [
+    withGuidedMode(true),
     withCreatePageSidebar,
     StoryRouter({ initialEntries: ['/12345'], path: '/:formId' }),
   ],
@@ -277,6 +289,7 @@ const FORM_WITH_WORKFLOW: Partial<AdminFormDto> = {
 
 const Template: StoryFn = () => <CreatePageWorkflowTab />
 export const NoWorkflow = Template.bind({})
+NoWorkflow.decorators = [withGuidedMode(false)]
 NoWorkflow.parameters = {
   argos: { modes: viewportModes('mobile') },
   msw: {
@@ -290,7 +303,11 @@ NoWorkflow.parameters = {
   },
 }
 
+export const NoWorkflowGuidedModeOffered = Template.bind({})
+NoWorkflowGuidedModeOffered.parameters = NoWorkflow.parameters
+
 export const NoWorkflowFormOpen = Template.bind({})
+NoWorkflowFormOpen.decorators = NoWorkflow.decorators
 NoWorkflowFormOpen.parameters = {
   msw: {
     handlers: {
@@ -333,6 +350,10 @@ WithWorkflow.parameters = {
       'The whole step card is clickable and shows a hover affordance (border, background, pencil tint). Hover only appears in the canvas, as there is no pseudo-state addon.',
   },
 }
+
+export const WithWorkflowGuidedModeNotOffered = Template.bind({})
+WithWorkflowGuidedModeNotOffered.decorators = NoWorkflow.decorators
+WithWorkflowGuidedModeNotOffered.parameters = WithWorkflow.parameters
 
 export const MobileWithWorkflow = Template.bind({})
 MobileWithWorkflow.parameters = {
@@ -627,6 +648,7 @@ SingleStepPlumberWebhook.parameters = webhookWorkflowParameters(
 )
 
 export const NoWorkflowGenericWebhook = Template.bind({})
+NoWorkflowGenericWebhook.decorators = NoWorkflow.decorators
 NoWorkflowGenericWebhook.parameters = webhookWorkflowParameters(
   'https://example.com/webhook',
   [],
@@ -641,6 +663,7 @@ SingleStepV4Webhook.parameters = webhookWorkflowParameters(
 
 const stepLoginFlags = new GrowthBook({
   features: {
+    [featureFlags.mrfGuidedMode]: { defaultValue: true },
     [featureFlags.mrfStepLogin]: { defaultValue: true },
     [featureFlags.workflowBuilderRedesignAccordion]: { defaultValue: true },
     [featureFlags.isNricFieldEnabled]: { defaultValue: true },

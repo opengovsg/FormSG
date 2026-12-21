@@ -315,6 +315,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(MockSubService.getSubmissionMetadata).not.toHaveBeenCalled()
       expect(MockSubService.getSubmissionMetadataList).not.toHaveBeenCalled()
@@ -348,6 +349,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(MockSubService.getSubmissionMetadata).not.toHaveBeenCalled()
       expect(MockSubService.getSubmissionMetadataList).not.toHaveBeenCalled()
@@ -883,6 +885,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(MockSubService.getEncryptedSubmissionData).not.toHaveBeenCalled()
     })
@@ -932,6 +935,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(MockSubService.getEncryptedSubmissionData).not.toHaveBeenCalled()
     })
@@ -1207,6 +1211,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(
         MockEncryptSubService.checkFormIsEncryptMode,
@@ -1233,6 +1238,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(
         MockEncryptSubService.checkFormIsEncryptMode,

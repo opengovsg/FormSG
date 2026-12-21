@@ -5,6 +5,8 @@ import { OTP_REGEX } from 'formsg-shared/constants'
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { attachErrorI18nByCode, buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import { IntranetService } from '../intranet/intranet.service'
@@ -34,9 +36,9 @@ export const withUserAuthentication: ControllerHandler = (req, res, next) => {
   if (isUserInSession(req.session)) {
     return next()
   }
-  const { errorMessage, statusCode } = mapRouteError(new UnauthorizedError())
+  const errorResponse = mapRouteError(new UnauthorizedError())
 
-  return res.status(statusCode).json({ message: errorMessage })
+  return res.status(errorResponse.statusCode).json(buildErrorDto(errorResponse))
 }
 
 /**
@@ -83,38 +85,40 @@ export const logAdminAction: ControllerHandler<{ formId: string }> = async (
   return next()
 }
 
+const emailValidator = Joi.string()
+  .required()
+  .email()
+  .message('Please enter a valid email')
+  .lowercase()
+
 export const validateCheckUserParams = celebrate({
-  [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-  }),
+  [Segments.BODY]: Joi.object().keys({ email: emailValidator }),
 })
 
+const loginEmailValidator = attachErrorI18nByCode(emailValidator, (code) =>
+  code === 'string.email'
+    ? { messageKey: i18nKey(ErrorPrefix.Auth, 'invalidEmail') }
+    : undefined,
+)
+
 export const validateLoginSendOtpParams = celebrate({
-  [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-  }),
+  [Segments.BODY]: Joi.object().keys({ email: loginEmailValidator }),
 })
 
 export const validateVerifyOtpParams = celebrate({
   [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-    otp: Joi.string()
-      .required()
-      .uppercase()
-      .regex(OTP_REGEX)
-      .message('Please enter a valid OTP'),
+    email: loginEmailValidator,
+    otp: attachErrorI18nByCode(
+      Joi.string()
+        .required()
+        .uppercase()
+        .regex(OTP_REGEX)
+        .message('Please enter a valid OTP'),
+      (code) =>
+        code === 'string.pattern.base'
+          ? { messageKey: i18nKey(ErrorPrefix.Auth, 'invalidOtpFormat') }
+          : undefined,
+    ),
   }),
 })
 

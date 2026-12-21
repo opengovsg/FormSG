@@ -1,10 +1,10 @@
 import JSZip from 'jszip'
 
-import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 
 import {
+  createZipBudget,
   getFileExtension,
   getInvalidFileExtensionsInZip,
   isAllowedFileType,
@@ -12,7 +12,6 @@ import {
   MAX_ZIP_ENTRY_COUNT,
   MAX_ZIP_UNZIPPED_BYTES,
   MAX_ZIP_NESTING_DEPTH,
-  normaliseFileType,
   validateAllowedFileTypes,
 } from '../file-validation'
 
@@ -21,7 +20,7 @@ const RESOURCES = path.join(__dirname, '../../../../__tests__/resources')
 describe('File validation utils', () => {
   describe('getFileExtension', () => {
     it('should handle file name with extension', () => {
-      const actual = getFileExtension('image.jpg')
+      const actual = getFileExtension('image.JPG')
       expect(actual).toEqual('.jpg')
     })
 
@@ -60,13 +59,6 @@ describe('File validation utils', () => {
     it('should return true when given invalid extension that is mixed case', () => {
       const actual = isInvalidFileExtension('.sPoNgEbOb')
       expect(actual).toEqual(true)
-    })
-  })
-
-  describe('normaliseFileType', () => {
-    it('should lower-case and add a leading dot', () => {
-      expect(normaliseFileType(' PDF ')).toEqual('.pdf')
-      expect(normaliseFileType('.Docx')).toEqual('.docx')
     })
   })
 
@@ -140,7 +132,7 @@ describe('File validation utils', () => {
         .generateAsync({ type: 'nodebuffer' })
       for (let i = 0; i < depth; i++) {
         inner = await new JSZip()
-          .file(`level-${i}.zip`, inner)
+          .file(`level-${i}.ZiP`, inner)
           .generateAsync({ type: 'nodebuffer' })
       }
       return inner
@@ -213,6 +205,22 @@ describe('File validation utils', () => {
       )
     })
 
+    it('should reject when zips sharing a budget together unzip past the size limit', async () => {
+      const file = await new JSZip()
+        .file('a.zip', await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES * 0.6), {
+          compression: 'DEFLATE',
+        })
+        .generateAsync({ type: 'nodebuffer' })
+      const budget = createZipBudget()
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, budget),
+      ).resolves.toEqual([])
+      await expect(getInvalidFileExtensionsInZip(file, budget)).rejects.toThrow(
+        'Zip file is too large when unzipped',
+      )
+    })
+
     it('should accept a nested zip that unzips within the size limit', async () => {
       const zip = new JSZip().file(
         'ok.zip',
@@ -225,12 +233,13 @@ describe('File validation utils', () => {
     })
 
     it('should accept a 20MB upload nested as deep as allowed', async () => {
+      // STORE keeps each nested zip near 20 MB so all three count toward the limit.
       let file = await new JSZip()
-        .file('photo.jpg', crypto.randomBytes(20 * 1024 * 1024))
+        .file('photo.jpg', Buffer.alloc(20 * 1024 * 1024))
         .generateAsync({ type: 'nodebuffer' })
       for (let i = 0; i < MAX_ZIP_NESTING_DEPTH; i++) {
         file = await new JSZip()
-          .file(`level-${i}.zip`, file, { compression: 'DEFLATE' })
+          .file(`level-${i}.zip`, file, { compression: 'STORE' })
           .generateAsync({ type: 'nodebuffer' })
       }
 

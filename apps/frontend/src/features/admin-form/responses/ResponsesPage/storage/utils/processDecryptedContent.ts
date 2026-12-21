@@ -6,12 +6,15 @@ import {
 } from '@opengovsg/formsg-sdk'
 
 import { BasicField, FormFieldDto, LogicDto } from 'formsg-shared/types'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import { flattenV4ToFormFields } from 'formsg-shared/utils/flatten-v4-to-v1'
 import {
   SgidFieldTitle,
   SPCPFieldTitle,
   VerifiedKeys,
 } from 'formsg-shared/utils/verified-content'
+
+import { FormFieldWithFileIds } from './augmentDecryptedResponses'
 
 /**
  * Returns a verifiedFormField matching the given verifiedKey containing the given value.
@@ -137,11 +140,20 @@ export const processDecryptedContentV4 = (
   formLogics: LogicDto[],
   responses: FieldResponsesV4,
   verified?: Record<string, string>,
-): VerifiedFormField[] => {
+): FormFieldWithFileIds[] => {
   const v1Fields = flattenV4ToFormFields({
     v4Responses: responses,
     formFields,
     formLogics,
-  }) as unknown as VerifiedFormField[]
+  }) as unknown as FormFieldWithFileIds[]
+  for (const field of v1Fields) {
+    const files = getOrderedAttachmentFiles(responses[field._id]?.answer)
+    if (files) {
+      field.attachmentFiles = files.map(({ id, file }) => ({
+        id,
+        filename: file.filename,
+      }))
+    }
+  }
   return verified ? v1Fields.concat(convertToResponseArray(verified)) : v1Fields
 }

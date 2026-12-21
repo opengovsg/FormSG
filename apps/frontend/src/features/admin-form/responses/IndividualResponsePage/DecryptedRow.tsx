@@ -80,6 +80,40 @@ const DecryptedTableRow = ({ row }: DecryptedRowBaseProps): JSX.Element => {
   )
 }
 
+const AttachmentDownloadLink = ({
+  fileName,
+  isLoading,
+  isDisabled,
+  onClick,
+}: {
+  fileName: string
+  isLoading: boolean
+  isDisabled: boolean
+  onClick: () => void
+}) => {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="link"
+      aria-label={t(
+        'features.adminForm.responses.individualResponse.decryptedAttachment.aria',
+        { fileName },
+      )}
+      isDisabled={isDisabled}
+      onClick={onClick}
+      rightIcon={
+        isLoading ? (
+          <Spinner fontSize="1.5rem" />
+        ) : (
+          <BiDownload fontSize="1.5rem" />
+        )
+      }
+    >
+      {fileName}
+    </Button>
+  )
+}
+
 const DecryptedAttachmentRow = ({
   row,
   attachmentDecryptionKey,
@@ -104,25 +138,48 @@ const DecryptedAttachmentRow = ({
       <Text textStyle="body-1">
         {keepV4ResponseFormat ? `${t('features.common.filename')}: ` : null}
         {row.answer && (
-          <Button
-            variant="link"
-            aria-label={t(
-              'features.adminForm.responses.individualResponse.decryptedAttachment.aria',
-            )}
+          <AttachmentDownloadLink
+            fileName={row.answer}
+            isLoading={downloadAttachmentMutation.isLoading}
             isDisabled={downloadAttachmentMutation.isLoading}
             onClick={handleDownload}
-            rightIcon={
-              downloadAttachmentMutation.isLoading ? (
-                <Spinner fontSize="1.5rem" />
-              ) : (
-                <BiDownload fontSize="1.5rem" />
-              )
-            }
-          >
-            {row.answer}
-          </Button>
+          />
         )}
       </Text>
+    </Stack>
+  )
+}
+
+const DecryptedMultiAttachmentRow = ({
+  row,
+  attachmentDecryptionKey,
+  files,
+}: DecryptedRowProps & { files: { url: string; filename: string }[] }) => {
+  const { downloadAttachmentMutation } = useMutateDownloadAttachments()
+
+  return (
+    <Stack>
+      <DecryptedQuestionLabel row={row} />
+      <Stack spacing="0.25rem" align="flex-start">
+        {files.map(({ filename, url }) => (
+          <AttachmentDownloadLink
+            key={filename}
+            fileName={filename}
+            isLoading={
+              downloadAttachmentMutation.isLoading &&
+              downloadAttachmentMutation.variables?.fileName === filename
+            }
+            isDisabled={downloadAttachmentMutation.isLoading}
+            onClick={() =>
+              downloadAttachmentMutation.mutate({
+                url,
+                fileName: filename,
+                secretKey: attachmentDecryptionKey,
+              })
+            }
+          />
+        ))}
+      </Stack>
     </Stack>
   )
 }
@@ -154,7 +211,13 @@ export const DecryptedRow = memo(
       case BasicField.Section:
         return <DecryptedHeaderRow row={row} />
       case BasicField.Attachment:
-        return (
+        return row.files ? (
+          <DecryptedMultiAttachmentRow
+            row={row}
+            attachmentDecryptionKey={attachmentDecryptionKey}
+            files={row.files}
+          />
+        ) : (
           <DecryptedAttachmentRow
             row={row}
             attachmentDecryptionKey={attachmentDecryptionKey}

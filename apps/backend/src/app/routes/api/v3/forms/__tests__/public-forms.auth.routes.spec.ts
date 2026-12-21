@@ -1,3 +1,5 @@
+/// <reference types="jest" />
+
 import { setupApp } from '__tests__/integration/helpers/express-setup'
 import { buildCelebrateError } from '__tests__/unit/backend/helpers/celebrate'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
@@ -185,6 +187,7 @@ describe('public-form.auth.routes', () => {
       const expectedResponse = jsonParseStringify({
         message:
           'Please ensure that the form has authentication enabled. Please refresh and try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.authTypeMismatch',
       })
 
       // Act
@@ -227,6 +230,7 @@ describe('public-form.auth.routes', () => {
       const expectedResponse = jsonParseStringify({
         message:
           'Could not find the form requested. Please refresh and try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.notFound',
       })
 
       // Act
@@ -250,6 +254,7 @@ describe('public-form.auth.routes', () => {
       })
       const expectedResponse = jsonParseStringify({
         message: 'Sorry, something went wrong. Please try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.unknown',
       })
       jest
         .spyOn(FormService, 'retrieveFullFormById')
@@ -276,6 +281,7 @@ describe('public-form.auth.routes', () => {
       })
       const expectedResponse = jsonParseStringify({
         message: 'Sorry, something went wrong. Please try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.unknown',
       })
       jest
         .spyOn(SpOidcServiceClass.prototype, 'createRedirectUrl')

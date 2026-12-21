@@ -1,16 +1,15 @@
 export const featureFlags = {
+  adminFeedbackEaseOfUse: 'admin-feedback-ease-of-use' as const,
   turnstile: 'turnstile' as const,
   chartsMaxResponseCount: 'charts-max-response-count' as const,
   mrfWebhooksV4: 'mrf-webhooks-v4' as const,
-  enableMrfWebhooks: 'enable-mrf-webhooks' as const,
   adminEmailPdf: 'admin-email-pdf' as const,
   ddSampleRateAdmin: 'dd-sample-rate-admin' as const,
   ddSampleRatePublic: 'dd-sample-rate-public' as const,
-  standardisedEmailTemplate: 'standardised-email-template' as const,
   enablePaperTrackingSetUpPage: 'enable-paper-tracking-set-up-page' as const,
-  formIdJson: 'formid-json' as const,
   mrfPayments: 'mrf-payments' as const,
   workflowActions: 'workflow-actions' as const,
+  workflowActionsMenu: 'workflow-actions-menu' as const,
   workflowActionsSendBack: 'workflow-actions-send-back' as const,
   workflowActionsSendBackMisc: 'workflow-actions-send-back-misc' as const,
   workflowEmailSourceInput: 'workflow-email-source-input' as const,
@@ -29,14 +28,16 @@ export const featureFlags = {
   paymentInfoFormat: 'payment-info-format' as const,
   paymentEmailLookup: 'payment-email-lookup' as const,
   paymentServerConfirmation: 'payment-server-confirmation' as const,
+  paymentFormMcc: 'payment-form-mcc' as const,
   settingsIntegrations: 'settings-integrations' as const,
   settingsIntegrationsJson: 'settings-integrations-json' as const,
-  attachmentsMultiUploadAndOneZip:
-    'attachments-multi-upload-and-one-zip' as const,
+  attachmentsOneZip: 'attachments-one-zip' as const,
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
+  attachmentsMultiUpload: 'attachments-multi-upload' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
   attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
+  mrfGuidedMode: 'mrf-guided-mode' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {

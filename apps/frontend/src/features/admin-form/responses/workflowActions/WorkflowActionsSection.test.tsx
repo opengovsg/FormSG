@@ -74,8 +74,10 @@ vi.mock('./SendBackModal', () => ({
   SendBackModal: ({
     isOpen,
     onConfirm,
+    isPlumberConnected,
   }: {
     isOpen: boolean
+    isPlumberConnected: boolean
     onConfirm: (
       params: {
         targetStepNumber: number
@@ -87,6 +89,7 @@ vi.mock('./SendBackModal', () => ({
   }) =>
     isOpen ? (
       <>
+        {isPlumberConnected ? 'plumber warning' : null}
         <button
           onClick={() =>
             onConfirm(
@@ -416,30 +419,33 @@ describe('WorkflowActionsSection', () => {
     })
 
     it.each([
-      'https://plumber.gov.sg/webhooks/abc',
-      'https://staging.plumber.gov.sg/webhooks/abc',
+      ['https://plumber.gov.sg/webhooks/abc', true],
+      ['https://staging.plumber.gov.sg/webhooks/abc', true],
+      ['', false],
     ])(
-      'disables Send back with a hint for a Plumber webhook: %s',
-      async (url) => {
+      'opens Send back for webhook "%s", with the Plumber warning: %s',
+      async (url, isWarned) => {
         mockWebhookUrl = url
         renderSection(atStepThree(), undefined, false, 2)
 
-        const sendBack = screen.getByRole('button', { name: SEND_BACK })
-        expect(sendBack).toBeDisabled()
-        await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
-        expect(
-          await screen.findByText(
-            'features.adminForm.responses.individualResponse.workflowActions.sendBackPlumberUnsupported',
-          ),
-        ).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: SEND_BACK }))
+
+        expect(!!screen.queryByText('plumber warning')).toBe(isWarned)
       },
     )
 
-    it('keeps Send back enabled for a non-Plumber webhook', () => {
+    it('disables Send back with a hint for a non-Plumber webhook', async () => {
       mockWebhookUrl = 'https://example.com/webhooks/abc'
       renderSection(atStepThree(), undefined, false, 2)
 
-      expect(screen.getByRole('button', { name: SEND_BACK })).toBeEnabled()
+      const sendBack = screen.getByRole('button', { name: SEND_BACK })
+      expect(sendBack).toBeDisabled()
+      await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
+      expect(
+        await screen.findByText(
+          'features.adminForm.responses.individualResponse.workflowActions.sendBackWebhookUnsupported',
+        ),
+      ).toBeInTheDocument()
     })
 
     it('sends back with the pending step the page saw and the step link key', async () => {

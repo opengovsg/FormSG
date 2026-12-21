@@ -20,7 +20,7 @@ import { SPOTLIGHT_TEST_ID } from '../../Spotlight'
 import * as editorStories from './EditStepBlock.stories'
 
 const {
-  NoWorkflow,
+  NoWorkflowGuidedModeOffered: NoWorkflow,
   WithWorkflow,
   NewStepOnPrivateForm,
   StepLoginMixedProviders,

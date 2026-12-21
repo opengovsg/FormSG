@@ -1,5 +1,4 @@
 import { GrowthBook } from '@growthbook/growthbook'
-import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import { FormResponseMode, PaymentChannel } from 'formsg-shared/types'
 import mongoose from 'mongoose'
 import { err, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -20,6 +19,7 @@ import { AutoreplyPdfGenerationError } from '../../../services/mail/mail.errors'
 import MailService from '../../../services/mail/mail.service'
 import { AutoReplyMailData } from '../../../services/mail/mail.types'
 import { generateAutoreplyPdf } from '../../../services/mail/mail.utils'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { PossibleDatabaseError } from '../../core/core.errors'
 import { FormNotFoundError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
@@ -62,6 +62,10 @@ export const assertFormIsSingleSubmissionDisabled = (
     : err(
         new UnsupportedSettingsError(
           'isSingleSubmission cannot be enabled for payment forms as it is not currently supported',
+          i18nKey(
+            ErrorPrefix.Submission,
+            'payment.singleSubmissionUnsupported',
+          ),
         ),
       )
 }
@@ -121,29 +125,18 @@ const checkIfRespondentFormSummaryIsRequired = ({
 }
 
 const generatePdfAttachmentIfRequired = ({
-  isPaymentEnabled,
-  autoReplyMailDatas,
+  isAdminPdfRequired,
+  isRespondentCopyPdfRequired,
   submission,
   form,
   responsesData,
-  growthbook,
 }: {
-  isPaymentEnabled: boolean
-  autoReplyMailDatas: AutoReplyMailData[]
+  isAdminPdfRequired: boolean
+  isRespondentCopyPdfRequired: boolean
   submission: IEncryptedSubmissionSchema
   form: IPopulatedEncryptedForm
   responsesData: EmailDataField[]
-  growthbook?: GrowthBook
 }): ResultAsync<Mail.Attachment | undefined, AutoreplyPdfGenerationError> => {
-  const isAdminPdfRequired = checkIfAdminPdfIsRequired(
-    isPaymentEnabled,
-    form.form_fields,
-    growthbook,
-  )
-  const isRespondentCopyPdfRequired = checkIfRespondentFormSummaryIsRequired({
-    isPaymentEnabled,
-    autoReplyMailDatas,
-  })
   if (!isAdminPdfRequired && !isRespondentCopyPdfRequired) {
     return okAsync(undefined)
   }
@@ -260,20 +253,6 @@ export const performEncryptPostSubmissionActions = ({
           })
         : []
 
-      const { formData, dataCollationData } = new SubmissionEmailObj(
-        emailFields,
-        new Set(), // the MyInfo prefixes are already inserted in middleware
-        form.authType,
-      )
-      // Since we insert the [Myinfo] prefix in
-      // `encrypt-submission.middleware.ts`, we want to remove it for the
-      // dataCollationData
-      const formattedDataCollationData = dataCollationData.map((item) => ({
-        question: item.question.startsWith(MYINFO_PREFIX)
-          ? item.question.slice(MYINFO_PREFIX.length)
-          : item.question,
-        answer: item.answer,
-      }))
       const recipientEmailDatas = [
         ...extractEmailConfirmationData(responses, form.form_fields),
         ...respondentCopyEmailData,
@@ -284,25 +263,41 @@ export const performEncryptPostSubmissionActions = ({
         form.payments_channel.channel !== PaymentChannel.Unconnected &&
         form.payments_field.enabled === true
 
-      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+      const isAdminPdfRequired = checkIfAdminPdfIsRequired(
         isPaymentEnabled,
-        autoReplyMailDatas: recipientEmailDatas,
+        form.form_fields,
+        growthbook,
+      )
+      const isRespondentCopyPdfRequired =
+        checkIfRespondentFormSummaryIsRequired({
+          isPaymentEnabled,
+          autoReplyMailDatas: recipientEmailDatas,
+        })
+      const isPdfRequired = isAdminPdfRequired || isRespondentCopyPdfRequired
+
+      const { formData, dataCollationData } = new SubmissionEmailObj(
+        emailFields,
+        new Set(), // the MyInfo prefixes are already inserted in middleware
+        form.authType,
+        { isPdfRequired },
+      )
+      // Since we insert the [Myinfo] prefix in
+      // `encrypt-submission.middleware.ts`, we want to remove it for the
+      // dataCollationData
+      const formattedDataCollationData = dataCollationData.map((item) => ({
+        question: item.question.startsWith(MYINFO_PREFIX)
+          ? item.question.slice(MYINFO_PREFIX.length)
+          : item.question,
+        answer: item.answer,
+      }))
+
+      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+        isAdminPdfRequired,
+        isRespondentCopyPdfRequired,
         submission,
         form,
         responsesData: formData,
-        growthbook,
       }).orElse(() => okAsync(undefined))
-
-      // TODO (email-standardisation): remove when email standardisation is GA
-      const useStandardisedEmailTemplate: boolean =
-        growthbook?.getFeatureValue(
-          featureFlags.standardisedEmailTemplate,
-          false,
-        ) ?? false
-
-      // TODO (formid-json): remove when Form ID in response JSON is GA
-      const includeFormIdInResponseJson: boolean =
-        growthbook?.getFeatureValue(featureFlags.formIdJson, false) ?? false
 
       const includeResponseJson = shouldIncludeEmailJson({
         growthbook,
@@ -324,15 +319,7 @@ export const performEncryptPostSubmissionActions = ({
             dataCollationData: includeResponseJson
               ? formattedDataCollationData
               : undefined,
-            pdfAttachment: checkIfAdminPdfIsRequired(
-              isPaymentEnabled,
-              form.form_fields,
-              growthbook,
-            )
-              ? pdfAttachment
-              : undefined,
-            useStandardisedEmailTemplate,
-            includeFormIdInResponseJson,
+            pdfAttachment: isAdminPdfRequired ? pdfAttachment : undefined,
           }).mapErr((error) => {
             logger.error({
               message:
@@ -348,14 +335,10 @@ export const performEncryptPostSubmissionActions = ({
             submissionAttachments,
             recipientData: recipientEmailDatas,
             responsesData: formData,
-            pdfAttachment: checkIfRespondentFormSummaryIsRequired({
-              isPaymentEnabled,
-              autoReplyMailDatas: recipientEmailDatas,
-            })
+            pdfAttachment: isRespondentCopyPdfRequired
               ? pdfAttachment
               : undefined,
             isPaymentEnabled,
-            useStandardisedEmailTemplate,
           }).mapErr((error) => {
             logger.error({
               message: 'Error while sending email confirmations to respondents',

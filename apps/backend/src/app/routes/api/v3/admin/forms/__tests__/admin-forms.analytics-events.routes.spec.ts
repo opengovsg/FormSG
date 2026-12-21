@@ -57,6 +57,31 @@ describe('admin-forms.analytics-events.routes', () => {
     const post = (formId: string, body: object) =>
       request.post(`/admin/forms/${formId}/analytics-events`).send(body)
 
+    it('stores the paired display with its authenticated admin and form', async () => {
+      const content = {
+        displayId: '524ab19d-6171-419b-870d-e18fc5723cd2',
+        triggerSource: 'publish',
+      }
+      const response = await post(form._id, {
+        type: AnalyticsEventType.PairedFeedbackDisplayed,
+        content,
+      })
+      expect(response.status).toBe(204)
+      expect(await AnalyticsEventModel.findOne().lean()).toMatchObject({
+        admin: defaultUser._id,
+        form: form._id,
+        content,
+      })
+    })
+
+    it('rejects an invalid paired display ID', async () => {
+      const response = await post(form._id, {
+        type: AnalyticsEventType.PairedFeedbackDisplayed,
+        content: { triggerSource: 'publish', displayId: 'invalid' },
+      })
+      expect(response.status).toBe(400)
+    })
+
     it('should return 204 and store a download event with its content', async () => {
       const content = {
         dashboardVersion: 'v2',

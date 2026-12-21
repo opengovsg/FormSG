@@ -44,11 +44,18 @@ export interface Workspace {
     metadata: string
   }
   feedback: {
+    ease: {
+      building: string
+      publishing: string
+      workflow: string
+      responses: string
+    }
     rating: {
       prompt: string
       fieldTitle: string
     }
     comment: {
+      pairedLabel: string
       label: {
         low: string
         mid: string

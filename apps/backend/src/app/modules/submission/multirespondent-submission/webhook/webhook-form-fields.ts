@@ -4,7 +4,10 @@ import { getVerifiedQuestionPrefix } from 'formsg-shared/utils/myinfo-prefix'
 
 import { FormFieldSchema } from 'src/types/field'
 
-type BuiltWebhookField = Pick<FormFieldMeta, 'question' | 'subFields'> &
+type BuiltWebhookField = Pick<
+  FormFieldMeta,
+  'question' | 'subFields' | 'allowMultiple'
+> &
   Required<Pick<FormFieldMeta, 'fieldType'>>
 
 /**
@@ -38,6 +41,9 @@ export const buildWebhookFormFields = (
           readOnly,
         )}${field.title}`,
         fieldType: field.fieldType,
+        ...(field.fieldType === BasicField.Attachment && {
+          allowMultiple: field.allowMultiple ?? false,
+        }),
         ...(field.fieldType === BasicField.Table && {
           subFields: Object.fromEntries(
             field.columns.map((column) => [

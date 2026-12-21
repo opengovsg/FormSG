@@ -15,7 +15,10 @@ export const msSG: PartialDeep<Fields> = {
     nothingFound: 'Tiada hasil yang sepadan',
   },
   attachment: {
-    maxFileSize: 'Saiz fail maksimum: {readableMaxSize}',
+    attachmentSizeCounter:
+      'Saiz fail: {usedSize, number, ::@##}/{readableMaxSize}',
+    maxAttachmentSize:
+      'Jumlah saiz fail: {usedSize, number, ::@##}/{readableMaxSize}\nBilangan fail: {fileCount}/{maxFiles}',
   },
   email: {
     validation: {

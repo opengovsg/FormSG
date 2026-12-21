@@ -2,7 +2,10 @@ import { composeStories } from '@storybook/react-vite'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { useAdminWorkflowStore } from '../../adminWorkflowStore'
+import {
+  isGuidedSetupSelector,
+  useAdminWorkflowStore,
+} from '../../adminWorkflowStore'
 import * as pageStories from '../../CreatePageWorkflowTab.stories'
 import {
   clearGuidedSetupPreference,
@@ -10,7 +13,8 @@ import {
 } from '../../utils/preferGuidedSetup.test-utils'
 import { SPOTLIGHT_TEST_ID } from '../Spotlight'
 
-const { WithWorkflow } = composeStories(pageStories)
+const { WithWorkflow, WithWorkflowGuidedModeNotOffered } =
+  composeStories(pageStories)
 
 const SWITCH = { name: /guided setup/i }
 const CONFIRM = { name: /^skip guided setup$/i }
@@ -49,6 +53,17 @@ describe('the Guided setup switch', () => {
   afterEach(() => {
     clearGuidedSetupPreference()
     useAdminWorkflowStore.getState().reset()
+  })
+
+  it('is hidden, with setup kept manual, when mrf-guided-mode is off', async () => {
+    await openTab(WithWorkflowGuidedModeNotOffered)
+
+    expect(screen.queryByRole('checkbox', SWITCH)).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(isGuidedSetupSelector(useAdminWorkflowStore.getState())).toBe(
+        false,
+      ),
+    )
   })
 
   it('sits in the workflow card, off by default', async () => {

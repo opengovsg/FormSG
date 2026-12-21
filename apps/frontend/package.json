@@ -1,6 +1,6 @@
 {
   "name": "formsg-frontend",
-  "version": "9.97.1",
+  "version": "9.106.0",
   "private": true,
   "homepage": ".",
   "type": "module",
@@ -61,7 +61,7 @@
     "lottie-web": "^5.9.4",
     "node-stdlib-browser": "^1.2.0",
     "p-queue": "^7.2.0",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.1",
     "pdfjs-dist": "^6.2.108",
     "perfect-freehand": "^1.2.2",
     "polyfill-object.fromentries": "^1.0.1",

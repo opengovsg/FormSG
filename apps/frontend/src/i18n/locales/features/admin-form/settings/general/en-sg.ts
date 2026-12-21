@@ -77,6 +77,6 @@ export const enSG = {
   },
   singpass: {
     mrfFirstStep:
-      'Only the first step in a workflow will have Singpass authentication enabled.',
+      'Only the first step in a workflow will have Singpass login enabled.',
   },
 }

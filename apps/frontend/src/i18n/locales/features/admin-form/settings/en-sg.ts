@@ -23,7 +23,7 @@ export const enSG = {
       makeTheSwitch: 'Make the switch',
       closeFormToConvert: 'Close your form to convert.',
       loginFieldsLockAuth:
-        'To change your Singpass authentication mode, remove the existing login-filled fields.',
+        'To change login settings, first delete the fields filled in by login.',
       removeIdentityFieldsFirst:
         'Your form already collects NRIC/FIN/UENs through form fields. To use this setting instead, remove those fields first.',
       autoConvertNotice:

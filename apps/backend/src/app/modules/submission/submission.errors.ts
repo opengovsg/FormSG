@@ -1,4 +1,4 @@
-import { FormResponseMode } from 'formsg-shared/types'
+import { FormFieldDto, FormResponseMode } from 'formsg-shared/types'
 
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
@@ -145,6 +145,13 @@ export class ValidateFieldErrorV4 extends ApplicationError {
   ) {
     super(message, status, ErrorCodes.SUBMISSION_VALIDATE_FIELD_V4)
   }
+
+  fieldMeta?: { fieldId: string; fieldType: FormFieldDto['fieldType'] }
+
+  withField(field: Pick<FormFieldDto, '_id' | 'fieldType'>): this {
+    this.fieldMeta = { fieldId: String(field._id), fieldType: field.fieldType }
+    return this
+  }
 }
 
 /**
@@ -173,8 +180,9 @@ export class ResponseModeError extends ApplicationError {
 }
 
 export class UnsupportedSettingsError extends ApplicationError {
-  constructor(reason: string) {
+  constructor(reason: string, messageKey?: string) {
     super(`Unsupported form setting found: ${reason}`)
+    this.messageKey = messageKey
   }
 }
 
@@ -184,6 +192,14 @@ export class UnsupportedSettingsError extends ApplicationError {
 export class AttachmentTooLargeError extends ApplicationError {
   constructor(message = 'Attachment size limit exceeded') {
     super(message, undefined, ErrorCodes.SUBMISSION_ATTACHMENT_TOO_LARGE)
+  }
+}
+
+export class AttachmentIdCollisionError extends ApplicationError {}
+
+export class InvalidMultiAttachmentError extends ApplicationError {
+  constructor(message = 'Invalid multi-file attachment') {
+    super(message, undefined, ErrorCodes.SUBMISSION_INVALID_MULTI_ATTACHMENT)
   }
 }
 

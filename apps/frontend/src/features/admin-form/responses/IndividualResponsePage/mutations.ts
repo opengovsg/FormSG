@@ -63,14 +63,13 @@ export const useMutateDownloadAttachments = () => {
       secretKey: string
       fileName: string
     }) => {
-      const byteArray = await downloadAndDecryptAttachmentsAsZip(
+      const { blob, fileCount } = await downloadAndDecryptAttachmentsAsZip(
         { formsgSdk },
         attachmentDownloadUrls,
         secretKey,
       )
-      if (!byteArray) throw new Error('Invalid file')
-      FileSaver.saveAs(new Blob([byteArray]), fileName)
-      return attachmentDownloadUrls.size
+      FileSaver.saveAs(blob, fileName)
+      return fileCount
     },
     {
       onSuccess: (numAttachments) => {

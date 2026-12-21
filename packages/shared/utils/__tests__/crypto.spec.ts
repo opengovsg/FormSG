@@ -1,7 +1,11 @@
 import nacl from 'tweetnacl'
-import { encodeBase64 } from 'tweetnacl-util'
+import { decodeBase64, encodeBase64 } from 'tweetnacl-util'
 
-import { decryptWithSecretKey, encryptToPublicKey } from '../crypto'
+import {
+  decryptWithSecretKey,
+  encryptToPublicKey,
+  getPublicKeyFingerprint,
+} from '../crypto'
 
 const keyPair = () => {
   const kp = nacl.box.keyPair()
@@ -43,5 +47,38 @@ describe('decryptWithSecretKey', () => {
     expect(
       decryptWithSecretKey(keyPair().secretKey, 'Please fix the dates'),
     ).toBeNull()
+  })
+})
+
+describe('getPublicKeyFingerprint', () => {
+  it('can be recomputed from the secret key alone', () => {
+    const { publicKey, secretKey } = keyPair()
+    const derivedPublicKey = nacl.box.keyPair.fromSecretKey(
+      decodeBase64(secretKey),
+    ).publicKey
+
+    expect(getPublicKeyFingerprint(publicKey)).toEqual(
+      encodeBase64(nacl.hash(derivedPublicKey)),
+    )
+  })
+
+  it('does not contain the public key', () => {
+    const { publicKey } = keyPair()
+
+    expect(getPublicKeyFingerprint(publicKey)).not.toContain(publicKey)
+  })
+
+  it('differs between keys', () => {
+    expect(getPublicKeyFingerprint(keyPair().publicKey)).not.toEqual(
+      getPublicKeyFingerprint(keyPair().publicKey),
+    )
+  })
+
+  it('returns undefined for a value that is not a public key', () => {
+    expect(getPublicKeyFingerprint('')).toBeUndefined()
+    expect(getPublicKeyFingerprint('not base64!')).toBeUndefined()
+    expect(
+      getPublicKeyFingerprint(encodeBase64(new Uint8Array(16))),
+    ).toBeUndefined()
   })
 })

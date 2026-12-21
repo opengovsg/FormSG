@@ -4,6 +4,10 @@ import {
   handleAddressResponseDisplay,
 } from 'formsg-shared/utils/address'
 import {
+  formatAttachmentAnswer,
+  isMultiAttachmentAnswer,
+} from 'formsg-shared/utils/attachment'
+import {
   convertToSignatureVectorArray,
   SIGNATURE_CAPTURED_STRING,
 } from 'formsg-shared/utils/signature'
@@ -35,11 +39,13 @@ import {
 import { convertToSignaturePngDataUri } from '../../../utils/convert-vector-array-to-png'
 import {
   isProcessedAddressResponse,
+  isProcessedAttachmentResponse,
   isProcessedCheckboxResponse,
   isProcessedChildResponse,
   isProcessedSignatureResponse,
   isProcessedTableResponse,
 } from '../../../utils/field-validation/field-validation.guards'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -220,22 +226,19 @@ export const getAnswerForAddress = (
  */
 export const getAnswerForSignature = (
   response: ProcessedSignatureResponse,
+  isImageRequired = false,
 ): ResponseFormattedForEmail => {
-  let signatureAnswer: string
+  const isAnswered =
+    response.answerArray[0] === 'draw' && response.answerArray[1].length > 0
 
-  switch (response.answerArray[0]) {
-    case 'draw':
-      if (response.answerArray[1].length > 0) {
-        signatureAnswer = convertToSignaturePngDataUri(
+  // Only PDFs use the PNG. Email and data collation use the caption.
+  const signatureAnswer =
+    isImageRequired && isAnswered && response.isVisible !== false
+      ? convertToSignaturePngDataUri(
           convertToSignatureVectorArray(response.answerArray[1]),
         )
-      } else {
-        signatureAnswer = ''
-      }
-      break
-    default:
-      signatureAnswer = ''
-  }
+      : ''
+
   return {
     _id: response._id,
     fieldType: response.fieldType,
@@ -244,7 +247,7 @@ export const getAnswerForSignature = (
     isVisible: response.isVisible,
     isUserVerified: response.isUserVerified,
     answer: signatureAnswer,
-    ...(signatureAnswer ? { answerTemplate: [SIGNATURE_CAPTURED_STRING] } : {}),
+    ...(isAnswered ? { answerTemplate: [SIGNATURE_CAPTURED_STRING] } : {}),
   }
 }
 
@@ -255,16 +258,25 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
         errorMessage:
           'Submission too large to be saved. Please reduce the size of your submission and try again.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.submissionTooLarge',
+        ),
       }
     case InvalidFileExtensionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Some files were invalid. Try uploading another file.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'files.invalid'),
       }
     case AttachmentTooLargeError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Please keep the size of your attachments under 7MB.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.emailSizeExceeded',
+        ),
       }
     case DatabaseConflictError:
     case ConflictError:
@@ -272,6 +284,10 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'The form has been updated. Please refresh and submit again.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.formUpdated',
+        ),
       }
     case ProcessingError:
     case ValidateFieldError:
@@ -281,6 +297,10 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'There is something wrong with your form submission. Please check your responses and try again. If the problem persists, please refresh the page.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidSubmission',
+        ),
       }
     case DatabaseError:
     case SubmissionHashError:
@@ -288,6 +308,7 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage:
           'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
       }
     case MailGenerationError:
     case MailSendError:
@@ -295,67 +316,88 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
       }
     case MissingUserError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
         errorMessage: 'You must be logged in to perform this action.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginRequired'),
       }
     case ForbiddenFormError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
         errorMessage: 'You do not have permission to perform this action.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'forbidden'),
       }
     case FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: "Oops! We can't find the form you're looking for.",
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formNotFound'),
       }
     case PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
       }
     case FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
       }
     case CaptchaConnectionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not verify captcha. Please submit again in a few minutes.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
       }
     case VerifyCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was incorrect. Please submit again.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.incorrect'),
       }
     case MissingCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was missing. Please refresh and submit again.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.missing'),
       }
     case TurnstileConnectionError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage:
           'Error connecting to Turnstile server . Please submit again in a few minutes.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.connection',
+        ),
       }
     case VerifyTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Incorrect Turnstile parameters. Please refresh and submit again.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.incorrectParameters',
+        ),
       }
     case MissingTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Missing Turnstile challenge. Please refresh and submit again.',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.missingChallenge',
+        ),
       }
     case MissingJwtError:
     case VerifyJwtError:
@@ -366,23 +408,27 @@ export const mapRouteError: MapRouteError = (error) => {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage:
           'Something went wrong with your login. Please try logging in and submitting again.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
           'MyInfo verification expired, please refresh and try again.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage: 'MyInfo verification failed.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
       }
     case MyInfoHashingError:
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         errorMessage:
           'MyInfo verification unavailable, please try again later.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
       }
     default:
       logger.error({
@@ -395,6 +441,7 @@ export const mapRouteError: MapRouteError = (error) => {
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please refresh and try again.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'refreshAndRetry'),
       }
   }
 }
@@ -425,6 +472,7 @@ export const concatAttachmentsAndResponses = (
  * @param hashedFields Used if formatting function is getFormFormattedResponse to provide
  * [verified] field to admin
  * @param getFormattedFunction The formatting function to use
+ * @param isImageRequired Whether to render a signature image for the PDF
  * @returns EmailRespondentConfirmationField[], EmailDataCollationToolField[] or
  * EmailAdminDataField[] depending on which formatting function is used
  */
@@ -435,6 +483,7 @@ const createFormattedDataForOneField = <T extends EmailDataFields | undefined>(
     response: ResponseFormattedForEmail,
     hashedFields: Set<MyInfoKey>,
   ) => T,
+  isImageRequired = false,
 ): T[] => {
   if (isProcessedTableResponse(response)) {
     return getAnswerRowsForTable(response).map((row) =>
@@ -451,8 +500,21 @@ const createFormattedDataForOneField = <T extends EmailDataFields | undefined>(
     const address = getAnswerForAddress(response)
     return [getFormattedFunction(address, hashedFields)]
   } else if (isProcessedSignatureResponse(response)) {
-    const signature = getAnswerForSignature(response)
+    const signature = getAnswerForSignature(response, isImageRequired)
     return [getFormattedFunction(signature, hashedFields)]
+  } else if (
+    isProcessedAttachmentResponse(response) &&
+    isMultiAttachmentAnswer(response)
+  ) {
+    return [
+      getFormattedFunction(
+        {
+          ...response,
+          answer: formatAttachmentAnswer(response),
+        },
+        hashedFields,
+      ),
+    ]
   } else {
     return [getFormattedFunction(response, hashedFields)]
   }
@@ -514,6 +576,8 @@ const getFormFormattedResponse = (
   }
 }
 
+type EmailFormattingOptions = { isPdfRequired?: boolean }
+
 export class SubmissionEmailObj {
   parsedResponses: ProcessedFieldResponse[]
   hashedFields: Set<MyInfoKey>
@@ -523,6 +587,7 @@ export class SubmissionEmailObj {
     parsedResponses: ProcessedFieldResponse[],
     hashedFields: Set<MyInfoKey> = new Set<MyInfoKey>(),
     authType: FormAuthType,
+    private readonly options: EmailFormattingOptions = {},
   ) {
     this.parsedResponses = parsedResponses
     this.hashedFields = hashedFields
@@ -557,6 +622,7 @@ export class SubmissionEmailObj {
           response,
           this.hashedFields,
           getFormFormattedResponse,
+          this.options.isPdfRequired,
         ),
       )
       .filter((field): field is EmailDataField => field !== undefined)

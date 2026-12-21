@@ -213,7 +213,7 @@ it.each([undefined, 'approved', 'not-approved'] as const)(
   },
 )
 
-it('honours the independent JSON opt-out and Form ID rollout flags', () => {
+it('honours the JSON opt-out flag and always leads the JSON with the Form ID', () => {
   const props = {
     kind: 'completion' as const,
     formTitle: 'Workshop',
@@ -224,10 +224,9 @@ it('honours the independent JSON opt-out and Form ID rollout flags', () => {
   const view = render(<EmailMessagePreview {...props} />)
   expect(email().body.textContent).not.toContain('-- Start of JSON --')
   flags.set(featureFlags.settingsIntegrationsJson, false)
-  flags.set(featureFlags.formIdJson, false)
   view.rerender(<EmailMessagePreview {...props} />)
   expect(email().body.textContent).toContain('-- Start of JSON --')
-  expect(email().body.textContent).not.toContain('"Form ID"')
+  expect(email().body.textContent).toContain('"Form ID"')
   view.rerender(
     <EmailMessagePreview {...props} kind="confirmation" includeSummary />,
   )

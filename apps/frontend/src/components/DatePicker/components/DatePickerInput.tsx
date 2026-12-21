@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactInputMask from 'react-input-mask'
 import {
   forwardRef,
@@ -26,15 +27,18 @@ export const DatePickerInput = forwardRef<object, 'input'>((_props, ref) => {
     isHighContrast,
   } = useDatePicker()
 
+  const { t } = useTranslation()
   const mergedInputRef = useMergeRefs(inputRef, ref)
 
   const selectedDateAriaLiveText = useMemo(() => {
     if (!internalValue) {
-      return 'No date selected'
+      return t('components.datePicker.ariaLive.noDateSelected')
     }
 
-    return `Selected date: ${internalValue.toLocaleDateString()}`
-  }, [internalValue])
+    return t('components.datePicker.ariaLive.selectedDate', {
+      date: internalValue.toLocaleDateString(),
+    })
+  }, [internalValue, t])
 
   return (
     <>

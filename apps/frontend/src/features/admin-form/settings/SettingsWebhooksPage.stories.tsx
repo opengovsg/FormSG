@@ -90,38 +90,6 @@ StorageModeRetryEnabled.parameters = {
   },
 }
 
-export const UnsupportedEmailMode = Template.bind({})
-
-export const PlumberConnectedEmailMode = Template.bind({})
-PlumberConnectedEmailMode.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Email,
-          webhook: {
-            url: 'https://plumber.gov.sg/webhooks/abc',
-            isRetryEnabled: false,
-          },
-        },
-      }),
-    },
-  },
-}
-
-export const UnsupportedMultirespondentMode = Template.bind({})
-UnsupportedMultirespondentMode.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Multirespondent,
-        },
-      }),
-    },
-  },
-}
-
 export const Loading = Template.bind({})
 Loading.parameters = {
   msw: { handlers: { default: buildMswRoutes({ delay: 'infinite' }) } },
@@ -143,9 +111,7 @@ Error.parameters = {
   },
 }
 
-const mrfWebhooksGrowthBook = new GrowthBook({
-  features: { [featureFlags.enableMrfWebhooks]: { defaultValue: true } },
-})
+const mrfWebhooksGrowthBook = new GrowthBook()
 
 const webhookWorkflowParameters = (
   stepCount: number,
@@ -232,7 +198,6 @@ const withV4Webhooks = (Story: StoryFn) => (
     growthbook={
       new GrowthBook({
         features: {
-          [featureFlags.enableMrfWebhooks]: { defaultValue: true },
           [featureFlags.mrfWebhooksV4]: { defaultValue: true },
         },
       })
@@ -315,11 +280,3 @@ const withIntegrations: Decorator = (Story) => (
 export const IntegrationsStorageMode = Template.bind({})
 IntegrationsStorageMode.decorators = [withIntegrations]
 IntegrationsStorageMode.parameters = StorageModeEmpty.parameters
-
-export const IntegrationsEmailMode = Template.bind({})
-IntegrationsEmailMode.decorators = [withIntegrations]
-
-export const IntegrationsWebhooksUnsupported = Template.bind({})
-IntegrationsWebhooksUnsupported.decorators = [withIntegrations]
-IntegrationsWebhooksUnsupported.parameters =
-  UnsupportedMultirespondentMode.parameters

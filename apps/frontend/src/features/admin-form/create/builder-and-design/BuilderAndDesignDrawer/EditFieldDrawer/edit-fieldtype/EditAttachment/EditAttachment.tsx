@@ -13,12 +13,8 @@ import {
   BasicField,
   FormFieldDto,
 } from 'formsg-shared/types/field'
-import {
-  allowsEveryFileType,
-  isInvalidFileExtension,
-  normaliseFileType,
-  VALID_EXTENSIONS,
-} from 'formsg-shared/utils/file-validation'
+import { isMultiAttachmentField } from 'formsg-shared/utils/attachment'
+import { allowsEveryFileType } from 'formsg-shared/utils/file-validation'
 
 import {
   ACCEPTED_FILETYPES_SPREADSHEET,
@@ -38,11 +34,11 @@ import { useCreateTabForm } from '~features/admin-form/create/builder-and-design
 import { getAttachmentSizeLimit } from '~features/admin-form/create/builder-and-design/utils/getAttachmentSizeLimit'
 
 import { CreatePageDrawerContentContainer } from '../../../../../common'
-import { SPLIT_TEXTAREA_TRANSFORM } from '../common/constants'
 import { FormFieldDrawerActions } from '../common/FormFieldDrawerActions'
 import { EditFieldProps } from '../common/types'
 import { useEditFieldForm } from '../common/useEditFieldForm'
 
+import { AllowedFileTypesSelect } from './AllowedFileTypesSelect'
 import { AttachmentStackedBar } from './AttachmentStackedBar'
 
 type EditAttachmentProps = EditFieldProps<AttachmentFieldBase>
@@ -52,17 +48,15 @@ const EDIT_ATTACHMENT_FIELD_KEYS = [
   'description',
   'required',
   'attachmentSize',
+  'allowMultiple',
 ] as const
 
 type EditAttachmentKeys = (typeof EDIT_ATTACHMENT_FIELD_KEYS)[number]
 
 type EditAttachmentInputs = Pick<AttachmentFieldBase, EditAttachmentKeys> & {
   hasAllowedFileTypes: boolean
-  allowedFileTypes: string
+  allowedFileTypes: string[]
 }
-
-const tidyFileTypes = (fileTypes: string): string[] =>
-  SPLIT_TEXTAREA_TRANSFORM.output(fileTypes).map(normaliseFileType)
 
 const transformAttachmentFieldToEditForm = (
   field: AttachmentFieldBase,
@@ -71,11 +65,7 @@ const transformAttachmentFieldToEditForm = (
   return {
     ...pick(field, EDIT_ATTACHMENT_FIELD_KEYS),
     hasAllowedFileTypes,
-    allowedFileTypes: SPLIT_TEXTAREA_TRANSFORM.input(
-      hasAllowedFileTypes && field.allowedFileTypes
-        ? field.allowedFileTypes
-        : VALID_EXTENSIONS,
-    ),
+    allowedFileTypes: field.allowedFileTypes ?? [],
   }
 }
 
@@ -86,7 +76,7 @@ const transformAttachmentEditFormToField = (
   const { hasAllowedFileTypes, allowedFileTypes, ...rest } = inputs
   const field: AttachmentFieldBase = extend({}, originalField, rest)
   if (hasAllowedFileTypes) {
-    field.allowedFileTypes = tidyFileTypes(allowedFileTypes)
+    field.allowedFileTypes = allowedFileTypes
   } else if (field.allowedFileTypes) {
     field.allowedFileTypes = []
   }
@@ -115,6 +105,12 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
     },
   })
 
+  const isMultiUploadEnabled = useFeatureIsOn(
+    featureFlags.attachmentsMultiUpload,
+  )
+  const isMultirespondent =
+    form?.responseMode === FormResponseMode.Multirespondent
+  const allowMultiple = watch('allowMultiple')
   const isRestrictFileTypesEnabled = useFeatureIsOn(
     featureFlags.attachmentsRestrictFileTypes,
   )
@@ -128,6 +124,9 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
       form.responseMode !== FormResponseMode.Email) ||
     wasSavedRestricted
   const hasAllowedFileTypes = watch('hasAllowedFileTypes')
+  const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
+  const canAllowMultiple =
+    isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
 
   const requiredValidationRule = useMemo(
     () =>
@@ -139,34 +138,11 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
 
   const allowedFileTypesValidationRule = useMemo(
     (): RegisterOptions<EditAttachmentInputs, 'allowedFileTypes'> => ({
-      validate: {
-        noEmpty: (value) =>
-          tidyFileTypes(value).length > 0 ||
-          t(
-            'features.adminForm.sidebar.fields.attachment.restrictFileTypes.error.empty',
-          ),
-        validFileTypes: (value) => {
-          const invalidFileTypes = tidyFileTypes(value).filter(
-            isInvalidFileExtension,
-          )
-          return (
-            invalidFileTypes.length === 0 ||
-            t(
-              'features.adminForm.sidebar.fields.attachment.restrictFileTypes.error.invalid',
-              { fileTypes: invalidFileTypes.join(', ') },
-            )
-          )
-        },
-        noDuplicate: (value) => {
-          const fileTypes = tidyFileTypes(value)
-          return (
-            new Set(fileTypes).size === fileTypes.length ||
-            t(
-              'features.adminForm.sidebar.fields.attachment.restrictFileTypes.error.duplicate',
-            )
-          )
-        },
-      },
+      validate: (value) =>
+        value.length > 0 ||
+        t(
+          'features.adminForm.sidebar.fields.attachment.restrictFileTypes.error.empty',
+        ),
     }),
     [t],
   )
@@ -277,14 +253,16 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
                   'features.adminForm.sidebar.fields.attachment.restrictFileTypes.inputLabel',
                 )}
               </FormLabel>
-              <Textarea
-                autoFocus
-                {...register(
-                  'allowedFileTypes',
-                  allowedFileTypesValidationRule,
-                )}
-                placeholder={t(
-                  'features.adminForm.sidebar.fields.attachment.restrictFileTypes.placeholder',
+              <Controller
+                control={control}
+                rules={allowedFileTypesValidationRule}
+                name="allowedFileTypes"
+                render={({ field: { value, onChange } }) => (
+                  <AllowedFileTypesSelect
+                    value={value}
+                    onChange={onChange}
+                    isDisabled={isLoading}
+                  />
                 )}
               />
               <FormErrorMessage>
@@ -294,13 +272,27 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
           ) : null}
         </Box>
       ) : null}
+      {canAllowMultiple ? (
+        <FormControl isReadOnly={isLoading}>
+          <Toggle
+            {...register('allowMultiple')}
+            label={t(
+              'features.adminForm.sidebar.fields.attachment.allowMultiple',
+            )}
+          />
+        </FormControl>
+      ) : null}
       <FormControl
         id="attachmentSize"
         isReadOnly={isLoading}
         isInvalid={!!errors.attachmentSize}
       >
         <FormLabel isRequired>
-          {t('features.adminForm.sidebar.fields.attachment.maximumSize')}
+          {allowMultiple
+            ? t(
+                'features.adminForm.sidebar.fields.attachment.maximumSizeMultiple',
+              )
+            : t('features.adminForm.sidebar.fields.attachment.maximumSize')}
         </FormLabel>
         <Skeleton isLoaded={!!form}>
           <Controller

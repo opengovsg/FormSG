@@ -15,12 +15,15 @@ import { preferGuidedSetup } from '../utils/preferGuidedSetup.test-utils'
 
 import { SPOTLIGHT_TEST_ID } from './Spotlight'
 
-const { NoWorkflow, NoWorkflowFormOpen } = composeStories(pageStories)
+const { NoWorkflow, NoWorkflowFormOpen, NoWorkflowGuidedModeOffered } =
+  composeStories(pageStories)
 
 const NEW_HEADER = /start creating a workflow for your form/i
 const NEW_SUBHEADER = /split your form into steps and send each one/i
 
 const CREATE = { name: /^create workflow$/i }
+const GUIDED = { name: /start with guided setup/i }
+const MANUAL = { name: /set up manually/i }
 
 const server = setupServer()
 
@@ -91,9 +94,9 @@ describe('the workflow tab intro screen', () => {
     useAdminWorkflowStore.getState().reset()
   })
 
-  const renderIntro = async () => {
+  const renderIntro = async (Story = NoWorkflow) => {
     await act(async () => {
-      render(<NoWorkflow />)
+      render(<Story />)
     })
     await screen.findByText(NEW_HEADER, {}, { timeout: 10000 })
     await settleUser()
@@ -121,16 +124,14 @@ describe('the workflow tab intro screen', () => {
     expect(screen.getByAltText('FormSG')).toBeInTheDocument()
   })
 
-  describe('with a saved guided setup choice', () => {
-    beforeEach(() => preferGuidedSetup())
-
+  describe('starting with guided setup', () => {
     it('skips the card for an admin who has been taught', async () => {
       const user = userEvent.setup()
       withGuidedSetupFlag(1)
-      await renderIntro()
+      await renderIntro(NoWorkflowGuidedModeOffered)
 
       await act(async () => {
-        await user.click(screen.getByRole('button', CREATE))
+        await user.click(screen.getByRole('button', GUIDED))
       })
 
       expect(
@@ -144,34 +145,21 @@ describe('the workflow tab intro screen', () => {
     it('still shows the card to an admin seeded as pre-existing', async () => {
       const user = userEvent.setup()
       withGuidedSetupFlag(0)
-      await renderIntro()
+      await renderIntro(NoWorkflowGuidedModeOffered)
 
       await act(async () => {
-        await user.click(screen.getByRole('button', CREATE))
+        await user.click(screen.getByRole('button', GUIDED))
       })
 
       expect(screen.getByText(/let's start with step 1/i)).toBeInTheDocument()
-    })
-
-    it('orients on the welcome card before asking for anything', async () => {
-      const user = userEvent.setup()
-      await renderIntro()
-
-      await act(async () => {
-        await user.click(screen.getByRole('button', CREATE))
-      })
-
-      expect(useAdminWorkflowStore.getState().isGuidedSetup).toBe(true)
-      expect(screen.getByText(/let's start with step 1/i)).toBeInTheDocument()
-      expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
     })
 
     it('paces the step one decision at a time after the welcome card', async () => {
       const user = userEvent.setup()
-      await renderIntro()
+      await renderIntro(NoWorkflowGuidedModeOffered)
 
       await act(async () => {
-        await user.click(screen.getByRole('button', CREATE))
+        await user.click(screen.getByRole('button', GUIDED))
       })
       await act(async () => {
         await user.click(screen.getByRole('button', { name: /let's go/i }))
@@ -249,8 +237,50 @@ describe('the workflow tab intro screen', () => {
     })
   })
 
-  it('starts a step straight away in manual setup', async () => {
+  describe('with the mrf-guided-mode flag on', () => {
+    it('offers both ways in instead of one', async () => {
+      await renderIntro(NoWorkflowGuidedModeOffered)
+
+      expect(screen.getByRole('button', GUIDED)).toBeInTheDocument()
+      expect(screen.getByRole('button', MANUAL)).toBeInTheDocument()
+      expect(screen.queryByRole('button', CREATE)).not.toBeInTheDocument()
+    })
+
+    it('saves guided setup and orients on the welcome card', async () => {
+      const user = userEvent.setup()
+      await renderIntro(NoWorkflowGuidedModeOffered)
+
+      await act(async () => {
+        await user.click(screen.getByRole('button', GUIDED))
+      })
+
+      expect(useAdminWorkflowStore.getState().isGuidedSetup).toBe(true)
+      expect(screen.getByText(/let's start with step 1/i)).toBeInTheDocument()
+      expect(useAdminWorkflowStore.getState().createOrEditData).toBeNull()
+    })
+
+    it('saves manual setup over a guided choice and starts a step', async () => {
+      const user = userEvent.setup()
+      preferGuidedSetup()
+      await renderIntro(NoWorkflowGuidedModeOffered)
+
+      await act(async () => {
+        await user.click(screen.getByRole('button', MANUAL))
+      })
+
+      expect(useAdminWorkflowStore.getState().isGuidedSetup).toBe(false)
+      expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
+        state: AdminEditWorkflowState.CreatingStep,
+      })
+      expect(
+        screen.queryByText(/let's start with step 1/i),
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  it('starts a step straight away in manual setup, despite a saved guided choice', async () => {
     const user = userEvent.setup()
+    preferGuidedSetup()
     await renderIntro()
 
     await act(async () => {

@@ -7,7 +7,7 @@ import {
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../../config/logger'
-import { buildErrorDto } from '../../../utils/i18n-error'
+import { buildErrorDto } from '../../../utils/i18n'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import { ControllerHandler } from '../../core/core.types'

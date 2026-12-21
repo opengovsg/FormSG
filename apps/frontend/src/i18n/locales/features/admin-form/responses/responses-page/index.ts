@@ -19,14 +19,8 @@ export interface ResponsesResponsesPage {
         }
         confirmationScreen: {
           downloadTitle: string
-          filesToDownload: string
           filtersApplyToDownload: string
-          csvAppliesTableView: string
           csvDescription: string
-          csvText: string
-          pdfsText: string
-          attachmentsText: string
-          andText: string
           attachmentsDescription: string
           pdfsDescription: string
           downloadVersionLabel: string
@@ -34,20 +28,20 @@ export interface ResponsesResponsesPage {
           zipWithoutFoldersDescription: string
           howFilesAreSaved: string
           numberOfResponses: string
-          estimatedTime: string
-          estimatedTimeReference: string
-          intensiveOperationWarning: {
-            title: string
-            reduceDownloadsWithFilters: string
-            ensureInternetAndStorage: string
-          }
+          intensiveOperationWarning: string
           noResponsesInSelectedDateRange: string
           startDownload: string
           folderNameLabel: string
           folderNameDescription: string
           folderNamePlaceholder: string
+          fileNamePreview: {
+            formTitle: string
+            formId: string
+            responseId: string
+            questionNumber: string
+            fileName: string
+          }
           pdfNameLabel: string
-          pdfNameDescription: string
         }
         modal: {
           progressMessage: string
@@ -75,6 +69,12 @@ export interface ResponsesResponsesPage {
         sendReminderButton: {
           sendReminder: string
           reminderSent: string
+        }
+        rowActions: {
+          heading: string
+          menuButton: string
+          view: string
+          retry: string
         }
       }
       submissionSearchbarPlaceholder: string
@@ -128,6 +128,7 @@ export interface ResponsesResponsesPage {
         }
         progressModalContent: string
         menuItem: {
+          all: string
           csv: string
           attachments: string
           pdfs: string

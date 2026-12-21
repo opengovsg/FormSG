@@ -38,6 +38,17 @@ describe('formatResponseForCell', () => {
     ).toBe('Option 1; Option 2')
   })
 
+  it("shows a multi-file answer's files, joined with ; and no space", () => {
+    expect(
+      formatResponseForCell({
+        _id: 'multi',
+        question: 'Evidence',
+        fieldType: BasicField.Attachment,
+        answerArray: ['a.pdf', 'b.jpg'],
+      }),
+    ).toBe('a.pdf;b.jpg')
+  })
+
   it('joins table rows with commas and separates rows with semicolons', () => {
     expect(
       formatResponseForCell(
@@ -64,7 +75,7 @@ describe('formatResponseForCell', () => {
   })
 
   it('leaves an unsigned signature blank, whatever shape the empty answer takes', () => {
-    const empty = (partial: Partial<FormField>) =>
+    const empty = (partial: { answer: string } | { answerArray: string[] }) =>
       formatResponseForCell(
         field({ fieldType: BasicField.Signature, ...partial }),
       )

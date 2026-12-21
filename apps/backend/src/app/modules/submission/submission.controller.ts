@@ -18,6 +18,8 @@ import JSONStream from 'JSONStream'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
@@ -45,6 +47,7 @@ import {
   checkFormIsEncryptModeOrMultirespondent,
   fileSizeLimit,
   fileSizeLimitBytes,
+  isValidAttachmentId,
   mapRouteError,
 } from './submission.utils'
 
@@ -136,10 +139,8 @@ export const getMetadata: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -274,10 +275,8 @@ export const handleGetEncryptedResponse: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -374,10 +373,8 @@ export const streamEncryptedResponses: ControllerHandler<
       error: cursorResult.error,
     })
 
-    const { statusCode, errorMessage } = mapRouteError(cursorResult.error)
-    return res.status(statusCode).json({
-      message: errorMessage,
-    })
+    const { statusCode, ...errorResponse } = mapRouteError(cursorResult.error)
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   const cursor = cursorResult.value
@@ -391,6 +388,10 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving from database.',
+        messageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'exports.databaseRetrieval',
+        ),
       })
     })
     .pipe(
@@ -411,6 +412,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving URL for attachments',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.attachmentUrls'),
       })
     })
     // If you call JSONStream.stringify(false) the elements will only be
@@ -424,6 +426,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error converting submissions to JSON',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.jsonConversion'),
       })
     })
     .pipe(res.type('application/x-ndjson'))
@@ -435,6 +438,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error writing submissions to HTTP stream',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.stream'),
       })
     })
     .on('close', () => {
@@ -487,9 +491,9 @@ export const getS3PresignedPostData: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const { statusCode, errorMessage } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       return res.status(statusCode).send({
-        message: errorMessage,
+        ...buildErrorDto(errorResponse),
       })
     })
 }
@@ -517,8 +521,10 @@ export const handleGetS3PresignedPostData = [
     [Segments.BODY]: Joi.array()
       .items(
         Joi.object().keys({
-          id: Joi.string()
-            .regex(/^[0-9a-fA-F]{24}$/) // IDs should be MongoDB ObjectIDs
+          id: BaseJoi.string()
+            .custom((id: string, helpers) =>
+              isValidAttachmentId(id) ? id : helpers.error('any.invalid'),
+            )
             .required(),
           size: Joi.number()
             .max(fileSizeLimitBytes(FormResponseMode.Encrypt)) // Max attachment size is 20MB

@@ -180,6 +180,8 @@ export const enSG: Fields = {
       includeResponse: 'Include a copy of their responses',
       includePdfResponseWarning:
         'PDF responses are not available for payment forms.',
+      includePdfResponseOnWarning:
+        'Responses are not included as payment forms send a separate payment confirmation email. Once turned off, this cannot be turned on again.',
       includeResponseDescription:
         'Responses are included in the email and as a PDF attachment',
     },
@@ -270,15 +272,27 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    maximumSizeMultiple: 'Total maximum size of all attachments',
+    allowMultiple: 'Allow respondent to add multiple attachments',
     restrictFileTypes: {
       title: 'Restrict file types',
       inputLabel: 'File types allowed',
-      placeholder: '.pdf\n.docx\n.jpg',
+      selectPlaceholder: 'Select file types',
+      all: 'All',
+      categoriesHeading: 'Categories',
+      extensionsHeading: 'File extensions',
+      noResults: 'No file types found',
+      categories: {
+        audio: 'Audio',
+        document: 'Document',
+        image: 'Image',
+        pdf: 'PDF',
+        presentation: 'Presentation',
+        spreadsheet: 'Spreadsheet',
+        video: 'Video',
+      },
       error: {
-        duplicate: 'Please remove duplicate file types',
-        empty: 'Please enter at least one file type',
-        invalid:
-          "Please enter only valid file types. These aren't accepted file types: {fileTypes}",
+        empty: 'Please select at least one file type',
       },
     },
     error: {

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Flex, Text, useDisclosure } from '@chakra-ui/react'
+import { Box, Flex, Stack, Text, useDisclosure } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
+
+import { featureFlags } from 'formsg-shared/constants'
 
 import Button from '~components/Button'
 import Tooltip from '~components/Tooltip'
@@ -28,25 +31,38 @@ export const INTRO_ILLUSTRATION_TEST_ID = 'workflow-intro-illustration'
 export const EmptyWorkflow = (): JSX.Element => {
   const { t } = useTranslation()
   const setToCreating = useAdminWorkflowStore(setToCreatingSelector)
-  const { isGuidedSetup } = useGuidedSetupPreference()
+  const { isGuidedSetup, setGuidedSetup } = useGuidedSetupPreference()
   const showWelcomeCard = useAdminWorkflowStore(showWelcomeCardSelector)
   const [isIllustrationHovered, setIsIllustrationHovered] = useState(false)
   const isEditBlocked = useIsWorkflowEditBlocked()
   const closeFormModal = useDisclosure()
+  const offersGuidedSetup = useFeatureIsOn(featureFlags.mrfGuidedMode)
+  const { isPaymentEnabled } = useAdminFormWorkflow()
+  const { hasBeenTaught } = useGuidedSetupTaught()
 
-  const createWorkflow = () => {
-    if (isEditBlocked) {
-      closeFormModal.onOpen()
-      return
-    }
-    if (isGuidedSetup && !hasBeenTaught) {
+  const beginSetup = (nextIsGuidedSetup: boolean) => {
+    if (nextIsGuidedSetup && !hasBeenTaught) {
       showWelcomeCard()
       return
     }
     setToCreating()
   }
-  const { isPaymentEnabled } = useAdminFormWorkflow()
-  const { hasBeenTaught } = useGuidedSetupTaught()
+
+  const unlessEditBlocked = (start: () => void) => () => {
+    if (isEditBlocked) {
+      closeFormModal.onOpen()
+      return
+    }
+    start()
+  }
+
+  const createWorkflow = unlessEditBlocked(() => beginSetup(isGuidedSetup))
+
+  const chooseSetup = (nextIsGuidedSetup: boolean) =>
+    unlessEditBlocked(() => {
+      setGuidedSetup(nextIsGuidedSetup)
+      beginSetup(nextIsGuidedSetup)
+    })
 
   const paymentBlockedLabel = isPaymentEnabled
     ? t('features.adminForm.sidebar.workflow.paymentEnabledNoSteps')
@@ -74,11 +90,31 @@ export const EmptyWorkflow = (): JSX.Element => {
         label={paymentBlockedLabel}
         shouldWrapChildren={isPaymentEnabled}
       >
-        <Box my="2.5rem">
-          <Button onClick={createWorkflow} isDisabled={isPaymentEnabled}>
-            {t(`${INTRO_I18N_PREFIX}.cta`)}
-          </Button>
-        </Box>
+        {offersGuidedSetup ? (
+          <Stack
+            direction={{ base: 'column', md: 'row' }}
+            spacing="0.75rem"
+            my="2.5rem"
+            justify="center"
+          >
+            <Button onClick={chooseSetup(true)} isDisabled={isPaymentEnabled}>
+              {t(`${INTRO_I18N_PREFIX}.guided`)}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={chooseSetup(false)}
+              isDisabled={isPaymentEnabled}
+            >
+              {t(`${INTRO_I18N_PREFIX}.manual`)}
+            </Button>
+          </Stack>
+        ) : (
+          <Box my="2.5rem">
+            <Button onClick={createWorkflow} isDisabled={isPaymentEnabled}>
+              {t(`${INTRO_I18N_PREFIX}.cta`)}
+            </Button>
+          </Box>
+        )}
       </Tooltip>
       <Box
         data-testid={INTRO_ILLUSTRATION_TEST_ID}

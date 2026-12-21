@@ -54,6 +54,7 @@ import {
   SmsCountsDto,
   StartPageUpdateDto,
   SubmissionCountQueryDto,
+  SuccessMessageDto,
   WebhookSettingsUpdateDto,
 } from 'formsg-shared/types'
 import {
@@ -63,7 +64,7 @@ import {
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
-import { errAsync, ResultAsync } from 'neverthrow'
+import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import {
   IFormDocument,
@@ -79,7 +80,8 @@ import {
   attachErrorI18n,
   attachErrorI18nByCode,
   buildErrorDto,
-} from '../../../utils/i18n-error'
+} from '../../../utils/i18n'
+import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import {
@@ -98,14 +100,13 @@ import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
 import { ForbiddenFormError, PrivateFormError } from '../form.errors'
 import * as FormService from '../form.service'
-import { isFormMultirespondent } from '../form.utils'
+import { getFormFieldById, isFormMultirespondent } from '../form.utils'
 
 import {
   DeleteFirstWorkflowStepError,
   EditFieldError,
   GoGovServerError,
 } from './admin-form.errors'
-import { adminFormErrorKey } from './admin-form.i18n'
 import {
   createWorkflowStepValidator,
   deleteWorkflowStepValidator,
@@ -265,7 +266,12 @@ const collaboratorEmailValidator = attachErrorI18nByCode(
     .lowercase(),
   (code) =>
     code === 'string.email'
-      ? { messageKey: adminFormErrorKey('collaborators.invalidEmail') }
+      ? {
+          messageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'collaborators.invalidEmail',
+          ),
+        }
       : undefined,
 )
 
@@ -800,7 +806,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error retrieving from database.',
-          errorMessageKey: adminFormErrorKey('exports.databaseRetrieval'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.databaseRetrieval',
+          ),
         }),
       )
     })
@@ -814,7 +823,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage: 'Error converting feedback to JSON',
-          errorMessageKey: adminFormErrorKey('exports.feedback.jsonConversion'),
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.jsonConversion',
+          ),
         }),
       )
     })
@@ -825,9 +837,15 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error writing feedback to HTTP stream',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error writing feedback to HTTP stream',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.stream',
+          ),
+        }),
+      )
     })
     .on('close', () => {
       logger.info({
@@ -931,7 +949,12 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
           userId: sessionUserId,
         })
       })
-      .map(() => res.json({ message: 'Form has been archived' }))
+      .map(() =>
+        res.json({
+          message: 'Form has been archived',
+          messageKey: i18nKey(SuccessPrefix.AdminForm, 'archived'),
+        }),
+      )
       .mapErr((error) => {
         logger.warn({
           message: 'Error occurred when archiving form',
@@ -1170,7 +1193,10 @@ export const copyTemplateForm: ControllerHandler<
           return res.status(statusCode).json(
             buildErrorDto({
               errorMessage: 'Form must be public to be copied',
-              errorMessageKey: adminFormErrorKey('template.mustBePublic'),
+              errorMessageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'template.mustBePublic',
+              ),
             }),
           )
         }
@@ -1641,7 +1667,8 @@ export const handleUpdateFormOrigins = [
 const LOGIN_IDENTITY_FIELDS_DISABLED =
   'NRIC/FIN/UEN login fields are not enabled.'
 
-const isNricFieldEnabledFor = (
+const isAdminFlagOn = (
+  flag: string,
   growthbook: GrowthBook | undefined,
   user: IPopulatedUser,
   formId: string,
@@ -1653,7 +1680,48 @@ const isNricFieldEnabledFor = (
     adminEmail: user.email,
     adminAgency: user.agency?.shortName,
   })
-  return growthbook?.isOn(featureFlags.isNricFieldEnabled) ?? false
+  return growthbook?.isOn(flag) ?? false
+}
+
+const isNricFieldEnabledFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean =>
+  isAdminFlagOn(featureFlags.isNricFieldEnabled, growthbook, user, formId)
+
+const MULTIPLE_ATTACHMENTS_DISABLED = 'Multiple attachments are not enabled.'
+
+// Saved multi-file fields stay editable after the flag turns off.
+const checkMultipleAttachmentsAllowed = ({
+  growthbook,
+  user,
+  form,
+  field,
+  fieldId,
+}: {
+  growthbook: GrowthBook | undefined
+  user: IPopulatedUser
+  form: IPopulatedForm
+  field: FieldCreateDto | FieldUpdateDto
+  fieldId?: string
+}) => {
+  const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
+  const isAllowed =
+    field.fieldType !== BasicField.Attachment ||
+    !field.allowMultiple ||
+    (savedField &&
+      savedField.fieldType === BasicField.Attachment &&
+      savedField.allowMultiple) ||
+    isAdminFlagOn(
+      featureFlags.attachmentsMultiUpload,
+      growthbook,
+      user,
+      String(form._id),
+    )
+  return isAllowed
+    ? okAsync(form)
+    : errAsync(new ForbiddenFormError(MULTIPLE_ATTACHMENTS_DISABLED))
 }
 
 // Admin gate only: respondent paths honour a saved step login regardless.
@@ -2127,14 +2195,22 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
       (code) => {
         switch (code) {
           case 'string.empty':
-            return { messageKey: adminFormErrorKey('whitelist.emptyCsv') }
+            return {
+              messageKey: i18nKey(ErrorPrefix.AdminForm, 'whitelist.emptyCsv'),
+            }
           case 'string.pattern.base':
             return {
-              messageKey: adminFormErrorKey('whitelist.invalidCharacters'),
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.invalidCharacters',
+              ),
             }
           case 'string.max':
             return {
-              messageKey: adminFormErrorKey('whitelist.fileTooLarge'),
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.fileTooLarge',
+              ),
               messageParams: { limitKb: WHITELIST_CSV_LIMIT_IN_KB },
             }
         }
@@ -2220,7 +2296,10 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
       buildErrorDto({
         errorMessage: 'Form does not have a public key',
-        errorMessageKey: adminFormErrorKey('whitelist.missingPublicKey'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.AdminForm,
+          'whitelist.missingPublicKey',
+        ),
       }),
     )
   }
@@ -2286,7 +2365,15 @@ export const _handleUpdateFormField: ControllerHandler<
           user,
           formId,
           level: PermissionLevel.Write,
-        }),
+        }).andThen((form) =>
+          checkMultipleAttachmentsAllowed({
+            growthbook: req.growthbook,
+            user,
+            form,
+            field: updatedFormField,
+            fieldId,
+          }),
+        ),
       )
       // Step 3: User has permissions, update form field of retrieved form.
       .andThen((form) =>
@@ -2495,7 +2582,7 @@ export const handleGetWebhookSettings = [
  */
 export const submitEncryptPreview: ControllerHandler<
   { formId: string },
-  { message: string; submissionId: string } | ErrorDto,
+  (SuccessMessageDto & { submissionId: string }) | ErrorDto,
   EncryptSubmissionDto
 > = async (req, res) => {
   const { formId } = req.params
@@ -2531,6 +2618,7 @@ export const submitEncryptPreview: ControllerHandler<
       // Return the reply early to the submitter
       return res.json({
         message: 'Form submission successful.',
+        messageKey: i18nKey(SuccessPrefix.AdminForm, 'submission'),
         submissionId: fakeSubmissionId,
       })
     })
@@ -2693,7 +2781,14 @@ export const _handleCreateFormField: ControllerHandler<
               user,
               formId,
               level: PermissionLevel.Write,
-            }),
+            }).andThen((form) =>
+              checkMultipleAttachmentsAllowed({
+                growthbook: req.growthbook,
+                user,
+                form,
+                field: formFieldToCreate,
+              }),
+            ),
       )
       // Step 3: User has permissions, proceed to create form field with provided body.
       .andThen((form) =>
@@ -3402,7 +3497,7 @@ export const handleUpdateEndPage = [
           .uri({ scheme: ['http', 'https'] })
           .allow('')
           .message('Please enter a valid HTTP or HTTPS URI'),
-        adminFormErrorKey('endPage.invalidUrl'),
+        i18nKey(ErrorPrefix.AdminForm, 'endPage.invalidUrl'),
       ),
       buttonText: Joi.string().allow(''),
       // TODO(#1895): Remove when deprecated `buttons` key is removed from all forms in the database

@@ -11,7 +11,10 @@ import {
   MOCK_FORM_FIELDS,
 } from '~/mocks/msw/handlers/admin-form/form'
 
-import { buildEmailPreviewCatalog } from './emailPreviewCatalog'
+import {
+  buildEmailPreviewCatalog,
+  isResponseSummaryLocked,
+} from './emailPreviewCatalog'
 
 const enabledField = MOCK_FORM_FIELDS.find(
   (field): field is FormFieldDto<EmailFieldBase> =>
@@ -102,4 +105,17 @@ it('names every picked Email field on the completion email To line', () => {
   expect(rows.find((row) => row.kind === 'completion')?.to).toBe(
     'Email entered in "1. Applicant email", Email entered in "2. Other email"',
   )
+})
+
+it('locks the response summary toggle on storage and MRF payment forms', () => {
+  const lockedFor = (responseMode: FormResponseMode, enabled: boolean) =>
+    isResponseSummaryLocked(
+      createMockForm({
+        responseMode,
+        payments_field: { enabled },
+      } as Parameters<typeof createMockForm>[0]).form,
+    )
+  expect(lockedFor(FormResponseMode.Encrypt, true)).toBe(true)
+  expect(lockedFor(FormResponseMode.Multirespondent, true)).toBe(true)
+  expect(lockedFor(FormResponseMode.Multirespondent, false)).toBe(false)
 })

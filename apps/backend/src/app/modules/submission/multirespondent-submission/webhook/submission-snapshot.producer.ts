@@ -29,7 +29,7 @@ export const buildV4Snapshot = (input: {
     encryptedContent: input.encryptedContent,
     encryptedSubmissionSecretKey: input.encryptedSubmissionSecretKey,
     createdAt: input.createdAt,
-    // fieldType is read from the submission row on replay, not stored here.
+    // fieldType and allowMultiple are read from the submission row on replay, not stored here.
     formFields: mapValues(input.formFields, (entry) =>
       pick(entry, ['question', 'subFields']),
     ),

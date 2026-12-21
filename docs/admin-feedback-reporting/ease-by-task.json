@@ -1,0 +1,63 @@
+[
+  {
+    "$match": {
+      "easeOfUse": {
+        "$type": "number"
+      }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "$switch": {
+          "branches": [
+            {
+              "case": {
+                "$eq": ["$triggerSource", "field-edit"]
+              },
+              "then": "Form building"
+            },
+            {
+              "case": {
+                "$eq": ["$triggerSource", "workflow"]
+              },
+              "then": "Workflow creation"
+            },
+            {
+              "case": {
+                "$eq": ["$triggerSource", "publish"]
+              },
+              "then": "Publishing"
+            },
+            {
+              "case": {
+                "$in": ["$triggerSource", ["download-v1", "download-v2"]]
+              },
+              "then": "Accessing responses"
+            }
+          ],
+          "default": "Unattributed"
+        }
+      },
+      "ratings": {
+        "$sum": 1
+      },
+      "averageEase": {
+        "$avg": "$easeOfUse"
+      }
+    }
+  },
+  {
+    "$sort": {
+      "_id": 1
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "task": "$_id",
+      "ratings": 1,
+      "averageEase": 1
+    }
+  }
+]

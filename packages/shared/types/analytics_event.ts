@@ -1,6 +1,8 @@
+import type { AdminFeedbackTriggerSource } from './admin_feedback'
 import { BasicField } from './field'
 
 export enum AnalyticsEventType {
+  PairedFeedbackDisplayed = 'admin.feedback.paired.displayed',
   ResultsDownload = 'results.download',
   ResultsDownloadFinished = 'results.download.finished',
   ResultsSavedViewCreated = 'results.saved_view.created',
@@ -80,6 +82,10 @@ export type ResultsColumnToggledContent = {
 }
 
 export type AnalyticsEventInput =
+  | {
+      type: AnalyticsEventType.PairedFeedbackDisplayed
+      content: { displayId: string; triggerSource: AdminFeedbackTriggerSource }
+    }
   | {
       type: AnalyticsEventType.ResultsDownload
       content: ResultsDownloadContent

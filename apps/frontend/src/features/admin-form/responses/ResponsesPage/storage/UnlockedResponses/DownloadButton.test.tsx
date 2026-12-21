@@ -401,3 +401,46 @@ describe('DownloadButton CSAT trigger', () => {
     expect(useAdminFeedbackStore.getState().isEligible).toBe(false)
   })
 })
+
+describe('DownloadButton All checkbox', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+
+  const openMenu = async () => {
+    renderButton()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /download/i }))
+    return { user, all: await screen.findByRole('checkbox', { name: 'All' }) }
+  }
+  const options = () =>
+    [/csv/i, /attachments/i, /pdf/i].map((name) =>
+      screen.getByRole('checkbox', { name }),
+    )
+
+  it('ticks every option', async () => {
+    const { user, all } = await openMenu()
+
+    await user.click(all)
+
+    expect(all).toBeChecked()
+    options().forEach((option) => expect(option).toBeChecked())
+  })
+
+  it('clears every option when unticked', async () => {
+    const { user, all } = await openMenu()
+    await user.click(all)
+
+    await user.click(all)
+
+    expect(all).not.toBeChecked()
+    options().forEach((option) => expect(option).not.toBeChecked())
+  })
+
+  it('shows partly ticked once one option is cleared', async () => {
+    const { user, all } = await openMenu()
+    await user.click(all)
+
+    await user.click(screen.getByRole('checkbox', { name: /pdf/i }))
+
+    expect(all).toBePartiallyChecked()
+  })
+})

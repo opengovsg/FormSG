@@ -260,10 +260,12 @@ describe('reconstructMrfWebhookData', () => {
     })
   })
 
-  describe('secrecy — no step-token fields ever leak', () => {
+  describe('internal step fields', () => {
     it.each([
       'stepTokenHash',
       'encryptedStepToken',
+      'submitterId',
+      'SUBMITTER_ID_HASH_',
       'snapshotTokens',
       'SNAPSHOT_TOKEN_LEAF_0',
       'SNAPSHOT_TOKEN_LEAF_1',
