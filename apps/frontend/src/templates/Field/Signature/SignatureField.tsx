@@ -322,6 +322,7 @@ const SignatureCanvas = ({
                 isLoading={isSubmitting}
                 isDisabled={schema.disabled}
                 variant={'clear'}
+                colorScheme={fieldColorScheme}
               >
                 Clear
               </Button>
