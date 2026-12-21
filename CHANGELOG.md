@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.104.0](https://github.com/opengovsg/formsg/compare/v9.103.3...v9.104.0) (2026-12-21)
+
+
+### Features
+
+* **workflow:** allow send back for Plumber with a warning, block other webhooks (#10849) ([#10849](https://github.com/opengovsg/formsg/commit/2a72a3b425f8808126996bf647f38c55ea98f513))
+
+
+### Bug Fixes
+
+* **date-picker:** line up the X with "Select a date" on mobile (#10860) ([#10860](https://github.com/opengovsg/formsg/commit/85cd93d8cacd512ed03b65df8af630b812394b22))
+* **fields:** colour Find address, signature Clear and Add another row with the form theme (#10857) ([#10857](https://github.com/opengovsg/formsg/commit/368453965727fa4e46f25838b40059f6eaf5b155))
+* **mrf:** lock email field response summary on payment forms (#10841) ([#10841](https://github.com/opengovsg/formsg/commit/b20164a6e6cfd04d55beb93343243cd04fff851e))
+* **navbar:** stop clipping the All forms breadcrumb's focus ring (#10856) ([#10856](https://github.com/opengovsg/formsg/commit/339ee44707e4cab4331098d4e4414ace302e57b4))
+* **public-form:** don't focus the X when Report an issue opens (#10859) ([#10859](https://github.com/opengovsg/formsg/commit/794593a96657fa35cd67dbf8895cf8267e44591b))
+* **public-form:** show the Myinfo error toast only once (#10855) ([#10855](https://github.com/opengovsg/formsg/commit/395ed7d6d03cf7f5d301dfc13ce9d0e5fa1a41c3))
+* **results:** keep workflow data visible after every step is deleted (#10766) ([#10766](https://github.com/opengovsg/formsg/commit/1e43e112f008a2672f5110f29daaf7ef0ef57e7b))
+* **theme:** draw the menu item focus ring inside the item (#10852) ([#10852](https://github.com/opengovsg/formsg/commit/a272e4236503412d3345de83fdc71ccc36a7f90d))
+* **theme:** grey out disabled unselected radios and checkboxes (#10858) ([#10858](https://github.com/opengovsg/formsg/commit/860bf9a7059e0ec77cb30ccd2bea9e822cc6a851))
+
 ## [9.103.3](https://github.com/opengovsg/formsg/compare/v9.103.2...v9.103.3) (2026-12-21)
 
 
