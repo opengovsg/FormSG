@@ -169,23 +169,56 @@ it.each([
   expect((await result).isErr()).toBe(true)
 })
 
-it.each([
-  ['retained', { id: fileIds[0], name: names[0] }],
-  ['new', { key: randomUUID(), name: names[0] }],
-] as const)(
-  'returns a server error when a generated ID matches a %s file',
-  async (_, first) => {
-    jest.spyOn(ObjectId.prototype, 'toHexString').mockReturnValue(fileIds[0])
-    const { result } = keep(
-      [first, { key: randomUUID(), name: names[1] }],
-      () => okAsync(Buffer.from('kept')),
-    )
+it('reserves later retained IDs before assigning new IDs and retries without rescanning', async () => {
+  jest
+    .spyOn(ObjectId.prototype, 'toHexString')
+    .mockReturnValueOnce(fileIds[0])
+    .mockReturnValueOnce(fileIds[0])
+    .mockReturnValueOnce(fileIds[0])
+    .mockReturnValueOnce(fileIds[1])
+  const { result, scan } = keep(
+    [
+      { key: randomUUID(), name: names[1] },
+      { id: fileIds[0], name: names[0] },
+    ],
+    () => okAsync(Buffer.from('kept')),
+  )
 
-    const error = (await result)._unsafeUnwrapErr()
-    expect(error).toBeInstanceOf(AttachmentIdCollisionError)
-    expect(mapRouteError(error).statusCode).toBe(500)
-  },
-)
+  expect((await result)._unsafeUnwrap()).toEqual([
+    { id: fileIds[1], filename: names[1], content: Buffer.from('new') },
+    { id: fileIds[0], filename: names[0], content: Buffer.from('kept') },
+  ])
+  expect(scan).toHaveBeenCalledTimes(1)
+})
+
+it('retries only the second new file when generated IDs collide', async () => {
+  jest
+    .spyOn(ObjectId.prototype, 'toHexString')
+    .mockReturnValueOnce(fileIds[0])
+    .mockReturnValueOnce(fileIds[0])
+    .mockReturnValueOnce(fileIds[1])
+  const { result } = keep(names.map((name) => ({ name, key: randomUUID() })))
+
+  expect((await result)._unsafeUnwrap().map((file) => file.id)).toEqual(fileIds)
+})
+
+it('returns a server error after the initial ID and three retries collide', async () => {
+  const generate = jest
+    .spyOn(ObjectId.prototype, 'toHexString')
+    .mockReturnValue(fileIds[0])
+  const { result } = keep(
+    [
+      { id: fileIds[0], name: names[0] },
+      { key: randomUUID(), name: names[1] },
+    ],
+    () => okAsync(Buffer.from('kept')),
+  )
+
+  const error = (await result)._unsafeUnwrapErr()
+  expect(generate).toHaveBeenCalledTimes(4)
+  expect(error).toBeInstanceOf(AttachmentIdCollisionError)
+  expect(mapRouteError(error).statusCode).toBe(500)
+})
 
 it('binds kept files to the previous form, field and key', async () => {
   const { read, previous, submissionSecretKey } = await setup()
