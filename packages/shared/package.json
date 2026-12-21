@@ -126,6 +126,10 @@
       "require": "./dist/utils/email-domain-validation.js",
       "default": "./utils/email-domain-validation.ts"
     },
+    "./utils/filename": {
+      "require": "./dist/utils/filename.js",
+      "default": "./utils/filename.ts"
+    },
     "./utils/file-validation": {
       "require": "./dist/utils/file-validation.js",
       "default": "./utils/file-validation.ts"

@@ -221,7 +221,11 @@ describe('[GATE] v4 initial-send route parity', () => {
       )
       expect(liveRow.formFields).toEqual({
         [fieldId]: { question: 'Name', fieldType: 'textfield' },
-        [attachmentFieldId]: { question: 'Evidence', fieldType: 'attachment' },
+        [attachmentFieldId]: {
+          question: 'Evidence',
+          fieldType: 'attachment',
+          allowMultiple: false,
+        },
       })
     },
   )
@@ -319,6 +323,7 @@ describe('[GATE] v4 initial-send route parity', () => {
     expect(payload.formFields?.[attachmentFieldId]).toEqual({
       question: 'Evidence',
       fieldType: 'attachment',
+      allowMultiple: false,
     })
     expect(
       sdk.cryptoV4.decrypt(keys.secretKey, params)?.responses[attachmentFieldId]

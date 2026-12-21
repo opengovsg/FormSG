@@ -74,7 +74,7 @@ describe('V4 webhook field metadata', () => {
     includeEncryptedSubmissionSecretKey: true,
   }
 
-  it('includes only question titles, field types, and table column names and keeps them unchanged after form edits', () => {
+  it('keeps titles, field types and table column names unchanged after form edits', () => {
     // Prepare: form fields also contain configuration that must not enter the metadata map.
     const source = structuredClone(fields)
 
@@ -121,6 +121,42 @@ describe('V4 webhook field metadata', () => {
       ['children', 'children'],
       ['country', 'dropdown'],
     ])
+  })
+
+  it('reports attachment settings even without answers and preserves them on replay', () => {
+    const attachment = { title: 'Evidence', fieldType: BasicField.Attachment }
+    const formFields = buildWebhookFormFields([
+      { ...attachment, _id: 'legacy' },
+      { ...attachment, _id: 'single', allowMultiple: false },
+      { ...attachment, _id: 'multi', allowMultiple: true },
+      {
+        _id: 'children',
+        title: 'Children',
+        fieldType: BasicField.Children,
+        allowMultiple: true,
+      },
+    ] as FormFieldDto[])
+
+    const single = {
+      question: 'Evidence',
+      fieldType: 'attachment',
+      allowMultiple: false,
+    }
+    expect(formFields).toStrictEqual({
+      legacy: single,
+      single,
+      multi: { ...single, allowMultiple: true },
+      children: { question: 'Children', fieldType: 'children' },
+    })
+
+    const snapshot = buildV4Snapshot({ ...snapshotInput, formFields })
+    const replay = reconstructMrfWebhookData({
+      liveData: { ...liveData, formFields },
+      snapshot,
+      submissionIndex: 0,
+      policy,
+    })._unsafeUnwrap()
+    expect(replay.formFields).toStrictEqual(formFields)
   })
 
   it('stores question titles but not field types in the saved snapshot', () => {

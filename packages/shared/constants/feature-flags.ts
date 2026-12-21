@@ -33,6 +33,7 @@ export const featureFlags = {
   settingsIntegrationsJson: 'settings-integrations-json' as const,
   attachmentsOneZip: 'attachments-one-zip' as const,
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
+  attachmentsMultiUpload: 'attachments-multi-upload' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
   attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,

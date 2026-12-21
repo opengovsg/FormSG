@@ -350,6 +350,56 @@ describe('[GATE] V1 attachment form-key copies', () => {
     })
   })
 
+  it('decrypts each original in a multi-file V1 delivery with the form key', async () => {
+    const args = await prepareSubmission()
+    const files = [
+      {
+        id: String(new ObjectId()),
+        filename: 'a.txt',
+        content: ATTACHMENT_PLAINTEXT,
+      },
+      {
+        id: String(new ObjectId()),
+        filename: 'b.txt',
+        content: SECOND_ATTACHMENT.content,
+      },
+    ]
+    const response = args.encryptedPayload.responses[attachmentId]
+    response.answer = {
+      ...Object.fromEntries(
+        files.map(({ id, filename }, order) => [
+          id,
+          { order, value: { filename, hasBeenScanned: true } },
+        ]),
+      ),
+      filename: response.answer.filename,
+      content: files,
+    }
+    const field = args.form.form_fields.find(
+      (field) => String(field._id) === attachmentId,
+    )
+    if (!field) throw new Error('Missing attachment question')
+    Object.assign(field, { allowMultiple: true })
+    const { status } = await submitThroughController(args)
+    expect(status).toBe(200)
+    const data = receivedWebhook()
+    MockAxios.get.mockImplementation(async (url) => ({
+      data: JSON.parse(
+        storage.download(url, AwsConfig.attachmentS3Bucket).toString(),
+      ),
+    }))
+    const result = await formsgSdk.crypto.decryptWithAttachments(
+      formKeypair.secretKey,
+      data,
+    )
+    expect(result?.attachments[attachmentId]).toEqual(
+      files.map(({ filename, content }) => ({
+        filename,
+        content: new Uint8Array(content),
+      })),
+    )
+  })
+
   it('keeps every attachment associated with its field in the V1 delivery', async () => {
     const { body } = await submit({ attachments: TWO_ATTACHMENTS })
     // Downloading both URLs requires both files to have been PUT into the shared bucket.

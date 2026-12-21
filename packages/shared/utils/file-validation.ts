@@ -155,12 +155,17 @@ type ChunkStream = {
   resume(): ChunkStream
 }
 
+export type ZipBudget = { entryCount: number; unzippedBytes: number }
+
+export const createZipBudget = (): ZipBudget => ({
+  entryCount: 0,
+  unzippedBytes: 0,
+})
+
 export const getInvalidFileExtensionsInZip = (
   file: Blob | Buffer,
+  budget = createZipBudget(),
 ): Promise<string[]> => {
-  let entryCount = 0
-  let unzippedBytes = 0
-
   const unzipWithinLimit = (
     fileEntry: JSZip.JSZipObject,
   ): Promise<Uint8Array> =>
@@ -174,8 +179,8 @@ export const getInvalidFileExtensionsInZip = (
       ).internalStream('uint8array')
       stream
         .on('data', (chunk) => {
-          unzippedBytes += chunk.length
-          if (unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
+          budget.unzippedBytes += chunk.length
+          if (budget.unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
             stream.pause()
             chunks.length = 0
             return reject(new Error('Zip file is too large when unzipped'))
@@ -205,8 +210,8 @@ export const getInvalidFileExtensionsInZip = (
     }
     const zip = await JSZip.loadAsync(file)
     const fileEntries = zip.filter((_relativePath, fileEntry) => !fileEntry.dir)
-    entryCount += fileEntries.length
-    if (entryCount > MAX_ZIP_ENTRY_COUNT) {
+    budget.entryCount += fileEntries.length
+    if (budget.entryCount > MAX_ZIP_ENTRY_COUNT) {
       throw new Error('Zip file has too many entries')
     }
     const invalidFileExtensions: (string | string[] | Promise<string[]>)[] = []

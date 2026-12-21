@@ -1,8 +1,12 @@
+import { MAX_ATTACHMENTS_PER_FIELD } from '../../constants/attachment'
 import {
+  findFileNameClash,
+  findInvalidFileNameReason,
   formatAttachmentAnswer,
   formatAttachmentAnswerV4,
   getOrderedAttachmentFiles,
   getAttachmentFilenames,
+  parseAttachmentId,
 } from '../attachment'
 
 describe('formatAttachmentAnswer', () => {
@@ -36,6 +40,16 @@ describe('V4 attachment answers', () => {
     expect(formatAttachmentAnswerV4(files)).toBe('a.pdf;b.jpg')
   })
 
+  it('reads the files while the server still holds their names and content', () => {
+    expect(
+      getAttachmentFilenames({
+        ...files,
+        filename: 'a.pdf;b.jpg',
+        content: [],
+      }),
+    ).toEqual(['a.pdf', 'b.jpg'])
+  })
+
   it.each([
     { value: 'a.pdf', hasBeenScanned: true },
     { first: { order: 0, value: {} } },
@@ -48,4 +62,53 @@ describe('V4 attachment answers', () => {
   it('shows a single-file answer as its filename', () => {
     expect(formatAttachmentAnswerV4({ value: 'a.pdf' })).toBe('a.pdf')
   })
+})
+
+describe('findFileNameClash', () => {
+  it.each([
+    [['a.pdf', 'b.pdf'], undefined],
+    [['a.pdf', 'a.pdf'], 'a.pdf'],
+    [['A.pdf', 'a.pdf'], 'a.pdf'],
+    [['caf\u00e9.pdf', 'cafe\u0301.pdf'], 'cafe\u0301.pdf'],
+    [['a:b.pdf', 'ab.pdf'], 'ab.pdf'],
+    [['a.pdf', ''], ''],
+    [['Invoice 1\\2.pdf', 'other.pdf'], undefined],
+  ])('finds the clash in %j', (names, expected) => {
+    expect(findFileNameClash(names)?.name).toBe(expected)
+  })
+})
+
+describe('findInvalidFileNameReason', () => {
+  it.each([
+    [['a.pdf', 'caf\u00e9.pdf'], undefined],
+    [['a.pdf', 'run.exe\u0000.pdf'], 'filename_contains_control_character'],
+    [['a'.repeat(196) + '.pdf'], undefined],
+    [['a'.repeat(197) + '.pdf'], 'filename_exceeds_byte_limit'],
+    [['\u4e00'.repeat(67) + '.pdf'], 'filename_exceeds_byte_limit'],
+  ])('finds the invalid name in %j', (names, expected) => {
+    expect(findInvalidFileNameReason(names)).toBe(expected)
+  })
+})
+
+describe('parseAttachmentId', () => {
+  it('distinguishes whole attachments from individual files', () => {
+    const fileId = '6b23c3d63639a7a25df81b4a'
+    expect(parseAttachmentId('field')).toEqual({ fieldId: 'field' })
+    expect(parseAttachmentId(`field:${fileId}`)).toEqual({
+      fieldId: 'field',
+      fileId,
+    })
+    expect(parseAttachmentId('field:0')).toEqual({ fieldId: 'field', index: 0 })
+    expect(parseAttachmentId(`field:${MAX_ATTACHMENTS_PER_FIELD}`)).toEqual({
+      fieldId: 'field',
+      index: MAX_ATTACHMENTS_PER_FIELD,
+    })
+  })
+
+  it.each([':0', 'field:', 'field:00', 'field:-1', 'field:1:2', 'field:1.5'])(
+    'rejects %s',
+    (id) => {
+      expect(parseAttachmentId(id)).toBeUndefined()
+    },
+  )
 })

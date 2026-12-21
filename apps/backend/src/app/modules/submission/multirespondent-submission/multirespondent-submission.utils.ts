@@ -33,6 +33,7 @@ import {
   answerKey as addressAnswerKeys,
   handleAddressResponseDisplay,
 } from 'formsg-shared/utils/address'
+import { formatAttachmentAnswerV4 } from 'formsg-shared/utils/attachment'
 import {
   toAddressInput,
   toTableInput,
@@ -740,18 +741,13 @@ const getQuestionAnswerPairsForOneField = ({
   const fieldType = response.fieldType as BasicField
   switch (response.fieldType) {
     case BasicField.Attachment: {
-      const attachmentAnswer = response.answer as {
-        value: string
-        hasBeenScanned: boolean
-        md5Hash?: string
-      }
       const prefix = keepV4ResponseFormat
         ? LEGACY_ATTACHMENT_QUESTION_PREFIX
         : ATTACHMENT_QUESTION_PREFIX
       return [
         {
           question: `${prefix}${questionTitle}`,
-          answer: attachmentAnswer.value,
+          answer: formatAttachmentAnswerV4(response.answer),
           fieldType,
         },
       ]

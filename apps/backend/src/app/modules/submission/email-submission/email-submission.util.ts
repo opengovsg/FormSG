@@ -4,6 +4,10 @@ import {
   handleAddressResponseDisplay,
 } from 'formsg-shared/utils/address'
 import {
+  formatAttachmentAnswer,
+  isMultiAttachmentAnswer,
+} from 'formsg-shared/utils/attachment'
+import {
   convertToSignatureVectorArray,
   SIGNATURE_CAPTURED_STRING,
 } from 'formsg-shared/utils/signature'
@@ -35,6 +39,7 @@ import {
 import { convertToSignaturePngDataUri } from '../../../utils/convert-vector-array-to-png'
 import {
   isProcessedAddressResponse,
+  isProcessedAttachmentResponse,
   isProcessedCheckboxResponse,
   isProcessedChildResponse,
   isProcessedSignatureResponse,
@@ -497,6 +502,19 @@ const createFormattedDataForOneField = <T extends EmailDataFields | undefined>(
   } else if (isProcessedSignatureResponse(response)) {
     const signature = getAnswerForSignature(response, isImageRequired)
     return [getFormattedFunction(signature, hashedFields)]
+  } else if (
+    isProcessedAttachmentResponse(response) &&
+    isMultiAttachmentAnswer(response)
+  ) {
+    return [
+      getFormattedFunction(
+        {
+          ...response,
+          answer: formatAttachmentAnswer(response),
+        },
+        hashedFields,
+      ),
+    ]
   } else {
     return [getFormattedFunction(response, hashedFields)]
   }
