@@ -8,6 +8,7 @@ export interface PublicForm {
   backendErrors: {
     notFound: string
     deleted: string
+    archivePending: string
     private: string
     unknown: string
     auth: {
