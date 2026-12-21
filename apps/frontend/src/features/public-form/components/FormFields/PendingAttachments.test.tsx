@@ -10,6 +10,7 @@ import { FormColorTheme, FormResponseMode } from 'formsg-shared/types/form'
 
 import { render } from '~/test-utils'
 
+import fileArrayBuffer from '~utils/fileArrayBuffer'
 import { FormFieldValues } from '~templates/Field'
 
 import {
@@ -24,6 +25,13 @@ vi.mock('browser-image-compression', () => ({
   __esModule: true,
   default: vi.fn(),
 }))
+
+vi.mock('~utils/fileArrayBuffer', async () => {
+  const actual = await vi.importActual<typeof import('~utils/fileArrayBuffer')>(
+    '~utils/fileArrayBuffer',
+  )
+  return { __esModule: true, default: vi.fn(actual.default) }
+})
 
 vi.mock('~features/public-form/hooks/useFetchPrefillQuery', () => ({
   useFetchPrefillQuery: () => false,
@@ -144,6 +152,13 @@ const pendingCompression = () => {
   return resolve
 }
 
+const pendingClone = () => {
+  let resolve!: (buffer: ArrayBuffer) => void
+  const cloned = new Promise<ArrayBuffer>((r) => (resolve = r))
+  vi.mocked(fileArrayBuffer).mockReturnValueOnce(cloned)
+  return resolve
+}
+
 const fileNames = (value: unknown) =>
   (Array.isArray(value) ? value : [value]).map((file: File) => file.name)
 
@@ -241,6 +256,32 @@ describe('submitting while an attachment is still processing', () => {
 
     await screen.findByText('Payment modal')
   })
+
+  it.each([
+    { allowMultiple: false, error: /there was an error reading your file/i },
+    { allowMultiple: true, error: /we couldn't read form\.pdf/i },
+  ])(
+    'does not submit when a pending file cannot be read (allowMultiple: $allowMultiple)',
+    async ({ allowMultiple, error }) => {
+      const user = userEvent.setup()
+      const onSubmit = vi.fn()
+      render(<Form allowMultiple={allowMultiple} onSubmit={onSubmit} />)
+      const input = screen.getByTestId(FIELD_ID)
+      const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+      const resolveClone = pendingClone()
+      await user.upload(input, smallPdf())
+      await waitFor(() => expect(fileArrayBuffer).toHaveBeenCalledTimes(1))
+
+      await user.click(submitButton)
+      expect(onSubmit).not.toHaveBeenCalled()
+      resolveClone(new ArrayBuffer(0))
+
+      await screen.findByText(error)
+      await waitFor(() => expect(submitButton).toBeEnabled())
+      expect(onSubmit).not.toHaveBeenCalled()
+    },
+  )
 
   it('waits for drops in every attachment field before submitting', async () => {
     const user = userEvent.setup()
