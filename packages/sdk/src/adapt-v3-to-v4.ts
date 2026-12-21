@@ -233,6 +233,10 @@ export function adaptV3ToV4(
       question,
       answer: convertAnswer(field.fieldType, field.answer),
       provenance,
+      ...(field.fieldType === 'attachment' &&
+        typeof meta?.allowMultiple === 'boolean' && {
+          allowMultiple: meta.allowMultiple,
+        }),
       ...(myInfo && { myInfo }),
       ...(meta?.subFields && { subFields: meta.subFields }),
     }

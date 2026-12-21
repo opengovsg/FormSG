@@ -90,6 +90,8 @@ export type AnswerV4 =
 export type FieldResponseV4 = {
   fieldType: FieldType
   answer: AnswerV4
+  /** Attachment questions only, when provided by the webhook. */
+  allowMultiple?: boolean
   question: string
   subFields?: Record<string, SubFieldMeta>
   provenance: ResponseProvenance
@@ -146,6 +148,7 @@ export type CheckboxFieldResponseV4 = BaseFieldResponseV4 & {
 
 export type AttachmentFieldResponseV4 = BaseFieldResponseV4 & {
   fieldType: 'attachment'
+  allowMultiple?: boolean
   answer: AttachmentAnswerV4
 }
 
