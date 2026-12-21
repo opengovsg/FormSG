@@ -1,5 +1,6 @@
 import { ChakraProvider } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import {
   SavedViewColumnFilter,
@@ -34,9 +35,11 @@ const callbacks = {
 }
 const hiddenColumnIds: string[] = []
 const decrypted = new Map()
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
+const navigate = vi.fn()
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@growthbook/growthbook-react', () => ({ useFeatureIsOn: () => true }))
-vi.mock('~features/admin-form/common/queries', () => ({
+vi.mock('~features/admin-form/common/queries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useAdminForm: () => ({ data: form }),
 }))
 vi.mock('~features/admin-form/responses/hooks', () => ({
@@ -129,5 +132,51 @@ describe('workflow columns', () => {
     ] as SubmissionMetadata[]
     render(table())
     expect(screen.getByText('Workflow status')).toBeInTheDocument()
+  })
+})
+
+describe('row actions menu', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    columnFilters = []
+    metadata = storageMetadata
+  })
+
+  it('opens the response from View, not from the menu button', async () => {
+    render(table())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More options for response 1' }),
+    )
+    expect(navigate).not.toHaveBeenCalled()
+
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'View' }))
+    expect(navigate).toHaveBeenCalledWith('matching-0', {
+      state: { responseNumber: 1 },
+    })
+  })
+
+  it('is not offered as a column to filter, sort or hide', () => {
+    render(table())
+    expect(callbacks.setColumnOptions).toHaveBeenLastCalledWith([
+      { id: 'refNo', label: 'Response ID' },
+      { id: 'submissionTime', label: 'Timestamp' },
+    ])
+  })
+
+  it("doesn't pass one response's menu state to another in the same row", async () => {
+    const { rerender } = render(table())
+    await userEvent.click(
+      screen.getByRole('button', { name: 'More options for response 1' }),
+    )
+    // A new response arrives, so every response moves down a row.
+    metadata = [
+      { refNo: 'new', number: 126, submissionTime: '1 Jan 2026' },
+      ...storageMetadata,
+    ] as SubmissionMetadata[]
+    rerender(table())
+
+    expect(
+      screen.getByRole('button', { name: 'More options for response 126' }),
+    ).toHaveAttribute('aria-expanded', 'false')
   })
 })

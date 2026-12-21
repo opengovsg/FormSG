@@ -14,6 +14,7 @@ import {
   Text,
   ThemingProps,
   useBreakpointValue,
+  useMenuContext,
   Wrap,
 } from '@chakra-ui/react'
 
@@ -62,9 +63,16 @@ export const WorkflowActionModal = ({
     xs: 'mobile',
     md: 'md',
   })
+  // Opened from a row menu, whose item is hidden once the menu closes.
+  const menu = useMenuContext()
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size={modalSize}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size={modalSize}
+      finalFocusRef={menu?.buttonRef}
+    >
       <ModalOverlay />
       <ModalContent>
         <ModalCloseButton />
