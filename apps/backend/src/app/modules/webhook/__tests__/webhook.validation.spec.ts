@@ -47,7 +47,7 @@ describe('Webhook URL validation', () => {
     const httpUrl = 'http://website.com'
     await expect(validateWebhookUrl(httpUrl)).rejects.toStrictEqual(
       new WebhookValidationError(
-        `The webhook URL ${httpUrl} is not valid. Enter a full URL (starting with https://).`,
+        'The webhook URL is not valid. Enter a full URL (starting with https://).',
       ),
     )
   })

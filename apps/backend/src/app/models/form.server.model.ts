@@ -1006,8 +1006,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
           default: '',
           validate: {
             validator: async (v: string) => !v || validateWebhookUrl(v),
-            message:
-              'Enter a webhook URL that starts with https:// and is reachable from the internet.',
+            message: 'The webhook URL is not reachable from the internet.',
           },
         },
         isRetryEnabled: {
