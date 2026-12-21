@@ -91,6 +91,7 @@ export interface AdminNavBarProps {
 
 export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
   const { user, removeQuery } = useUser()
+  const { t } = useTranslation()
   const toast = useToast({ status: 'success', isClosable: true })
 
   const ROLLOUT_ANNOUNCEMENT_KEY = useMemo(
@@ -162,8 +163,8 @@ export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
     }
     if (user?.grantSource === 'sso') {
       toast({
-        title: 'You have been logged out of FormSG.',
-        description: 'To log out from SSO, visit https://sso.open.gov.sg',
+        title: t('features.login.signOut.success'),
+        description: t('features.login.signOut.ssoInstructions'),
         status: 'success',
       })
     }
@@ -171,22 +172,19 @@ export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
     // their IdP session is still live rather than silently leaving it open.
     if (user?.grantSource === 'one') {
       toast({
-        title: 'You have been logged out of FormSG.',
-        description: 'To log out from one.gov.sg, visit https://one.gov.sg',
+        title: t('features.login.signOut.success'),
+        description: t('features.login.signOut.oneInstructions'),
         status: 'success',
       })
     }
     if (user?.grantSource === 'wogad') {
       toast({
-        description:
-          'You have been logged out of FormSG. Redirecting to WOG AD to logout...',
+        description: t('features.login.signOut.wogadRedirect'),
         status: 'success',
       })
       delay(handleWogadLogout, 1000) // Delay to allow user to read toast before redirecting.
     }
-  }, [emergencyContactKey, handleWogadLogout, removeQuery, toast, user])
-
-  const { t } = useTranslation()
+  }, [emergencyContactKey, handleWogadLogout, removeQuery, t, toast, user])
 
   const navLinks: AdminNavBarLinkProps[] = [
     {

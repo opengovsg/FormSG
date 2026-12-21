@@ -1,5 +1,6 @@
 export enum ErrorPrefix {
   AdminForm = 'features.adminForm.backendErrors',
+  Auth = 'features.login.backendErrors',
   PublicForm = 'features.publicForm.backendErrors',
   PublicFormPage = 'features.publicForm.errors',
   Submission = 'features.publicForm.backendErrors.submission',
