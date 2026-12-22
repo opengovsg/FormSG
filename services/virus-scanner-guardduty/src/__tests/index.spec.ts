@@ -5,6 +5,7 @@ import crypto from 'crypto'
 import { StatusCodes } from 'http-status-codes'
 import { validate } from 'uuid'
 
+import { config } from '../config'
 import { handler } from '../index'
 import * as LoggerService from '../logger'
 import { S3Service } from '../s3.service'
@@ -280,7 +281,7 @@ describe('handler', () => {
       expect.objectContaining({
         message: 'Failed to move file to clean bucket',
         err: new Error('Failed to move file'),
-        bucket: 'local-guardduty-quarantine-bucket',
+        bucket: config.virusScannerQuarantineS3Bucket,
         key: mockUUID,
       }),
     )
