@@ -78,7 +78,7 @@ export const NavbarFormStatus = ({
               </PopoverTrigger>
             </Box>
           </Tooltip>
-          <PopoverContent w="26rem">
+          <PopoverContent w="26rem" bg="white">
             <PopoverBody p="1rem">
               <FormStatusToggle
                 formId={formId}
