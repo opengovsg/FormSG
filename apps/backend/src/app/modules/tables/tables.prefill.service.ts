@@ -24,16 +24,15 @@ import {
   IPopulatedMultirespondentForm,
   ITablesPrefill,
 } from '../../../types'
-import { tablesConfig } from '../../config/features/tables.config'
 import { createLoggerWithLabel } from '../../config/logger'
 import getTablesPrefillModel from '../../models/tables_prefill.server.model'
 import { PossibleDatabaseError } from '../core/core.errors'
 
 import {
+  askTables,
   describeError,
-  ignoreBody,
-  postToTables,
   TablesForm,
+  TablesRequest,
 } from './tables.client'
 import {
   TABLES_LOOKUP_TIMEOUT_MS,
@@ -55,52 +54,12 @@ import { toPlain } from './tables.utils'
 const logger = createLoggerWithLabel(module)
 const TablesPrefill = getTablesPrefillModel(mongoose)
 
-type Asked = { type: string; [key: string]: unknown }
-
-/**
- * Asks Tables about the prefill of a form. Never rejects.
- *
- * @returns the answer, if it is what was asked for, and the status, if there
- * is one
- */
-const ask = async <T>(
+const ask = <T>(
   form: TablesForm,
-  asked: Asked,
+  asked: TablesRequest,
   schema: Joi.Schema,
   timeoutMs = TABLES_NOTICE_TIMEOUT_MS,
-): Promise<{ answer?: T; status?: number }> => {
-  // Never what is asked or answered, which can be an NRIC and its values.
-  const meta = {
-    action: 'askTablesAboutPrefill',
-    formId: String(form._id),
-    type: asked.type,
-  }
-  try {
-    const url = new URL('/api/formsg/prefill', tablesConfig.responsesUrl).href
-    const response = await postToTables(url, { ...asked, form }, timeoutMs)
-    const { status } = response
-    if (status === 200) {
-      const { value, error } = schema.validate(await response.json(), {
-        stripUnknown: true,
-      })
-      if (!error) return { answer: value, status }
-    } else {
-      await ignoreBody(response)
-      if (status === 204) return { status }
-    }
-    logger.warn({
-      message: 'Tables did not answer about a prefill as asked',
-      meta: { ...meta, status },
-    })
-    return { status }
-  } catch (error) {
-    logger.warn({
-      message: 'Tables did not answer about a prefill',
-      meta: { ...meta, ...describeError(error) },
-    })
-    return {}
-  }
-}
+) => askTables<T>('prefill', form, asked, schema, timeoutMs)
 
 const named = {
   id: Joi.string().required(),

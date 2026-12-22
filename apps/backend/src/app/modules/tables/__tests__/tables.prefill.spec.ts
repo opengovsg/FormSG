@@ -490,7 +490,7 @@ describe('answers from Tables in a form', () => {
     }
     // The search works: these are there.
     expect(kept.join()).toContain(String(form._id))
-    expect(logs.lines.join()).toContain('askTablesAboutPrefill')
+    expect(logs.lines.join()).toContain('askTables')
     for (const secret of [NRIC, 'Mei Lin', '2027-01-15', '15/01/2027']) {
       expect(kept.join()).not.toContain(secret)
     }

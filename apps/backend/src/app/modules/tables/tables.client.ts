@@ -1,8 +1,14 @@
+import { Joi } from 'celebrate'
+
 import { IPopulatedForm } from '../../../types'
+import { tablesConfig } from '../../config/features/tables.config'
 import { webhooksAndVerifiedContentConfig } from '../../config/features/webhook-verified-content.config'
+import { createLoggerWithLabel } from '../../config/logger'
 
 import { TABLES_DELIVERY_VERSION } from './tables.constants'
 import { createTablesSignatureHeader } from './tables.signature'
+
+const logger = createLoggerWithLabel(module)
 
 export type TablesForm = Pick<IPopulatedForm, '_id' | 'title'>
 
@@ -65,3 +71,52 @@ export const postToTables = async (
 
 export const ignoreBody = (response: Response) =>
   response.body?.cancel().catch(() => undefined)
+
+export type TablesRequest = { type: string; [key: string]: unknown }
+
+/**
+ * Asks Tables about something else than a response. Never rejects.
+ *
+ * @returns the answer, if it is what was asked for, and the status, if there
+ * is one
+ */
+export const askTables = async <T>(
+  about: 'prefill' | 'options',
+  form: TablesForm,
+  asked: TablesRequest,
+  schema: Joi.Schema,
+  timeoutMs: number,
+): Promise<{ answer?: T; status?: number }> => {
+  // Never what is asked or answered, which can be an NRIC and its values.
+  const meta = {
+    action: 'askTables',
+    formId: String(form._id),
+    about,
+    type: asked.type,
+  }
+  try {
+    const url = new URL(`/api/formsg/${about}`, tablesConfig.responsesUrl).href
+    const response = await postToTables(url, { ...asked, form }, timeoutMs)
+    const { status } = response
+    if (status === 200) {
+      const { value, error } = schema.validate(await response.json(), {
+        stripUnknown: true,
+      })
+      if (!error) return { answer: value, status }
+    } else {
+      await ignoreBody(response)
+      if (status === 204) return { status }
+    }
+    logger.warn({
+      message: 'Tables did not answer as asked',
+      meta: { ...meta, status },
+    })
+    return { status }
+  } catch (error) {
+    logger.warn({
+      message: 'Tables did not answer',
+      meta: { ...meta, ...describeError(error) },
+    })
+    return {}
+  }
+}
