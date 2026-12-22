@@ -3,8 +3,11 @@ import { Joi } from 'celebrate'
 import { createHmac, randomBytes } from 'crypto'
 import { MemoryStore } from 'express-rate-limit'
 import {
+  FormAuthType,
   FormFieldDto,
+  FormResponseMode,
   TablesColumnDto,
+  TablesOnSubmit,
   TablesPrefillChoice,
   TablesPrefilledAnswers,
   TablesTableDto,
@@ -40,7 +43,11 @@ import {
   TABLES_PREFILL_SAVE_TIMEOUT_MS,
 } from './tables.constants'
 import { toPrefilledAnswers } from './tables.prefill.answers'
-import { fromDatabase, isTablesOnForForm } from './tables.service'
+import {
+  fromDatabase,
+  isTablesOnForForm,
+  takesPayments,
+} from './tables.service'
 import { toPlain } from './tables.utils'
 
 const logger = createLoggerWithLabel(module)
@@ -97,14 +104,33 @@ const named = {
   id: Joi.string().required(),
   name: Joi.string().allow('').required(),
 }
-const tableSchema = Joi.object({ ...named, database: Joi.object(named) })
-type Table = { id: string; name: string; database: { name: string } }
+const tableSchema = Joi.object({
+  ...named,
+  database: Joi.object(named),
+  getsResponses: Joi.boolean(),
+})
+type Table = {
+  id: string
+  name: string
+  database: { name: string }
+  getsResponses?: boolean
+}
 
 export const toTableDto = ({ id, name, database }: Table): TablesTableDto => ({
   id,
   name,
   databaseName: database.name,
 })
+
+/**
+ * Whether a response of this form can say who submitted it. A form that takes
+ * payments sends none. Multi-respondent forms are supported with MyInfo login.
+ */
+export const canUpdateRows = (form: IPopulatedForm): boolean =>
+  !takesPayments(form) &&
+  (form.authType === FormAuthType.MyInfo ||
+    (form.authType === FormAuthType.SP &&
+      form.responseMode === FormResponseMode.Encrypt))
 
 /** The tables that this person can edit. */
 export const listTables = (form: TablesForm, by: string) =>
@@ -128,6 +154,7 @@ export const listColumns = (form: TablesForm, by: string, tableId: string) =>
 type PrefillInTables = {
   id: string
   problem?: 'access' | 'matchColumn'
+  updateProblem?: string
   table?: Table
   matchColumn?: { id: string; name: string }
   fields?: { questionId: string; column: { id: string; name: string } }[]
@@ -141,6 +168,7 @@ export const readPrefill = (form: TablesForm, by: string) =>
       prefill: Joi.object({
         id: Joi.string().required(),
         problem: Joi.string().valid('access', 'matchColumn'),
+        updateProblem: Joi.string(),
         table: tableSchema,
         matchColumn: Joi.object(named),
         fields: Joi.array().items(
@@ -160,21 +188,25 @@ export const askToSave = (
   by: string,
   choice: TablesPrefillChoice,
 ) =>
-  ask<{ prefillId: string }>(
+  ask<{ prefillId: string; onSubmit: TablesOnSubmit }>(
     form,
     { type: 'save', by, ...choice },
-    Joi.object({ prefillId: Joi.string().required() }),
+    Joi.object({
+      prefillId: Joi.string().required(),
+      // A version of Tables that always adds rows does not say.
+      onSubmit: Joi.string().valid('add', 'update').default('add'),
+    }),
     TABLES_PREFILL_SAVE_TIMEOUT_MS,
   )
 
 export const savePrefill = (
   formId: string,
-  { prefillId, setUpBy }: Pick<ITablesPrefill, 'prefillId' | 'setUpBy'>,
+  prefill: Pick<ITablesPrefill, 'prefillId' | 'setUpBy' | 'isUpdating'>,
 ): ResultAsync<unknown, PossibleDatabaseError> =>
   fromDatabase(
     TablesPrefill.replaceOne(
       { _id: formId },
-      { prefillId, setUpBy, setUpAt: new Date() },
+      { ...prefill, setUpAt: new Date() },
       { upsert: true },
     ).exec(),
     'savePrefill',

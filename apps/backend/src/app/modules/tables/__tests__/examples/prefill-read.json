@@ -1,6 +1,7 @@
 {
   "prefill": {
     "id": "9a7d3c1e-5b2f-4e8a-b6c4-1f0e2d3c4b5a",
+    "onSubmit": "add",
     "table": {
       "id": "3f0f7c56-2f0e-4c43-9c7e-0a6a5d1f2b10",
       "name": "People",

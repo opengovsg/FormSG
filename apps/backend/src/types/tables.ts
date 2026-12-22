@@ -25,6 +25,8 @@ export interface ITablesPrefill {
   /** Email. It works only while this person can edit the form. */
   setUpBy: string
   setUpAt: Date
+  /** Tables confirmed that a response updates the row of who submitted it. */
+  isUpdating?: boolean
   /** Email of the person who removed it. Kept until Tables is told. */
   removedBy?: string
 }

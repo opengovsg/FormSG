@@ -66,7 +66,7 @@ const asTablesUser = <Body, Params>(
 
 const toPrefillDto = async (
   { form, by }: Editor,
-  { prefillId, setUpBy, setUpAt }: ITablesPrefill,
+  { prefillId, setUpBy, setUpAt, isUpdating }: ITablesPrefill,
 ): Promise<TablesPrefillDto['prefill']> => {
   const { answer } = await PrefillService.readPrefill(form, by)
   const known = answer?.prefill?.id === prefillId ? answer.prefill : undefined
@@ -82,6 +82,11 @@ const toPrefillDto = async (
     prefillId,
     setUpBy,
     setUpAt: setUpAt.toISOString() as never,
+    onSubmit: isUpdating ? 'update' : 'add',
+    ...(isUpdating &&
+      (known?.updateProblem || !PrefillService.canUpdateRows(form)) && {
+        hasUpdateProblem: true,
+      }),
     ...(problem && { problem }),
     ...(table && {
       details: {
@@ -133,9 +138,11 @@ export const handleListTables = asTablesUser(
     const { answer } = await PrefillService.listTables(form, by)
     return answer
       ? res.json(
-          answer.tables.map(
-            PrefillService.toTableDto,
-          ) satisfies TablesTableDto[],
+          answer.tables.map((table) => ({
+            ...PrefillService.toTableDto(table),
+            ...(table.getsResponses &&
+              PrefillService.canUpdateRows(form) && { getsResponses: true }),
+          })) satisfies TablesTableDto[],
         )
       : res.sendStatus(StatusCodes.SERVICE_UNAVAILABLE)
   },
@@ -171,6 +178,7 @@ const savePrefill = asTablesUser<TablesPrefillChoice, unknown>(
     )
     if (
       !usesSingpassLogin(form.authType) ||
+      (req.body.onSubmit === 'update' && !PrefillService.canUpdateRows(form)) ||
       !req.body.fields.every(({ questionId }) => fillable.has(questionId))
     ) {
       return res.sendStatus(StatusCodes.CONFLICT)
@@ -196,6 +204,7 @@ const savePrefill = asTablesUser<TablesPrefillChoice, unknown>(
       PrefillService.savePrefill(String(form._id), {
         prefillId: answer.prefillId,
         setUpBy: by,
+        ...(answer.onSubmit === 'update' && { isUpdating: true }),
       }),
     )
   },
@@ -209,8 +218,8 @@ const id = Joi.string().max(100).required()
  * @returns 200 with what fills in the form now
  * @returns 403 when the user cannot edit the form
  * @returns 404 when the user cannot edit the table
- * @returns 409 when a question or column changed, or the form does not use
- * Singpass
+ * @returns 409 when a question or column changed, the form does not use
+ * Singpass, or its responses cannot update rows of this table
  * @returns 503 when Tables does not answer
  */
 export const handleSavePrefill = [
@@ -224,6 +233,7 @@ export const handleSavePrefill = [
         .max(1000)
         .unique('questionId')
         .required(),
+      onSubmit: Joi.string().valid('add', 'update'),
     }),
   }),
   savePrefill,

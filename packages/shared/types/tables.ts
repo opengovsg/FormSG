@@ -27,10 +27,17 @@ export type TablesConnectionDto = (
 type NamedInTables = { id: string; name: string }
 
 /** A table that this user can edit, in the database of that name. */
-export type TablesTableDto = NamedInTables & { databaseName: string }
+export type TablesTableDto = NamedInTables & {
+  databaseName: string
+  /** The responses of this form go to it, so they can update its rows. */
+  getsResponses?: true
+}
 
 /** The type is one of Tables, such as `text`. */
 export type TablesColumnDto = NamedInTables & { type: string }
+
+/** Whether a response adds a row, or updates the row of who submitted it. */
+export type TablesOnSubmit = 'add' | 'update'
 
 /** Which answers a form starts with, for a respondent whose NRIC matches. */
 export type TablesPrefillChoice = {
@@ -38,6 +45,8 @@ export type TablesPrefillChoice = {
   /** The column that holds the NRIC of each person. */
   matchColumnId: string
   fields: { questionId: string; columnId: string }[]
+  /** `add` if left out. */
+  onSubmit?: TablesOnSubmit
 }
 
 /** What someone who can edit a form may know of its prefill. */
@@ -59,6 +68,12 @@ export type TablesPrefillDto = {
      * - `unknown`: Tables does not answer
      */
     problem?: 'access' | 'matchColumn' | 'missing' | 'unknown'
+    onSubmit: TablesOnSubmit
+    /**
+     * Responses should update rows, but cannot, as they do not go to the table
+     * any more. They add rows where they go.
+     */
+    hasUpdateProblem?: true
     /** Only for someone who can edit the database. */
     details?: {
       table: TablesTableDto

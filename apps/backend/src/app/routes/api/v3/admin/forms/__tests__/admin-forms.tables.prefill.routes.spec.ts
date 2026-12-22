@@ -5,7 +5,9 @@ import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import {
   BasicField,
   FormAuthType,
+  FormResponseMode,
   FormStatus,
+  PaymentChannel,
   TablesPrefillDto,
 } from 'formsg-shared/types'
 import { omit, pick } from 'lodash'
@@ -18,6 +20,7 @@ import getTablesPrefillModel from 'src/app/models/tables_prefill.server.model'
 import columnsExample from 'src/app/modules/tables/__tests__/examples/prefill-columns.json'
 import readExample from 'src/app/modules/tables/__tests__/examples/prefill-read.json'
 import saveExample from 'src/app/modules/tables/__tests__/examples/prefill-save.json'
+import updateExample from 'src/app/modules/tables/__tests__/examples/prefill-save-update.json'
 import tablesExample from 'src/app/modules/tables/__tests__/examples/prefill-tables.json'
 import {
   setTablesUrl,
@@ -240,6 +243,7 @@ describe('admin-form.tables.prefill.routes', () => {
           prefillId: PREFILL_ID,
           setUpBy: EDITOR,
           setUpAt: expect.any(String),
+          onSubmit: 'add',
           details: {
             table: TABLE,
             matchColumn: readExample.prefill.matchColumn,
@@ -335,6 +339,122 @@ describe('admin-form.tables.prefill.routes', () => {
     )
   })
 
+  describe('when a response updates a row', () => {
+    const UPDATE = { ...CHOICE, onSubmit: 'update' }
+    const payments = {
+      payments_field: { enabled: true },
+      payments_channel: { channel: PaymentChannel.Stripe },
+    }
+    const readUpdating = (more: object = {}) => ({
+      prefill: { ...readExample.prefill, onSubmit: 'update', ...more },
+    })
+
+    it('should set it up as in the shared example', async () => {
+      const form = await insertForm()
+      answerWith({
+        save: { prefillId: PREFILL_ID, onSubmit: 'update' },
+        read: readUpdating(),
+      })
+
+      const response = await save(await login(EDITOR), form, UPDATE)
+
+      expect(response.body.prefill).toMatchObject({ onSubmit: 'update' })
+      expect(response.body.prefill).not.toHaveProperty('hasUpdateProblem')
+      expect(tables.received[0].body).toEqual({
+        ...updateExample,
+        form: { ...updateExample.form, id: String(form._id) },
+        by: EDITOR,
+      })
+      expect(await TablesPrefill.findById(form._id).lean()).toMatchObject({
+        isUpdating: true,
+      })
+    })
+
+    it('should believe only what Tables confirms', async () => {
+      const form = await insertForm()
+      await setUp(form, { isUpdating: true })
+      // An older version, which knows nothing of updates.
+      answerWith({ save: { prefillId: PREFILL_ID }, read: readExample })
+
+      const response = await save(await login(EDITOR), form, UPDATE)
+
+      expect(response.body.prefill.onSubmit).toBe('add')
+      expect(await TablesPrefill.findById(form._id).lean()).not.toHaveProperty(
+        'isUpdating',
+      )
+    })
+
+    it('should say when responses do not go to the table any more', async () => {
+      const form = await insertForm()
+      await setUp(form, { isUpdating: true })
+      answerWith({ read: readUpdating({ updateProblem: 'responses' }) })
+
+      const response = await read(await login(EDITOR), form)
+
+      expect(response.body.prefill).toMatchObject({
+        onSubmit: 'update',
+        hasUpdateProblem: true,
+      })
+      expect(response.body.prefill).not.toHaveProperty('problem')
+    })
+
+    it('should offer it only for a table that gets responses', async () => {
+      const [table] = tablesExample.tables
+      const other = { ...table, id: 'other' }
+      answerWith({
+        tables: { tables: [{ ...table, getsResponses: true }, other] },
+      })
+      const form = await insertForm()
+      const session = await login(EDITOR)
+
+      const response = await session.get(path(form, '/options'))
+
+      expect(response.body).toEqual([
+        { ...TABLE, getsResponses: true },
+        { ...TABLE, id: 'other' },
+      ])
+    })
+
+    it.each([
+      ['takes payments', payments],
+      [
+        'has many respondents and does not check who submits it',
+        { responseMode: FormResponseMode.Multirespondent },
+      ],
+    ])('should refuse a form that %s', async (_, options) => {
+      const form = await insertForm()
+      await mongoose.connection
+        .collection('forms')
+        .updateOne({ _id: form._id }, { $set: options })
+      await setUp(form, { isUpdating: true })
+      answerWith({
+        tables: {
+          tables: [{ ...tablesExample.tables[0], getsResponses: true }],
+        },
+        read: readUpdating(),
+      })
+      const session = await login(EDITOR)
+
+      expect((await save(session, form, UPDATE)).status).toBe(409)
+      expect(tables.received).toHaveLength(0)
+      expect((await session.get(path(form, '/options'))).body).toEqual([TABLE])
+      expect((await read(session, form)).body.prefill.hasUpdateProblem).toBe(
+        true,
+      )
+    })
+
+    it('should refuse anything else', async () => {
+      const form = await insertForm()
+
+      const response = await save(await login(EDITOR), form, {
+        ...CHOICE,
+        onSubmit: 'replace',
+      })
+
+      expect(response.status).toBe(400)
+    })
+  })
+
   describe('GET /:formId/tables/prefill', () => {
     const problemOf = async (session: Session, form: Form) =>
       ((await read(session, form)).body as TablesPrefillDto).prefill?.problem
@@ -360,6 +480,7 @@ describe('admin-form.tables.prefill.routes', () => {
         prefillId: PREFILL_ID,
         setUpBy: EDITOR,
         setUpAt: '2026-01-02T03:04:05.000Z',
+        onSubmit: 'add',
       })
     })
 

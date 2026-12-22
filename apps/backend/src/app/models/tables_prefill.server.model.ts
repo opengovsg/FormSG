@@ -10,6 +10,7 @@ const TablesPrefillSchema = new Schema<ITablesPrefill, ITablesPrefillModel>({
   prefillId: { type: String, required: true },
   setUpBy: { type: String, required: true },
   setUpAt: { type: Date, required: true },
+  isUpdating: { type: Boolean },
   removedBy: { type: String },
 })
 
