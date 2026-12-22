@@ -1222,9 +1222,6 @@ importers:
       '@types/node':
         specifier: ^18.18.9
         version: 18.19.130
-      '@typescript/native':
-        specifier: npm:typescript@^7.1.2
-        version: typescript@7.1.2
       jest:
         specifier: ^30.5.2
         version: 30.5.2(@types/node@18.19.130)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.28.1))
