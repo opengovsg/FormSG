@@ -287,14 +287,14 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
               'features.adminForm.sidebar.fields.attachment.allowMultiple',
             )}
             isDisabled={isMultipleBlockedByPlumber}
-            description={
-              isMultipleBlockedByPlumber
-                ? t(
-                    'features.adminForm.sidebar.fields.attachment.allowMultiplePlumber',
-                  )
-                : undefined
-            }
           />
+          {isMultipleBlockedByPlumber ? (
+            <InlineMessage mt="1rem" variant="warning">
+              {t(
+                'features.adminForm.sidebar.fields.attachment.allowMultiplePlumber',
+              )}
+            </InlineMessage>
+          ) : null}
         </FormControl>
       ) : null}
       <FormControl
