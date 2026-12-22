@@ -46,6 +46,7 @@ export interface SingpassSettingsStrings extends HasTitle {
   whitelist: {
     title: string
     description: string
+    templateLink: string
     invalidHeader: string
   }
   submitterIdCollection: {

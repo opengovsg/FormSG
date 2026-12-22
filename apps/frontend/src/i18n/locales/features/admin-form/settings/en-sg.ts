@@ -33,8 +33,9 @@ export const enSG = {
     },
     whitelist: {
       title: 'Restrict form to eligible NRIC/FIN/UENs only',
-      description:
-        'Upload a CSV file with the NRIC/FIN/UENs in one column. [Download a template](https://go.gov.sg/formsg-whitelist-respondents-sample-csv).',
+      description: 'Upload a CSV file with the NRIC/FIN/UENs in one column.',
+      templateLink:
+        '[Download a template](https://go.gov.sg/formsg-whitelist-respondents-sample-csv).',
       invalidHeader:
         'Your CSV file should only contain a single column with the header "Respondent".',
     },

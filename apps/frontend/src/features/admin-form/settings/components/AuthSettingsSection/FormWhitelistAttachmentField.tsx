@@ -55,7 +55,7 @@ export const FormWhitelistAttachmentField = ({
   const fieldContainerSchema: BaseFieldProps['schema'] = {
     _id: FormWhitelistAttachmentFieldContainerName,
     title: t('title'),
-    description: t('description'),
+    description: `${t('description')} ${t('templateLink')}`,
     required: true,
     disabled: isDisabled,
   }
