@@ -1,5 +1,6 @@
 import Stripe from 'stripe'
 
+import { TablesConnectionDto } from 'formsg-shared/types'
 import {
   EmailFormSettings,
   FormMetadata,
@@ -308,6 +309,24 @@ export const updateFormWhitelistSetting: UpdateStorageFormWhitelistSettingFn =
       },
     ).then(({ data }) => data)
   }
+
+export const getTablesConnection = async (
+  formId: string,
+): Promise<TablesConnectionDto> => {
+  return ApiService.get<TablesConnectionDto>(
+    `${ADMIN_FORM_ENDPOINT}/${formId}/tables`,
+  ).then(({ data }) => data)
+}
+
+export const disconnectTables = async (
+  formId: string,
+  connectionId: string,
+): Promise<TablesConnectionDto> => {
+  return ApiService.post<TablesConnectionDto>(
+    `${ADMIN_FORM_ENDPOINT}/${formId}/tables/disconnect`,
+    { connectionId },
+  ).then(({ data }) => data)
+}
 
 export const createStripeAccount = async (formId: string) => {
   return ApiService.post<{ authUrl: string }>(

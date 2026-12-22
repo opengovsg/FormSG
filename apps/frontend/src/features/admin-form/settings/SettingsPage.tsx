@@ -20,6 +20,7 @@ import { useSideNavCollapse } from '../common/AdminFormSideNav/useSideNavCollaps
 import { useAdminFormCollaborators } from '../common/queries'
 
 import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
+import { useIsTablesOn } from './hooks/useIsTablesOn'
 import { useAdminFormSettings } from './queries'
 import { SettingsAuthPage } from './SettingsAuthPage'
 import { SettingsEmailsPage } from './SettingsEmailsPage'
@@ -45,6 +46,7 @@ export const SettingsPage = (): JSX.Element => {
   const { user, isLoading: isUserLoading } = useUser()
   const { t } = useTranslation()
   const { isIntegrationsTab } = useIntegrationsFlags()
+  const isTablesOn = useIsTablesOn()
   const {
     general: { title: generalTitle },
     singpass: { title: singpassTitle, loginTitle },
@@ -101,7 +103,8 @@ export const SettingsPage = (): JSX.Element => {
       path: 'email-notifications',
     },
     {
-      label: isIntegrationsTab ? integrationsTitle : webhooksTitle,
+      label:
+        isIntegrationsTab || isTablesOn ? integrationsTitle : webhooksTitle,
       icon: BiCodeBlock,
       component: SettingsWebhooksPage,
       path: 'webhooks',

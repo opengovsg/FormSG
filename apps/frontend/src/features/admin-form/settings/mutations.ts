@@ -34,6 +34,7 @@ import { adminFormSettingsKeys } from './queries'
 import {
   convertSubmitterIdCollection,
   createStripeAccount,
+  disconnectTables,
   MrfEmailNotificationSettings,
   unlinkStripeAccount,
   updateBusinessInfo,
@@ -715,6 +716,52 @@ export const useMutateFormSettings = (explicitFormId?: string) => {
     mutateFormBusiness,
     mutateGST,
   }
+}
+
+export const useDisconnectTables = () => {
+  const { t } = useTranslation()
+  const { formId } = useParams()
+  if (!formId) {
+    throw new Error(t('features.adminForm.settings.mutations.missingFormId'))
+  }
+  const queryClient = useQueryClient()
+  const toast = useToast({ status: 'success', isClosable: true })
+
+  return useMutation(
+    (connectionId: string) => disconnectTables(formId, connectionId),
+    {
+      onSuccess: (connection) => {
+        queryClient.setQueryData(
+          adminFormSettingsKeys.tables(formId),
+          connection,
+        )
+        toast.closeAll()
+        toast(
+          connection.status === 'connected'
+            ? {
+                description: t(
+                  'features.adminForm.settings.webhooks.tables.stillConnected',
+                ),
+                status: 'warning',
+              }
+            : {
+                description: t(
+                  'features.adminForm.settings.webhooks.tables.disconnectSuccess',
+                ),
+              },
+        )
+      },
+      onError: () => {
+        toast.closeAll()
+        toast({
+          description: t(
+            'features.adminForm.settings.webhooks.tables.disconnectError',
+          ),
+          status: 'danger',
+        })
+      },
+    },
+  )
 }
 
 export const useMutateStripeAccount = () => {

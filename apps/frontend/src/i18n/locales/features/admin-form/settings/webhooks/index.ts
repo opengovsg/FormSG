@@ -28,4 +28,29 @@ export interface Webhooks extends HasTitle {
       loadingText: string
     }
   }
+  tables: {
+    title: string
+    loading: string
+    description: string
+    connect: string
+    connectAriaLabel: string
+    cannotConnect: string
+    databaseLabel: string
+    connectedByLabel: string
+    connectedAtLabel: string
+    disconnect: string
+    disconnected: string
+    tablesNotTold: string
+    paymentsConnected: string
+    paymentsNotConnected: string
+    loadError: string
+    tryAgain: string
+    disconnectModal: {
+      title: string
+      description: string
+    }
+    disconnectSuccess: string
+    disconnectError: string
+    stillConnected: string
+  }
 }

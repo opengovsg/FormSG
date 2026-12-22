@@ -263,12 +263,14 @@ These environment variables also allow Storage mode forms to support authenticat
 
 Form admins can connect a Storage mode or Multi-respondent form to a table in Tables. The answers of each submission are then also sent there, signed with `SIGNING_SECRET_KEY`. They are sent once, as readable text over HTTPS. The encrypted copy of the submission does not change.
 
-Forms can only be connected through the public API with a platform key, and only while the `tables-integration` feature flag is on for the admin of the form.
+This is available only while the `tables-integration` feature flag is on for the admin of the form. Tables connects a form through the public API with a platform key. The settings of the form link to Tables, on the origin of `TABLES_RESPONSES_URL`. They show everyone who can edit the form the name of its database and who connected it, and let them disconnect it.
 
-| Variable                  | Description                                                                                                                                                                                               |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TABLES_RESPONSES_URL`    | The full HTTPS address that responses are sent to. HTTP is allowed in development. The server does not start if the address is not valid. If it is not set, no form can be connected and nothing is sent. |
-| `PLATFORM_API_RATE_LIMIT` | Per-minute, per-IP, per-instance request limit for the routes that connect forms to Tables. Defaults to 100.                                                                                              |
+A response that Tables did not confirm is not sent again. It is marked "Not sent to Tables" where responses are listed.
+
+| Variable                  | Description                                                                                                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TABLES_RESPONSES_URL`    | The full HTTPS address that responses are sent to. HTTP is allowed in development. The server does not start if the address is not valid. If it is not set, no form can be connected, nothing is sent and nothing about Tables is shown. |
+| `PLATFORM_API_RATE_LIMIT` | Per-minute, per-IP, per-instance request limit for the routes that connect forms to Tables. Defaults to 100.                                                                                                                             |
 
 #### Tests
 

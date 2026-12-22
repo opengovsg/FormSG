@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { QueryClient, useQuery, UseQueryResult } from 'react-query'
 import { useParams } from 'react-router'
 
+import { TablesConnectionDto } from 'formsg-shared/types'
 import { FormSettings } from 'formsg-shared/types/form/form'
 import { EncryptedStringsMessageContent } from 'formsg-shared/utils/crypto'
+
+import { ApiError } from '~typings/core'
 
 import { adminFormKeys } from '../common/queries'
 
 import {
   getFormEncryptedWhitelistedSubmitterIds,
   getFormSettings,
+  getTablesConnection,
   validateStripeAccount,
 } from './SettingsService'
 
@@ -23,6 +27,7 @@ export const adminFormSettingsKeys = {
     [...adminFormSettingsKeys.id(id), 'payment_field'] as const,
   whitelist: (id: string) =>
     [...adminFormSettingsKeys.id(id), 'whitelist'] as const,
+  tables: (id: string) => [...adminFormSettingsKeys.id(id), 'tables'] as const,
 }
 
 /**
@@ -40,6 +45,21 @@ export const useAdminFormSettings = <T extends FormSettings>(
     adminFormSettingsKeys.id(formId),
     () => getFormSettings(formId),
     { staleTime: 0, enabled },
+  )
+}
+
+/**
+ * Read again whenever the page is shown, as the form can be connected or
+ * disconnected in Tables meanwhile.
+ */
+export const useTablesConnection = () => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  return useQuery<TablesConnectionDto, ApiError>(
+    adminFormSettingsKeys.tables(formId),
+    () => getTablesConnection(formId),
+    { staleTime: 0 },
   )
 }
 

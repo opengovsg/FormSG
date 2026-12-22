@@ -4,9 +4,11 @@ import { Divider, Skeleton, Text } from '@chakra-ui/react'
 import { PlumberTile } from '~features/admin-form/create/integration/CreatePageIntegrationTab'
 
 import { CategoryHeader } from './components/CategoryHeader'
+import { TablesSection } from './components/TablesSection'
 import { WebhooksSection } from './components/WebhooksSection'
 import { WebhooksErrorMsg } from './components/WebhooksSection/WebhooksErrorMsg'
 import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
+import { useIsTablesOn } from './hooks/useIsTablesOn'
 import { useAdminFormSettings } from './queries'
 
 export const SettingsWebhooksPage = (): JSX.Element => {
@@ -14,6 +16,7 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   const { isLoading, isError, isRefetching, refetch } = useAdminFormSettings()
 
   const { isPlumberInSettings, isIntegrationsTab } = useIntegrationsFlags()
+  const isTablesOn = useIsTablesOn()
 
   if (isError) {
     return <WebhooksErrorMsg onRetry={refetch} isRetrying={isRefetching} />
@@ -47,11 +50,12 @@ export const SettingsWebhooksPage = (): JSX.Element => {
   return (
     <Skeleton isLoaded={!isLoading}>
       <CategoryHeader>
-        {isIntegrationsTab
+        {isIntegrationsTab || isTablesOn
           ? t('features.adminForm.settings.webhooks.integrationsTitle')
           : t('features.adminForm.settings.webhooks.title')}
       </CategoryHeader>
       <WebhooksSection />
+      {isTablesOn && <TablesSection />}
       {otherIntegrations}
     </Skeleton>
   )
