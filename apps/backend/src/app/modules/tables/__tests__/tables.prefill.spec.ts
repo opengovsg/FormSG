@@ -464,10 +464,10 @@ describe('answers from Tables in a form', () => {
     expect(await isFilledIn(NRIC, otherForm)).toBe(true)
 
     for (let person = 0; person < 24; person++) {
-      expect(await isFilledIn(`S00000${10 + person}Z`)).toBe(true)
+      expect(await isFilledIn(`person ${person}`)).toBe(true)
     }
-    expect(await isFilledIn('S0000099Z')).toBe(false)
-    expect(await isFilledIn('S0000099Z', otherForm)).toBe(true)
+    expect(await isFilledIn('one more person')).toBe(false)
+    expect(await isFilledIn('one more person', otherForm)).toBe(true)
   })
 
   it('should leave no NRIC or value in the logs or the database', async () => {
