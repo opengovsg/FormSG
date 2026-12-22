@@ -1,0 +1,12 @@
+{
+  "tables": [
+    {
+      "id": "3f0f7c56-2f0e-4c43-9c7e-0a6a5d1f2b10",
+      "name": "People",
+      "database": {
+        "id": "0d1b8a52-7c1e-4d2f-8f6b-5e9b0c3a7d21",
+        "name": "Volunteers 2026"
+      }
+    }
+  ]
+}

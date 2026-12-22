@@ -210,6 +210,10 @@
       "require": "./dist/utils/strip-workflow-emails.js",
       "default": "./utils/strip-workflow-emails.ts"
     },
+    "./utils/tables-prefill": {
+      "require": "./dist/utils/tables-prefill.js",
+      "default": "./utils/tables-prefill.ts"
+    },
     "./utils/v4-answer": {
       "require": "./dist/utils/v4-answer.js",
       "default": "./utils/v4-answer.ts"

@@ -2,6 +2,7 @@ import { Router } from 'express'
 
 import * as TablesConnectionController from '../../../../../modules/tables/tables.connection.controller'
 import { skipWithoutTables } from '../../../../../modules/tables/tables.middleware'
+import * as TablesPrefillController from '../../../../../modules/tables/tables.prefill.controller'
 
 const formPath = '/:formId([a-fA-F0-9]{24})/tables'
 
@@ -32,4 +33,44 @@ AdminFormsTablesRouter.get(
 AdminFormsTablesRouter.post(
   `${formPath}/disconnect`,
   TablesConnectionController.handleEndConnection,
+)
+
+/**
+ * Get, set up or change what fills in the form from Tables
+ * @route GET /:formId/tables/prefill
+ * @route POST /:formId/tables/prefill
+ * @security session
+ */
+AdminFormsTablesRouter.route(`${formPath}/prefill`)
+  .get(TablesPrefillController.handleGetPrefill)
+  .post(TablesPrefillController.handleSavePrefill)
+
+/**
+ * Stop filling in the form from Tables
+ * @route POST /:formId/tables/prefill/remove
+ * @security session
+ */
+AdminFormsTablesRouter.post(
+  `${formPath}/prefill/remove`,
+  TablesPrefillController.handleRemovePrefill,
+)
+
+/**
+ * List the tables that the user can fill in the form from
+ * @route GET /:formId/tables/prefill/options
+ * @security session
+ */
+AdminFormsTablesRouter.get(
+  `${formPath}/prefill/options`,
+  TablesPrefillController.handleListTables,
+)
+
+/**
+ * List the columns of one of these tables
+ * @route GET /:formId/tables/prefill/options/:tableId
+ * @security session
+ */
+AdminFormsTablesRouter.get(
+  `${formPath}/prefill/options/:tableId`,
+  TablesPrefillController.handleListColumns,
 )

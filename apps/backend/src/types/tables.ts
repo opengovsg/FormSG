@@ -14,6 +14,23 @@ export interface ITablesConnection {
 
 export type ITablesConnectionModel = Model<ITablesConnection>
 
+/**
+ * That a form is filled in from Tables. What it may show, and from which table,
+ * is known only to Tables.
+ */
+export interface ITablesPrefill {
+  /** The form's ID, so that a form has at most one. */
+  _id: IFormSchema['_id']
+  prefillId: string
+  /** Email. It works only while this person can edit the form. */
+  setUpBy: string
+  setUpAt: Date
+  /** Email of the person who removed it. Kept until Tables is told. */
+  removedBy?: string
+}
+
+export type ITablesPrefillModel = Model<ITablesPrefill>
+
 /** The last connection that a form had, kept to show that it has ended. */
 export interface ITablesDisconnection {
   _id: IFormSchema['_id']

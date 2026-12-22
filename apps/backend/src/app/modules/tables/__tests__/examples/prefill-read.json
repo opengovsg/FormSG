@@ -1,0 +1,54 @@
+{
+  "prefill": {
+    "id": "9a7d3c1e-5b2f-4e8a-b6c4-1f0e2d3c4b5a",
+    "table": {
+      "id": "3f0f7c56-2f0e-4c43-9c7e-0a6a5d1f2b10",
+      "name": "People",
+      "database": {
+        "id": "0d1b8a52-7c1e-4d2f-8f6b-5e9b0c3a7d21",
+        "name": "Volunteers 2026"
+      }
+    },
+    "matchColumn": {
+      "id": "c0000000-0000-4000-8000-000000000001",
+      "name": "NRIC"
+    },
+    "fields": [
+      {
+        "questionId": "6a0000000000000000000101",
+        "column": {
+          "id": "c0000000-0000-4000-8000-000000000002",
+          "name": "Full name"
+        }
+      },
+      {
+        "questionId": "6a0000000000000000000105",
+        "column": {
+          "id": "c0000000-0000-4000-8000-000000000003",
+          "name": "Role"
+        }
+      },
+      {
+        "questionId": "6a0000000000000000000107",
+        "column": {
+          "id": "c0000000-0000-4000-8000-000000000004",
+          "name": "Dietary needs"
+        }
+      },
+      {
+        "questionId": "6a0000000000000000000109",
+        "column": {
+          "id": "c0000000-0000-4000-8000-000000000005",
+          "name": "Years of experience"
+        }
+      },
+      {
+        "questionId": "6a0000000000000000000111",
+        "column": {
+          "id": "c0000000-0000-4000-8000-000000000006",
+          "name": "First day"
+        }
+      }
+    ]
+  }
+}

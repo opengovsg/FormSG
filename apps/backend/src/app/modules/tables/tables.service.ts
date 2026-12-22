@@ -40,7 +40,7 @@ const TablesConnection = getTablesConnectionModel(mongoose)
 const TablesDisconnection = getTablesDisconnectionModel(mongoose)
 const TablesDelivery = getTablesDeliveryModel(mongoose)
 
-const fromDatabase = <T>(
+export const fromDatabase = <T>(
   promise: Promise<T>,
   action: string,
 ): ResultAsync<T, PossibleDatabaseError> =>

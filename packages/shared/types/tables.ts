@@ -23,3 +23,54 @@ export type TablesConnectionDto = (
   /** Where to connect the form. Missing if this user or form cannot. */
   connectUrl?: string
 }
+
+type NamedInTables = { id: string; name: string }
+
+/** A table that this user can edit, in the database of that name. */
+export type TablesTableDto = NamedInTables & { databaseName: string }
+
+/** The type is one of Tables, such as `text`. */
+export type TablesColumnDto = NamedInTables & { type: string }
+
+/** Which answers a form starts with, for a respondent whose NRIC matches. */
+export type TablesPrefillChoice = {
+  tableId: string
+  /** The column that holds the NRIC of each person. */
+  matchColumnId: string
+  fields: { questionId: string; columnId: string }[]
+}
+
+/** What someone who can edit a form may know of its prefill. */
+export type TablesPrefillDto = {
+  /** Whether respondents log in to this form with Singpass. */
+  usesSingpass: boolean
+  /** Whether this user can use Tables at all. */
+  canSetUp: boolean
+  prefill?: {
+    prefillId: string
+    setUpBy: string
+    setUpAt: DateString
+    /**
+     * Why the form opens blank for everyone.
+     * - `access`: the person who set it up cannot edit the form or the database
+     *   any more
+     * - `matchColumn`: the column was deleted or is not text any more
+     * - `missing`: Tables does not know it
+     * - `unknown`: Tables does not answer
+     */
+    problem?: 'access' | 'matchColumn' | 'missing' | 'unknown'
+    /** Only for someone who can edit the database. */
+    details?: {
+      table: TablesTableDto
+      /** Missing once it is deleted. */
+      matchColumn?: NamedInTables
+      fields: { questionId: string; column: NamedInTables }[]
+    }
+  }
+}
+
+/**
+ * Answers from Tables by the ID of the question, as the respondent would have
+ * given them. A date is written as DD/MM/YYYY. They are not verified.
+ */
+export type TablesPrefilledAnswers = Record<string, string | string[]>

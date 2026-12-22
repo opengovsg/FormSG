@@ -35,6 +35,7 @@ import {
   StrippedFormWorkflowDto,
 } from './workflow'
 import { ErrorCode } from '../errorCodes'
+import { TablesPrefilledAnswers } from '../tables'
 
 import type { Schema } from 'mongoose'
 
@@ -489,6 +490,8 @@ export type PublicFormViewDto = {
   isIntranetUser?: boolean
   myInfoChildrenBirthRecords?: MyInfoChildData
   errorCodes?: ErrorCode[]
+  /** Missing whenever there are none, whatever the reason. */
+  prefilledAnswers?: TablesPrefilledAnswers
 }
 
 export type PreviewFormViewDto = Pick<PublicFormViewDto, 'form' | 'spcpSession'>
