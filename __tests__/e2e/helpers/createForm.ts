@@ -702,6 +702,8 @@ const addBasicField = async (
           name: 'Maximum size of individual attachment',
         }),
         `${field.attachmentSize} MB`,
+        // Exact, or "1 MB" also matches "11 MB".
+        true,
       )
       break
     case BasicField.Checkbox:
