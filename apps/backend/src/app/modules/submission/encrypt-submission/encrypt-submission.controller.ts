@@ -42,6 +42,7 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import { getOidcService } from '../../spcp/spcp.oidc.service'
+import { startSendingStorageSubmission } from '../../tables/tables.submission'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import * as ReceiverMiddleware from '../receiver/receiver.middleware'
@@ -738,6 +739,13 @@ const _createSubmission = async ({
     messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId,
     timestamp: createdTime.getTime(),
+  })
+
+  startSendingStorageSubmission({
+    form,
+    submission,
+    responses,
+    growthbook: req.growthbook,
   })
 
   return await performEncryptPostSubmissionActions({

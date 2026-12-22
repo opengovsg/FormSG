@@ -11,6 +11,7 @@ import {
 } from 'formsg-shared/types'
 import { getMultirespondentSubmissionEditPath } from 'formsg-shared/utils/urls'
 import { StatusCodes } from 'http-status-codes'
+import { last } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync } from 'neverthrow'
 import Stripe from 'stripe'
@@ -40,6 +41,7 @@ import { PermissionLevel } from '../../form/admin-form/admin-form.types'
 import { assertFormAvailable } from '../../form/admin-form/admin-form.utils'
 import { FormInvalidResponseModeError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
+import { startSendingMultirespondentSubmission } from '../../tables/tables.submission'
 import * as UserService from '../../user/user.service'
 import { recordWorkflowEvent } from '../../workflow-event/workflow-event.service'
 import { ensureFormSubmittable } from '../encrypt-submission/encrypt-submission.ensures'
@@ -98,6 +100,12 @@ const appUrl =
   process.env.NODE_ENV === Environment.Dev
     ? config.app.feAppUrl
     : config.app.appUrl
+
+const getLastSubmittedAt = ({
+  submittedSteps,
+}: {
+  submittedSteps?: { submittedAt: string }[]
+}) => last(submittedSteps)?.submittedAt ?? new Date().toISOString()
 
 const submitMultirespondentForm = async (
   req: SubmitMultirespondentFormHandlerRequest,
@@ -191,6 +199,16 @@ const submitMultirespondentForm = async (
     submissionId: submission._id,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
+  })
+
+  startSendingMultirespondentSubmission({
+    form,
+    answeredForm: form,
+    submission,
+    step: submission.workflowStep,
+    submittedAt: getLastSubmittedAt(submission),
+    responses: encryptedPayload.responses,
+    growthbook: req.growthbook,
   })
 
   await performMultiRespondentPostSubmissionCreateActions({
@@ -529,6 +547,24 @@ const updateMultirespondentSubmission = async (
     submissionId,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
+  })
+
+  startSendingMultirespondentSubmission({
+    form: currentForm,
+    answeredForm: snapshottedFormDef,
+    submission,
+    // A fix answers an earlier step again and leaves its date as it was.
+    ...(isFix
+      ? {
+          step: encryptedPayload.workflowStep,
+          submittedAt: new Date().toISOString(),
+        }
+      : {
+          step: submission.workflowStep,
+          submittedAt: getLastSubmittedAt(submission),
+        }),
+    responses: encryptedPayload.responses,
+    growthbook: req.growthbook,
   })
 
   if (isFix) {
