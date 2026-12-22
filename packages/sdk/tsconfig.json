@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "moduleResolution": "node",
+    "target": "es2015",
+    "module": "commonjs",
+    "moduleResolution": "bundler",
     "declaration": true,
     "strict": true,
     "types": ["jest", "node"],

@@ -73,9 +73,10 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^18.18.9",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "jest": "^30.5.2",
     "jest-mock-axios": "^4.7.3",
     "ts-jest": "^29.4.15",
-    "typescript": "^5.4.5"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

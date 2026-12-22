@@ -33,6 +33,7 @@
     "@types/node": "^18.0.1",
     "@types/uuid": "^9.0.2",
     "@types/watch": "^1.0.3",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "dotenv-cli": "^6.0.0",
     "esbuild": "^0.28.1",
     "jest": "^30.5.2",
@@ -46,6 +47,6 @@
     "ts-node": "^10.9.1",
     "ts-node-dev": "^2.0.0",
     "type-fest": "^4.17.0",
-    "typescript": "^5.4.5"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
