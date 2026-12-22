@@ -25,9 +25,13 @@ const DropzoneText = ({ inputProps }: { inputProps: DropzoneInputProps }) => {
       ) : (
         <>
           <Link>
-            {t(
-              'features.publicForm.components.fields.attachment.fileUploaderLink',
-            )}
+            {inputProps.multiple
+              ? t(
+                  'features.publicForm.components.fields.attachment.fileUploaderLinkMultiple',
+                )
+              : t(
+                  'features.publicForm.components.fields.attachment.fileUploaderLink',
+                )}
           </Link>
 
           {t('features.publicForm.components.fields.attachment.dragAndDrop')}

@@ -15,6 +15,7 @@ export const enSG: Fields = {
   attachment: {
     disabled: 'Attachment upload is disabled for you',
     fileUploaderLink: 'Choose file',
+    fileUploaderLinkMultiple: 'Choose file(s)',
     dragAndDrop: ' or drag and drop here',
     dragActive: 'Drop the file here',
     attachmentSizeCounter:
