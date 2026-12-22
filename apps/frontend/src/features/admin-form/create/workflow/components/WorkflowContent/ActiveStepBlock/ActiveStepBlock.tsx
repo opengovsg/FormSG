@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   FormWorkflowStepDto,
@@ -46,6 +47,7 @@ export const ActiveStepBlock = ({
   step,
   handleOpenDeleteModal,
 }: ActiveStepBlockProps): JSX.Element => {
+  const { t } = useTranslation()
   const { updateStepMutation } = useWorkflowMutations()
   const completeSave = useAdminWorkflowStore(completeSaveSelector)
   const cancelPendingSwitch = useAdminWorkflowStore(cancelPendingSwitchSelector)
@@ -75,7 +77,9 @@ export const ActiveStepBlock = ({
       handleOpenDeleteModal={handleOpenDeleteModal}
       onSubmit={handleSubmit}
       defaultValues={step}
-      submitButtonLabel="Save step"
+      submitButtonLabel={t(
+        'features.adminForm.sidebar.workflow.activeStep.saveStep',
+      )}
     />
   )
 }
