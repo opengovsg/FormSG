@@ -43,6 +43,8 @@ jobs:
     name: Ensure base images
     needs: validate-tag
     uses: ./.github/workflows/build-base-images.yml
+    with:
+      force-rebuild: true
     permissions:
       contents: read
       packages: write
