@@ -1085,6 +1085,8 @@ export const createMultiRespondentFormSubmission = ({
         mrfVersion,
         shouldSend,
         isRetryEnabled: webhook?.isRetryEnabled,
+        isLaneRouted:
+          !!webhook?.url && WebhookFactory.isLaneRouted(webhook.url),
         contentFormat: webhookContentFormat,
         submissionIndex: 0,
         logMeta,
@@ -2142,6 +2144,8 @@ export const updateMultiRespondentFormSubmission = ({
         mrfVersion,
         shouldSend,
         isRetryEnabled: webhook?.isRetryEnabled,
+        isLaneRouted:
+          !!webhook?.url && WebhookFactory.isLaneRouted(webhook.url),
         contentFormat: webhookContentFormat,
         submissionIndex,
         logMeta: { ...logMeta, submissionId },

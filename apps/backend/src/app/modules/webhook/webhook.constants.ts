@@ -13,6 +13,8 @@ export const QUEUE_MESSAGE_LIVE_ROW_VERSION = 0
  */
 export const QUEUE_MESSAGE_SNAPSHOT_VERSION = 1
 
+export const QUEUE_MESSAGE_EGRESS_VERSION = 2
+
 // Conversion to seconds
 const hours = (h: number) => h * 60 * 60
 const minutes = (m: number) => m * 60
@@ -49,6 +51,12 @@ export const RETRY_INTERVALS: RetryInterval[] = config.isDevOrTest
  * Max possible delay for a message, as specified by AWS.
  */
 export const MAX_DELAY_SECONDS = minutes(15)
+
+export const THROTTLE_DELAY_SECONDS = 10
+
+export const MAX_THROTTLE_REQUEUES = 10
+
+export const LEGACY_LANE_NAME = 'legacy'
 
 /**
  * Tolerance allowed for determining if a message is due to be sent.

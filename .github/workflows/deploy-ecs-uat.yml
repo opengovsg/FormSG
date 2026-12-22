@@ -37,6 +37,10 @@ jobs:
       codedeploy-application: 'formsg-uat-ecs-app'
       codedeploy-appspec-path: deploy/appspec.yml
       codedeploy-deployment-group: 'formsg-uat-ecs-dg'
+      # Webhook egress worker
+      deploy-webhook-worker: true
+      ecs-webhook-worker-service-name: 'formsg-uat-webhook-ecs-worker-service'
+      ecs-webhook-worker-task-definition: 'formsg-uat-webhook-ecs-worker'
       # Datadog config
       dd-env: 'uat'
     secrets:

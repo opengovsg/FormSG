@@ -42,6 +42,7 @@ import { webhookStatsdClient } from './webhook.statsd-client'
 import { SnapshotRef } from './webhook.types'
 import { formatWebhookResponse, isSuccessfulResponse } from './webhook.utils'
 import { validateWebhookUrl } from './webhook.validation'
+import { WebhookEgressRouter } from './webhook-egress.router'
 
 const logger = createLoggerWithLabel(module)
 const Submission = getSubmissionModel(mongoose)
@@ -312,7 +313,7 @@ export const toConsumerType = (
  * @returns function which sends webhook and saves a record of it
  */
 export const createInitialWebhookSender =
-  (producer?: WebhookProducer) =>
+  (producer?: WebhookProducer, router?: WebhookEgressRouter) =>
   (
     submission: IEncryptedSubmissionSchema | IMultirespondentSubmissionSchema,
     webhookUrl: string,
@@ -326,21 +327,23 @@ export const createInitialWebhookSender =
     | SubmissionNotFoundError
     | WebhookPushToQueueError
   > => {
-    // Attempt to send webhook
+    const sendDirectly = () => {
+      // RATIONALE: When a pre-built view is supplied (e.g. an MRF
+      // v4 snapshot-reconstructed payload) use it directly.
+      // Otherwise, derive it from the live row via getWebhookView (legacy path).
+      const webhookViewToUse = webhookView
+        ? okAsync(webhookView)
+        : ResultAsync.fromPromise(
+            submission.getWebhookView(),
+            () => new DatabaseError(),
+          )
 
-    // RATIONALE: When a pre-built view is supplied (e.g. an MRF
-    // v4 snapshot-reconstructed payload) use it directly.
-    // Otherwise, derive it from the live row via getWebhookView (legacy path).
-    const webhookViewToUse = webhookView
-      ? okAsync(webhookView)
-      : ResultAsync.fromPromise(
-          submission.getWebhookView(),
-          () => new DatabaseError(),
-        )
-
-    return webhookViewToUse.andThen((webhookView) =>
-      sendWebhook(webhookView, webhookUrl, snapshotRef?.contentFormat).andThen(
-        (webhookResponse) => {
+      return webhookViewToUse.andThen((webhookView) =>
+        sendWebhook(
+          webhookView,
+          webhookUrl,
+          snapshotRef?.contentFormat,
+        ).andThen((webhookResponse) => {
           webhookStatsdClient.increment('sent', 1, 1, {
             responseCode: `${webhookResponse.response.status || null}`,
             webhookType: getWebhookType(webhookUrl),
@@ -367,7 +370,40 @@ export const createInitialWebhookSender =
               )
             },
           )
-        },
-      ),
-    )
+        }),
+      )
+    }
+
+    const lane = router?.resolveLane(webhookUrl)
+    if (!lane || !router) return sendDirectly()
+
+    const queueMessage = WebhookQueueMessage.fromInitialSend({
+      submissionId: String(submission._id),
+      formId: String(submission.form),
+      lane: lane.name,
+      snapshotRef,
+    })
+    return router
+      .producerFor(lane)
+      .sendMessage(queueMessage)
+      .map(() => {
+        webhookStatsdClient.increment('egress.enqueued', 1, 1, {
+          lane: lane.name,
+          webhookType: getWebhookType(webhookUrl),
+        })
+        return true as const
+      })
+      .orElse((error) => {
+        logger.warn({
+          message:
+            'Webhook could not be enqueued to its lane, sending directly instead',
+          meta: {
+            action: 'createInitialWebhookSender',
+            submissionId: submission._id,
+            lane: lane.name,
+          },
+          error,
+        })
+        return sendDirectly()
+      })
   }

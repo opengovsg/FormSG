@@ -31,6 +31,7 @@ export const shouldWriteMrfSnapshot = ({
   mrfVersion,
   shouldSend,
   isRetryEnabled,
+  isLaneRouted = false,
   contentFormat,
   submissionIndex,
   logMeta,
@@ -38,6 +39,7 @@ export const shouldWriteMrfSnapshot = ({
   mrfVersion: number
   shouldSend: boolean
   isRetryEnabled?: boolean
+  isLaneRouted?: boolean
   contentFormat: WebhookContentFormat
   submissionIndex: number
   logMeta: Record<string, unknown>
@@ -47,7 +49,7 @@ export const shouldWriteMrfSnapshot = ({
     shouldSend &&
     (contentFormat !== 'v1' ||
       holdsV1FirstStepInvariant({ submissionIndex, logMeta })) &&
-    isRetryEnabled === true
+    (isRetryEnabled === true || isLaneRouted)
   )
 }
 
