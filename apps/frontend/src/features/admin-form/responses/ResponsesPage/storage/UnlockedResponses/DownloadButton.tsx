@@ -16,7 +16,6 @@ import {
 } from '@chakra-ui/react'
 import { datadogLogs } from '@datadog/browser-logs'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
-import simplur from 'simplur'
 
 import { featureFlags } from 'formsg-shared/constants'
 import {
@@ -368,7 +367,9 @@ export const DownloadButton = ({
       }) => {
         if (downloadParams?.responsesCount === 0) {
           toast({
-            description: 'No responses to download',
+            description: t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.noResponses',
+            ),
           })
           return
         }
@@ -378,9 +379,10 @@ export const DownloadButton = ({
         if (errorCount > 0) {
           toast({
             status: 'warning',
-            description: simplur`Partial success. ${successCount}/${expectedCount} ${[
-              successCount,
-            ]}response[|s] [was|were] decrypted. ${errorCount} failed.`,
+            description: t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.partialSuccess',
+              { successCount, expectedCount, errorCount },
+            ),
           })
           return
         }
@@ -393,9 +395,10 @@ export const DownloadButton = ({
             )
         }
         toast({
-          description: simplur`Success. ${successCount}/${expectedCount} ${[
-            successCount,
-          ]}response[|s] [was|were] decrypted.`,
+          description: t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.success',
+            { successCount, expectedCount },
+          ),
         })
       },
       onError: (error) => {
@@ -539,10 +542,12 @@ export const DownloadButton = ({
     handleModalClose()
     toast({
       status: 'warning',
-      description: 'Responses download has been canceled.',
+      description: t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.toast.canceled',
+      ),
     })
     setDownloadMetadata({ isCanceled: true })
-  }, [handleModalClose, toast])
+  }, [handleModalClose, t, toast])
 
   const handleAttachmentsDownloadCancel = useCallback(() => {
     resetDownload()

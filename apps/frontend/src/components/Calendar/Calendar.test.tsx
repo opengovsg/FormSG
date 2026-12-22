@@ -1,5 +1,5 @@
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { isSameDay, startOfDay } from 'date-fns'
 
@@ -69,4 +69,20 @@ describe('Calendar', () => {
       expect(dates[41]).toHaveAccessibleName(last)
     },
   )
+
+  it('keeps focus when an arrow key moves into the next month', async () => {
+    renderCalendar({ value: new Date(2026, 1, 28) })
+    screen.getByRole('button', { name: 'Sat Feb 28 2026' }).focus()
+
+    await userEvent.keyboard('{ArrowDown}')
+
+    expect(
+      screen.getByRole('table', { name: 'March 2026' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Sat Mar 07 2026' }),
+      ).toHaveFocus(),
+    )
+  })
 })

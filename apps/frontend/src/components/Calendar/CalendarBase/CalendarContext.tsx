@@ -240,10 +240,13 @@ const useProvideCalendar = ({
       // If newDate is outside current displayed months, scroll to that month
       updateMonthYear(newDate)
 
-      const elementToFocus = document.querySelector(
-        `.${generateClassNameForDate(classNameId, newDate)}`,
-      ) as HTMLButtonElement | null
-      elementToFocus?.focus()
+      // Wait for the new month to render before focusing, as in handleTodayClick
+      setTimeout(() => {
+        const elementToFocus = document.querySelector(
+          `.${generateClassNameForDate(classNameId, newDate)}`,
+        ) as HTMLButtonElement | null
+        elementToFocus?.focus()
+      })
     },
     [updateMonthYear, classNameId],
   )

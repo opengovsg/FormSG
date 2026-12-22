@@ -46,7 +46,9 @@ export const StaticRespondentOption = ({
           },
         }}
       >
-        <Text>Specific emails</Text>
+        <Text>
+          {t('features.adminForm.sidebar.workflow.staticRespondent.label')}
+        </Text>
         {selectedWorkflowType === WorkflowType.Static ? (
           <FormControl
             pt="0.5rem"
@@ -65,7 +67,9 @@ export const StaticRespondentOption = ({
                   required: (emails) => {
                     if (isSavePermissive) return true
                     return !emails || emails.length === 0
-                      ? 'You must enter at least one email to receive responses'
+                      ? t(
+                          'features.adminForm.sidebar.workflow.staticRespondent.required',
+                        )
                       : true
                   },
                   isEmails: (emails) =>
@@ -79,7 +83,9 @@ export const StaticRespondentOption = ({
               render={({ field }) => (
                 <EmailListInput
                   isDisabled={isLoading}
-                  placeholder="me@example.com"
+                  placeholder={t(
+                    'features.adminForm.sidebar.workflow.staticRespondent.placeholder',
+                  )}
                   {...field}
                 />
               )}
@@ -87,7 +93,7 @@ export const StaticRespondentOption = ({
             <FormErrorMessage>{staticTagInputErrorMessage}</FormErrorMessage>
             {!staticTagInputErrorMessage ? (
               <Text textStyle="body-2" color="secondary.400" mt="0.5rem">
-                Separate multiple emails with a comma
+                {t('features.adminForm.sidebar.workflow.staticRespondent.hint')}
               </Text>
             ) : null}
           </FormControl>

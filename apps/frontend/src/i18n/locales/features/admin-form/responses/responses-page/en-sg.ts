@@ -156,6 +156,12 @@ export const enSG: ResponsesResponsesPage = {
           storageFull:
             'Not enough storage space. Free up space or download a shorter date range.',
           startFailed: 'Failed to start download. Please try again later.',
+          noResponses: 'No responses to download',
+          partialSuccess:
+            'Partial success. {successCount}/{expectedCount} {successCount, plural, =1 {response was} other {responses were}} decrypted. {errorCount} failed.',
+          success:
+            'Success. {successCount}/{expectedCount} {successCount, plural, =1 {response was} other {responses were}} decrypted.',
+          canceled: 'Responses download has been canceled.',
         },
       },
       unlockedResponses: {
