@@ -4,11 +4,8 @@ import { FailedDownload } from '../types'
 
 const TOMBSTONE_PREFIX = '(FAILED TO DOWNLOAD)'
 
-export const getTombstoneName = (name: string): string => {
-  const extensionStart = name.lastIndexOf('.')
-  const baseName = extensionStart > 0 ? name.slice(0, extensionStart) : name
-  return `${TOMBSTONE_PREFIX} ${baseName}.txt`
-}
+export const getTombstoneName = (name: string): string =>
+  `${TOMBSTONE_PREFIX} ${name}.txt`
 
 export const FAILED_RESPONSE_NAME = 'Response'
 

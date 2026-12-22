@@ -1,6 +1,37 @@
 import { Login } from '.'
 
 export const enSG: Login = {
+  backendErrors: {
+    unexpected: 'Something went wrong. Please try again.',
+    signOutFailed: 'You could not be logged out. Please try again.',
+    sgidAuthUrlFailed:
+      'sgID login is unavailable right now. Please try again later.',
+    wogadUnsupported: 'Logging in with WOG AD is currently not available.',
+    invalidDomain:
+      'This email address cannot be used to log in. Use your official government or government-linked email address.',
+    domainValidationFailed:
+      'Unable to validate email domain. If this issue persists, please submit a Support Form at ({supportFormUrl})',
+    invalidEmail: 'Please enter a valid email',
+    invalidOtpFormat: 'Please enter a valid OTP',
+    otpExpired: 'OTP has expired. Please request for a new OTP.',
+    otpInvalid: 'OTP is invalid. Please try again.',
+    otpAttemptsExceeded:
+      'You have hit the max number of attempts. Please request for a new OTP.',
+    otpCreateFailed:
+      'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
+    otpSendFailed:
+      'Failed to send login OTP. Please try again later and if the problem persists, contact us.',
+    otpProcessFailed:
+      'Failed to process OTP. Please try again later and if the problem persists, submit our Support Form ({supportFormUrl}).',
+    unauthorized: 'User is unauthorized.',
+  },
+  signOut: {
+    success: 'You have been logged out of FormSG.',
+    ssoInstructions: 'To log out from SSO, visit https://sso.open.gov.sg',
+    oneInstructions: 'To log out from one.gov.sg, visit https://one.gov.sg',
+    wogadRedirect:
+      'You have been logged out of FormSG. Redirecting to WOG AD to logout...',
+  },
   LoginPage: {
     slogan: 'Build secure government forms in minutes',
     banner: 'You can now collect payments directly on your form!',

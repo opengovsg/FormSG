@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import {
@@ -95,10 +95,19 @@ export const FormIssueFeedbackModal = ({
     onClose()
   }, [onClose])
 
+  // Without this, Chakra focuses the first tabbable element, the X, and its
+  // focus ring shows on open. Focus the dialog instead, as DeleteWorkflowModal does.
+  const dialogRef = useRef<HTMLDivElement>(null)
+
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size={modalSize}>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      size={modalSize}
+      initialFocusRef={dialogRef}
+    >
       <ModalOverlay />
-      <ModalContent>
+      <ModalContent ref={dialogRef}>
         <ModalCloseButton />
         <chakra.form noValidate onSubmit={handleSubmitIssue}>
           <ModalHeader

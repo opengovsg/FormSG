@@ -12,19 +12,14 @@ export const MAX_V1_WORKFLOW_STEP_COUNT = 1
 export const shouldSendMrfWebhook = ({
   webhookConsumerType,
   contentFormat,
-  isMrfWebhooksEnabled,
   workflowStepCount,
 }: {
   webhookConsumerType: WebhookConsumerType
   contentFormat: WebhookContentFormat
-  isMrfWebhooksEnabled: boolean
   workflowStepCount: number
 }): boolean => {
   if (webhookConsumerType === 'plumber') {
     return true
-  }
-  if (!isMrfWebhooksEnabled) {
-    return false
   }
 
   return (

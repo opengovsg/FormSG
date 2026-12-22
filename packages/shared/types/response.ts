@@ -103,6 +103,12 @@ export const AttachmentResponse = SingleAnswerResponse.extend({
 })
 export type AttachmentResponse = z.infer<typeof AttachmentResponse>
 
+/** A multi-file answer lists its filenames in order, like a checkbox. */
+export const MultiAttachmentResponse = MultiAnswerResponse.extend({
+  fieldType: z.literal(BasicField.Attachment),
+})
+export type MultiAttachmentResponse = z.infer<typeof MultiAttachmentResponse>
+
 export const DateResponse = MyInfoableSingleResponse.extend({
   fieldType: z.literal(BasicField.Date),
 })
@@ -198,3 +204,9 @@ export type FieldResponse =
   | AddressResponse
   | AddressSubFieldResponse
   | SignatureResponse
+
+/**
+ * A V1 response as sent in a webhook. A multi-file answer exists only on
+ * multi-respondent forms, so storage-mode code keeps using `FieldResponse`.
+ */
+export type WebhookFieldResponse = FieldResponse | MultiAttachmentResponse

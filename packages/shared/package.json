@@ -1,6 +1,6 @@
 {
   "name": "formsg-shared",
-  "version": "9.103.2",
+  "version": "9.106.1",
   "private": true,
   "description": "",
   "scripts": {
@@ -98,6 +98,10 @@
       "require": "./dist/utils/field.js",
       "default": "./utils/field.ts"
     },
+    "./utils/attachment": {
+      "require": "./dist/utils/attachment.js",
+      "default": "./utils/attachment.ts"
+    },
     "./utils/address-validation": {
       "require": "./dist/utils/address-validation.js",
       "default": "./utils/address-validation.ts"
@@ -121,6 +125,10 @@
     "./utils/email-domain-validation": {
       "require": "./dist/utils/email-domain-validation.js",
       "default": "./utils/email-domain-validation.ts"
+    },
+    "./utils/filename": {
+      "require": "./dist/utils/filename.js",
+      "default": "./utils/filename.ts"
     },
     "./utils/file-validation": {
       "require": "./dist/utils/file-validation.js",

@@ -89,7 +89,11 @@ import {
   REDIRECTED_QUERY_KEY,
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
-import { decryptAttachment, decryptSubmission } from './utils/decryptSubmission'
+import type { PreviousMultiAttachments } from './utils/attachmentUploads'
+import {
+  decryptPreviousAttachments,
+  decryptSubmission,
+} from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
 import {
   getDraftToSave,
@@ -281,6 +285,7 @@ export const getInitialFormValues = ({
   formResponseMode,
   previousSubmission,
   previousAttachments,
+  previousMultiAttachments,
   currentStepNumberWorkflowStep,
   augmentedFormFields,
   fieldPrefillMap,
@@ -291,6 +296,7 @@ export const getInitialFormValues = ({
   formResponseMode: FormResponseMode
   previousSubmission?: ReturnType<typeof decryptSubmission>
   previousAttachments?: Record<string, Uint8Array<ArrayBuffer>>
+  previousMultiAttachments?: PreviousMultiAttachments
   currentStepNumberWorkflowStep?: StrippedFormWorkflowStepDto
   augmentedFormFields: FormFieldDto[]
   fieldPrefillMap: PrefillMap
@@ -313,7 +319,8 @@ export const getInitialFormValues = ({
           const value = extractMrfPreviousStepResponseValue(
             field,
             previousSubmission?.responses[field._id],
-            previousAttachments?.[field._id],
+            previousMultiAttachments?.[field._id] ??
+              previousAttachments?.[field._id],
           )
           if (value) acc[field._id] = value
           if (isEditable) {
@@ -629,42 +636,44 @@ export const PublicFormProvider = ({
   const [previousAttachments, setPreviousAttachments] = useState<
     Record<string, Uint8Array<ArrayBuffer>>
   >({})
+  const [previousMultiAttachments, setPreviousMultiAttachments] =
+    useState<PreviousMultiAttachments>({})
 
   useEffect(() => {
-    // Function to decrypt attachments retrieved from S3 using the submission secret key
-    const decryptAttachments = async () => {
-      const decryptedAttachments: Record<string, Uint8Array<ArrayBuffer>> = {}
-      if (!encryptedPreviousSubmission) return
-      const isValid = isKeypairValid(
-        encryptedPreviousSubmission.submissionPublicKey,
-        submissionSecretKey,
-      )
-      if (!isValid) return
-
-      const decryptionTasks = Object.keys(
-        encryptedPreviousSubmission.encryptedAttachments,
-      ).map(async (id) => {
-        const attachment = encryptedPreviousSubmission.encryptedAttachments[id]
-        let decryptedContent
-        try {
-          decryptedContent = await decryptAttachment(
-            attachment,
-            submissionSecretKey,
-          )
-        } catch (e) {
-          console.error(e, 'failed to decrypt attachment', id)
-          setHasPreviousSubmissionDecryptionError(true)
-        }
-        if (!decryptedContent) return
-
-        decryptedAttachments[id] = decryptedContent
-      })
-      await Promise.all(decryptionTasks)
-      setPreviousAttachments(decryptedAttachments)
-    }
-
     if (encryptedPreviousSubmission?.mrfVersion != null) {
-      if (submissionSecretKey) decryptAttachments()
+      if (
+        !previousSubmission ||
+        !submissionSecretKey ||
+        !isKeypairValid(
+          encryptedPreviousSubmission.submissionPublicKey,
+          submissionSecretKey,
+        )
+      )
+        return
+      let cancelled = false
+      void decryptPreviousAttachments(
+        previousSubmission,
+        encryptedPreviousSubmission.encryptedAttachments,
+      ).then(({ singles, multiple, errors }) => {
+        if (cancelled) return
+        for (const { fieldId, error } of errors) {
+          datadogLogs.logger.error('Could not decrypt earlier attachment', {
+            meta: {
+              action: 'decryptAttachments',
+              formId,
+              submissionId: previousSubmissionId,
+              fieldId,
+              error: error instanceof Error ? error.message : String(error),
+            },
+          })
+        }
+        if (errors.length) setHasPreviousSubmissionDecryptionError(true)
+        setPreviousAttachments(singles)
+        setPreviousMultiAttachments(multiple)
+      })
+      return () => {
+        cancelled = true
+      }
     } else {
       // Backward compatibility to retrieve attachments embedded in the
       // encrypted blob itself (legacy submissions predating mrfVersion).
@@ -674,7 +683,13 @@ export const PublicFormProvider = ({
         setPreviousAttachments(previousSubmission.legacyAttachmentContents)
       }
     }
-  }, [encryptedPreviousSubmission, previousSubmission, submissionSecretKey])
+  }, [
+    encryptedPreviousSubmission,
+    previousSubmission,
+    submissionSecretKey,
+    formId,
+    previousSubmissionId,
+  ])
 
   if (
     previousSubmissionId &&
@@ -775,8 +790,11 @@ export const PublicFormProvider = ({
     (errorCode) => errorCode === ErrorCode.myInfo,
   )
 
+  const hasShownMyInfoErrorToast = useRef(false)
+
   useEffect(() => {
-    if (hasMyInfoError) {
+    if (hasMyInfoError && !hasShownMyInfoErrorToast.current) {
+      hasShownMyInfoErrorToast.current = true
       toast({
         status: 'danger',
         description: t('features.publicForm.errors.myinfo'),
@@ -881,6 +899,7 @@ export const PublicFormProvider = ({
     // Empty (tokenless / flag-off link) → undefined so JSON.stringify drops
     // `stepToken` from the PUT body, keeping it byte-identical to today.
     stepToken || undefined,
+    previousMultiAttachments,
   )
 
   const form = data?.form
@@ -948,14 +967,21 @@ export const PublicFormProvider = ({
 
   const isSaveDraftEnabled = Boolean(form?.isSaveDraftEnabled)
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // RATIONALE: draftSubmission.lastUpdated is used as a source of truth to see if the draftSubmission has changed.
+  const submissionPublicKey = previousSubmission?.submissionPublicKey
+  const previousDraftAttachments = useMemo(
+    () =>
+      submissionPublicKey
+        ? { submissionPublicKey, files: previousMultiAttachments }
+        : undefined,
+    [submissionPublicKey, previousMultiAttachments],
+  )
   const { draftResponsesToRestore, changedFieldIds } = useMemo(() => {
     return getRestoreDraftFormValues({
       currentFormFields: formFields,
       savedDraftSubmission: draftSubmission,
+      previousAttachments: previousDraftAttachments,
     })
-  }, [draftSubmission?.lastUpdated, formFields])
+  }, [draftSubmission, formFields, previousDraftAttachments])
 
   const hasDraft = Boolean(draftSubmission?.lastUpdated)
   const hasShownRestoredDraftToast = useRef<boolean>(false)
@@ -998,7 +1024,7 @@ export const PublicFormProvider = ({
     isSaveDraftEnabled,
     hasDraft,
     hasUnrestorableFields,
-    hasShownRestoredDraftToast.current,
+    isAuthRequired,
     showRestoredDraftToast,
     isPublicFormPage,
   ])
@@ -1009,6 +1035,7 @@ export const PublicFormProvider = ({
       formResponseMode: form?.responseMode,
       previousSubmission,
       previousAttachments,
+      previousMultiAttachments,
       augmentedFormFields,
       currentStepNumberWorkflowStep,
       fieldPrefillMap,
@@ -1020,6 +1047,7 @@ export const PublicFormProvider = ({
     form?.responseMode,
     previousSubmission,
     previousAttachments,
+    previousMultiAttachments,
     augmentedFormFields,
     currentStepNumberWorkflowStep,
     fieldPrefillMap,
@@ -1047,6 +1075,7 @@ export const PublicFormProvider = ({
     } = formMethods
 
     const draftToSave = getDraftToSave({
+      previousAttachments: previousDraftAttachments,
       previousRestoredDraftResponses: draftResponsesToRestore,
       currentFormFieldValues: formMethods.getValues(),
       dirtyFieldIds: Object.keys(dirtyFields),

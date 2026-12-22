@@ -2,6 +2,86 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.106.1](https://github.com/opengovsg/formsg/compare/v9.106.0...v9.106.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **settings:** stop saving isEmailJsonDisabled false nobody chose (#10879) ([#10879](https://github.com/opengovsg/formsg/commit/09c81f16e1af6cb74d80d652b8ca6e5edd8bfa2b))
+
+
+### CI
+
+* install only the browser each Playwright project uses (#10869) ([#10869](https://github.com/opengovsg/formsg/commit/46644d5406d1b45230c7fa4b4933ff8ef162c012))
+
+
+### Tests
+
+* **e2e:** speed up Playwright with parallel tests, API-created forms and direct sessions (#10724) ([#10724](https://github.com/opengovsg/formsg/commit/b99183a31524b97757588235d8c4a7825c96e90e))
+
+## [9.106.0](https://github.com/opengovsg/formsg/compare/v9.105.0...v9.106.0) (2026-12-21)
+
+
+### Features
+
+* **attachments:** let respondents attach several files to one question (#10597) ([#10597](https://github.com/opengovsg/formsg/commit/f293153eb1b356df12fc32cafb9ae842c77a00f4))
+* **attachments:** read multi-file answers in FormSG (#10866) ([#10866](https://github.com/opengovsg/formsg/commit/51eff2d5c4325dad65efcbf542f7b26b32b853b5))
+* **attachments:** store and deliver each uploaded file separately (#10809) ([#10809](https://github.com/opengovsg/formsg/commit/d22ca3ee01551b701b9f9450465f9f2cbdcfca08))
+* **mrf:** accept files kept from an earlier step without scanning them again (#10807) ([#10807](https://github.com/opengovsg/formsg/commit/572b5752a54ab024e95b67e2797f3509fda90e1c))
+* **mrf:** upload and scan only new files on later steps (#10816) ([#10816](https://github.com/opengovsg/formsg/commit/741e2bd88a37f241e2a3f78cee737ece6bd923bc))
+
+## [9.105.0](https://github.com/opengovsg/formsg/compare/v9.104.0...v9.105.0) (2026-12-21)
+
+
+### Features
+
+* **download:** preview how files are saved in the Download files modal (#10806) ([#10806](https://github.com/opengovsg/formsg/commit/fb8291727d8df89608b2bea973c61c417ed79bb7))
+* **responses:** add a row actions menu to the responses table (#10764) ([#10764](https://github.com/opengovsg/formsg/commit/876c2853318263897e7dcfe49fa26907c317a77d))
+
+
+### Bug Fixes
+
+* **checkbox:** store selections in option order, not click order (#10843) ([#10843](https://github.com/opengovsg/formsg/commit/5918f76aad74667bbe8d1b11d9106e607ce14a88))
+* **shared:** skip blank address parts when displaying an address (#10854) ([#10854](https://github.com/opengovsg/formsg/commit/3c725b33a42abc99d5037860afa65834ae474f32))
+
+
+### Refactors
+
+* **growthbook:** remove `enableMrfWebhooks`, now permanent (#10844) ([#10844](https://github.com/opengovsg/formsg/commit/73b9a16ab9e50d2ead5db4020186b18f97124d49))
+* **i18n/auth:** map messages to key (#10864) ([#10864](https://github.com/opengovsg/formsg/commit/2456d38cffbf95bf08735f209b4f13c4b3659d16))
+
+## [9.104.0](https://github.com/opengovsg/formsg/compare/v9.103.3...v9.104.0) (2026-12-21)
+
+
+### Features
+
+* **workflow:** allow send back for Plumber with a warning, block other webhooks (#10849) ([#10849](https://github.com/opengovsg/formsg/commit/2a72a3b425f8808126996bf647f38c55ea98f513))
+
+
+### Bug Fixes
+
+* **date-picker:** line up the X with "Select a date" on mobile (#10860) ([#10860](https://github.com/opengovsg/formsg/commit/85cd93d8cacd512ed03b65df8af630b812394b22))
+* **fields:** colour Find address, signature Clear and Add another row with the form theme (#10857) ([#10857](https://github.com/opengovsg/formsg/commit/368453965727fa4e46f25838b40059f6eaf5b155))
+* **mrf:** lock email field response summary on payment forms (#10841) ([#10841](https://github.com/opengovsg/formsg/commit/b20164a6e6cfd04d55beb93343243cd04fff851e))
+* **navbar:** stop clipping the All forms breadcrumb's focus ring (#10856) ([#10856](https://github.com/opengovsg/formsg/commit/339ee44707e4cab4331098d4e4414ace302e57b4))
+* **public-form:** don't focus the X when Report an issue opens (#10859) ([#10859](https://github.com/opengovsg/formsg/commit/794593a96657fa35cd67dbf8895cf8267e44591b))
+* **public-form:** show the Myinfo error toast only once (#10855) ([#10855](https://github.com/opengovsg/formsg/commit/395ed7d6d03cf7f5d301dfc13ce9d0e5fa1a41c3))
+* **results:** keep workflow data visible after every step is deleted (#10766) ([#10766](https://github.com/opengovsg/formsg/commit/1e43e112f008a2672f5110f29daaf7ef0ef57e7b))
+* **theme:** draw the menu item focus ring inside the item (#10852) ([#10852](https://github.com/opengovsg/formsg/commit/a272e4236503412d3345de83fdc71ccc36a7f90d))
+* **theme:** grey out disabled unselected radios and checkboxes (#10858) ([#10858](https://github.com/opengovsg/formsg/commit/860bf9a7059e0ec77cb30ccd2bea9e822cc6a851))
+
+## [9.103.3](https://github.com/opengovsg/formsg/compare/v9.103.2...v9.103.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **mrf:** omit section headers hidden by logic from emails and PDFs (#10861) ([#10861](https://github.com/opengovsg/formsg/commit/c3065f881fb8d25340358a76b8dd12e0a2816347))
+
+
+### Refactors
+
+* **utils/i18n:** centralize key prefixes (#10850) ([#10850](https://github.com/opengovsg/formsg/commit/486aa5d55fe2d16003409b437fa938b6cd242e0f))
+
 ## [9.103.2](https://github.com/opengovsg/formsg/compare/v9.103.1...v9.103.2) (2026-12-18)
 
 

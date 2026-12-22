@@ -9,8 +9,9 @@ import {
 } from 'formsg-shared/types'
 
 /**
- * A multi-respondent form with no steps has nothing to route, so none of the
- * workflow readings mean anything for it.
+ * Whether a multi-respondent form has workflow steps today. Responses may
+ * still carry a workflow after every step is deleted; check those with
+ * hasWorkflowSubmission.
  */
 export const hasWorkflowSteps = (form?: AdminFormDto): boolean =>
   form?.responseMode === FormResponseMode.Multirespondent &&
@@ -19,6 +20,14 @@ export const hasWorkflowSteps = (form?: AdminFormDto): boolean =>
 export const hasWorkflowSubmission = (
   metadata: Pick<SubmissionMetadata, 'mrf'>[],
 ): boolean => metadata.some(({ mrf }) => (mrf?.workflowNumTotalSteps ?? 0) > 0)
+
+/** A stopped workflow is no longer pending, whatever its status says. */
+export const isWorkflowPending = (
+  mrf?: Pick<
+    NonNullable<SubmissionMrfMetadata>,
+    'workflowStatus' | 'stoppedAt'
+  >,
+): boolean => !mrf?.stoppedAt && mrf?.workflowStatus === WorkflowStatus.PENDING
 
 export enum MRF_STATUS {
   COMPLETED = 'Completed',

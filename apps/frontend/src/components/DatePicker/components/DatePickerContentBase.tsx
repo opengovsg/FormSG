@@ -40,9 +40,11 @@ export const DatePickerContentBase = ({
       >
         <DrawerOverlay />
         <DrawerContent maxH="100%" overflow="auto">
-          <DrawerCloseButton colorScheme="secondary" />
           <DrawerHeader
             h="3.5rem"
+            flex="none"
+            display="flex"
+            py={0}
             px={{ base: '1rem', md: '1.5rem' }}
             justifyContent="space-between"
             alignItems="center"
@@ -52,6 +54,7 @@ export const DatePickerContentBase = ({
             <Text textStyle="subhead-2" color="secondary.500">
               Select a date
             </Text>
+            <DrawerCloseButton colorScheme="secondary" position="initial" />
           </DrawerHeader>
           {children}
         </DrawerContent>

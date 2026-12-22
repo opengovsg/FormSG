@@ -1,3 +1,5 @@
+import type { AttachmentFilesAnswerV4 } from './types-v4'
+
 export type PackageInitParams = {
   /** base64 secret key for signing webhooks. If provided, enables generating signature and headers to authenticate webhook data. */
   webhookSecretKey?: string
@@ -46,11 +48,16 @@ export type FormField = {
   | { answer?: never; answerArray: string[] | string[][] }
 )
 
+export type AttachmentAnswerV3 =
+  | { answer: string; hasBeenScanned: boolean; md5Hash?: string }
+  | { answer: AttachmentFilesAnswerV4 }
+
 // Represents form field responses in a form.
 export type FormFieldsV3 = Record<
   string,
   {
     fieldType: FieldType
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     answer: any // too complex to represent here
   }
 >
@@ -70,7 +77,7 @@ export type EncryptedContentV3 = {
 
 // Records containing a map of field IDs to URLs where encrypted
 // attachments can be downloaded.
-export type EncryptedAttachmentRecords = Record<string, string>
+export type EncryptedAttachmentRecords = Record<string, string | string[]>
 
 export interface DecryptParams {
   encryptedContent: EncryptedContent
@@ -88,12 +95,14 @@ export interface DecryptParamsV3 {
 
 export type DecryptedContent = {
   responses: FormField[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   verified?: Record<string, any>
 }
 
 export type DecryptedContentV3 = {
   submissionSecretKey: string
   responses: FormFieldsV3
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   verified?: Record<string, any>
 }
 
@@ -103,7 +112,10 @@ export type DecryptedFile = {
 }
 
 // Records containing a map of field IDs to DecryptedFiles.
-export type DecryptedAttachments = Record<string, DecryptedFile>
+export type DecryptedAttachments = Record<
+  string,
+  DecryptedFile | DecryptedFile[]
+>
 
 export type DecryptedContentAndAttachments = {
   content: DecryptedContent

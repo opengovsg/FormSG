@@ -27,7 +27,7 @@ test.describe('login', () => {
 
     // Ensure error message is seen
     await expect(
-      page.getByText('This is not a whitelisted public service email domain.'),
+      page.getByText('This email address cannot be used to log in.'),
     ).toBeVisible()
   })
 

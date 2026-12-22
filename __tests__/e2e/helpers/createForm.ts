@@ -1,14 +1,20 @@
 import { Page } from '@playwright/test'
 import { ObjectId } from 'bson'
-import cuid from 'cuid'
 import { format } from 'date-fns'
+import {
+  getFieldCreationMeta,
+  getMyInfoFieldCreationMeta,
+} from 'apps/frontend/src/features/admin-form/create/builder-and-design/utils/fieldCreation'
 import {
   BASICFIELD_TO_DRAWER_META,
   MYINFO_FIELD_TO_DRAWER_META,
 } from 'apps/frontend/src/features/admin-form/create/constants'
+import { getIfLogicType } from 'apps/frontend/src/features/logic/utils/getIfLogicType'
+import { omit, pick } from 'lodash'
 import mongoose from 'mongoose'
 import { TEST_EMAIL_MODE_DEPRECATION_FEEDBACK_FORM_ID } from 'formsg-shared/constants/form'
 import {
+  AllowedMyInfoFieldOption,
   BasicField,
   DateSelectedValidation,
   FormAuthType,
@@ -20,13 +26,14 @@ import {
   NumberSelectedValidation,
 } from 'formsg-shared/types'
 
+import { aws } from 'src/app/config/config'
 import formsgSdk from 'src/app/config/formsg-sdk'
 import {
   getEmailFormModel,
   getEncryptedFormModel,
 } from 'src/app/models/form.server.model'
 import { findUserByEmail } from 'src/app/modules/user/user.service'
-import { IFormModel, IFormSchema } from 'src/types'
+import { IFormSchema } from 'src/types'
 
 import {
   ADMIN_EMAIL,
@@ -40,18 +47,20 @@ import {
   E2eSettingsOptions,
   NON_INPUT_FIELD_TYPES,
 } from '../constants'
+import type { TestForm } from '../fixtures'
 import { expect } from '../fixtures/auth'
 import {
   expectToast,
   fillDropdown,
   fillMultiDropdown,
+  getEncryptSettings,
   getMyInfoAttribute,
   getTitleWithQuestionNumber,
 } from '../utils'
 
 import { closeModals } from './closeModals'
 
-type CreateFormReturn = {
+export type CreateFormReturn = {
   form: IFormSchema
   formResponseMode: E2eFormResponseMode
 }
@@ -59,25 +68,256 @@ type CreateFormReturn = {
 /**
  * Navigates to the dashboard and creates a new form with all the associated form settings.
  * @param {Page} page Playwright page
- * @param {IFormMode} Form the Form database model
+ * @param {TestForm} testForm the model and unique title for this test
  * @param {FormResponseMode} responseMode the type of form to be created - Email or Encrypt
  * @param {E2eForm} e2eForm the form details to be created
  * @returns {CreateFormReturn} the created form as found in the db along with the secret key, if it is a storage form
  */
 export const createForm = async (
   page: Page,
-  Form: IFormModel,
+  testForm: TestForm,
   responseMode: FormResponseMode,
   { formFields, formLogics, formSettings }: E2eForm,
 ): Promise<CreateFormReturn> => {
-  const { formId, formResponseMode } = await addForm(page, responseMode)
+  const { formId, formResponseMode } = await addForm(
+    page,
+    responseMode,
+    testForm.title,
+  )
   await addSettings(page, { formId, formResponseMode, formSettings })
   await addFieldsAndLogic(page, { formId, formFields, formLogics })
 
-  const form = await Form.findById(formId)
+  const form = await testForm.Form.findById(formId)
   if (!form) throw Error('Form not found in db')
 
   return { form, formResponseMode }
+}
+
+/**
+ * Creates an empty storage mode form via the API, then adds its fields and
+ * logic through the builder UI.
+ * @param {Page} page Playwright page, logged in as the form admin
+ * @param {TestForm} testForm the model and unique title for this test
+ * @param {E2eFieldMetadata[]} formFields the fields to add in the builder
+ * @param {E2eLogic[]} formLogics the logic to add in the builder
+ * @returns {IFormSchema} the created form as found in the db
+ */
+export const buildStorageForm = async (
+  page: Page,
+  testForm: TestForm,
+  { formFields, formLogics }: Pick<E2eForm, 'formFields' | 'formLogics'>,
+): Promise<IFormSchema> => {
+  const { form: emptyForm } = await createStorageFormViaApi(page, testForm, {
+    formFields: [],
+    formLogics: [],
+    formSettings: getEncryptSettings(),
+  })
+
+  await closeModals(page)
+  await page.goto(ADMIN_FORM_PAGE_CREATE(emptyForm._id))
+  await page.getByRole('button', { name: 'Next' }).press('Escape')
+
+  await addFields(page, formFields)
+  await addLogics(page, formFields, formLogics)
+
+  const form = await testForm.Form.findById(emptyForm._id)
+  if (!form) throw Error('Form not found in db')
+  return form
+}
+
+/**
+ * Checks that the form saved by the builder has the fields and logic it was
+ * asked to add, in order.
+ * @param {IFormSchema} form the created form from the db
+ * @param {E2eFieldMetadata[]} formFields the fields used to create the form
+ * @param {E2eLogic[]} formLogics the logic used to create the form
+ */
+export const expectSavedForm = (
+  form: IFormSchema,
+  { formFields, formLogics }: Pick<E2eForm, 'formFields' | 'formLogics'>,
+): void => {
+  const savedFields =
+    form.toObject<Pick<IFormSchema, 'form_fields'>>().form_fields ?? []
+  expect(savedFields.map((f) => f.fieldType)).toEqual(
+    formFields.map((f) => f.fieldType),
+  )
+
+  formFields.forEach((field, i) => {
+    const saved = savedFields[i]
+    if (hasTitleInput(field)) {
+      expect(saved.title).toBe(field.title)
+    }
+    if (hasRequiredToggle(field)) {
+      expect(saved.required).toBe(field.required ?? true)
+    }
+    expect(saved).toMatchObject(
+      pick(field, [
+        'fieldOptions',
+        'othersRadioButton',
+        'validateByValue',
+        'ValidationOptions',
+        'dateValidation',
+        'minimumRows',
+        'maximumRows',
+        'addMoreRows',
+        'columns',
+        'ratingOptions',
+      ]),
+    )
+  })
+
+  const fieldIds = savedFields.map((f) => String(f._id))
+  const savedLogics = form.form_logics ?? []
+  expect(savedLogics).toHaveLength(formLogics.length)
+
+  formLogics.forEach((logic, i) => {
+    const saved = savedLogics[i]
+    expect(saved.logicType).toBe(logic.logicType)
+    expect(
+      saved.conditions.map((c) => [
+        String(c.field),
+        c.state,
+        distinctValues(c.value),
+      ]),
+    ).toEqual(
+      logic.conditions.map((c) => [
+        fieldIds[c.field],
+        c.state,
+        distinctValues(c.value),
+      ]),
+    )
+    if (logic.logicType === LogicType.ShowFields) {
+      const show = 'show' in saved ? saved.show : []
+      expect(distinctValues(show)).toEqual(logic.show.map((n) => fieldIds[n]))
+    } else {
+      expect(saved).toMatchObject({ preventSubmitMessage: logic.message })
+    }
+  })
+}
+
+const hasTitleInput = (field: E2eFieldMetadata) =>
+  field.fieldType !== BasicField.Image &&
+  field.fieldType !== BasicField.Statement
+
+const hasRequiredToggle = (field: E2eFieldMetadata) =>
+  !NON_INPUT_FIELD_TYPES.includes(field.fieldType) &&
+  field.fieldType !== BasicField.Table
+
+// In Chromium the logic editor's multi-selects can save the last pick twice
+// (["Rice", "Chocolate", "Chocolate"]); logic treats repeats as one value.
+const distinctValues = (value: unknown): string[] => [
+  ...new Set((Array.isArray(value) ? value : [value]).map(String)),
+]
+
+/**
+ * Creates a storage mode form with its settings, fields and logic in a single
+ * admin API request, instead of clicking through the builder like
+ * `createForm`. Field defaults come from the same helpers the builder uses.
+ * @param {Page} page Playwright page, logged in as the form admin
+ * @param {TestForm} testForm the model and unique title for this test
+ * @param {E2eForm} e2eForm the form details to be created
+ * @returns {CreateFormReturn} the created form as found in the db along with the secret key
+ */
+export const createStorageFormViaApi = async (
+  page: Page,
+  testForm: TestForm,
+  { formFields, formLogics, formSettings }: E2eForm,
+): Promise<CreateFormReturn> => {
+  const { publicKey, secretKey } = formsgSdk.crypto.generate()
+  const fieldIds = formFields.map(() => new ObjectId().toHexString())
+
+  const res = await page.request.post('/api/v3/admin/forms', {
+    data: {
+      form: {
+        title: testForm.title,
+        responseMode: FormResponseMode.Encrypt,
+        publicKey,
+        emails: [ADMIN_EMAIL, ...(formSettings.emails ?? [])],
+        hasCaptcha: false,
+        status: formSettings.status,
+        authType: formSettings.authType,
+        esrvcId: formSettings.esrvcId,
+        submissionLimit: formSettings.responseLimit ?? null,
+        inactiveMessage: formSettings.closedFormMessage,
+        permissionList: formSettings.collaborators,
+        form_fields: formFields.map((field, i) =>
+          toBuilderFieldBody(field, fieldIds[i]),
+        ),
+        form_logics: formLogics.map((logic) =>
+          toBuilderLogicBody(logic, formFields, fieldIds),
+        ),
+      },
+    },
+  })
+  expect(res.ok(), await res.text()).toBe(true)
+
+  const { _id: formId } = await res.json()
+  const form = await testForm.Form.findById(formId)
+  if (!form) throw Error('Form not found in db')
+
+  return {
+    form,
+    formResponseMode: { responseMode: FormResponseMode.Encrypt, secretKey },
+  }
+}
+
+const TEST_ONLY_FIELD_KEYS = ['val', 'path', 'hidden', 'myInfo'] as const
+
+const toBuilderFieldBody = (field: E2eFieldMetadata, _id: string) => {
+  const myInfoAttr = getMyInfoAttribute(field)
+  if (myInfoAttr) {
+    return {
+      ...getMyInfoFieldCreationMeta(myInfoAttr as AllowedMyInfoFieldOption),
+      _id,
+    }
+  }
+
+  return {
+    ...getFieldCreationMeta(field.fieldType),
+    ...omit(field, TEST_ONLY_FIELD_KEYS),
+    ...(field.fieldType === BasicField.Image && imageWithoutUpload(field.path)),
+    _id,
+  }
+}
+
+// Image fields take no input, so submissions work without the S3 upload the
+// builder would do.
+const imageWithoutUpload = (path: string) => {
+  const name = path.split('/').pop() ?? 'image'
+  return {
+    url: `${aws.imageBucketUrl}/e2e/${name}`,
+    fileMd5Hash: 'e2e',
+    name,
+    size: '1 KB',
+  }
+}
+
+const toBuilderLogicBody = (
+  logic: E2eLogic,
+  formFields: E2eFieldMetadata[],
+  fieldIds: string[],
+) => {
+  const conditions = logic.conditions.map(({ field, state, value }) => ({
+    field: fieldIds[field],
+    state,
+    value,
+    ifValueType: getIfLogicType({
+      fieldType: formFields[field].fieldType,
+      conditionState: state,
+    }),
+  }))
+
+  return logic.logicType === LogicType.ShowFields
+    ? {
+        logicType: logic.logicType,
+        conditions,
+        show: logic.show.map((i) => fieldIds[i]),
+      }
+    : {
+        logicType: logic.logicType,
+        conditions,
+        preventSubmitMessage: logic.message,
+      }
 }
 
 type AddFormReturn = {
@@ -96,10 +336,10 @@ type AddFormReturn = {
 const addForm = async (
   page: Page,
   responseMode: FormResponseMode,
+  title: string,
 ): Promise<AddFormReturn> => {
   const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
   const formId = new ObjectId().toHexString()
-  const title = `e2e-test-${cuid()}`
 
   let formResponseMode: E2eFormResponseMode
   if (responseMode === FormResponseMode.Email) {
@@ -796,8 +1036,8 @@ const addLogics = async (
   await page.reload()
 }
 
-export const createFeedbackForm = async () => {
-  const EncryptFormModel = getEncryptedFormModel(mongoose)
+export const createFeedbackForm = async (db: typeof mongoose) => {
+  const EncryptFormModel = getEncryptedFormModel(db)
 
   const user = (await findUserByEmail(ADMIN_EMAIL))._unsafeUnwrap()
 

@@ -19,9 +19,15 @@ const failure = (n: number): FailedDownload => ({
 })
 
 describe('getTombstoneName', () => {
-  it('marks the file as failed and swaps its extension for .txt', () => {
+  it('marks the file as failed and appends .txt to its full name', () => {
     expect(getTombstoneName('Question 3 - report.pdf')).toBe(
-      '(FAILED TO DOWNLOAD) Question 3 - report.txt',
+      '(FAILED TO DOWNLOAD) Question 3 - report.pdf.txt',
+    )
+  })
+
+  it('keeps files that differ only by extension apart', () => {
+    expect(getTombstoneName('Question 1 - a.pdf')).not.toBe(
+      getTombstoneName('Question 1 - a.docx'),
     )
   })
 

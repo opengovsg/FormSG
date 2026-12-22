@@ -520,7 +520,6 @@ const updateMultirespondentSubmission = async (
         stepTokenHash: mrfSubmission.stepTokenHash,
       },
       logMeta,
-      growthbook: req.growthbook,
     })
 
   if (updateMultiRespondentFormSubmissionResult.isErr()) {

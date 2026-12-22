@@ -165,6 +165,7 @@ export interface Fields {
       }
       includeResponse: string
       includePdfResponseWarning: string
+      includePdfResponseOnWarning: string
       includeResponseDescription: string
     }
   }
@@ -250,6 +251,8 @@ export interface Fields {
   attachment: {
     info: string
     maximumSize: string
+    maximumSizeMultiple: string
+    allowMultiple: string
     restrictFileTypes: {
       title: string
       inputLabel: string

@@ -1,16 +1,31 @@
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
 export class InvalidDomainError extends ApplicationError {
-  constructor(
-    message = 'This email address cannot be used to log in. Use your official government or government-linked email address.',
-  ) {
-    super(message, undefined, ErrorCodes.AUTH_INVALID_DOMAIN)
+  constructor(message?: string) {
+    super(
+      message ??
+        'This email address cannot be used to log in. Use your official government or government-linked email address.',
+      undefined,
+      ErrorCodes.AUTH_INVALID_DOMAIN,
+    )
+    if (message === undefined) {
+      this.messageKey = i18nKey(ErrorPrefix.Auth, 'invalidDomain')
+    }
   }
 }
 
 export class InvalidOtpError extends ApplicationError {
-  constructor(message = 'OTP has expired. Please request for a new OTP.') {
-    super(message, undefined, ErrorCodes.AUTH_INVALID_OTP)
+  constructor(message?: string, messageKey?: string) {
+    super(
+      message ?? 'OTP has expired. Please request for a new OTP.',
+      undefined,
+      ErrorCodes.AUTH_INVALID_OTP,
+    )
+    this.messageKey =
+      message === undefined
+        ? i18nKey(ErrorPrefix.Auth, 'otpExpired')
+        : messageKey
   }
 }
 
@@ -29,5 +44,8 @@ export class MissingTokenError extends ApplicationError {
 export class UnauthorizedError extends ApplicationError {
   constructor(message = 'User is unauthorized.') {
     super(message, undefined, ErrorCodes.AUTH_UNAUTHORIZED)
+    if (message === 'User is unauthorized.') {
+      this.messageKey = i18nKey(ErrorPrefix.Auth, 'unauthorized')
+    }
   }
 }

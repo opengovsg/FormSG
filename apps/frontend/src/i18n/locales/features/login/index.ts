@@ -2,6 +2,29 @@ export * from './en-sg'
 export * from './zh-sg.example'
 
 export interface Login {
+  backendErrors: {
+    unexpected: string
+    signOutFailed: string
+    sgidAuthUrlFailed: string
+    wogadUnsupported: string
+    invalidDomain: string
+    domainValidationFailed: string
+    invalidEmail: string
+    invalidOtpFormat: string
+    otpExpired: string
+    otpInvalid: string
+    otpAttemptsExceeded: string
+    otpCreateFailed: string
+    otpSendFailed: string
+    otpProcessFailed: string
+    unauthorized: string
+  }
+  signOut: {
+    success: string
+    ssoInstructions: string
+    oneInstructions: string
+    wogadRedirect: string
+  }
   components: {
     LoginForm: {
       onlyAvailableForPublicOfficers: string

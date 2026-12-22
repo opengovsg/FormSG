@@ -64,7 +64,7 @@ import {
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
-import { errAsync, ResultAsync } from 'neverthrow'
+import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import {
   IFormDocument,
@@ -100,7 +100,7 @@ import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
 import { ForbiddenFormError, PrivateFormError } from '../form.errors'
 import * as FormService from '../form.service'
-import { isFormMultirespondent } from '../form.utils'
+import { getFormFieldById, isFormMultirespondent } from '../form.utils'
 
 import {
   DeleteFirstWorkflowStepError,
@@ -1670,7 +1670,8 @@ export const handleUpdateFormOrigins = [
 const LOGIN_IDENTITY_FIELDS_DISABLED =
   'NRIC/FIN/UEN login fields are not enabled.'
 
-const isNricFieldEnabledFor = (
+const isAdminFlagOn = (
+  flag: string,
   growthbook: GrowthBook | undefined,
   user: IPopulatedUser,
   formId: string,
@@ -1682,7 +1683,48 @@ const isNricFieldEnabledFor = (
     adminEmail: user.email,
     adminAgency: user.agency?.shortName,
   })
-  return growthbook?.isOn(featureFlags.isNricFieldEnabled) ?? false
+  return growthbook?.isOn(flag) ?? false
+}
+
+const isNricFieldEnabledFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean =>
+  isAdminFlagOn(featureFlags.isNricFieldEnabled, growthbook, user, formId)
+
+const MULTIPLE_ATTACHMENTS_DISABLED = 'Multiple attachments are not enabled.'
+
+// Saved multi-file fields stay editable after the flag turns off.
+const checkMultipleAttachmentsAllowed = ({
+  growthbook,
+  user,
+  form,
+  field,
+  fieldId,
+}: {
+  growthbook: GrowthBook | undefined
+  user: IPopulatedUser
+  form: IPopulatedForm
+  field: FieldCreateDto | FieldUpdateDto
+  fieldId?: string
+}) => {
+  const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
+  const isAllowed =
+    field.fieldType !== BasicField.Attachment ||
+    !field.allowMultiple ||
+    (savedField &&
+      savedField.fieldType === BasicField.Attachment &&
+      savedField.allowMultiple) ||
+    isAdminFlagOn(
+      featureFlags.attachmentsMultiUpload,
+      growthbook,
+      user,
+      String(form._id),
+    )
+  return isAllowed
+    ? okAsync(form)
+    : errAsync(new ForbiddenFormError(MULTIPLE_ATTACHMENTS_DISABLED))
 }
 
 // Admin gate only: respondent paths honour a saved step login regardless.
@@ -2326,7 +2368,15 @@ export const _handleUpdateFormField: ControllerHandler<
           user,
           formId,
           level: PermissionLevel.Write,
-        }),
+        }).andThen((form) =>
+          checkMultipleAttachmentsAllowed({
+            growthbook: req.growthbook,
+            user,
+            form,
+            field: updatedFormField,
+            fieldId,
+          }),
+        ),
       )
       // Step 3: User has permissions, update form field of retrieved form.
       .andThen((form) =>
@@ -2734,7 +2784,14 @@ export const _handleCreateFormField: ControllerHandler<
               user,
               formId,
               level: PermissionLevel.Write,
-            }),
+            }).andThen((form) =>
+              checkMultipleAttachmentsAllowed({
+                growthbook: req.growthbook,
+                user,
+                form,
+                field: formFieldToCreate,
+              }),
+            ),
       )
       // Step 3: User has permissions, proceed to create form field with provided body.
       .andThen((form) =>

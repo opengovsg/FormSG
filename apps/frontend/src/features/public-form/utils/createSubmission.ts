@@ -43,16 +43,8 @@ import { RADIO_OTHERS_INPUT_VALUE } from '~templates/Field/Radio/constants'
 
 import { FieldIdToQuarantineKeyType } from '../PublicFormService'
 
+import { attachmentPartName, attachmentUploadError } from './attachmentUploads'
 import { transformInputsToOutputs } from './inputTransformation'
-
-/**
- * Logs what went wrong with an attachment upload, then returns the error
- * respondents see, which leaves out those details.
- */
-export const attachmentUploadError = (detail: string): Error => {
-  datadogLogs.logger.warn(detail)
-  return new Error('Your files could not be uploaded. Please try again.')
-}
 
 /**
  * @returns StorageModeSubmissionContentDto
@@ -161,6 +153,24 @@ export const createClearSubmissionFormData = (
   return formData
 }
 
+const scannedSubmissionFormData = (
+  formFields: FormFieldDto[],
+  formInputs: FormFieldValues,
+  body: object,
+) => {
+  const formData = new FormData()
+  formData.append('body', JSON.stringify(body))
+  for (const field of formFields) {
+    if (field.fieldType !== BasicField.Attachment) continue
+    const input = formInputs[field._id]
+    const name = attachmentPartName(input, field._id)
+    if (!name) continue
+    const type = input instanceof File ? input.type : 'application/octet-stream'
+    formData.append(name, new Blob([], { type }), field._id)
+  }
+  return formData
+}
+
 /**
  * Used for Storage mode submissions v2.1+ (after virus scanning).
  * @returns formData containing form responses and attachments.
@@ -191,32 +201,10 @@ export const createClearSubmissionWithVirusScanningFormData = (
     },
   )
 
-  const attachments = getAttachmentsMap(formFields, formInputs)
-
-  // Convert content to FormData object.
-  const formData = new FormData()
-  formData.append(
-    'body',
-    JSON.stringify({
-      responses,
-      ...formDataArgsRest,
-    }),
-  )
-
-  if (!isEmpty(attachments)) {
-    forOwn(attachments, (attachment, fieldId) => {
-      if (attachment) {
-        formData.append(
-          attachment.name,
-          // Set content as empty array buffer.
-          new File([], attachment.name, { type: attachment.type }),
-          fieldId,
-        )
-      }
-    })
-  }
-
-  return formData
+  return scannedSubmissionFormData(formFields, formInputs, {
+    responses,
+    ...formDataArgsRest,
+  })
 }
 
 /**
@@ -240,32 +228,10 @@ export const createClearSubmissionWithVirusScanningFormDataV4 = (
     fieldIdToQuarantineKeyMap,
   )
 
-  const attachments = getAttachmentsMap(formFields, formInputs)
-
-  // Convert content to FormData object.
-  const formData = new FormData()
-  formData.append(
-    'body',
-    JSON.stringify({
-      responses,
-      ...formDataArgsRest,
-    }),
-  )
-
-  if (!isEmpty(attachments)) {
-    forOwn(attachments, (attachment, fieldId) => {
-      if (attachment) {
-        formData.append(
-          attachment.name,
-          // Set content as empty array buffer.
-          new File([], attachment.name, { type: attachment.type }),
-          fieldId,
-        )
-      }
-    })
-  }
-
-  return formData
+  return scannedSubmissionFormData(formFields, formInputs, {
+    responses,
+    ...formDataArgsRest,
+  })
 }
 
 const createResponsesArray = (
@@ -434,7 +400,7 @@ export const createResponsesV4 = (
         const input = formInputs[ff._id] as
           | FormFieldValue<typeof ff.fieldType>
           | undefined
-        if (!input) break
+        if (!attachmentPartName(input, ff._id)) break
         // for each attachment response, find the corresponding quarantine bucket key
         const fieldIdToQuarantineKeyEntry = fieldIdToQuarantineKeyMap.find(
           (v) => v.fieldId === ff._id,

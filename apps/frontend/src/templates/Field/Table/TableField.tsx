@@ -305,6 +305,7 @@ export const TableField = ({
           currentRows={fields.length}
           maxRows={schema.maximumRows}
           handleAddRow={handleAddRow}
+          colorTheme={colorTheme}
         />
       ) : null}
     </TableFieldContainer>

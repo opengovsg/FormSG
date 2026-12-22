@@ -3,6 +3,7 @@ import { SgidProfilesDto } from 'formsg-shared/types/auth'
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import { resolveRedirectionUrl } from '../../../utils/urls'
 import { ControllerHandler } from '../../core/core.types'
@@ -43,6 +44,7 @@ export const generateAuthUrl: ControllerHandler<
         .json({
           message:
             'sgID login is unavailable right now. Please try again later.',
+          messageKey: i18nKey(ErrorPrefix.Auth, 'sgidAuthUrlFailed'),
         })
         .clearCookie(SGID_CODE_VERIFIER_COOKIE_NAME)
     })

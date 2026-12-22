@@ -1,4 +1,4 @@
-import { mapValues } from 'lodash'
+import { mapValues, pick } from 'lodash'
 import { err, ok, Result } from 'neverthrow'
 
 import { WebhookData } from 'src/types/submission'
@@ -33,13 +33,13 @@ type ReconstructMrfWebhookDataInput =
   | ReconstructMrfWebhookDataInputWithSnapshot
   | ReconstructMrfWebhookDataInputWithoutSnapshot
 
-const withRowFieldTypes = (
+const withRowFieldMetadata = (
   frozen: NonNullable<SubmissionSnapshotV4['formFields']>,
   row: WebhookData['formFields'],
 ): NonNullable<WebhookData['formFields']> =>
   mapValues(frozen, (entry, fieldId) => ({
     ...entry,
-    fieldType: row?.[fieldId]?.fieldType,
+    ...pick(row?.[fieldId], ['fieldType', 'allowMultiple']),
   }))
 
 export const reconstructMrfWebhookData = (
@@ -88,7 +88,7 @@ export const reconstructMrfWebhookData = (
     version: contentFormatToWebhookVersion(snapshot.contentFormat),
     ...(snapshot.formFields !== undefined
       ? {
-          formFields: withRowFieldTypes(
+          formFields: withRowFieldMetadata(
             snapshot.formFields,
             liveData.formFields,
           ),

@@ -1,4 +1,5 @@
 import expressHandler from '__tests__/unit/backend/helpers/jest-express'
+import { SUPPORT_FORM_LINK } from 'formsg-shared/constants/links'
 import { errAsync, okAsync } from 'neverthrow'
 
 import MailService from 'src/app/services/mail/mail.service'
@@ -111,6 +112,7 @@ describe('auth.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(401)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.login.backendErrors.invalidDomain',
       })
     })
 
@@ -133,6 +135,7 @@ describe('auth.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
           'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
+        messageKey: 'features.login.backendErrors.otpCreateFailed',
       })
       // Sending login OTP should not have been called.
       expect(MockAuthService.createLoginOtp).toHaveBeenCalledTimes(1)
@@ -161,6 +164,7 @@ describe('auth.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
           'Failed to send login OTP. Please try again later and if the problem persists, contact us.',
+        messageKey: 'features.login.backendErrors.otpSendFailed',
       })
       // Services should have been invoked.
       expect(MockAuthService.createLoginOtp).toHaveBeenCalledTimes(1)
@@ -262,7 +266,10 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
-      expect(mockRes.json).not.toHaveBeenCalledWith(mockUser)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.login.backendErrors.unexpected',
+      })
     })
 
     it('should return 401 when retrieving agency returns InvalidDomainError', async () => {
@@ -278,7 +285,10 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(401)
-      expect(mockRes.json).toHaveBeenCalledWith(expectedError.message)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: expectedError.message,
+        messageKey: 'features.login.backendErrors.invalidDomain',
+      })
     })
 
     it('should return 422 when verifying login OTP returns an InvalidOtpError', async () => {
@@ -298,7 +308,10 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(422)
-      expect(mockRes.json).toHaveBeenCalledWith(expectedInvalidOtpError.message)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: expectedInvalidOtpError.message,
+        messageKey: 'features.login.backendErrors.otpExpired',
+      })
       // Check that the correct services have been called or not called.
       expect(MockAuthService.verifyLoginOtp).toHaveBeenCalledTimes(1)
       expect(MockUserService.retrieveUser).not.toHaveBeenCalled()
@@ -320,9 +333,11 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to process OTP.'),
-      )
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: expect.stringContaining('Failed to process OTP.'),
+        messageKey: 'features.login.backendErrors.otpProcessFailed',
+        messageParams: { supportFormUrl: SUPPORT_FORM_LINK },
+      })
       // Check that the correct services have been called or not called.
       expect(MockAuthService.verifyLoginOtp).toHaveBeenCalledTimes(1)
       expect(MockUserService.retrieveUser).not.toHaveBeenCalled()
@@ -344,10 +359,11 @@ describe('auth.controller', () => {
 
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
-      expect(mockRes.json).toHaveBeenCalledWith(
-        // Use stringContaining here due to dynamic text and out of test scope.
-        expect.stringContaining('Failed to process OTP.'),
-      )
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: expect.stringContaining('Failed to process OTP.'),
+        messageKey: 'features.login.backendErrors.otpProcessFailed',
+        messageParams: { supportFormUrl: SUPPORT_FORM_LINK },
+      })
       // Check that the correct services have been called or not called.
       expect(MockAuthService.verifyLoginOtp).toHaveBeenCalledTimes(1)
       expect(MockUserService.retrieveUser).toHaveBeenCalledTimes(1)
@@ -418,6 +434,7 @@ describe('auth.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'You could not be logged out. Please try again.',
+        messageKey: 'features.login.backendErrors.signOutFailed',
       })
       expect(mockDestroyWithErr).toHaveBeenCalledTimes(1)
       expect(mockClearCookie).not.toHaveBeenCalled()

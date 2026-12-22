@@ -3,7 +3,7 @@ import {
   ADDRESS_SUBFIELD_KEYS,
   GENERIC_STRING_FIELD_TYPES,
 } from './constants-v4'
-import { FieldType, FormFieldsV3 } from './types'
+import { AttachmentAnswerV3, FieldType, FormFieldsV3 } from './types'
 import {
   AdaptV3ToV4Options,
   AddressAnswerV4,
@@ -64,11 +64,10 @@ const convertCheckboxAnswer = (answer: {
   }
 }
 
-const convertAttachmentAnswer = (answer: {
-  hasBeenScanned: boolean
-  answer: string
-  md5Hash?: string
-}): AttachmentAnswerV4 => {
+const convertAttachmentAnswer = (
+  answer: AttachmentAnswerV3
+): AttachmentAnswerV4 => {
+  if (!('hasBeenScanned' in answer)) return answer.answer
   return {
     value: answer.answer,
     hasBeenScanned: answer.hasBeenScanned,
@@ -174,7 +173,10 @@ export const deriveQuestionFromMeta = (meta?: FormFieldMeta): string =>
   meta?.myInfo ? `[Myinfo] ${meta.question ?? ''}` : (meta?.question ?? '')
 
 // since v3 answer types when decrypted in sdk are not well-typed, we do best-effort conversion based on field type
-const convertAnswer = (fieldType: FieldType, answer: any): AnswerV4 => {
+const convertAnswer = (
+  fieldType: FieldType,
+  answer: FormFieldsV3[string]['answer']
+): AnswerV4 => {
   if (GENERIC_STRING_FIELD_TYPES.has(fieldType)) {
     return convertStringAnswer(answer as string)
   }
@@ -216,9 +218,7 @@ export function adaptV3ToV4(
   v3Responses: FormFieldsV3,
   options: AdaptV3ToV4Options = {}
 ): FieldResponsesV4 {
-  const provenance: ResponseProvenance = options.provenance ?? {
-    submittedAt: new Date().toISOString(),
-  }
+  const provenance: ResponseProvenance = options.provenance ?? {}
   const formFields: Record<string, FormFieldMeta> = options.formFields ?? {}
 
   const v4Responses: FieldResponsesV4 = {}
@@ -233,6 +233,10 @@ export function adaptV3ToV4(
       question,
       answer: convertAnswer(field.fieldType, field.answer),
       provenance,
+      ...(field.fieldType === 'attachment' &&
+        typeof meta?.allowMultiple === 'boolean' && {
+          allowMultiple: meta.allowMultiple,
+        }),
       ...(myInfo && { myInfo }),
       ...(meta?.subFields && { subFields: meta.subFields }),
     }

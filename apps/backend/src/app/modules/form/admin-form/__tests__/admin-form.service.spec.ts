@@ -1272,7 +1272,6 @@ describe('admin-form.service', () => {
     const withCreationDefaults = <T>(formParams: T) => ({
       ...formParams,
       isSaveDraftEnabled: true,
-      isEmailJsonDisabled: false,
     })
 
     it('should successfully create form', async () => {

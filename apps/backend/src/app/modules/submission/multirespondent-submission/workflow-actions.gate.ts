@@ -1,7 +1,7 @@
 import { GrowthBook } from '@growthbook/growthbook'
 import {
   featureFlags,
-  PLUMBER_WEBHOOK_URL_REGEX,
+  isSendBackBlockedByWebhook,
   sendBackMiscAllowsClearAnswers,
   sendBackMiscAllowsFixStep,
   WorkflowActionsSendBackMiscValue,
@@ -79,10 +79,10 @@ export const checkSendBackWebhookAllowed = <
 >(
   allowed: T,
 ) =>
-  PLUMBER_WEBHOOK_URL_REGEX.test(allowed.form.webhook?.url ?? '')
+  isSendBackBlockedByWebhook(allowed.form.webhook?.url)
     ? err(
         new MrfWorkflowActionsUnavailableError(
-          'Send back is not supported for forms with Plumber webhooks.',
+          'Send back is not available yet for forms with a webhook. Contact us to request it.',
         ),
       )
     : ok(allowed)

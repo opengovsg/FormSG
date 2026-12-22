@@ -300,7 +300,10 @@ describe('public-form.form.routes', () => {
 
       // Assert
       expect(actualResponse.status).toEqual(401)
-      expect(actualResponse.body).toEqual({ message: 'User is unauthorized.' })
+      expect(actualResponse.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
   })
 

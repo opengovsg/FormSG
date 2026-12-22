@@ -448,6 +448,9 @@ describe('sendBackMultirespondentSubmission', () => {
       { _id: 'step-4', edit: [directorField] },
       { _id: 'step-5', edit: [] },
     ]
+    const [APPLICANT_FILE_ID, FINANCE_FILE_ID] = [1, 2].map(() =>
+      String(new ObjectId()),
+    )
     const RESPONSES = Object.fromEntries(
       FIELD_IDS.map((id) => [
         id,
@@ -464,7 +467,11 @@ describe('sendBackMultirespondentSubmission', () => {
         submissionPublicKey,
         attachmentMetadata: {
           [applicantField]: 'applicant-upload',
+          [applicantField + ':0']: 'applicant-file',
+          [applicantField + ':' + APPLICANT_FILE_ID]: 'applicant-file-id',
           [financeField]: 'finance-upload',
+          [financeField + ':0']: 'finance-file',
+          [financeField + ':' + FINANCE_FILE_ID]: 'finance-file-id',
         },
       })
       return { submission, submissionSecretKey }
@@ -501,6 +508,8 @@ describe('sendBackMultirespondentSubmission', () => {
       ).lean()
       expect(stored?.attachmentMetadata).toEqual({
         [applicantField]: 'applicant-upload',
+        [applicantField + ':0']: 'applicant-file',
+        [applicantField + ':' + APPLICANT_FILE_ID]: 'applicant-file-id',
       })
     })
 

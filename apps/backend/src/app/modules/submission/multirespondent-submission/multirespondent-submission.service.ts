@@ -185,6 +185,21 @@ const toPlainFormLogics = (
   formLogics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[],
 ): LogicDto[] => JSON.parse(JSON.stringify(formLogics)) as LogicDto[]
 
+type FormWithLogics = {
+  form_fields: IPopulatedMultirespondentForm['form_fields'] | FormFieldDto[]
+  form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
+}
+
+const getVisibleFieldIds = (
+  form: FormWithLogics,
+  responses: FieldResponsesV4,
+): Set<string> =>
+  getVisibleFieldIdsV4({
+    v4Responses: responses,
+    formFields: toPlainFormFields(form.form_fields ?? []),
+    formLogics: toPlainFormLogics(form.form_logics ?? []),
+  })
+
 export type SavedMultirespondentSubmission = {
   submission: IMultirespondentSubmissionSchema & {
     _id: mongoose.Types.ObjectId
@@ -316,6 +331,7 @@ interface sendNextStepEmailProps {
   nextStepNumber: number
   form: Pick<IPopulatedMultirespondentForm, 'workflow'> & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
   formTitle: string
   responseUrl: string
@@ -353,6 +369,7 @@ const sendNextStepEmail = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
@@ -683,7 +700,7 @@ const sendMrfOutcomeEmails = ({
   >
   growthbook?: GrowthBook
   workflowEvents?: IWorkflowEvent[]
-  isEmailJsonDisabled: boolean
+  isEmailJsonDisabled?: boolean
 }): ResultAsync<
   true,
   InvalidWorkflowTypeError | MailSendError | AutoreplyPdfGenerationError
@@ -736,6 +753,7 @@ const sendMrfOutcomeEmails = ({
         const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
           formFields: form.form_fields,
           responses,
+          visibleFieldIds: getVisibleFieldIds(form, responses),
           keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
         })
 
@@ -752,12 +770,7 @@ const sendMrfOutcomeEmails = ({
               responseId: submissionId,
               timestamp: latestSubmissionTimestamp,
               delimiter: getFormDelimiter(form.metadata),
-              getVisibleFieldIds: () =>
-                getVisibleFieldIdsV4({
-                  v4Responses: responses,
-                  formFields: toPlainFormFields(form.form_fields),
-                  formLogics: toPlainFormLogics(form.form_logics ?? []),
-                }),
+              getVisibleFieldIds: () => getVisibleFieldIds(form, responses),
               keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
             })
           : undefined
@@ -846,6 +859,7 @@ const sendMrfRespondentCopyEmails = ({
     '_id' | 'title' | 'admin' | 'hasStatusTracker'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
   responses: FieldResponsesV4
   submission: IMultirespondentSubmissionSchema
@@ -885,6 +899,7 @@ const sendMrfRespondentCopyEmails = ({
   const formQuestionAnswers = getQuestionAnswerPairsForMultipleFields({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
@@ -1064,8 +1079,6 @@ export const createMultiRespondentFormSubmission = ({
         shouldSendMrfWebhook({
           webhookConsumerType,
           contentFormat: webhookContentFormat,
-          isMrfWebhooksEnabled:
-            growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
           workflowStepCount: form.workflow?.length ?? 0,
         })
       const shouldWriteSnapshot = shouldWriteMrfSnapshot({
@@ -1503,6 +1516,7 @@ const generatePdfAttachmentIfRequired = ({
     | 'stepOneEmailNotificationFieldIds'
   > & {
     form_fields: FormFieldSchema[] | FormFieldDto[]
+    form_logics: IPopulatedMultirespondentForm['form_logics'] | FormLogic[]
   }
 }): ResultAsync<Mail.Attachment | undefined, AutoreplyPdfGenerationError> => {
   const submissionId = submission.id
@@ -1530,6 +1544,7 @@ const generatePdfAttachmentIfRequired = ({
   const responsesData = getResponsesDataFromMrfResponses({
     formFields: form.form_fields,
     responses,
+    visibleFieldIds: getVisibleFieldIds(form, responses),
     keepV4ResponseFormat: isKeepV4ResponseFormatOn(growthbook),
   })
 
@@ -1616,7 +1631,6 @@ const sendMrfInitialWebhookIfEligible = ({
   webhookFormat,
   workflowStepCount,
   isRetryEnabled,
-  growthbook,
   logMeta,
   errorMessage = 'Multirespondent submission webhook error',
 }: {
@@ -1628,7 +1642,6 @@ const sendMrfInitialWebhookIfEligible = ({
   webhookFormat: FormWebhook['webhookFormat']
   workflowStepCount: number
   isRetryEnabled: boolean
-  growthbook?: GrowthBook
   logMeta: CustomLoggerParams['meta']
   errorMessage?: string
 }): void => {
@@ -1640,8 +1653,6 @@ const sendMrfInitialWebhookIfEligible = ({
       webhookType: webhookConsumerType,
       webhookFormat,
     }),
-    isMrfWebhooksEnabled:
-      growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
     workflowStepCount,
   })
   if (!shouldSend) {
@@ -1858,7 +1869,6 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
       webhookFormat: form.webhook?.webhookFormat,
       workflowStepCount: submission.workflow?.length ?? 0,
       isRetryEnabled: !!form.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
     })
   }
@@ -1917,14 +1927,10 @@ export const performMultiRespondentPostSubmissionCreateActions = ({
  * eligibility gate and payload policy as non-payment submissions; the
  * payer's receipt email is sent by the payments machinery.
  * @param submission the promoted multirespondent submission
- * @param growthbook growthbook instance of the triggering request, used to
- * evaluate the MRF webhook rollout flags (absent means flags-off, so only
- * plumber webhooks fire)
  */
 export const performMultirespondentPaymentPostSubmissionActions = (
   submission: IMultirespondentSubmissionSchema,
   pendingSubmissionId: string,
-  growthbook?: GrowthBook,
 ): ResultAsync<true, FormNotFoundError | PossibleDatabaseError> => {
   const logMeta = {
     action: 'performMultirespondentPaymentPostSubmissionActions',
@@ -1937,14 +1943,6 @@ export const performMultirespondentPaymentPostSubmissionActions = (
     const webhookUrl = form.webhook?.url
     if (!webhookUrl) return true as const
 
-    // Mirror the submission paths: target the rollout flags by form and
-    // admin before evaluating webhook eligibility.
-    void growthbook?.setAttributes({
-      ...growthbook.getAttributes(),
-      formId: String(form._id),
-      adminEmail: form.admin.email,
-    })
-
     sendMrfInitialWebhookIfEligible({
       submission,
       pendingSubmissionId,
@@ -1952,7 +1950,6 @@ export const performMultirespondentPaymentPostSubmissionActions = (
       webhookFormat: form.webhook?.webhookFormat,
       workflowStepCount: submission.workflow?.length ?? 0,
       isRetryEnabled: !!form.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
       errorMessage: 'Multirespondent payment submission webhook error',
     })
@@ -1966,7 +1963,6 @@ export const updateMultiRespondentFormSubmission = ({
   encryptedPayload,
   expectedPrevious,
   logMeta,
-  growthbook,
 }: {
   submissionId: string
   snapshottedFormDef: SnapshottedFormDef
@@ -1975,7 +1971,6 @@ export const updateMultiRespondentFormSubmission = ({
   // applies while the submission is still at that step.
   expectedPrevious?: { workflowStep: number; stepTokenHash?: string }
   logMeta: CustomLoggerParams['meta']
-  growthbook?: GrowthBook
 }): ResultAsync<
   SavedMultirespondentSubmission,
   | AttachmentUploadError
@@ -2141,8 +2136,6 @@ export const updateMultiRespondentFormSubmission = ({
         shouldSendMrfWebhook({
           webhookConsumerType,
           contentFormat: webhookContentFormat,
-          isMrfWebhooksEnabled:
-            growthbook?.isOn(featureFlags.enableMrfWebhooks) ?? false,
           workflowStepCount: snapshottedFormDef.workflow?.length ?? 0,
         })
       const shouldWriteSnapshot = shouldWriteMrfSnapshot({
@@ -2284,7 +2277,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
   logMeta: CustomLoggerParams['meta']
   attachments?: IAttachmentInfo[]
   growthbook?: GrowthBook
-  isEmailJsonDisabled: boolean
+  isEmailJsonDisabled?: boolean
 }): ResultAsync<
   boolean,
   | InvalidWorkflowTypeError
@@ -2335,7 +2328,6 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
       webhookFormat: snapshottedFormDef.webhook?.webhookFormat,
       workflowStepCount: snapshottedFormDef.workflow?.length ?? 0,
       isRetryEnabled: !!snapshottedFormDef.webhook?.isRetryEnabled,
-      growthbook,
       logMeta,
     })
   }
@@ -2619,7 +2611,9 @@ const clearSentBackResponses = ({
       ),
     },
     $unset: Object.fromEntries(
-      clearedFieldIds.map((fieldId) => [`attachmentMetadata.${fieldId}`, '']),
+      Array.from(submission.attachmentMetadata?.keys() ?? [])
+        .filter((key) => clearedFieldIds.includes(key.split(':')[0]))
+        .map((key) => ['attachmentMetadata.' + key, '']),
     ),
   })
 }

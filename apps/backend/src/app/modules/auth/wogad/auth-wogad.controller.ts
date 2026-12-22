@@ -12,6 +12,7 @@ import { okAsync } from 'neverthrow'
 import config from '../../../config/config'
 import { wogad } from '../../../config/features/wogad.config'
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import { resolveAppUrl } from '../../../utils/urls'
 import { ControllerHandler } from '../../core/core.types'
@@ -62,6 +63,7 @@ const validateWogadConfig: ControllerHandler = (_req, res, next) => {
   if (!isWogadConfigDefined || !ccaSingleton) {
     return res.status(StatusCodes.METHOD_NOT_ALLOWED).json({
       message: 'Logging in with WOG AD is currently not available.',
+      messageKey: i18nKey(ErrorPrefix.Auth, 'wogadUnsupported'),
     })
   }
   return next()

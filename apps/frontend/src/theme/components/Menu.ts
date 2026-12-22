@@ -60,7 +60,8 @@ const baseStyle = definePartsStyle((props) => {
         },
       },
       _focusVisible: {
-        boxShadow: `0 0 0 2px var(--chakra-colors-primary-500)`,
+        // Inside the item, so the next item does not cover its bottom edge.
+        boxShadow: `inset 0 0 0 2px var(--chakra-colors-primary-500)`,
         _active: {
           [$bg.variable]: `colors.${activeBg}`,
         },

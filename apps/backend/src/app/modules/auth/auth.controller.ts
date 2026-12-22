@@ -1,4 +1,5 @@
 import { SUPPORT_FORM_LINK } from 'formsg-shared/constants/links'
+import { ErrorDto } from 'formsg-shared/types'
 import { SendOtpResponseDto } from 'formsg-shared/types/user'
 import { StatusCodes } from 'http-status-codes'
 import { isEmpty } from 'lodash'
@@ -7,6 +8,8 @@ import { okAsync } from 'neverthrow'
 import { createLoggerWithLabel } from '../../config/logger'
 import { ADMIN_LOGIN_SESSION_COOKIE_NAME } from '../../loaders/express/session'
 import MailService from '../../services/mail/mail.service'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta, getRequestIp } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import * as UserService from '../user/user.service'
@@ -60,7 +63,7 @@ export const handleCheckUser = [
 
 export const _handleLoginSendOtp: ControllerHandler<
   unknown,
-  { message: string } | SendOtpResponseDto,
+  ErrorDto | SendOtpResponseDto,
   { email: string }
 > = async (req, res) => {
   // Joi validation ensures existence.
@@ -105,11 +108,14 @@ export const _handleLoginSendOtp: ControllerHandler<
             meta: logMeta,
             error,
           })
-          const { errorMessage, statusCode } = mapRouteError(
+          const errorResponse = mapRouteError(
             error,
             /* coreErrorMessage=*/ 'Failed to send login OTP. Please try again later and if the problem persists, contact us.',
+            { messageKey: i18nKey(ErrorPrefix.Auth, 'otpSendFailed') },
           )
-          return res.status(statusCode).json({ message: errorMessage })
+          return res
+            .status(errorResponse.statusCode)
+            .json(buildErrorDto(errorResponse))
         })
     )
   } else {
@@ -120,11 +126,14 @@ export const _handleLoginSendOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const { errorMessage, statusCode } = mapRouteError(
+    const errorResponse = mapRouteError(
       error,
       /* coreErrorMessage=*/ 'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
+      { messageKey: i18nKey(ErrorPrefix.Auth, 'otpCreateFailed') },
     )
-    return res.status(statusCode).json({ message: errorMessage })
+    return res
+      .status(errorResponse.statusCode)
+      .json(buildErrorDto(errorResponse))
   }
 }
 
@@ -141,7 +150,7 @@ export const handleLoginSendOtp = [
 
 export const _handleLoginVerifyOtp: ControllerHandler<
   unknown,
-  string | SessionUser,
+  string | ErrorDto | SessionUser,
   { email: string; otp: string }
 > = async (req, res) => {
   // Joi validation ensures existence.
@@ -153,6 +162,10 @@ export const _handleLoginVerifyOtp: ControllerHandler<
     ...createReqMeta(req),
   }
   const coreErrorMessage = `Failed to process OTP. Please try again later and if the problem persists, submit our Support Form (${SUPPORT_FORM_LINK}).`
+  const coreErrorI18n = {
+    messageKey: i18nKey(ErrorPrefix.Auth, 'otpProcessFailed'),
+    messageParams: { supportFormUrl: SUPPORT_FORM_LINK },
+  }
 
   const validateResult = await AuthService.validateEmailDomain(email)
   if (validateResult.isErr()) {
@@ -162,8 +175,14 @@ export const _handleLoginVerifyOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json(errorMessage)
+    const errorResponse = mapRouteError(error)
+    return res
+      .status(errorResponse.statusCode)
+      .json(
+        errorResponse.errorMessageKey
+          ? buildErrorDto(errorResponse)
+          : errorResponse.errorMessage,
+      )
   }
 
   // Since there is no error, agency is retrieved from validation.
@@ -185,7 +204,7 @@ export const _handleLoginVerifyOtp: ControllerHandler<
           return okAsync(
             res
               .status(StatusCodes.INTERNAL_SERVER_ERROR)
-              .json(coreErrorMessage),
+              .json({ message: coreErrorMessage, ...coreErrorI18n }),
           )
         }
 
@@ -209,11 +228,18 @@ export const _handleLoginVerifyOtp: ControllerHandler<
           error,
         })
 
-        const { errorMessage, statusCode } = mapRouteError(
+        const errorResponse = mapRouteError(
           error,
           coreErrorMessage,
+          coreErrorI18n,
         )
-        return res.status(statusCode).json(errorMessage)
+        return res
+          .status(errorResponse.statusCode)
+          .json(
+            errorResponse.errorMessageKey
+              ? buildErrorDto(errorResponse)
+              : errorResponse.errorMessage,
+          )
       })
   )
 }
@@ -256,9 +282,10 @@ export const handleSignout: ControllerHandler = async (req, res) => {
         },
         error,
       })
-      return res
-        .status(StatusCodes.INTERNAL_SERVER_ERROR)
-        .json({ message: 'You could not be logged out. Please try again.' })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'You could not be logged out. Please try again.',
+        messageKey: i18nKey(ErrorPrefix.Auth, 'signOutFailed'),
+      })
     }
 
     // No error.

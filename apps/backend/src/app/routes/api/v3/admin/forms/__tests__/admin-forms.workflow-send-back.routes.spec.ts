@@ -259,27 +259,27 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     expect((await sendBack(form._id, submission._id)).status).toEqual(200)
   })
 
-  it.each([
-    'https://plumber.gov.sg/webhooks/abc',
-    'https://staging.plumber.gov.sg/webhooks/abc',
-  ])('returns 403 for a form with a Plumber webhook: %s', async (url) => {
-    const form = await createForm({ webhook: { url } })
+  it('returns 403 for a form with a non-Plumber webhook', async () => {
+    const form = await createForm({
+      webhook: { url: 'https://example.com/webhooks/abc' },
+    })
     const submission = await createSubmission(form._id)
 
     const response = await sendBack(form._id, submission._id)
 
     expect(response.status).toEqual(403)
     expect(response.body.message).toEqual(
-      'Send back is not supported for forms with Plumber webhooks.',
+      'Send back is not available yet for forms with a webhook. Contact us to request it.',
     )
     const stored = await MultirespondentSubmission.findById(submission._id)
     expect(stored?.submittedSteps).toHaveLength(3)
   })
 
-  it('sends back a form with a non-Plumber webhook', async () => {
-    const form = await createForm({
-      webhook: { url: 'https://example.com/webhooks/abc' },
-    })
+  it.each([
+    'https://plumber.gov.sg/webhooks/abc',
+    'https://staging.plumber.gov.sg/webhooks/abc',
+  ])('sends back a form with a Plumber webhook: %s', async (url) => {
+    const form = await createForm({ webhook: { url } })
     const submission = await createSubmission(form._id)
 
     const response = await sendBack(form._id, submission._id)

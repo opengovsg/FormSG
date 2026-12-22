@@ -4,6 +4,7 @@ import {
   VerifiableAnswerV4,
 } from '@opengovsg/formsg-sdk'
 import { BasicField } from 'formsg-shared/types'
+import { getOrderedAttachmentFiles } from 'formsg-shared/utils/attachment'
 import { isEqual } from 'lodash'
 
 import {
@@ -73,7 +74,8 @@ export const checkIsResponseChangedV4 = ({
       const p = prevResponse.answer as ParsedClearAttachmentAnswerV4
       return (
         a.filename !== p.filename ||
-        a.value !== p.value ||
+        !isEqual(a.value, p.value) ||
+        !isEqual(getOrderedAttachmentFiles(a), getOrderedAttachmentFiles(p)) ||
         a.content !== p.content
       )
     }

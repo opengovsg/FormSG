@@ -82,7 +82,6 @@ describe('legacy storage webhook notice', () => {
   ])('hides the notice with rollout disabled and $name', async ({ story }) => {
     const growthbook = new GrowthBook({
       features: {
-        [featureFlags.enableMrfWebhooks]: { defaultValue: true },
         [featureFlags.mrfWebhooksV4]: { defaultValue: false },
       },
     })
@@ -370,7 +369,6 @@ const renderToggleCase = async ({
 }) => {
   const growthbook = new GrowthBook({
     features: {
-      [featureFlags.enableMrfWebhooks]: { defaultValue: true },
       [featureFlags.mrfWebhooksV4]: { defaultValue: enabled },
     },
   })
@@ -516,7 +514,6 @@ it.each([stories.StorageModeEmpty])(
   async (story) => {
     const growthbook = new GrowthBook({
       features: {
-        [featureFlags.enableMrfWebhooks]: { defaultValue: true },
         [featureFlags.mrfWebhooksV4]: { defaultValue: true },
       },
     })
