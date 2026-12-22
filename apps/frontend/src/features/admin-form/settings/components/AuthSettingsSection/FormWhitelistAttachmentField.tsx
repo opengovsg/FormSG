@@ -5,6 +5,7 @@ import {
   FormProvider,
   useForm,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { Box, Skeleton } from '@chakra-ui/react'
 
@@ -37,6 +38,9 @@ export const FormWhitelistAttachmentField = ({
   settings,
   isDisabled,
 }: FormWhitelistAttachmentFieldProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.settings.singpass.whitelist',
+  })
   const { mutateFormWhitelistSetting } = useMutateFormSettings()
   const { formId } = useParams()
 
@@ -50,10 +54,8 @@ export const FormWhitelistAttachmentField = ({
 
   const fieldContainerSchema: BaseFieldProps['schema'] = {
     _id: FormWhitelistAttachmentFieldContainerName,
-    title: 'Restrict form to eligible NRIC/FIN/UENs only',
-    description:
-      'Upload a CSV file with the NRIC/FIN/UENs in one column. ' +
-      '[Download a template](https://go.gov.sg/formsg-whitelist-respondents-sample-csv).',
+    title: t('title'),
+    description: t('description'),
     required: true,
     disabled: isDisabled,
   }
@@ -102,8 +104,7 @@ export const FormWhitelistAttachmentField = ({
               headerRow.length === 1 &&
               headerRow[0].replace(/(\r\n|\n|\r)/gm, '').toLowerCase() ===
                 'respondent',
-            invalidReason:
-              'Your CSV file should only contain a single column with the header "Respondent".',
+            invalidReason: t('invalidHeader'),
           }
         }).then((csvRows) => {
           const whitelistedSubmitterIdsString = csvRows.reduce((acc, row) => {
@@ -134,6 +135,7 @@ export const FormWhitelistAttachmentField = ({
       setWhitelistAttachmentFieldError,
       clearWhitelistAttachmentFieldError,
       mutateFormWhitelistSetting,
+      t,
     ],
   )
 

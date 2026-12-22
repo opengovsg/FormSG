@@ -14,6 +14,30 @@ export const enSG = {
     learnMoreMyinfo: 'Learn more about Singpass and Myinfo',
     closeFormToEditLogin:
       'To change login settings, close your form to new responses.',
+    esrvcHelperText: {
+      contact: 'Contact',
+      partnerSupport: 'Singpass partner support',
+      forEsrvcId: 'for your e-service ID',
+    },
+    singleSubmission: {
+      label: 'Limit each unique NRIC/FIN/UEN to one response',
+      paymentsBefore: 'To allow only one submission per NRIC/FIN/UEN,',
+      paymentsLink: 'disconnect your stripe account',
+      paymentsAfter:
+        '. Doing this will also remove all payment fields from your form.',
+    },
+    authToggle: {
+      label: 'Enable Singpass authentication',
+      description:
+        'Respondents must log in with Singpass before filling in your form. [Learn more]({link})',
+    },
+    whitelist: {
+      title: 'Restrict form to eligible NRIC/FIN/UENs only',
+      description:
+        'Upload a CSV file with the NRIC/FIN/UENs in one column. [Download a template](https://go.gov.sg/formsg-whitelist-respondents-sample-csv).',
+      invalidHeader:
+        'Your CSV file should only contain a single column with the header "Respondent".',
+    },
     submitterIdCollection: {
       toggleLabel: 'Collect NRIC/FIN/UENs with form submissions',
       addNricField: 'Add an NRIC/FIN Field',

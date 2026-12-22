@@ -28,6 +28,26 @@ export interface SingpassSettingsStrings extends HasTitle {
   learnMore: string
   learnMoreMyinfo: string
   closeFormToEditLogin: string
+  esrvcHelperText: {
+    contact: string
+    partnerSupport: string
+    forEsrvcId: string
+  }
+  singleSubmission: {
+    label: string
+    paymentsBefore: string
+    paymentsLink: string
+    paymentsAfter: string
+  }
+  authToggle: {
+    label: string
+    description: string
+  }
+  whitelist: {
+    title: string
+    description: string
+    invalidHeader: string
+  }
   submitterIdCollection: {
     toggleLabel: string
     addNricField: string
