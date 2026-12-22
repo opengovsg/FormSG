@@ -7,6 +7,11 @@ on:
         description: 'Release version tag to deploy (e.g. v7.4.5)'
         required: true
         type: string
+      image-digest:
+        description: 'sha256 digest of the pre-built GHCR release image; empty builds from source'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   deploy:
@@ -19,6 +24,7 @@ jobs:
       environment-site-name: 'prod'
       app-version: ${{ inputs.version }}
       ref: ${{ inputs.version }}
+      image-digest: ${{ inputs.image-digest }}
       app-url: 'https://form.gov.sg'
       react-app-form-sg-sdk-mode: 'production'
       # AWS configuration

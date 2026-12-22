@@ -10,10 +10,10 @@ on:
         default: false
     outputs:
       build-base-image:
-        description: 'Full build-base image reference'
+        description: 'Digest-pinned build-base image reference (tag@sha256:...)'
         value: ${{ jobs.build-base.outputs.image }}
       runtime-base-image:
-        description: 'Full runtime-base image reference'
+        description: 'Digest-pinned runtime-base image reference (tag@sha256:...)'
         value: ${{ jobs.build-base.outputs.runtime-image }}
   workflow_dispatch:
     inputs:
@@ -91,6 +91,7 @@ jobs:
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build and push build-base image
+        id: build-build-base
         if: steps.check-exists.outputs.skip != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -100,10 +101,11 @@ jobs:
           push: true
           tags: |
             ${{ env.IMAGE_NAME }}:build-${{ steps.deps-hash.outputs.hash }}
-          cache-from: |
-            type=registry,ref=${{ env.IMAGE_NAME }}:build-latest
+          # A forced rebuild must not import layers from the mutable -latest tag.
+          cache-from: ${{ !inputs.force-rebuild && format('type=registry,ref={0}:build-latest', env.IMAGE_NAME) || '' }}
 
       - name: Build and push runtime-base image
+        id: build-runtime-base
         if: steps.check-exists.outputs.skip != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -113,8 +115,7 @@ jobs:
           push: true
           tags: |
             ${{ env.IMAGE_NAME }}:runtime-${{ steps.deps-hash.outputs.hash }}
-          cache-from: |
-            type=registry,ref=${{ env.IMAGE_NAME }}:runtime-latest
+          cache-from: ${{ !inputs.force-rebuild && format('type=registry,ref={0}:runtime-latest', env.IMAGE_NAME) || '' }}
 
       - name: Point -latest tags at develop's base images
         if: github.ref == 'refs/heads/develop'
@@ -124,10 +125,28 @@ jobs:
           docker buildx imagetools create --tag "$IMAGE_NAME:build-latest" "$IMAGE_NAME:build-$DEPS_HASH"
           docker buildx imagetools create --tag "$IMAGE_NAME:runtime-latest" "$IMAGE_NAME:runtime-$DEPS_HASH"
 
-      - name: Set outputs
+      - name: Set digest-pinned outputs
         id: set-outputs
         env:
           DEPS_HASH: ${{ steps.deps-hash.outputs.hash }}
+          BUILT_BUILD_DIGEST: ${{ steps.build-build-base.outputs.digest }}
+          BUILT_RUNTIME_DIGEST: ${{ steps.build-runtime-base.outputs.digest }}
         run: |
-          echo "build-image=$IMAGE_NAME:build-$DEPS_HASH" >> "$GITHUB_OUTPUT"
-          echo "runtime-image=$IMAGE_NAME:runtime-$DEPS_HASH" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          # Prefer the digest the push in this run returned; fall back to
+          # resolving the existing tag when the build was skipped.
+          resolve() {
+            local ref="$1" built="$2" digest
+            digest="${built:-$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')}"
+            if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::Could not resolve a sha256 digest for $ref (got '$digest')" >&2
+              exit 1
+            fi
+            echo "$ref@$digest"
+          }
+          BUILD_IMAGE="$(resolve "$IMAGE_NAME:build-$DEPS_HASH" "$BUILT_BUILD_DIGEST")"
+          RUNTIME_IMAGE="$(resolve "$IMAGE_NAME:runtime-$DEPS_HASH" "$BUILT_RUNTIME_DIGEST")"
+          echo "build-image=$BUILD_IMAGE" >> "$GITHUB_OUTPUT"
+          echo "runtime-image=$RUNTIME_IMAGE" >> "$GITHUB_OUTPUT"
+          echo "build-base:   $BUILD_IMAGE"
+          echo "runtime-base: $RUNTIME_IMAGE"

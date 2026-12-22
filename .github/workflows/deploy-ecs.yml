@@ -93,6 +93,11 @@ on:
         required: false
         default: 3600
         type: number
+      image-digest:
+        description: 'sha256 digest of the pre-built GHCR release image to deploy. Set by the release workflow; when empty the branch-triggered callers build from source.'
+        required: false
+        default: ''
+        type: string
 
     secrets:
       cicd-role:
@@ -185,11 +190,35 @@ jobs:
 
       - name: Check for pre-built release image
         id: check-release-image
+        env:
+          IMAGE_DIGEST: ${{ inputs.image-digest }}
         run: |
           VERSION="v$(jq -r .version package.json)"
           IMAGE="ghcr.io/opengovsg/formsg:release-${VERSION}"
           CURRENT_SHA="$(git rev-parse HEAD)"
           TAG_SHA="$(git rev-list -n 1 "$VERSION" 2>/dev/null || true)"
+
+          if [ -n "$IMAGE_DIGEST" ]; then
+            # The release workflow handed us the digest it just built. Deploy
+            # exactly that manifest or stop: a tag-based fallback would reopen
+            # the window where a mutable GHCR tag can be swapped underneath us.
+            if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::image-digest '$IMAGE_DIGEST' is not a sha256 digest"
+              exit 1
+            fi
+            if [ -z "$TAG_SHA" ] || [ "$CURRENT_SHA" != "$TAG_SHA" ]; then
+              echo "::error::Checked-out commit ${CURRENT_SHA} does not match release tag ${VERSION} (${TAG_SHA:-missing})"
+              exit 1
+            fi
+            IMAGE="ghcr.io/opengovsg/formsg@${IMAGE_DIGEST}"
+            if ! docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+              echo "::error::Release image $IMAGE not found in GHCR"
+              exit 1
+            fi
+            echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+            echo "Deploying release image by digest: $IMAGE"
+            exit 0
+          fi
 
           if [ -z "$TAG_SHA" ]; then
             echo "image=" >> "$GITHUB_OUTPUT"
