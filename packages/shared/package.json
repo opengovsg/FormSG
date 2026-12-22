@@ -10,251 +10,320 @@
     "lint": "pnpm exec eslint . --quiet --fix",
     "lint-ci": "pnpm exec eslint . --quiet"
   },
-  "__comment": "To clean up the exports in shared after monorepo migration. Vite uses the default, whereas node (cjs) uses the require.",
+  "__comment": "To clean up the exports in shared after monorepo migration. Vite uses the default, whereas node (cjs) uses the require. TypeScript uses the types, so that it checks the source and not a stale dist.",
   "exports": {
     "./types": {
+      "types": "./types/index.ts",
       "require": "./dist/types/index.js",
       "default": "./types/index.ts"
     },
     "./types/captcha": {
+      "types": "./types/captcha.ts",
       "require": "./dist/types/captcha.js",
       "default": "./types/captcha.ts"
     },
     "./types/errorCodes": {
+      "types": "./types/errorCodes.ts",
       "default": "./types/errorCodes.ts"
     },
     "./types/payment": {
+      "types": "./types/payment.ts",
       "default": "./types/payment.ts"
     },
     "./types/form": {
+      "types": "./types/form/index.ts",
       "default": "./types/form/index.ts"
     },
     "./types/form/form": {
+      "types": "./types/form/form.ts",
       "default": "./types/form/form.ts"
     },
     "./types/form/form_logic": {
+      "types": "./types/form/form_logic.ts",
       "default": "./types/form/form_logic.ts"
     },
     "./types/form/form_logo": {
+      "types": "./types/form/form_logo.ts",
       "default": "./types/form/form_logo.ts"
     },
     "./types/form/workflow": {
+      "types": "./types/form/workflow.ts",
       "default": "./types/form/workflow.ts"
     },
     "./types/field": {
+      "types": "./types/field/index.ts",
       "default": "./types/field/index.ts"
     },
     "./types/submission": {
+      "types": "./types/submission.ts",
       "default": "./types/submission.ts"
     },
+    "./types/*": {
+      "types": "./types/*.ts",
+      "require": "./dist/types/*.js",
+      "default": "./types/*.ts"
+    },
     "./constants": {
+      "types": "./constants/index.ts",
       "require": "./dist/constants/index.js",
       "default": "./constants/index.ts"
     },
     "./constants/countryRegion": {
+      "types": "./constants/countryRegion.ts",
       "require": "./dist/constants/countryRegion.js",
       "default": "./constants/countryRegion.ts"
     },
     "./constants/dates": {
+      "types": "./constants/dates.ts",
       "default": "./constants/dates.ts"
     },
     "./constants/errors": {
+      "types": "./constants/errors.ts",
       "require": "./dist/constants/errors.js",
       "default": "./constants/errors.ts"
     },
     "./constants/mail": {
+      "types": "./constants/mail.ts",
       "require": "./dist/constants/mail.js",
       "default": "./constants/mail.ts"
     },
     "./constants/links": {
+      "types": "./constants/links.ts",
       "require": "./dist/constants/links.js",
       "default": "./constants/links.ts"
     },
     "./constants/feature-flags": {
+      "types": "./constants/feature-flags.ts",
       "require": "./dist/constants/feature-flags.js",
       "default": "./constants/feature-flags.ts"
     },
     "./constants/file": {
+      "types": "./constants/file.ts",
       "require": "./dist/constants/file.js",
       "default": "./constants/file.ts"
     },
     "./constants/form": {
+      "types": "./constants/form.ts",
       "require": "./dist/constants/form.js",
       "default": "./constants/form.ts"
     },
     "./constants/routes": {
+      "types": "./constants/routes.ts",
       "require": "./dist/constants/routes.js",
       "default": "./constants/routes.ts"
     },
     "./constants/field/basic": {
+      "types": "./constants/field/basic.ts",
       "require": "./dist/constants/field/basic.js",
       "default": "./constants/field/basic.ts"
     },
     "./constants/field/myinfo": {
+      "types": "./constants/field/myinfo/index.ts",
       "require": "./dist/constants/field/myinfo/index.js",
       "default": "./constants/field/myinfo/index.ts"
     },
     "./utils/field": {
+      "types": "./utils/field.ts",
       "require": "./dist/utils/field.js",
       "default": "./utils/field.ts"
     },
     "./utils/attachment": {
+      "types": "./utils/attachment.ts",
       "require": "./dist/utils/attachment.js",
       "default": "./utils/attachment.ts"
     },
     "./utils/address-validation": {
+      "types": "./utils/address-validation.ts",
       "require": "./dist/utils/address-validation.js",
       "default": "./utils/address-validation.ts"
     },
     "./utils/address": {
+      "types": "./utils/address.ts",
       "require": "./dist/utils/address.js",
       "default": "./utils/address.ts"
     },
     "./utils/crypto": {
+      "types": "./utils/crypto.ts",
       "require": "./dist/utils/crypto.js",
       "default": "./utils/crypto.ts"
     },
     "./utils/date-validation": {
+      "types": "./utils/date-validation.ts",
       "require": "./dist/utils/date-validation.js",
       "default": "./utils/date-validation.ts"
     },
     "./utils/dates": {
+      "types": "./utils/dates.ts",
       "require": "./dist/utils/dates.js",
       "default": "./utils/dates.ts"
     },
     "./utils/email-domain-validation": {
+      "types": "./utils/email-domain-validation.ts",
       "require": "./dist/utils/email-domain-validation.js",
       "default": "./utils/email-domain-validation.ts"
     },
     "./utils/filename": {
+      "types": "./utils/filename.ts",
       "require": "./dist/utils/filename.js",
       "default": "./utils/filename.ts"
     },
     "./utils/file-validation": {
+      "types": "./utils/file-validation.ts",
       "require": "./dist/utils/file-validation.js",
       "default": "./utils/file-validation.ts"
     },
     "./utils/flatten-v4-to-v1": {
+      "types": "./utils/flatten-v4-to-v1.ts",
       "require": "./dist/utils/flatten-v4-to-v1.js",
       "default": "./utils/flatten-v4-to-v1.ts"
     },
     "./utils/has-prop": {
+      "types": "./utils/has-prop.ts",
       "require": "./dist/utils/has-prop.js",
       "default": "./utils/has-prop.ts"
     },
     "./utils/immutable-array-fns": {
+      "types": "./utils/immutable-array-fns.ts",
       "require": "./dist/utils/immutable-array-fns.js",
       "default": "./utils/immutable-array-fns.ts"
     },
     "./utils/is-string-array": {
+      "types": "./utils/is-string-array.ts",
       "require": "./dist/utils/is-string-array.js",
       "default": "./utils/is-string-array.ts"
     },
     "./utils/isNonEmpty": {
+      "types": "./utils/isNonEmpty.ts",
       "require": "./dist/utils/isNonEmpty.js",
       "default": "./utils/isNonEmpty.ts"
     },
     "./utils/logic": {
+      "types": "./utils/logic.ts",
       "require": "./dist/utils/logic.js",
       "default": "./utils/logic.ts"
     },
     "./utils/login-identity": {
+      "types": "./utils/login-identity.ts",
       "require": "./dist/utils/login-identity.js",
       "default": "./utils/login-identity.ts"
     },
     "./utils/step-login": {
+      "types": "./utils/step-login.ts",
       "require": "./dist/utils/step-login.js",
       "default": "./utils/step-login.ts"
     },
     "./utils/myinfo-prefix": {
+      "types": "./utils/myinfo-prefix.ts",
       "require": "./dist/utils/myinfo-prefix.js",
       "default": "./utils/myinfo-prefix.ts"
     },
     "./utils/nric-validation": {
+      "types": "./utils/nric-validation.ts",
       "require": "./dist/utils/nric-validation.js",
       "default": "./utils/nric-validation.ts"
     },
     "./utils/options-recipients-map-validation": {
+      "types": "./utils/options-recipients-map-validation.ts",
       "require": "./dist/utils/options-recipients-map-validation.js",
       "default": "./utils/options-recipients-map-validation.ts"
     },
     "./utils/paymentProductPrice": {
+      "types": "./utils/paymentProductPrice.ts",
       "require": "./dist/utils/paymentProductPrice.js",
       "default": "./utils/paymentProductPrice.ts"
     },
     "./utils/payments": {
+      "types": "./utils/payments.ts",
       "require": "./dist/utils/payments.js",
       "default": "./utils/payments.ts"
     },
     "./utils/phone-num-validation": {
+      "types": "./utils/phone-num-validation.ts",
       "require": "./dist/utils/phone-num-validation.js",
       "default": "./utils/phone-num-validation.ts"
     },
     "./utils/response-value-rules": {
+      "types": "./utils/response-value-rules.ts",
       "require": "./dist/utils/response-value-rules.js",
       "default": "./utils/response-value-rules.ts"
     },
     "./utils/signature": {
+      "types": "./utils/signature.ts",
       "require": "./dist/utils/signature.js",
       "default": "./utils/signature.ts"
     },
     "./utils/stringify-safe": {
+      "types": "./utils/stringify-safe.ts",
       "require": "./dist/utils/stringify-safe.js",
       "default": "./utils/stringify-safe.ts"
     },
     "./utils/strip-dropdown-field-optionsToRecipientsMap": {
+      "types": "./utils/strip-dropdown-field-optionsToRecipientsMap.ts",
       "require": "./dist/utils/strip-dropdown-field-optionsToRecipientsMap.js",
       "default": "./utils/strip-dropdown-field-optionsToRecipientsMap.ts"
     },
     "./utils/strip-workflow-emails": {
+      "types": "./utils/strip-workflow-emails.ts",
       "require": "./dist/utils/strip-workflow-emails.js",
       "default": "./utils/strip-workflow-emails.ts"
     },
     "./utils/v4-answer": {
+      "types": "./utils/v4-answer.ts",
       "require": "./dist/utils/v4-answer.js",
       "default": "./utils/v4-answer.ts"
     },
     "./utils/v4-logic": {
+      "types": "./utils/v4-logic.ts",
       "require": "./dist/utils/v4-logic.js",
       "default": "./utils/v4-logic.ts"
     },
     "./utils/validate-responses": {
+      "types": "./utils/validate-responses.ts",
       "require": "./dist/utils/validate-responses.js",
       "default": "./utils/validate-responses.ts"
     },
     "./utils/uen-validation": {
+      "types": "./utils/uen-validation.ts",
       "require": "./dist/utils/uen-validation.js",
       "default": "./utils/uen-validation.ts"
     },
     "./utils/url-validation": {
+      "types": "./utils/url-validation.ts",
       "require": "./dist/utils/url-validation.js",
       "default": "./utils/url-validation.ts"
     },
     "./utils/urls": {
+      "types": "./utils/urls.ts",
       "require": "./dist/utils/urls.js",
       "default": "./utils/urls.ts"
     },
     "./utils/verification": {
+      "types": "./utils/verification.ts",
       "require": "./dist/utils/verification.js",
       "default": "./utils/verification.ts"
     },
     "./utils/verified-content": {
+      "types": "./utils/verified-content.ts",
       "require": "./dist/utils/verified-content.js",
       "default": "./utils/verified-content.ts"
     },
     "./utils/workflow-step-completion": {
+      "types": "./utils/workflow-step-completion.ts",
       "require": "./dist/utils/workflow-step-completion.js",
       "default": "./utils/workflow-step-completion.ts"
     },
     "./utils/completion-email-fields": {
+      "types": "./utils/completion-email-fields.ts",
       "require": "./dist/utils/completion-email-fields.js",
       "default": "./utils/completion-email-fields.ts"
     },
     "./utils/version": {
+      "types": "./utils/version.ts",
       "require": "./dist/utils/version.js",
       "default": "./utils/version.ts"
     },
     "./modules/logic": {
+      "types": "./modules/logic/index.ts",
       "require": "./dist/modules/logic/index.js",
       "default": "./modules/logic/index.ts"
     }
@@ -273,13 +342,13 @@
   },
   "devDependencies": {
     "@aws-sdk/s3-presigned-post": "^3.775.0",
-    "typescript": "^5.4.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "@types/jest": "^30.0.0",
     "@types/json-stringify-safe": "^5.0.3",
     "@types/lodash": "^4.17.25",
     "@types/validator": "^13.7.0",
-    "@typescript-eslint/eslint-plugin": "^8.19.1",
-    "@typescript-eslint/parser": "^8.19.1",
+    "@typescript-eslint/eslint-plugin": "^8.71.2",
+    "@typescript-eslint/parser": "^8.71.2",
     "bson": "^5.5.0",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^10.1.2",
@@ -289,6 +358,7 @@
     "jest": "^30.5.2",
     "mongoose": "^7.8.7",
     "prettier": "^3.2.5",
-    "stripe": "^12.5.0"
+    "stripe": "^12.5.0",
+    "@typescript/native": "npm:typescript@^7.1.2"
   }
 }

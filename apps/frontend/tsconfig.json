@@ -10,26 +10,20 @@
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
     "module": "ESNext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "downlevelIteration": true,
-    "baseUrl": ".",
+    "types": ["gtag.js"],
     "paths": {
-      "@storybook/react-vite": [
-        "./node_modules/@storybook/react-vite/dist/index.d.ts"
+      // These packages' "exports" maps omit the types they ship.
+      "@growthbook/growthbook-react": [
+        "./node_modules/@growthbook/growthbook-react/dist/index.d.ts"
       ],
-      "@storybook/addon-links": [
-        "./node_modules/@storybook/addon-links/dist/index.d.ts"
+      "broadcast-channel": [
+        "./node_modules/broadcast-channel/types/index.d.ts"
       ],
-      "@storybook/addon-themes": [
-        "./node_modules/@storybook/addon-themes/dist/index.d.ts"
-      ],
-      "@storybook/react": ["./node_modules/@storybook/react/dist/index.d.ts"],
-      "storybook/internal/*": ["./node_modules/storybook/dist/*/index.d.ts"],
-      "storybook/*": ["./node_modules/storybook/dist/*/index.d.ts"],
       "~assets/*": ["./src/assets/*"],
       "~contexts/*": ["./src/contexts/*"],
       "~constants/*": ["./src/constants/*"],

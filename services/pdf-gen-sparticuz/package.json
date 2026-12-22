@@ -23,9 +23,10 @@
   "devDependencies": {
     "@types/aws-lambda": "^8.10.152",
     "@types/jest": "^30.0.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "esbuild": "^0.28.1",
     "jest": "^30.0.5",
-    "ts-jest": "^29.4.1",
-    "typescript": "^5.9.2"
+    "ts-jest": "^29.4.15",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

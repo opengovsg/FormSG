@@ -53,7 +53,7 @@
     "cjs-entry.cjs"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.cjs.json && tsc -p tsconfig.esm.json",
+    "build": "tsc6 -p tsconfig.cjs.json && tsc6 -p tsconfig.esm.json",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "lint": "eslint src/ --quiet --fix",
@@ -76,6 +76,6 @@
     "jest": "^30.5.2",
     "jest-mock-axios": "^4.7.3",
     "ts-jest": "^29.4.15",
-    "typescript": "^5.4.5"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

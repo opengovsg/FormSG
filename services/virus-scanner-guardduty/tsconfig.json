@@ -5,17 +5,19 @@
   "compilerOptions": {
     "allowJs": true,
     "lib": ["es2015"],
-    "target": "es5",
+    "target": "es2015",
+    "module": "commonjs",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "types": ["node", "jest"],
+    "rootDir": "./src",
     "outDir": "build",
     "declaration": true,
     "declarationMap": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "sourceMap": true,
-    "baseUrl": "./",
     "paths": {
       "~/*": ["./src/*"]
     }
