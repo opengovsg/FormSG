@@ -700,7 +700,7 @@ const sendMrfOutcomeEmails = ({
   >
   growthbook?: GrowthBook
   workflowEvents?: IWorkflowEvent[]
-  isEmailJsonDisabled: boolean
+  isEmailJsonDisabled?: boolean
 }): ResultAsync<
   true,
   InvalidWorkflowTypeError | MailSendError | AutoreplyPdfGenerationError
@@ -2277,7 +2277,7 @@ export const performMultiRespondentPostSubmissionUpdateActions = ({
   logMeta: CustomLoggerParams['meta']
   attachments?: IAttachmentInfo[]
   growthbook?: GrowthBook
-  isEmailJsonDisabled: boolean
+  isEmailJsonDisabled?: boolean
 }): ResultAsync<
   boolean,
   | InvalidWorkflowTypeError
