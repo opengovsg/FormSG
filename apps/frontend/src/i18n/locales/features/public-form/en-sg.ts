@@ -158,7 +158,7 @@ export const enSG: PublicForm = {
     submitFailure:
       'An error occurred whilst processing your submission. Please refresh and try again.',
     verifiedFieldExpired:
-      'Your verified fields have expired. Please verify those fields again.',
+      '{count, plural, =1 {Your verified field has expired. Please verify the field again.} other {Your verified fields have expired. Please verify those fields again.}}',
   },
   components: {
     header: {
