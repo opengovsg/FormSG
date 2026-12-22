@@ -24,7 +24,7 @@ const DropzoneText = ({ inputProps }: { inputProps: DropzoneInputProps }) => {
         t('features.publicForm.components.fields.attachment.disabled')
       ) : (
         <>
-          <Link>
+          <Link sx={{ textDecorationSkipInk: 'none' }}>
             {inputProps.multiple
               ? t(
                   'features.publicForm.components.fields.attachment.fileUploaderLinkMultiple',
