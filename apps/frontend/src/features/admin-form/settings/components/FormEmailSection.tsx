@@ -125,7 +125,7 @@ export const FormEmailSection = ({
 
   const isEmailMode = settings.responseMode === FormResponseMode.Email
 
-  const DESCRIPTION_TEXT = `All email addresses below will be notified. Ensure that inboxes can support the classification and sensitivity.`
+  const DESCRIPTION_TEXT = `Make sure these inboxes can handle this form's classification and sensitivity.`
 
   return (
     <>
@@ -134,12 +134,10 @@ export const FormEmailSection = ({
           <FormLabel
             isRequired={isEmailMode}
             useMarkdownForDescription
-            description={DESCRIPTION_TEXT}
+            description={isEmailMode ? DESCRIPTION_TEXT : undefined}
             isHighContrast={isHighContrast}
           >
-            {t(
-              'features.adminForm.settings.emailNotifications.section.regular.label',
-            )}
+            {t('features.adminForm.settings.emailNotifications.recipients')}
           </FormLabel>
           <AdminEmailRecipientsInput
             onSubmit={handleSubmitEmails}
