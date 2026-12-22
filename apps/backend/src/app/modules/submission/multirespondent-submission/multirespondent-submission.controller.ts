@@ -207,6 +207,10 @@ const submitMultirespondentForm = async (
     submission,
     step: submission.workflowStep,
     submittedAt: getLastSubmittedAt(submission),
+    submitter: {
+      nric: encryptedPayload.submitterId,
+      filledIn: req.body.tablesPrefill,
+    },
     responses: encryptedPayload.responses,
     growthbook: req.growthbook,
   })

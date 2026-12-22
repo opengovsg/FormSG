@@ -6,10 +6,10 @@ import {
   FormAuthType,
   FormFieldDto,
   FormResponseMode,
+  PublicFormViewDto,
   TablesColumnDto,
   TablesOnSubmit,
   TablesPrefillChoice,
-  TablesPrefilledAnswers,
   TablesTableDto,
 } from 'formsg-shared/types'
 import {
@@ -43,11 +43,13 @@ import {
   TABLES_PREFILL_SAVE_TIMEOUT_MS,
 } from './tables.constants'
 import { toPrefilledAnswers } from './tables.prefill.answers'
+import { makePrefillRecord, readPrefillRecord } from './tables.prefill.record'
 import {
   fromDatabase,
   isTablesOnForForm,
   takesPayments,
 } from './tables.service'
+import { TablesSubmitter, TablesUpdate } from './tables.types'
 import { toPlain } from './tables.utils'
 
 const logger = createLoggerWithLabel(module)
@@ -290,6 +292,8 @@ const countForRespondent = countPerMinute()
 // The counters never hold an NRIC, nor a hash that others could make of it.
 const COUNTER_KEY = randomBytes(32)
 
+type Filled = Pick<PublicFormViewDto, 'prefilledAnswers' | 'prefilledRecord'>
+
 const isTooMany = async (formId: string, nric: string) => {
   const respondent = createHmac('sha256', COUNTER_KEY)
     .update(JSON.stringify([formId, nric]))
@@ -301,10 +305,23 @@ const isTooMany = async (formId: string, nric: string) => {
   )
 }
 
-const lookUp = async (form: IPopulatedForm, nric: string) => {
+const normalise = (nric: string) => nric.trim().toUpperCase()
+
+/** The prefill of a form, if it was not removed and may still be used. */
+const findUsable = async (form: IPopulatedForm) => {
+  const prefill = await TablesPrefill.findById(form._id).lean()
+  return prefill && !prefill.removedBy && canEdit(form, prefill.setUpBy)
+    ? prefill
+    : undefined
+}
+
+const lookUp = async (
+  form: IPopulatedForm,
+  nric: string,
+): Promise<Filled | undefined> => {
   const formId = String(form._id)
-  const prefill = await TablesPrefill.findById(formId).lean()
-  if (!prefill || prefill.removedBy || !canEdit(form, prefill.setUpBy)) return
+  const prefill = await findUsable(form)
+  if (!prefill) return
   if (await isTooMany(formId, nric)) {
     logger.warn({
       message: 'Too many lookups in Tables',
@@ -328,7 +345,19 @@ const lookUp = async (form: IPopulatedForm, nric: string) => {
     }),
     TABLES_LOOKUP_TIMEOUT_MS,
   )
-  return answer && toPrefilledAnswers(getFillableFields(form), answer.values)
+  const prefilledAnswers =
+    answer && toPrefilledAnswers(getFillableFields(form), answer.values)
+  if (!prefilledAnswers) return
+  const { prefillId, isUpdating } = prefill
+  return {
+    prefilledAnswers,
+    ...(isUpdating && {
+      prefilledRecord: makePrefillRecord(
+        { formId, prefillId, nric },
+        Object.keys(prefilledAnswers),
+      ),
+    }),
+  }
 }
 
 /**
@@ -341,10 +370,10 @@ export const prefillFromTables = async (
   form: IPopulatedForm,
   nric: string,
   growthbook?: GrowthBook,
-): Promise<TablesPrefilledAnswers | undefined> => {
+): Promise<Filled | undefined> => {
   if (!canPrefill(form, growthbook)) return
   try {
-    return await lookUp(form, nric.trim().toUpperCase())
+    return await lookUp(form, normalise(nric))
   } catch (error) {
     logger.error({
       message: 'Could not fill in a form from Tables',
@@ -356,3 +385,43 @@ export const prefillFromTables = async (
     })
   }
 }
+
+/**
+ * Whose row a new response updates. Never rejects. Without an answer, Tables
+ * adds a row, so no response is lost.
+ */
+export const findUpdate = async (
+  form: IPopulatedForm,
+  { nric, filledIn }: TablesSubmitter,
+): Promise<TablesUpdate | undefined> => {
+  if (!nric || !canUpdateRows(form)) return
+  const formId = String(form._id)
+  try {
+    const prefill = await findUsable(form)
+    if (!prefill?.isUpdating) return
+    const owner = {
+      formId,
+      prefillId: prefill.prefillId,
+      nric: normalise(nric),
+    }
+    const offered = filledIn ? readPrefillRecord(owner, filledIn.record) : []
+    return {
+      prefillId: owner.prefillId,
+      nric: owner.nric,
+      filledInIds: new Set(
+        offered.filter((id) => filledIn?.questionIds.includes(id)),
+      ),
+    }
+  } catch (error) {
+    logger.error({
+      message: 'Could not tell Tables whose row to update',
+      meta: { action: 'findUpdate', formId, ...describeError(error) },
+    })
+  }
+}
+
+/** What the browser may give back with a new response. */
+export const filledInSchema = Joi.object({
+  record: Joi.string().max(100_000).required(),
+  questionIds: Joi.array().items(Joi.string().max(100)).max(1000).required(),
+})

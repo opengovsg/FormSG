@@ -29,6 +29,7 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import * as PaymentsService from '../../payments/payments.service'
+import { filledInSchema } from '../../tables/tables.prefill.service'
 import {
   addAttachmentFiles,
   getAttachmentFieldIds,
@@ -172,6 +173,7 @@ export const validateStorageSubmissionParams = celebrate({
     }),
     respondentEmails: Joi.array().items(Joi.string()),
     version: Joi.number().required(),
+    tablesPrefill: filledInSchema,
   }),
 })
 

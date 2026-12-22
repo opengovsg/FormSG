@@ -492,6 +492,8 @@ export type PublicFormViewDto = {
   errorCodes?: ErrorCode[]
   /** Missing whenever there are none, whatever the reason. */
   prefilledAnswers?: TablesPrefilledAnswers
+  /** To give back with a response that updates a row in Tables. */
+  prefilledRecord?: string
 }
 
 export type PreviewFormViewDto = Pick<PublicFormViewDto, 'form' | 'spcpSession'>

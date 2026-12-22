@@ -2,6 +2,7 @@ import {
   MyInfoAttribute,
   SubmissionErrorDto,
   SubmissionResponseDto,
+  TablesFilledIn,
 } from 'formsg-shared/types'
 
 import { IPopulatedEncryptedForm } from '../../../../types'
@@ -75,6 +76,7 @@ export type SubmitEncryptModeFormHandlerRequest =
     formsg: FormCompleteDto
     body: {
       responses: ProcessedFieldResponse[]
+      tablesPrefill?: TablesFilledIn
     }
   }
 

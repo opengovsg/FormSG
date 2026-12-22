@@ -5,6 +5,7 @@ import {
   PaymentFieldsDto,
   ProductItem,
   StorageModeSubmissionContentDto,
+  TablesFilledIn,
 } from 'formsg-shared/types'
 import type { Merge } from 'type-fest'
 
@@ -39,6 +40,7 @@ export type ParsedStorageModeSubmissionBody = ParsedEmailModeSubmissionBody & {
   payments?: PaymentFieldsDto
   respondentEmails?: string[]
   version: number
+  tablesPrefill?: TablesFilledIn
 }
 
 export type EncryptFormLoadedDto = {

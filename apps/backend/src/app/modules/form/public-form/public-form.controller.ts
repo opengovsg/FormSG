@@ -363,12 +363,8 @@ export const handleGetPublicForm: ControllerHandler<
       // Also without answers, so that the headers do not tell.
       res.setHeader('Cache-Control', 'no-store')
     }
-    const prefilledAnswers = await prefillFromTables(
-      form,
-      verifiedNric,
-      req.growthbook,
-    )
-    return prefilledAnswers ? { ...view, prefilledAnswers } : view
+    const filled = await prefillFromTables(form, verifiedNric, req.growthbook)
+    return { ...view, ...filled }
   }
 
   // generate form response based on authType

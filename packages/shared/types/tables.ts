@@ -89,3 +89,14 @@ export type TablesPrefillDto = {
  * given them. A date is written as DD/MM/YYYY. They are not verified.
  */
 export type TablesPrefilledAnswers = Record<string, string | string[]>
+
+/**
+ * What the browser gives back with a response, so that an answer that the
+ * respondent removed can be told from one that they never saw.
+ */
+export type TablesFilledIn = {
+  /** As the server gave it with the answers. */
+  record: string
+  /** The questions in which the respondent saw an answer from Tables. */
+  questionIds: string[]
+}

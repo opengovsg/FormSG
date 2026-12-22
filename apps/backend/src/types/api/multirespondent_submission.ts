@@ -7,6 +7,7 @@ import {
   ProductItem,
   ResponseMetadata,
   SubmissionAttachmentsMap,
+  TablesFilledIn,
 } from 'formsg-shared/types'
 
 import type { ResolvedMrfStepAuth } from '../../app/modules/submission/multirespondent-submission/step-auth'
@@ -24,6 +25,8 @@ export type ParsedMultirespondentSubmissionBody = {
   paymentReceiptEmail?: string
   paymentProducts?: Array<ProductItem>
   payments?: PaymentFieldsDto
+  /** Only for a new submission. */
+  tablesPrefill?: TablesFilledIn
 }
 
 export type SnapshottedFormDef = Pick<

@@ -4,6 +4,7 @@ import {
   SubmissionErrorDto,
   SubmissionResponseDto,
   SubmittedStep,
+  TablesFilledIn,
 } from 'formsg-shared/types'
 
 import { IPopulatedMultirespondentForm, IWorkflowEvent } from 'src/types'
@@ -64,6 +65,7 @@ export type SubmitMultirespondentFormHandlerType = ControllerHandler<
 export type SubmitMultirespondentFormHandlerRequest =
   Parameters<SubmitMultirespondentFormHandlerType>[0] & {
     formsg: MultirespondentFormCompleteDto
+    body: { tablesPrefill?: TablesFilledIn }
   }
 
 export type UpdateMultirespondentSubmissionHandlerType = ControllerHandler<

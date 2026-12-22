@@ -16,12 +16,14 @@ import {
 import { ParsedClearFormFieldResponse } from '../../../types/api'
 
 import { isTablesOn } from './tables.flag'
+import { findUpdate } from './tables.prefill.service'
 import {
   getMultirespondentAnswers,
   getStorageAnswers,
   toAnsweredQuestions,
 } from './tables.questions'
 import { sendResponseToTables } from './tables.sender'
+import { TablesSubmitter } from './tables.types'
 import { toPlain } from './tables.utils'
 
 /**
@@ -31,11 +33,13 @@ import { toPlain } from './tables.utils'
 export const startSendingStorageSubmission = ({
   form,
   submission,
+  submitter,
   responses,
   growthbook,
 }: {
   form: IPopulatedForm
   submission: Pick<IEncryptedSubmissionSchema, '_id' | 'created'>
+  submitter: TablesSubmitter
   responses: ParsedClearFormFieldResponse[]
   growthbook?: GrowthBook
 }): void => {
@@ -52,6 +56,7 @@ export const startSendingStorageSubmission = ({
         toPlain<FormFieldDto[]>(form.form_fields),
         getStorageAnswers(responses as WebhookFieldResponse[]),
       ),
+    getUpdate: () => findUpdate(form, submitter),
   })
 }
 
@@ -63,6 +68,8 @@ export const startSendingStorageSubmission = ({
  * @param params.answeredForm the form as it was when the first step began
  * @param params.step the step that was submitted
  * @param params.submittedAt when it was submitted
+ * @param params.submitter only for a new submission, whose first step it is.
+ * The people of later steps never decide which row it updates
  */
 export const startSendingMultirespondentSubmission = ({
   form,
@@ -70,6 +77,7 @@ export const startSendingMultirespondentSubmission = ({
   submission,
   step,
   submittedAt,
+  submitter,
   responses,
   growthbook,
 }: {
@@ -78,6 +86,7 @@ export const startSendingMultirespondentSubmission = ({
   submission: Pick<IMultirespondentSubmissionSchema, '_id' | 'submittedSteps'>
   step: number
   submittedAt: string
+  submitter?: TablesSubmitter
   responses: FieldResponsesV4Input
   growthbook?: GrowthBook
 }): void => {
@@ -100,5 +109,6 @@ export const startSendingMultirespondentSubmission = ({
         fields,
       )
     },
+    ...(submitter && { getUpdate: () => findUpdate(form, submitter) }),
   })
 }

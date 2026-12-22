@@ -79,6 +79,19 @@ export const toAnsweredQuestions = (
 
 const isBlank = (answer: TablesAnswer) => ![answer].flat(2).some(Boolean)
 
+/** Marks the blank answers among the questions that Tables had filled in. */
+export const markCleared = (
+  questions: TablesQuestion[],
+  filledInIds: Set<string>,
+): TablesQuestion[] =>
+  questions.map((question) =>
+    filledInIds.has(question.id) &&
+    question.answer !== undefined &&
+    isBlank(question.answer)
+      ? { ...question, cleared: true }
+      : question,
+  )
+
 const toAnswer = (response: WebhookFieldResponse): TablesAnswer => {
   const answer: TablesAnswer =
     'answerArray' in response ? response.answerArray : response.answer

@@ -20,8 +20,9 @@ import {
   TABLES_DELIVERY_TIMEOUT_MS,
   TABLES_NOTICE_TIMEOUT_MS,
 } from './tables.constants'
+import { markCleared } from './tables.questions'
 import { disconnectForm, getConnectionState } from './tables.service'
-import { TablesQuestion, TablesSubmission } from './tables.types'
+import { TablesQuestion, TablesSubmission, TablesUpdate } from './tables.types'
 
 const logger = createLoggerWithLabel(module)
 const TablesDelivery = getTablesDeliveryModel(mongoose)
@@ -31,6 +32,8 @@ type Delivery = {
   form: TablesForm
   submission: TablesSubmission
   getQuestions: () => TablesQuestion[]
+  /** Never rejects. */
+  getUpdate?: () => Promise<TablesUpdate | undefined>
 }
 
 const post = async (
@@ -59,7 +62,7 @@ const deliver = async (
   delivery: Delivery,
   { connectionId }: Pick<ITablesConnection, 'connectionId'>,
 ): Promise<void> => {
-  const { type, form, submission, getQuestions } = delivery
+  const { type, form, submission, getQuestions, getUpdate } = delivery
   const meta = {
     action: 'deliverToTables',
     formId: String(form._id),
@@ -90,8 +93,21 @@ const deliver = async (
   let isSent = false
   let isDisconnected = false
   try {
+    const update = await getUpdate?.()
     const response = await post(
-      { type, connectionId, form, submission, questions: getQuestions() },
+      {
+        type,
+        connectionId,
+        form,
+        submission,
+        ...(update && {
+          update: { prefillId: update.prefillId, nric: update.nric },
+        }),
+        questions: markCleared(
+          getQuestions(),
+          update?.filledInIds ?? new Set(),
+        ),
+      },
       TABLES_DELIVERY_TIMEOUT_MS,
     )
     status = response.status

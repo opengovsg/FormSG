@@ -70,6 +70,7 @@ import * as PaymentsService from '../../payments/payments.service'
 import { MissingJwtError } from '../../spcp/spcp.errors'
 import { getOidcService } from '../../spcp/spcp.oidc.service'
 import { createNdiResponsesV4FromRecord } from '../../spcp/spcp.util'
+import { filledInSchema } from '../../tables/tables.prefill.service'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import { VerifiedContentV3 } from '../../verified-content/verified-content.types'
 import { attachmentHash } from '../attachment-content'
@@ -228,6 +229,7 @@ const submitMultirespondentSubmissionBodySchema =
         .positive()
         .max(paymentConfig.maxPaymentAmountCents),
     }),
+    tablesPrefill: filledInSchema,
   })
 
 export const validateMultirespondentSubmissionParams = celebrate({

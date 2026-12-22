@@ -360,6 +360,7 @@ const submitEncryptModeForm = async (
     responseMetadata,
     submissionContent,
     legacyHashedSubmitterId,
+    submitterId,
   })
 }
 
@@ -630,6 +631,7 @@ const _createSubmission = async ({
   res,
   submissionContent,
   legacyHashedSubmitterId,
+  submitterId,
   logMeta,
   formId,
   form,
@@ -639,7 +641,7 @@ const _createSubmission = async ({
   emailFields,
   respondentEmails,
 }: {
-  req: Parameters<SubmitEncryptModeFormHandlerType>[0]
+  req: SubmitEncryptModeFormHandlerRequest
   res: Parameters<SubmitEncryptModeFormHandlerType>[1]
   responseMetadata: EncryptSubmissionDto['responseMetadata']
   responses: ParsedClearFormFieldResponse[]
@@ -650,6 +652,8 @@ const _createSubmission = async ({
   form: IPopulatedEncryptedForm
   submissionContent: EncryptSubmissionContent
   legacyHashedSubmitterId?: string
+  /** As the login gave it. Never stored or logged. */
+  submitterId?: string
   logMeta: CustomLoggerParams['meta']
 }) => {
   let submission
@@ -744,6 +748,7 @@ const _createSubmission = async ({
   startSendingStorageSubmission({
     form,
     submission,
+    submitter: { nric: submitterId, filledIn: req.body.tablesPrefill },
     responses,
     growthbook: req.growthbook,
   })

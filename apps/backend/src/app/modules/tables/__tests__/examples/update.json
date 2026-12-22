@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "type": "response",
+  "connectionId": "11111111-2222-4333-8444-555555555555",
+  "form": {
+    "id": "6a0000000000000000000001",
+    "title": "Volunteer registration"
+  },
+  "submission": {
+    "id": "6a0000000000000000001002",
+    "step": 0,
+    "submittedAt": "2026-12-22T02:00:00.000Z"
+  },
+  "update": {
+    "prefillId": "9a7d3c1e-5b2f-4e8a-b6c4-1f0e2d3c4b5a",
+    "nric": "S1234567D"
+  },
+  "questions": [
+    {
+      "id": "6a0000000000000000000101",
+      "title": "Name",
+      "type": "textfield",
+      "answer": "Mei Lin Example"
+    },
+    {
+      "id": "6a0000000000000000000105",
+      "title": "Preferred role",
+      "type": "dropdown",
+      "options": ["Usher", "Registration", "First aid"],
+      "answer": "Usher"
+    },
+    {
+      "id": "6a0000000000000000000107",
+      "title": "Dietary needs",
+      "type": "checkbox",
+      "options": ["Vegetarian", "Halal"],
+      "answer": [],
+      "cleared": true
+    },
+    {
+      "id": "6a0000000000000000000109",
+      "title": "Years of experience",
+      "type": "number",
+      "answer": ""
+    },
+    {
+      "id": "6a0000000000000000000111",
+      "title": "First day",
+      "type": "date",
+      "answer": "15 Jan 2027"
+    },
+    {
+      "id": "6a0000000000000000000117",
+      "title": "About you",
+      "type": "textarea"
+    }
+  ]
+}
