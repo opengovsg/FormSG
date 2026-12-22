@@ -1,6 +1,7 @@
 import { RequiredDeep } from 'type-fest'
 
 import {
+  BuilderDrawerContainer,
   Calendar,
   DatePicker,
   EmailSourceInput,
@@ -94,6 +95,7 @@ interface Translation {
       workspaceValidation?: WorkspaceValidation
     }
     components: {
+      builderDrawerContainer?: BuilderDrawerContainer
       calendar?: Calendar
       datePicker?: DatePicker
       emailSourceInput?: EmailSourceInput

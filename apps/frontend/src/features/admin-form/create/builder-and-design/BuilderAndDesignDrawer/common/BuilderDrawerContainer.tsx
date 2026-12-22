@@ -1,4 +1,5 @@
 import { ReactNode, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BiLeftArrowAlt } from 'react-icons/bi'
 import { Stack, Text } from '@chakra-ui/react'
 
@@ -20,6 +21,7 @@ export const BuilderDrawerContainer = ({
   title,
   children,
 }: BuilderDrawerContainerProps): JSX.Element | null => {
+  const { t } = useTranslation()
   const isDirty = useDirtyFieldStore(isDirtySelector)
   const setToInactive = useFieldBuilderStore(setToInactiveSelector)
 
@@ -43,7 +45,9 @@ export const BuilderDrawerContainer = ({
           size="sm"
           h="1.5rem"
           w="1.5rem"
-          aria-label="Back to field selection"
+          aria-label={t(
+            'components.builderDrawerContainer.backToFieldSelection',
+          )}
           variant="clear"
           colorScheme="secondary"
           onClick={handleBack}
@@ -56,7 +60,7 @@ export const BuilderDrawerContainer = ({
           flex={1}
           textAlign="center"
         >
-          Edit {title}
+          {t('components.builderDrawerContainer.editTitle', { title })}
         </Text>
         <CreatePageDrawerCloseButton />
       </Stack>

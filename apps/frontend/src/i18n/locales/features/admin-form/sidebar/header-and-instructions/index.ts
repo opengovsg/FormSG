@@ -7,6 +7,7 @@ export interface HeaderAndInstructions {
     default: string
     none: string
     custom: string
+    title: string
   }
   themeColour: {
     title: string
