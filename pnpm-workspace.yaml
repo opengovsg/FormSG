@@ -144,7 +144,6 @@ overrides:
 patchedDependencies:
   '@serverless/dashboard-plugin@7.2.3': patches/@serverless__dashboard-plugin@7.2.3.patch
   braces@3.0.3: patches/braces@3.0.3.patch
-  browser-image-compression@2.0.2: patches/browser-image-compression@2.0.2.patch
 
 trustPolicy: no-downgrade
 
