@@ -59,6 +59,10 @@ import {
   generateLegacyHashedSubmitterId,
 } from '../../submission/submission.utils'
 import {
+  canPrefill,
+  prefillFromTables,
+} from '../../tables/tables.prefill.service'
+import {
   AuthTypeMismatchError,
   FormRespondentNotWhitelistedError,
   FormRespondentSingleSubmissionValidationError,
@@ -350,21 +354,40 @@ export const handleGetPublicForm: ControllerHandler<
       'workflow' in publicForm ? publicForm.workflow : undefined,
     )
 
+  /** From the identity that the login above verified, and never the request. */
+  const verifiedNric = spcpSession.userName
+  const withTablesAnswers = async (
+    view: PublicFormViewDto,
+  ): Promise<PublicFormViewDto> => {
+    if (canPrefill(form, req.growthbook)) {
+      // Also without answers, so that the headers do not tell.
+      res.setHeader('Cache-Control', 'no-store')
+    }
+    const prefilledAnswers = await prefillFromTables(
+      form,
+      verifiedNric,
+      req.growthbook,
+    )
+    return prefilledAnswers ? { ...view, prefilledAnswers } : view
+  }
+
   // generate form response based on authType
   switch (authType) {
     case FormAuthType.SP:
     case FormAuthType.CP:
-      return res.json({
-        // Forms without login identity fields keep their response as is.
-        form: (publicForm.form_fields ?? []).some(isLoginIdentityField)
-          ? {
-              ...publicForm,
-              form_fields: withLoginIdentities(publicForm.form_fields),
-            }
-          : publicForm,
-        isIntranetUser,
-        spcpSession,
-      })
+      return res.json(
+        await withTablesAnswers({
+          // Forms without login identity fields keep their response as is.
+          form: (publicForm.form_fields ?? []).some(isLoginIdentityField)
+            ? {
+                ...publicForm,
+                form_fields: withLoginIdentities(publicForm.form_fields),
+              }
+            : publicForm,
+          isIntranetUser,
+          spcpSession,
+        }),
+      )
     case FormAuthType.MyInfo: {
       if (!myInfoFields) {
         logger.error({
@@ -402,6 +425,22 @@ export const handleGetPublicForm: ControllerHandler<
       }
 
       const prefilledFields = prefilledFieldsResult.value
+      const view = await withTablesAnswers({
+        spcpSession,
+        form: {
+          ...publicForm,
+          form_fields: withLoginIdentities(
+            mergePrefilledFields(
+              form.toJSON().form_fields as FormFieldDto[],
+              prefilledFields as FormFieldDto[],
+            ),
+          ),
+        },
+        isIntranetUser,
+        myInfoChildrenBirthRecords: (
+          myInfoFields as MyInfoData
+        ).getChildrenBirthRecords(getStepOneMyInfoAttrs(form)),
+      })
 
       return res
         .cookie(
@@ -409,22 +448,7 @@ export const handleGetPublicForm: ControllerHandler<
           createMyInfoLoginCookie(myInfoFields.getUinFin()),
           MYINFO_LOGIN_COOKIE_OPTIONS,
         )
-        .json({
-          spcpSession,
-          form: {
-            ...publicForm,
-            form_fields: withLoginIdentities(
-              mergePrefilledFields(
-                form.toJSON().form_fields as FormFieldDto[],
-                prefilledFields as FormFieldDto[],
-              ),
-            ),
-          },
-          isIntranetUser,
-          myInfoChildrenBirthRecords: (
-            myInfoFields as MyInfoData
-          ).getChildrenBirthRecords(getStepOneMyInfoAttrs(form)),
-        })
+        .json(view)
     }
     default: {
       // Force TS to emit an error if the cases above are not exhaustive
