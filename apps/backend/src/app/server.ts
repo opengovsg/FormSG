@@ -6,6 +6,16 @@ import loadApp from './loaders'
 
 const logger = createLoggerWithLabel(module)
 
+process.on('unhandledRejection', (reason) => {
+  logger.error({
+    message: 'Unhandled promise rejection',
+    meta: {
+      action: 'unhandledRejection',
+    },
+    error: reason,
+  })
+})
+
 const initServer = async () => {
   const app = await loadApp()
 
