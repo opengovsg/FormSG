@@ -952,6 +952,14 @@ const validateOptionsToRecipientsMap = (
   }
   // Check if there are missing options or emails
   for (const [option, recipients] of Object.entries(optionsToRecipientsMap)) {
+    if (!option || !Array.isArray(recipients) || recipients.length <= 0) {
+      return err(
+        new MalformedParametersError(
+          CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
+        ),
+      )
+    }
+
     // Check if all recipients are valid emails
     if (
       recipients.some((recipientEmail) => !validator.isEmail(recipientEmail))
@@ -959,14 +967,6 @@ const validateOptionsToRecipientsMap = (
       return err(
         new MalformedParametersError(
           CONDITIONAL_ROUTING_INVALID_CSV_FORMAT_ERROR_MESSAGE,
-        ),
-      )
-    }
-
-    if (!option || !recipients || recipients.length <= 0) {
-      return err(
-        new MalformedParametersError(
-          CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
         ),
       )
     }
@@ -2699,6 +2699,14 @@ export const updateFormSettings = (
   | DatabaseConflictError
   | DatabasePayloadSizeError
 > => {
+  if (body.status === FormStatus.Archived) {
+    return errAsync(
+      new MalformedParametersError(
+        'Forms cannot be archived through the settings endpoint',
+      ),
+    )
+  }
+
   const resultingUrl = body.webhook?.url ?? originalForm.webhook?.url
   if (
     body.webhook?.webhookFormat !== undefined &&

@@ -1,9 +1,11 @@
 import { celebrate, Joi, Segments } from 'celebrate'
+import { Request } from 'express'
 import { ParamsDictionary } from 'express-serve-static-core'
 import { AuthedSessionData } from 'express-session'
 import { OTP_REGEX } from 'formsg-shared/constants'
 import { StatusCodes } from 'http-status-codes'
 
+import { IUserSchema } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import { attachErrorI18nByCode, buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
@@ -166,6 +168,13 @@ type apiKeyRegExpMatchArray =
       }
     })
 
+const setApiRequestUser = (
+  req: Pick<Request, 'session'>,
+  _id: IUserSchema['_id'],
+): void => {
+  req.session = { user: { _id } } as unknown as Request['session']
+}
+
 /**
  * Middleware that only allows users with a valid bearer token to pass through to the next handler
  */
@@ -210,7 +219,7 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
           .status(StatusCodes.UNAUTHORIZED)
           .json({ message: 'Invalid API key' })
       }
-      req.session.user = { _id: user._id }
+      setApiRequestUser(req, user._id)
       // TODO: update apiToken lastUsedAt in DB for the user
       return next()
     })
@@ -223,7 +232,7 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
 /**
  * Middleware that checks if user is a platform user
  */
-const isPlatformApiUser: ControllerHandler<
+export const isPlatformApiUser: ControllerHandler<
   unknown,
   unknown,
   { userEmail: string }
@@ -263,7 +272,7 @@ const isPlatformApiUser: ControllerHandler<
                 userEmail,
               },
             })
-            req.session.user = { _id: emailUser._id }
+            setApiRequestUser(req, emailUser._id)
             return next()
           })
           .mapErr((error) => {

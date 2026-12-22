@@ -37,7 +37,7 @@ export const updateSettingsValidator = celebrate({
     hasIssueNotification: Joi.boolean(),
     isEmailJsonDisabled: Joi.boolean(),
     inactiveMessage: Joi.string(),
-    status: Joi.string().valid(...Object.values(FormStatus)),
+    status: Joi.string().valid(FormStatus.Public, FormStatus.Private),
     submissionLimit: Joi.number().allow(null),
     closeAt: Joi.string().isoDate().allow(null),
     title: Joi.string(),

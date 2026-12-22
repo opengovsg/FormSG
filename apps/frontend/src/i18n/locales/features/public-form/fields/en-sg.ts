@@ -88,6 +88,19 @@ export const enSG: Fields = {
           'An SMS with a verification code was sent to you. It will be valid for 30 minutes.',
       },
     },
+    otp: {
+      required: 'OTP is required.',
+      pattern: 'Please enter a {otpLength} character OTP.',
+    },
+    submit: {
+      ariaLabel: 'Submit OTP for verification',
+      label: 'Submit',
+    },
+    emailField: {
+      verified: 'This input field has been successfully verified.',
+      requiresVerification:
+        'This is an input field which requires verification. After entering your email address, please click on the Verify button. You will receive a one-time password, which you can enter in the verification input field.',
+    },
   },
   respondentEmail: {
     title: 'Send the following emails a copy of my responses upon submission',

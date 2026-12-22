@@ -44,7 +44,7 @@ export const TemplateFormProvider = ({
 
   useEffect(() => {
     return () => {
-      document.title = 'FormSG'
+      document.title = t('features.adminForm.template.documentTitle')
     }
   }, [])
 

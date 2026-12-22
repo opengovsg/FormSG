@@ -1,7 +1,10 @@
 import {
   adaptV3ToV4,
+  MAX_V3_CHILD_FIELDS,
   MAX_V3_CHILDREN_CELLS,
+  MAX_V3_FIELDS,
   MAX_V3_TABLE_ROWS,
+  MAX_V3_TOTAL_CELLS,
 } from '../../src/adapt-v3-to-v4'
 import { FieldType, FormFieldsV3 } from '../../src/types'
 import { AddressAnswerV4 } from '../../src/types-v4'
@@ -292,6 +295,22 @@ describe('adaptV3ToV4', () => {
       }
     )
 
+    it.each([
+      ['null', null],
+      ['a string', 'row'],
+      ['a number', 3],
+      ['an array', ['a']],
+      ['a number cell', { col1: 1 }],
+      ['a null cell', { col1: null }],
+      ['a nested object cell', { col1: { value: 'a' } }],
+    ])('should reject a table whose row is %s', (_, row) => {
+      const v3 = {
+        x: { fieldType: 'table', answer: [{ col1: 'a' }, row] },
+      } as unknown as FormFieldsV3
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/expected rows of string values/)
+    })
+
     it('should accept a table at the row limit', () => {
       const v3: FormFieldsV3 = {
         x: {
@@ -371,19 +390,60 @@ describe('adaptV3ToV4', () => {
       expect(() => adaptV3ToV4(v3)).toThrow(/expected child and childFields/)
     })
 
-    // Real arrays still multiply: child.length × childFields.length entries.
-    it('should reject when child × childFields exceeds the cell limit', () => {
+    it.each([
+      [
+        'childFields has a non-string entry',
+        { child: [['Alice']], childFields: ['name', 1] },
+      ],
+      [
+        'childFields has too many entries',
+        {
+          child: [['Alice']],
+          childFields: Array.from(
+            { length: MAX_V3_CHILD_FIELDS + 1 },
+            (_, i) => `attr${i}`
+          ),
+        },
+      ],
+    ])('should reject when %s', (_, answer) => {
+      const v3 = {
+        x: { fieldType: 'children', answer },
+      } as unknown as FormFieldsV3
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/childFields strings/)
+    })
+
+    it('should reject a child with more values than childFields', () => {
       const v3: FormFieldsV3 = {
         x: {
           fieldType: 'children',
           answer: {
-            child: Array.from({ length: 101 }, () => []),
-            childFields: Array.from(
-              { length: MAX_V3_CHILDREN_CELLS / 100 },
-              (_, i) => `attr${i}`
-            ),
+            child: [['Alice', '10', 'extra']],
+            childFields: ['name', 'age'],
           },
-        } as unknown as FormFieldsV3[string],
+        },
+      }
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/more values than childFields/)
+    })
+
+    // Real arrays still multiply: child.length × childFields.length entries.
+    it('should reject when child × childFields exceeds the cell limit', () => {
+      const childFields = Array.from(
+        { length: MAX_V3_CHILD_FIELDS },
+        (_, i) => `attr${i}`
+      )
+      const v3: FormFieldsV3 = {
+        x: {
+          fieldType: 'children',
+          answer: {
+            child: Array.from(
+              { length: MAX_V3_CHILDREN_CELLS / MAX_V3_CHILD_FIELDS + 1 },
+              () => []
+            ),
+            childFields,
+          },
+        },
       }
 
       expect(() => adaptV3ToV4(v3)).toThrow(/exceeds/)
@@ -552,7 +612,7 @@ describe('adaptV3ToV4', () => {
   })
 
   describe('unknown field types', () => {
-    it('should coerce unknown field type answer to string', () => {
+    it('should reject an unknown field type', () => {
       const v3: FormFieldsV3 = {
         field1: {
           fieldType: 'unknown_type' as FieldType,
@@ -560,9 +620,84 @@ describe('adaptV3ToV4', () => {
         },
       }
 
+      expect(() => adaptV3ToV4(v3)).toThrow(/Invalid field type: unknown_type/)
+    })
+  })
+
+  describe('request budget', () => {
+    const CHILD_FIELDS = Array.from(
+      { length: MAX_V3_CHILD_FIELDS },
+      (_, i) => `attr${i}`
+    )
+    const tableAnswer = (rows: number) =>
+      Array.from({ length: rows }, () => ({ col: 'a' }))
+    const childrenAnswer = (children: number) => ({
+      child: Array.from({ length: children }, () => []),
+      childFields: CHILD_FIELDS,
+    })
+    const fields = (count: number, field: FormFieldsV3[string]): FormFieldsV3 =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, i) => [`f${i}`, field])
+      )
+
+    it('should accept a body at the field limit', () => {
+      const v3 = fields(MAX_V3_FIELDS, { fieldType: 'textfield', answer: 'a' })
+
+      expect(Object.keys(adaptV3ToV4(v3))).toHaveLength(MAX_V3_FIELDS)
+    })
+
+    it('should reject a body over the field limit', () => {
+      const v3 = fields(MAX_V3_FIELDS + 1, {
+        fieldType: 'textfield',
+        answer: 'a',
+      })
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/fields exceeds/)
+    })
+
+    it('should accept table rows summing to the total budget', () => {
+      const v3 = fields(50, { fieldType: 'table', answer: tableAnswer(1_000) })
+
       const result = adaptV3ToV4(v3)
 
-      expect(result.field1.answer).toEqual({ value: 'some value' })
+      expect(Object.keys(result.f49.answer)).toHaveLength(1_000)
+    })
+
+    it('should reject table rows summing over the total budget', () => {
+      const v3 = fields(51, { fieldType: 'table', answer: tableAnswer(1_000) })
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/table rows and children cells/)
+    })
+
+    it('should count table rows and children cells against one budget', () => {
+      const v3: FormFieldsV3 = {
+        ...fields(25, { fieldType: 'table', answer: tableAnswer(1_000) }),
+        ...Object.fromEntries(
+          Array.from({ length: 26 }, (_, i) => [
+            `c${i}`,
+            { fieldType: 'children', answer: childrenAnswer(125) },
+          ])
+        ),
+      }
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/table rows and children cells/)
+    })
+
+    it('should reject a 3MB body of maximally expanding answers', () => {
+      const answer = childrenAnswer(MAX_V3_CHILDREN_CELLS / MAX_V3_CHILD_FIELDS)
+      const answerSize = JSON.stringify({
+        fieldType: 'children',
+        answer,
+      }).length
+      const count = Math.floor((3_000_000 - 2) / (answerSize + 10)) - 1
+      const v3 = fields(count, { fieldType: 'children', answer })
+      const bodySize = JSON.stringify(v3).length
+      expect(bodySize).toBeGreaterThan(2_900_000)
+      expect(bodySize).toBeLessThan(3_000_000)
+      expect(count).toBeLessThan(MAX_V3_FIELDS)
+      expect(count * MAX_V3_CHILDREN_CELLS).toBeGreaterThan(MAX_V3_TOTAL_CELLS)
+
+      expect(() => adaptV3ToV4(v3)).toThrow(/table rows and children cells/)
     })
   })
 })
