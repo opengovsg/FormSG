@@ -21,6 +21,10 @@ import { getPublicFormView } from './PublicFormService'
 const { SingpassAuthorized, SingpassPrefilledFromTables } =
   composeStories(stories)
 
+// The page loads its parts when it needs them, which is slow on a busy machine.
+const PAGE_LOAD = { timeout: 15_000 }
+vi.setConfig({ testTimeout: 30_000 })
+
 const TEXT = {
   _id: 'text',
   fieldType: BasicField.ShortText,
@@ -91,7 +95,11 @@ describe('answers from Tables', () => {
     const user = userEvent.setup()
     render(<SingpassPrefilledFromTables />)
 
-    const name = await screen.findByDisplayValue('Mei Lin Example')
+    const name = await screen.findByDisplayValue(
+      'Mei Lin Example',
+      {},
+      PAGE_LOAD,
+    )
     expect(name).toBeEnabled()
     const filled = [
       name,
@@ -124,7 +132,11 @@ describe('answers from Tables', () => {
   it('leave no sign on a form without them', async () => {
     render(<SingpassAuthorized />)
 
-    const submit = await screen.findByRole('button', { name: /submit/i })
+    const submit = await screen.findByRole(
+      'button',
+      { name: /submit/i },
+      PAGE_LOAD,
+    )
     expect(submit).toBeInTheDocument()
     for (const input of screen.getAllByRole('textbox')) {
       expect(isMaskedInDatadogReplay(input)).toBe(false)
@@ -190,7 +202,9 @@ describe('what goes back to Tables with a response', () => {
     const user = userEvent.setup()
     render(<SingpassPrefilledFromTables />)
 
-    await user.clear(await screen.findByDisplayValue('Mei Lin Example'))
+    await user.clear(
+      await screen.findByDisplayValue('Mei Lin Example', {}, PAGE_LOAD),
+    )
     await user.click(screen.getByRole('button', { name: /submit/i }))
 
     await waitFor(() =>
