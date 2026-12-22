@@ -2842,6 +2842,18 @@ describe('submission.service', () => {
   describe('getQuarantinePresignedPostData', () => {
     const fieldId1 = new mongoose.Types.ObjectId().toHexString()
     const fieldId2 = new mongoose.Types.ObjectId().toHexString()
+    const multiFieldId = new mongoose.Types.ObjectId().toHexString()
+    const MOCK_FORM = {
+      form_fields: [
+        generateDefaultField(BasicField.Attachment, { _id: fieldId1 }),
+        generateDefaultField(BasicField.Attachment, { _id: fieldId2 }),
+        generateDefaultField(BasicField.Attachment, {
+          _id: multiFieldId,
+          allowMultiple: true,
+        }),
+        generateDefaultField(BasicField.ShortText),
+      ],
+    }
     const MOCK_ATTACHMENT_SIZES = [
       { id: fieldId1, size: 1 },
       { id: fieldId2, size: 2 },
@@ -2851,6 +2863,8 @@ describe('submission.service', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const uuid1 = expect.stringMatching(REGEX_UUID)
     const uuid2 = expect.stringMatching(REGEX_UUID)
+
+    afterEach(() => jest.restoreAllMocks())
 
     it('should return presigned post data', async () => {
       // Arrange
@@ -2867,6 +2881,7 @@ describe('submission.service', () => {
 
       // Act
       const actualResult = await getQuarantinePresignedPostData(
+        MOCK_FORM,
         MOCK_ATTACHMENT_SIZES,
       )
 
@@ -2906,6 +2921,23 @@ describe('submission.service', () => {
       ])
     })
 
+    it('should return presigned post data for indexed ids of a multi-attachment field', async () => {
+      // Arrange
+      const awsSpy = jest
+        .spyOn(s3Operations, 'createPresignedPost')
+        .mockResolvedValue({ url: 'url', fields: {} })
+
+      // Act
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
+        { id: `${multiFieldId}:0`, size: 1 },
+        { id: `${multiFieldId}:1`, size: 1 },
+      ])
+
+      // Assert
+      expect(actualResult.isOk()).toEqual(true)
+      expect(awsSpy).toHaveBeenCalledTimes(2)
+    })
+
     it('should return CreatePresignedPostError when s3Operations.createPresignedPost rejects', async () => {
       // Arrange
       const awsSpy = jest
@@ -2914,6 +2946,7 @@ describe('submission.service', () => {
 
       // Act
       const actualResult = await getQuarantinePresignedPostData(
+        MOCK_FORM,
         MOCK_ATTACHMENT_SIZES,
       )
 
@@ -2932,13 +2965,25 @@ describe('submission.service', () => {
       })
     })
 
-    it('should return InvalidFieldIdError when ids are not valid mongodb object ids', async () => {
+    it.each([
+      ['not valid mongodb object ids', 'test_file_1'],
+      [
+        'not attachment fields of the form',
+        new mongoose.Types.ObjectId().toHexString(),
+      ],
+      ['indexed but the field is not multi-attachment', `${fieldId1}:0`],
+      [
+        'kept file ids rather than uploads',
+        `${multiFieldId}:${new mongoose.Types.ObjectId().toHexString()}`,
+      ],
+    ])('should return InvalidFieldIdError when ids are %s', async (_, id) => {
       // Arrange
       const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
 
       // Act
-      const actualResult = await getQuarantinePresignedPostData([
-        { id: 'test_file_1', size: 1 },
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
+        { id: fieldId1, size: 1 },
+        { id, size: 1 },
       ])
 
       // Assert
@@ -2948,14 +2993,18 @@ describe('submission.service', () => {
     })
 
     it('should return AttachmentSizeLimitExceededError when total attachment size has exceeded 20MB', async () => {
+      // Arrange
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+
       // Act
-      const actualResult = await getQuarantinePresignedPostData([
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
         { id: fieldId1, size: 2 },
         { id: fieldId2, size: 19999999 },
       ])
 
       // Assert
       expect(actualResult.isErr()).toEqual(true)
+      expect(awsSpy).not.toHaveBeenCalled()
       expect(actualResult._unsafeUnwrapErr()).toEqual(
         new AttachmentSizeLimitExceededError(),
       )

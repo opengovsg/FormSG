@@ -9,12 +9,17 @@ import crypto from 'crypto'
 import {
   AttachmentPresignedPostDataMapType,
   AttachmentSizeMapType,
+  BasicField,
   FormResponseMode,
   SubmissionMetadata,
   SubmissionMetadataList,
   SubmissionPaymentDto,
   SubmissionType,
 } from 'formsg-shared/types'
+import {
+  isMultiAttachmentField,
+  parseAttachmentId,
+} from 'formsg-shared/utils/attachment'
 import { applyMyInfoPrefixToFormFields } from 'formsg-shared/utils/myinfo-prefix'
 import { StatusCodes } from 'http-status-codes'
 import omit from 'lodash/omit'
@@ -1152,16 +1157,33 @@ export const validateAttachments = (
   })
 }
 
+const attachmentFieldsById = (form: Pick<IPopulatedForm, 'form_fields'>) =>
+  new Map(
+    (form.form_fields ?? [])
+      .filter((field) => field.fieldType === BasicField.Attachment)
+      .map((field) => [String(field._id), isMultiAttachmentField(field)]),
+  )
+
+const isUploadForAttachmentField = (
+  id: string,
+  attachmentFields: Map<string, boolean>,
+) => {
+  const parsed = parseAttachmentId(id)
+  if (!parsed || parsed.fileId !== undefined) return false
+  const allowMultiple = attachmentFields.get(parsed.fieldId)
+  if (allowMultiple === undefined) return false
+  return parsed.index === undefined || allowMultiple
+}
+
 export const getQuarantinePresignedPostData = (
+  form: Pick<IPopulatedForm, 'form_fields'>,
   attachmentSizes: AttachmentSizeMapType[],
 ): ResultAsync<
   AttachmentPresignedPostDataMapType[],
-  CreatePresignedPostError
+  | CreatePresignedPostError
+  | InvalidFieldIdError
+  | AttachmentSizeLimitExceededError
 > => {
-  // List of attachments is looped over twice to avoid side effects of mutating variables
-  // to check if the attachment limits have been exceeded.
-
-  // Step 1: Check for the total attachment size
   const totalAttachmentSizeLimit = fileSizeLimitBytes(FormResponseMode.Encrypt)
   const totalAttachmentSize = attachmentSizes
     .map(({ size }) => size)
@@ -1169,27 +1191,29 @@ export const getQuarantinePresignedPostData = (
   if (totalAttachmentSize > totalAttachmentSizeLimit)
     return errAsync(new AttachmentSizeLimitExceededError())
 
-  const fileKeys: string[] = attachmentSizes.map(() => crypto.randomUUID()) //set fileKeys to be same for both flows
+  const attachmentFields = attachmentFieldsById(form)
+  if (
+    !attachmentSizes.every(
+      ({ id }) =>
+        isValidAttachmentId(id) &&
+        isUploadForAttachmentField(id, attachmentFields),
+    )
+  )
+    return errAsync(new InvalidFieldIdError())
 
-  // Step 2: Create presigned post data for each attachment for guardduty quarantine bucket
-  const guarddutyQuarantineBucketPost = ResultAsync.combine(
-    attachmentSizes.map(({ id, size }, index) => {
-      // Check if id is a valid ObjectId
-      if (!isValidAttachmentId(id)) return errAsync(new InvalidFieldIdError())
-
-      return createPresignedPostDataPromise({
+  return ResultAsync.combine(
+    attachmentSizes.map(({ id, size }) =>
+      createPresignedPostDataPromise({
         bucketName: AwsConfig.guarddutyQuarantineS3Bucket,
         expiresSeconds: PRESIGNED_ATTACHMENT_POST_EXPIRY_SECS,
         size,
-        key: fileKeys[index],
+        key: crypto.randomUUID(),
       }).map((presignedPostData) => ({
         id,
         presignedPostData,
-      }))
-    }),
+      })),
+    ),
   )
-
-  return guarddutyQuarantineBucketPost
 }
 
 /**
