@@ -20,10 +20,6 @@ export const StorageResponsesTab = (): JSX.Element => {
   const { data: form } = useAdminForm()
   const isArchivePending = useIsFormArchivePending(form)
 
-  if (totalResponsesCount === 0) {
-    return <EmptyResponses />
-  }
-
   if (isArchivePending) {
     return (
       <Flex
@@ -37,6 +33,10 @@ export const StorageResponsesTab = (): JSX.Element => {
         </Container>
       </Flex>
     )
+  }
+
+  if (totalResponsesCount === 0) {
+    return <EmptyResponses />
   }
 
   return secretKey ? (
