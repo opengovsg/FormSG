@@ -1,5 +1,4 @@
 import JSZip from 'jszip'
-import flattenDeep from 'lodash/flattenDeep'
 import uniq from 'lodash/uniq'
 
 // Note: Guide should be updated if the list of valid extensions is changed.
@@ -247,6 +246,9 @@ export const getInvalidFileExtensionsInZip = (
     fileEntry: JSZip.JSZipObject,
   ): Promise<Uint8Array> =>
     new Promise((resolve, reject) => {
+      if (budget.unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
+        return reject(new Error('Zip file is too large when unzipped'))
+      }
       const chunks: Uint8Array[] = []
       let entryBytes = 0
       const stream = (
@@ -295,23 +297,23 @@ export const getInvalidFileExtensionsInZip = (
     }
     const zip = await JSZip.loadAsync(bytes)
     const fileEntries = zip.filter((_relativePath, fileEntry) => !fileEntry.dir)
-    const invalidFileExtensions: (string | string[] | Promise<string[]>)[] = []
-    fileEntries.forEach((fileEntry) => {
+    const invalidFileExtensions: string[] = []
+    const nestedZips: JSZip.JSZipObject[] = []
+    for (const fileEntry of fileEntries) {
       const fileExt = getFileExtension(fileEntry.name)
       if (isInvalidFileExtension(fileExt)) {
-        return invalidFileExtensions.push(fileExt)
+        invalidFileExtensions.push(fileExt)
+      } else if (fileExt === '.zip') {
+        nestedZips.push(fileEntry)
       }
-      if (fileExt === '.zip') {
-        return invalidFileExtensions.push(
-          unzipWithinLimit(fileEntry).then((nested) =>
-            checkZipForInvalidFiles(nested, depth + 1),
-          ),
-        )
-      }
-    })
-
-    const results = await Promise.all(invalidFileExtensions)
-    return uniq(flattenDeep(results))
+    }
+    for (const fileEntry of nestedZips) {
+      const nested = await unzipWithinLimit(fileEntry)
+      invalidFileExtensions.push(
+        ...(await checkZipForInvalidFiles(nested, depth + 1)),
+      )
+    }
+    return uniq(invalidFileExtensions)
   }
   return checkZipForInvalidFiles(file, 0)
 }

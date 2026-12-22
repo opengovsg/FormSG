@@ -394,6 +394,23 @@ describe('File validation utils', () => {
       )
     })
 
+    it('should stop extracting sibling nested zips once the size limit is hit', async () => {
+      const nested = await zipOfZeros(MAX_ZIP_UNZIPPED_BYTES * 0.4)
+      const zip = new JSZip()
+      for (let i = 0; i < 4; i++) {
+        zip.file(`bomb-${i}.zip`, nested, { compression: 'DEFLATE' })
+      }
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+      const entryPrototype = Object.getPrototypeOf(zip.file('bomb-0.zip'))
+      const internalStream = jest.spyOn(entryPrototype, 'internalStream')
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file is too large when unzipped')
+      expect(internalStream).toHaveBeenCalledTimes(3)
+      internalStream.mockRestore()
+    }, 30_000)
+
     it('should accept a nested zip that unzips within the size limit', async () => {
       const zip = new JSZip().file(
         'ok.zip',
