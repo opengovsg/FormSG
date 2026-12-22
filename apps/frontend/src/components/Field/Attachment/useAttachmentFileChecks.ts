@@ -13,6 +13,7 @@ import {
 
 import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
+import { readExifOrientation } from './utils/readExifOrientation'
 import { validateAttachmentZips } from './utils/validateAttachmentZips'
 import { getReadableFileSize } from './utils'
 
@@ -96,13 +97,18 @@ export const useAttachmentFileChecks = ({
         compressTo &&
         file.size > compressTo
       ) {
-        const blob = await imageCompression(file, {
-          maxSizeMB: compressTo / MB,
-          maxWidthOrHeight: 1440,
-          initialQuality: 0.8,
-          useWebWorker: false,
-          preserveExif: true,
-        }).catch(() => null)
+        const blob = await readExifOrientation(file)
+          .then((exifOrientation) =>
+            imageCompression(file, {
+              maxSizeMB: compressTo / MB,
+              maxWidthOrHeight: 1440,
+              initialQuality: 0.8,
+              useWebWorker: false,
+              preserveExif: true,
+              exifOrientation,
+            }),
+          )
+          .catch(() => null)
         // The rejection isn't logged: it can be a DOM event holding the whole image.
         if (!blob?.size) {
           datadogLogs.logger.warn('attachment compression failed', {
