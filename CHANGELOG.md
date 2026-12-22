@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.108.0](https://github.com/opengovsg/formsg/compare/v9.107.0...v9.108.0) (2026-12-22)
+
+
+### Features
+
+* **i18n:** extract text from PreviewFormBanner, mutations (#10911) ([#10911](https://github.com/opengovsg/formsg/commit/448786d8b84e06387b6fa580fba95cb57836c5e6))
+* **i18n:** missing translation in some files (#10914) ([#10914](https://github.com/opengovsg/formsg/commit/6b939980ff85bcd0b76b664305cc055b04763ecf))
+
+
+### Bug Fixes
+
+* **admin-form:** refuse ARCHIVED status through the settings endpoint (#10901) ([#10901](https://github.com/opengovsg/formsg/commit/b3250545539f520897d12eb0eb5da0a6e9609e73))
+* **attachment:** draw an unbroken underline under "Choose file(s)" (#10912) ([#10912](https://github.com/opengovsg/formsg/commit/dce5b0be20c45ac4335485fbb957e9fcec65743a))
+* **attachments:** bound zip inspection per request (#10908) ([#10908](https://github.com/opengovsg/formsg/commit/1453be5c478efbe1df0b293727b010204ea0edd2))
+* **attachments:** show an error when image compression fails (#10890) ([#10890](https://github.com/opengovsg/formsg/commit/7b0a112428ae2e42010f915b52ec828ff1aeef7a))
+* **auth:** enforce the sgID profile expiry when selecting a profile (#10900) ([#10900](https://github.com/opengovsg/formsg/commit/590f70ff0e9cb0f92ff2559328c64b17ef4ebcbf))
+* **auth:** stop minting admin session cookies for API key requests (#10906) ([#10906](https://github.com/opengovsg/formsg/commit/c4ac47a85cb38c17139134210d20706500f3638c))
+* **express:** forward rejections from thenable handler results (#10902) ([#10902](https://github.com/opengovsg/formsg/commit/a5e7f6de84431781514793f3f8fdef38f3d16dab))
+* **logging:** redact mrf key, token and step token from logs and APM (#10905) ([#10905](https://github.com/opengovsg/formsg/commit/0cc0f58636fff922176ebfbc48a11c32a7e57b22))
+* **mrf:** return 400 when an answer has the wrong field type for logic (#10910) ([#10910](https://github.com/opengovsg/formsg/commit/10e5fc58f4a306ff20e0342c3c22f66313bfe9a8))
+* **sdk:** bound adaptV3ToV4 work per call and gate the V3 MRF shim (#10904) ([#10904](https://github.com/opengovsg/formsg/commit/bfb2264cac8f9a09557999e8699a2f3126051bd1))
+* **submission:** bound pre-auth virus scans per submission request (#10909) ([#10909](https://github.com/opengovsg/formsg/commit/1452bafea2ac43e51e4344fdc16ff466ab39ff22))
+
+
+### CI
+
+* deploy releases by image digest instead of mutable GHCR tags (#10903) ([#10903](https://github.com/opengovsg/formsg/commit/47b6c302f69d8af38ccea22b931cfae8e729f2c3))
+* shorten merge queue runs (#10913) ([#10913](https://github.com/opengovsg/formsg/commit/d59df9aebde45f6367a2365925ab096ab682cc1b))
+
 ## [9.107.0](https://github.com/opengovsg/formsg/compare/v9.106.1...v9.107.0) (2026-12-22)
 
 
