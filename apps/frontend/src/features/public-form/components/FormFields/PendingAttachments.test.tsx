@@ -362,7 +362,11 @@ describe('submitting while an attachment is still processing', () => {
     await user.click(submitButton)
     const resolveClone = pendingClone()
     await user.upload(screen.getByTestId(OTHER_FIELD_ID), smallPdf())
-    await waitFor(() => expect(fileArrayBuffer).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(fileArrayBuffer).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'form.pdf' }),
+      ),
+    )
     resolveClone(new ArrayBuffer(0))
     await screen.findByText(/there was an error reading your file/i)
     resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
