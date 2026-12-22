@@ -7182,13 +7182,15 @@ describe('admin-form.controller', () => {
 
   describe('multiple attachments flag', () => {
     it.each([
-      ['creates', false, undefined, 403],
-      ['creates', true, undefined, 200],
-      ['updates', false, false, 403],
-      ['updates', false, true, 200],
+      ['creates', false, undefined, false, 403],
+      ['creates', true, undefined, false, 200],
+      ['updates', false, false, false, 403],
+      ['updates', false, true, false, 200],
+      ['creates', true, undefined, true, 403],
+      ['updates', true, true, true, 200],
     ])(
-      '%s a multi-file field with flag=%s, saved multi-file=%s',
-      async (action, enabled, wasMultiple, status) => {
+      '%s a multi-file field with flag=%s, saved multi-file=%s, Plumber=%s',
+      async (action, enabled, wasMultiple, isPlumber, status) => {
         const user = { _id: new ObjectId(), email: 'a@example.com' }
         const field = generateDefaultField(BasicField.Attachment, {
           allowMultiple: true,
@@ -7196,6 +7198,9 @@ describe('admin-form.controller', () => {
         const form = {
           _id: new ObjectId(),
           form_fields: [{ ...field, allowMultiple: wasMultiple }],
+          webhook: {
+            url: isPlumber ? 'https://plumber.gov.sg/webhooks/abc' : '',
+          },
         } as unknown as IPopulatedForm
         MockUserService.getPopulatedUserById.mockReturnValue(
           okAsync(user as IPopulatedUser),
