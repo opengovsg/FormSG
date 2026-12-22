@@ -16,6 +16,11 @@ export type Received = {
   body: any
 }
 
+/** How Tables says that a connection does not exist. */
+export const answerDisconnected: RequestHandler = (_req, res) => {
+  res.status(404).set('X-Tables-Connection', 'none').end()
+}
+
 /** A local server in the place of Tables. */
 export const startFakeTables = async () => {
   const received: Received[] = []

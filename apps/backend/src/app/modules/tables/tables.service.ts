@@ -12,10 +12,12 @@ import {
   IPopulatedForm,
   IPopulatedUser,
   ITablesConnection,
+  ITablesDisconnection,
 } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import getFormModel from '../../models/form.server.model'
 import getTablesConnectionModel from '../../models/tables_connection.server.model'
+import getTablesDisconnectionModel from '../../models/tables_disconnection.server.model'
 import { transformMongoError } from '../../utils/handle-mongo-error'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { PossibleDatabaseError } from '../core/core.errors'
@@ -31,6 +33,7 @@ import { isTablesOn } from './tables.flag'
 const logger = createLoggerWithLabel(module)
 const FormModel = getFormModel(mongoose)
 const TablesConnection = getTablesConnectionModel(mongoose)
+const TablesDisconnection = getTablesDisconnectionModel(mongoose)
 
 const fromDatabase = <T>(
   promise: Promise<T>,
@@ -46,22 +49,30 @@ const fromDatabase = <T>(
   })
 
 /**
- * Email mode forms save no responses. A form that takes payments has a
- * response only once the payment is confirmed, when its answers are encrypted.
+ * A form that takes payments has a response only once the payment is
+ * confirmed, when its answers are encrypted.
  */
-const canConnect = (
-  form: Pick<IPopulatedForm, '_id' | 'admin' | 'responseMode'> &
+export const takesPayments = (
+  form: Pick<IPopulatedForm, '_id'> &
     Partial<Pick<IEncryptedForm, 'payments_field' | 'payments_channel'>>,
+): boolean =>
+  !!form.payments_field?.enabled &&
+  form.payments_channel?.channel === PaymentChannel.Stripe
+
+/** Whether Tables exists for this form. Email mode forms save no responses. */
+export const isTablesOnForForm = (
+  form: Pick<IPopulatedForm, '_id' | 'admin' | 'responseMode'>,
   growthbook?: GrowthBook,
-) =>
+): boolean =>
   [FormResponseMode.Encrypt, FormResponseMode.Multirespondent].includes(
     form.responseMode,
-  ) &&
-  !(
-    form.payments_field?.enabled &&
-    form.payments_channel?.channel === PaymentChannel.Stripe
-  ) &&
-  isTablesOn(growthbook, form.admin, String(form._id))
+  ) && isTablesOn(growthbook, form.admin, String(form._id))
+
+const canConnect = (
+  form: Parameters<typeof isTablesOnForForm>[0] &
+    Parameters<typeof takesPayments>[0],
+  growthbook?: GrowthBook,
+) => !takesPayments(form) && isTablesOnForForm(form, growthbook)
 
 /** The forms that the user can edit and connect, last edited first. */
 export const listForms = (
@@ -149,13 +160,82 @@ export const connectForm = (
     'connectForm',
   )
 
+const isDuplicateKeyError = (error: unknown) =>
+  (error as { code?: unknown } | undefined)?.code === 11000
+
+/**
+ * Ends this connection of the form and no other. Naming it keeps a late request
+ * from ending a newer one.
+ *
+ * @param disconnectedBy who did it in FormSG. Left out when Tables did, which
+ * then does not have to be told.
+ */
 export const disconnectForm = (
   formId: string,
   connectionId: string,
+  disconnectedBy?: string,
+): ResultAsync<void, PossibleDatabaseError> => {
+  const end = async () => {
+    const connection = await TablesConnection.findOne({
+      _id: formId,
+      connectionId,
+    }).lean()
+    if (connection) {
+      // First, so that it cannot be lost. Whoever is first is remembered.
+      await TablesDisconnection.updateOne(
+        { _id: formId, connectionId: { $ne: connectionId } },
+        {
+          connectionId,
+          databaseName: connection.database.name,
+          disconnectedAt: new Date(),
+          disconnectedBy: disconnectedBy ?? null,
+          isTablesTold: !disconnectedBy,
+        },
+        { upsert: true },
+      ).catch((error) => {
+        if (!isDuplicateKeyError(error)) return Promise.reject(error)
+      })
+      await TablesConnection.deleteOne({ _id: formId, connectionId })
+    }
+    if (!disconnectedBy) {
+      await TablesDisconnection.updateOne(
+        { _id: formId, connectionId },
+        { isTablesTold: true },
+      )
+    }
+  }
+  return fromDatabase(end(), 'disconnectForm')
+}
+
+export type ConnectionState = {
+  connection?: ITablesConnection
+  /** The last one that ended. Only without a connection. */
+  disconnection?: ITablesDisconnection
+}
+
+export const getConnectionState = (
+  formId: string,
+): ResultAsync<ConnectionState, PossibleDatabaseError> => {
+  const read = async (): Promise<ConnectionState> => {
+    const connection = await TablesConnection.findById(formId).lean()
+    if (connection) return { connection }
+    const disconnection = await TablesDisconnection.findById(formId).lean()
+    return disconnection ? { disconnection } : {}
+  }
+  return fromDatabase(read(), 'getConnectionState')
+}
+
+export const renameDatabase = (
+  formId: string,
+  connectionId: string,
+  name: string,
 ): ResultAsync<unknown, PossibleDatabaseError> =>
   fromDatabase(
-    TablesConnection.deleteOne({ _id: formId, connectionId }).exec(),
-    'disconnectForm',
+    TablesConnection.updateOne(
+      { _id: formId, connectionId },
+      { 'database.name': name },
+    ).exec(),
+    'renameDatabase',
   )
 
 export const findConnection = (

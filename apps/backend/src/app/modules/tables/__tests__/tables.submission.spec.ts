@@ -30,6 +30,7 @@ import responseExample from './examples/response.json'
 import step1Example from './examples/step-1.json'
 import step2Example from './examples/step-2.json'
 import {
+  answerDisconnected,
   captureLogs,
   setTablesUrl,
   startFakeTables,
@@ -532,7 +533,7 @@ describe('sending responses to Tables', () => {
     it('should disconnect the form and stop sending', async () => {
       const form = await insertStorageForm()
       await connect(form._id)
-      tables.answerWith((_req, res) => res.status(404).end())
+      tables.answerWith(answerDisconnected)
 
       await submit(form)
       await waitUntil(
@@ -544,14 +545,27 @@ describe('sending responses to Tables', () => {
       expect(tables.received).toHaveLength(1)
     })
 
+    it('should stay connected after a 404 that is not from Tables', async () => {
+      const form = await insertStorageForm()
+      await connect(form._id)
+      tables.answerWith((_req, res) => res.status(404).end())
+
+      await submit(form)
+      const delivery = await finishedDelivery()
+
+      expect(delivery).toMatchObject({ outcome: 'not_sent', status: 404 })
+      await settle()
+      expect(await TablesConnection.countDocuments()).toBe(1)
+    })
+
     it('should not end a newer connection', async () => {
       const form = await insertStorageForm()
       await connect(form._id)
-      tables.answerWith((_req, res) => {
+      tables.answerWith((req, res, next) => {
         void TablesConnection.updateOne(
           { _id: form._id },
           { connectionId: NEWER_CONNECTION_ID },
-        ).then(() => res.status(404).end())
+        ).then(() => answerDisconnected(req, res, next))
       })
 
       await submit(form)

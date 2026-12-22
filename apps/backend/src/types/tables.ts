@@ -14,6 +14,19 @@ export interface ITablesConnection {
 
 export type ITablesConnectionModel = Model<ITablesConnection>
 
+/** The last connection that a form had, kept to show that it has ended. */
+export interface ITablesDisconnection {
+  _id: IFormSchema['_id']
+  connectionId: string
+  databaseName: string
+  disconnectedAt: Date
+  /** Email of the person who ended it in FormSG. None if Tables did. */
+  disconnectedBy: string | null
+  isTablesTold: boolean
+}
+
+export type ITablesDisconnectionModel = Model<ITablesDisconnection>
+
 export enum TablesDeliveryType {
   Response = 'response',
   Test = 'test',
