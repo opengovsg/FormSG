@@ -41,22 +41,32 @@ describe('Calendar', () => {
   })
 
   it.each([
-    { month: 'February 2026', value: new Date(2026, 1, 15), weeks: 4 },
-    { month: 'December 2026', value: new Date(2026, 11, 15), weeks: 5 },
-    { month: 'August 2026', value: new Date(2026, 7, 15), weeks: 6 },
+    {
+      month: 'February 2026',
+      value: new Date(2026, 1, 15),
+      last: 'Sat Mar 14 2026',
+    },
+    {
+      month: 'December 2026',
+      value: new Date(2026, 11, 15),
+      last: 'Sat Jan 09 2027',
+    },
+    {
+      month: 'August 2026',
+      value: new Date(2026, 7, 15),
+      last: 'Sat Sep 05 2026',
+    },
   ])(
-    'keeps $month six weeks tall with empty rows',
-    ({ month, value, weeks }) => {
+    "keeps $month six weeks tall with next month's days",
+    ({ month, value, last }) => {
       renderCalendar({ value })
       const grid = screen.getByRole('table', { name: month })
 
-      // Day names plus six week rows, whatever the month
+      // Day names plus six full weeks of dates, whatever the month
       expect(within(grid).getAllByRole('row', { hidden: true })).toHaveLength(7)
-      // Screen readers skip the empty rows, which hold no dates
-      expect(within(grid).getAllByRole('row')).toHaveLength(weeks + 1)
-      expect(
-        within(grid).getAllByRole('button', { hidden: true }),
-      ).toHaveLength(weeks * 7)
+      const dates = within(grid).getAllByRole('button', { hidden: true })
+      expect(dates).toHaveLength(42)
+      expect(dates[41]).toHaveAccessibleName(last)
     },
   )
 })
