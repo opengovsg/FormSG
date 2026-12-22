@@ -12,7 +12,7 @@ function promisifyFile(obj: FileReader): Promise<ArrayBuffer> {
   })
 }
 
-const fileArrayBuffer = async (file: Blob): Promise<ArrayBuffer> => {
+const fileArrayBuffer = async (file: File): Promise<ArrayBuffer> => {
   let buffer
   if (file.arrayBuffer) {
     buffer = await file.arrayBuffer()
