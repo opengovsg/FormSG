@@ -40,7 +40,7 @@ export interface SecretKeyFormModalProps extends Pick<
   modalActionText: string
   submitButtonText: string
   onSubmit: (secretKeyFormInputs: SecretKeyFormInputs) => void
-  activationSource?: 'Settings' | 'Share'
+  activationSource?: 'Settings' | 'Share' | 'Navbar'
   activationFormId?: string
   hasAck?: boolean
   /** Shown above the title, e.g. the progress indicator. */

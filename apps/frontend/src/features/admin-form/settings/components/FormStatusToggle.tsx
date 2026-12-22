@@ -62,7 +62,7 @@ export const FormStatusBanner = ({
 
 interface FormStatusToggleProps {
   formId?: string
-  source?: 'Settings' | 'Share'
+  source?: 'Settings' | 'Share' | 'Navbar'
   onNavigateToFix?: () => void
 }
 

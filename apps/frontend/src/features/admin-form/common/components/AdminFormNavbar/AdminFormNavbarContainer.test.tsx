@@ -5,7 +5,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { featureFlags } from 'formsg-shared/constants'
-import { FormId, FormStatus, Language } from 'formsg-shared/types'
+import {
+  AdminFormDto,
+  FormId,
+  FormResponseMode,
+  FormStatus,
+  Language,
+} from 'formsg-shared/types'
 
 import i18n from '~/i18n/i18n'
 import { createMockForm } from '~/mocks/msw/handlers/admin-form/form'
@@ -14,6 +20,7 @@ import { theme } from '~/theme'
 
 import { adminFormKeys } from '~features/admin-form/common/queries'
 import { adminFormSettingsKeys } from '~features/admin-form/settings/queries'
+import * as settingsService from '~features/admin-form/settings/SettingsService'
 import { userKeys } from '~features/user/queries'
 
 import { AdminFormNavbarContainer } from './AdminFormNavbarContainer'
@@ -28,9 +35,11 @@ const formId = '620115cf3bc125001349fa01' as FormId
 const renderNavbar = ({
   status,
   flagOn = true,
+  formOverrides = {},
 }: {
   status: FormStatus
   flagOn?: boolean
+  formOverrides?: Partial<AdminFormDto>
 }) => {
   flags.set(featureFlags.openCloseNavBar, flagOn)
   const client = new QueryClient({
@@ -38,7 +47,7 @@ const renderNavbar = ({
       queries: { staleTime: Infinity, retry: false, refetchOnMount: false },
     },
   })
-  const form = createMockForm({ _id: formId, status }).form
+  const form = createMockForm({ _id: formId, status, ...formOverrides }).form
   client.setQueryData(userKeys.base, MOCK_USER)
   client.setQueryData(adminFormKeys.id(formId), form)
   client.setQueryData(adminFormSettingsKeys.id(formId), form)
@@ -87,5 +96,49 @@ describe('form status in the admin form navbar', () => {
     expect(
       screen.getByRole('button', { name: 'Open', ...desktop }),
     ).toBeInTheDocument()
+  })
+
+  it('lets an editor close the form from the navbar', async () => {
+    const updateStatus = vi
+      .spyOn(settingsService, 'updateFormStatus')
+      .mockResolvedValue(
+        createMockForm({ _id: formId, status: FormStatus.Private }).form,
+      )
+    const { user } = renderNavbar({ status: FormStatus.Public })
+
+    await user.click(screen.getByRole('button', { name: 'Open', ...desktop }))
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Toggle form status',
+        ...desktop,
+      }),
+    )
+
+    expect(
+      await screen.findByRole('button', { name: 'Closed', ...desktop }),
+    ).toBeInTheDocument()
+    expect(updateStatus).toHaveBeenCalledWith(formId, FormStatus.Private)
+  })
+
+  it('asks an editor for the secret key when opening a storage form', async () => {
+    const { user } = renderNavbar({
+      status: FormStatus.Private,
+      formOverrides: {
+        responseMode: FormResponseMode.Encrypt,
+        publicKey: 'mock-public-key',
+      } as Partial<AdminFormDto>,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Closed', ...desktop }))
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Toggle form status',
+        ...desktop,
+      }),
+    )
+
+    expect(
+      await screen.findByText('Enter your secret key to activate your form.'),
+    ).toBeVisible()
   })
 })

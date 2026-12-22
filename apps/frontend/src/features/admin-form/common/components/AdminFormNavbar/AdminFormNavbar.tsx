@@ -247,7 +247,10 @@ export const AdminFormNavbar = ({
           </Flex>
           <ButtonGroup spacing="0.5rem" isDisabled={!formInfo}>
             {showFormStatus && formInfo && (
-              <NavbarFormStatus status={formInfo.status} />
+              <NavbarFormStatus
+                formId={formInfo._id}
+                status={formInfo.status}
+              />
             )}
             <Tooltip label={t('features.adminForm.navbar.manageCollaborators')}>
               <IconButton
