@@ -494,6 +494,7 @@ export const PreviewFormProvider = ({
     stepToastIdRef.current = toast({
       description: t('features.adminForm.preview.previewingStep', {
         step: getPreviewStepLabel(
+          t,
           formWorkflow[currentWorkflowStepNumber],
           currentWorkflowStepNumber,
         ),
@@ -505,6 +506,7 @@ export const PreviewFormProvider = ({
     defaultFormValues,
     formMethods,
     toast,
+    t,
   ])
 
   if (isNotFormId) {

@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
+import { TFunction } from 'i18next'
 
 export const PREVIEW_STEP_PARAM = 'step'
 
@@ -39,6 +40,15 @@ export const usePreviewStep = (stepCount: number) => {
 }
 
 export const getPreviewStepLabel = (
+  t: TFunction,
   step: { step_name?: string },
   index: number,
-): string => `Step ${index + 1}${step.step_name ? `: ${step.step_name}` : ''}`
+): string => {
+  const stepNumber = index + 1
+  return step.step_name
+    ? t('features.adminForm.preview.stepLabelWithName', {
+        stepNumber,
+        stepName: step.step_name,
+      })
+    : t('features.adminForm.preview.stepLabel', { stepNumber })
+}

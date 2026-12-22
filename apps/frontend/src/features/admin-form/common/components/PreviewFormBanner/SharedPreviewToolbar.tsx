@@ -54,7 +54,7 @@ export const SharedPreviewToolbar = ({
       ? []
       : (workflow ?? []).map((step, index) => ({
           value: String(index),
-          label: getPreviewStepLabel(step, index),
+          label: getPreviewStepLabel(t, step, index),
         }))
   const [group, setGroup] = useState<'form' | 'email' | null>(null)
   const mobile = useIsMobile()
