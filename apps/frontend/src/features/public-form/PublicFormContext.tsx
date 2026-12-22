@@ -44,6 +44,8 @@ export interface DraftSubmission {
     If it has changed, the saved field value will not be used.
   */
   fieldDefinitionsChecksum: Record<string, string> | null
+  /** The questions that a person saw an answer from Tables in. */
+  fromTables?: { person: string; questionIds: string[] }
 }
 
 export interface PublicFormContextProps

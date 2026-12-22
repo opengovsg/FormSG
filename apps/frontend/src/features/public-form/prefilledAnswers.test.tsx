@@ -1,13 +1,19 @@
 import { composeStories } from '@storybook/react-vite'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { BasicField, FormFieldDto, FormResponseMode } from 'formsg-shared/types'
+import {
+  BasicField,
+  FormFieldDto,
+  FormResponseMode,
+  PublicFormViewDto,
+} from 'formsg-shared/types'
 
 import { getDatadogActionName, isMaskedInDatadogReplay } from '~/test-utils'
 
 import { ApiService } from '~services/ApiService'
 
+import { getFilledIn } from './utils/prefilledAnswers'
 import * as stories from './PublicFormPage.stories'
 import { getInitialFormValues } from './PublicFormProvider'
 import { getPublicFormView } from './PublicFormService'
@@ -124,6 +130,87 @@ describe('answers from Tables', () => {
       expect(isMaskedInDatadogReplay(input)).toBe(false)
     }
     expect(document.body).not.toHaveTextContent(/Tables|prefill/i)
+  })
+})
+
+describe('what goes back to Tables with a response', () => {
+  const prefilledRecord = { record: 'signed', person: 'me' }
+  const seen = (options: Partial<Parameters<typeof getFilledIn>[0]> = {}) =>
+    getFilledIn({
+      formFields: [TEXT],
+      prefilledAnswers: { text: 'From Tables' },
+      prefilledRecord,
+      initialValues: { text: 'From Tables' },
+      draftResponses: {},
+      ...options,
+    })?.questionIds
+
+  it('is nothing when a response adds a row', () => {
+    expect(seen({ prefilledRecord: undefined })).toBeUndefined()
+  })
+
+  it('names the answers that the respondent saw', () => {
+    expect(seen()).toEqual(['text'])
+    // Something else filled in the field.
+    expect(seen({ initialValues: { text: 'From the address' } })).toEqual([])
+    expect(
+      seen({ prefilledAnswers: undefined, initialValues: { text: '' } }),
+    ).toEqual([])
+  })
+
+  it('remembers an answer that they removed before they saved a draft', () => {
+    const cleared = {
+      initialValues: { text: '' },
+      draftResponses: { text: '' },
+    }
+    const draft = { person: 'me', questionIds: ['text'] }
+
+    expect(seen({ ...cleared, draft })).toEqual(['text'])
+    // Typed before Tables had an answer, or by someone else.
+    expect(seen(cleared)).toEqual([])
+    expect(
+      seen({ ...cleared, draft: { ...draft, person: 'someone else' } }),
+    ).toEqual([])
+    // The question has changed since, so the draft gives no answer to it.
+    expect(seen({ ...cleared, draftResponses: {}, draft })).toEqual([])
+  })
+
+  it('is sent with the response', async () => {
+    // The story's mock adds required fields after those from Tables.
+    const { get } = ApiService
+    vi.spyOn(ApiService, 'get').mockImplementation(async (...request) => {
+      const response = await get(...request)
+      const { form } = (response.data ?? {}) as Partial<PublicFormViewDto>
+      form?.form_fields?.splice(7)
+      return response as never
+    })
+    const post = vi
+      .spyOn(ApiService, 'post')
+      .mockResolvedValue({ data: { submissionId: 'one', timestamp: 1 } })
+    const user = userEvent.setup()
+    render(<SingpassPrefilledFromTables />)
+
+    await user.clear(await screen.findByDisplayValue('Mei Lin Example'))
+    await user.click(screen.getByRole('button', { name: /submit/i }))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        expect.stringContaining('/submissions/storage'),
+        expect.anything(),
+        expect.anything(),
+      ),
+    )
+    const [, formData] = post.mock.calls.find(([url]) =>
+      url.includes('/submissions/storage'),
+    )!
+    const body = JSON.parse(String((formData as FormData).get('body')))
+    expect(body.responses[0]).toMatchObject({ answer: '' })
+    expect(body.tablesPrefill).toEqual({
+      record: 'signed.record',
+      questionIds: body.responses
+        .slice(0, 6)
+        .map(({ _id }: { _id: string }) => _id),
+    })
   })
 })
 

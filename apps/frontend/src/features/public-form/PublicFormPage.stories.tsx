@@ -516,6 +516,8 @@ const ANSWERS_IN_TABLES = [
   ['Vegetarian', 'Halal'],
 ]
 
+const RECORD_FROM_TABLES = { record: 'signed.record', person: 'one-person' }
+
 /** The last field has no answer in Tables, or one that does not fit. */
 export const SingpassPrefilledFromTables = Template.bind({})
 SingpassPrefilledFromTables.storyName = 'Singpass/Prefilled from Tables'
@@ -540,6 +542,7 @@ SingpassPrefilledFromTables.parameters = {
                 answer,
               ]),
             ),
+            prefilledRecord: RECORD_FROM_TABLES,
           },
         }),
         ...DEFAULT_MSW_HANDLERS,
@@ -576,6 +579,11 @@ SingpassPrefilledFromTablesSavesOnlyChanges.play = async ({
       | undefined
     await expect(draft?.draftResponses).toEqual({
       [FIELDS_IN_TABLES[1]._id]: '5',
+    })
+    // Which answers they saw, and none of them.
+    await expect(draft?.fromTables).toEqual({
+      person: RECORD_FROM_TABLES.person,
+      questionIds: ANSWERS_IN_TABLES.map((_, at) => FIELDS_IN_TABLES[at]._id),
     })
     await expect(JSON.stringify(draft)).not.toContain('Mei Lin')
   })

@@ -90,6 +90,16 @@ export type TablesPrefillDto = {
  */
 export type TablesPrefilledAnswers = Record<string, string | string[]>
 
+/** Which questions Tables filled in. Only the server can make or read it. */
+export type TablesPrefillRecord = {
+  record: string
+  /**
+   * Stands for this person in this prefill, and says nothing else. A draft that
+   * someone else left in the same browser has another.
+   */
+  person: string
+}
+
 /**
  * What the browser gives back with a response, so that an answer that the
  * respondent removed can be told from one that they never saw.

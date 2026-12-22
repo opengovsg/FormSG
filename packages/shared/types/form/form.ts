@@ -35,7 +35,7 @@ import {
   StrippedFormWorkflowDto,
 } from './workflow'
 import { ErrorCode } from '../errorCodes'
-import { TablesPrefilledAnswers } from '../tables'
+import { TablesPrefilledAnswers, TablesPrefillRecord } from '../tables'
 
 import type { Schema } from 'mongoose'
 
@@ -493,7 +493,7 @@ export type PublicFormViewDto = {
   /** Missing whenever there are none, whatever the reason. */
   prefilledAnswers?: TablesPrefilledAnswers
   /** To give back with a response that updates a row in Tables. */
-  prefilledRecord?: string
+  prefilledRecord?: TablesPrefillRecord
 }
 
 export type PreviewFormViewDto = Pick<PublicFormViewDto, 'form' | 'spcpSession'>

@@ -4,7 +4,11 @@ import {
   MULTIRESPONDENT_FORM_SUBMISSION_VERSION,
   VIRUS_SCANNER_SUBMISSION_VERSION,
 } from 'formsg-shared/constants'
-import { SubmitFormIssueBodyDto, SuccessMessageDto } from 'formsg-shared/types'
+import {
+  SubmitFormIssueBodyDto,
+  SuccessMessageDto,
+  TablesFilledIn,
+} from 'formsg-shared/types'
 import {
   AttachmentPresignedPostDataMapType,
   AttachmentSizeMapType,
@@ -219,6 +223,8 @@ export type SubmitEmailFormArgs = {
   responseMetadata?: ResponseMetadata
   respondentEmails?: string[]
   selectedFormLanguage?: Language
+  /** Sent only with a new response that is not in email mode. */
+  tablesPrefill?: TablesFilledIn
 }
 
 export type SubmitStorageFormArgs = SubmitEmailFormArgs & {
@@ -305,6 +311,7 @@ export const submitStorageModeFormWithFetch = async ({
   payments,
   respondentEmails,
   fieldIdToQuarantineKeyMap,
+  tablesPrefill,
 }: SubmitStorageFormWithVirusScanningArgs) => {
   const filteredInputs = filterHiddenInputs({
     formFields,
@@ -316,6 +323,7 @@ export const submitStorageModeFormWithFetch = async ({
     {
       formFields,
       formInputs: filteredInputs,
+      tablesPrefill,
       responseMetadata,
       paymentReceiptEmail,
       paymentProducts,
@@ -360,6 +368,7 @@ export const submitStorageModeForm = async ({
   respondentEmails,
   fieldIdToQuarantineKeyMap,
   selectedFormLanguage = Language.ENGLISH,
+  tablesPrefill,
 }: SubmitStorageFormWithVirusScanningArgs) => {
   const filteredInputs = filterHiddenInputs({
     formFields,
@@ -371,6 +380,7 @@ export const submitStorageModeForm = async ({
     {
       formFields,
       formInputs: filteredInputs,
+      tablesPrefill,
       responseMetadata,
       paymentReceiptEmail,
       paymentProducts,
@@ -451,6 +461,7 @@ export const submitMultirespondentForm = async ({
   paymentReceiptEmail,
   paymentProducts,
   payments,
+  tablesPrefill,
 }: SubmitMultirespondentFormWithVirusScanningArgs) => {
   const filteredInputs = filterHiddenInputs({
     formFields,
@@ -462,6 +473,7 @@ export const submitMultirespondentForm = async ({
     {
       formFields,
       formInputs: filteredInputs,
+      tablesPrefill,
       responseMetadata,
       version: MULTIRESPONDENT_FORM_SUBMISSION_VERSION,
       respondentEmails: respondentEmails,

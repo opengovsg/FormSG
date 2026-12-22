@@ -188,7 +188,8 @@ describe('responses that update a row in Tables', () => {
     const { body } = await supertest(app)
       .get(`/forms/${_id}`)
       .set('Cookie', cookies)
-    return { record: body.prefilledRecord as string, body }
+    const { record, person } = body.prefilledRecord ?? {}
+    return { record: record as string, person: person as string, body }
   }
 
   const ANSWERS: Record<string, string | string[]> = {
@@ -380,9 +381,10 @@ describe('responses that update a row in Tables', () => {
     it('should be none without a record of this form, prefill and person', async () => {
       const form = await insertForm()
       logIn(OTHER_NRIC)
-      const { record: ofAnother } = await open(form)
+      const { record: ofAnother, person: another } = await open(form)
       logIn(NRIC)
-      const { record } = await open(form)
+      const { record, person } = await open(form)
+      expect(person).not.toBe(another)
       const [content, signature] = record.split('.')
       const forged = Buffer.from(
         JSON.stringify({ questionIds: ALL, madeAt: Date.now() }),
@@ -393,6 +395,7 @@ describe('responses that update a row in Tables', () => {
         `${forged}.${signature}`,
         content,
         `${content}.`,
+        `.${person}`,
         'nothing',
       ]
       for (const [index, record] of records.entries()) {
@@ -459,8 +462,10 @@ describe('responses that update a row in Tables', () => {
     const form = await insertForm()
     logIn(NRIC)
 
-    const { record } = await open(form)
+    const { record, person } = await open(form)
 
+    expect(person).toMatch(/^[\w-]{43}$/)
+    expect((await open(form)).person).toBe(person)
     const content = Buffer.from(record.split('.')[0], 'base64url').toString()
     expect(JSON.parse(content)).toEqual({
       questionIds: [NAME, ROLE, DIET, ABOUT],

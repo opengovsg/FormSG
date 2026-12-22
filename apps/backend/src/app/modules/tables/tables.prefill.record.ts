@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { TablesPrefillRecord } from 'formsg-shared/types'
 
 import config from '../../config/config'
 import { spcpMyInfoConfig } from '../../config/features/spcp-myinfo.config'
@@ -12,7 +13,7 @@ const SIGNING_KEY = createHmac('sha256', config.sessionSecret)
 type RecordOwner = { formId: string; prefillId: string; nric: string }
 type RecordContent = { questionIds: string[]; madeAt: number }
 
-const sign = ({ formId, prefillId, nric }: RecordOwner, content: string) =>
+const sign = ({ formId, prefillId, nric }: RecordOwner, content = '') =>
   createHmac('sha256', SIGNING_KEY)
     .update(JSON.stringify([formId, prefillId, nric, content]))
     .digest()
@@ -24,14 +25,17 @@ const sign = ({ formId, prefillId, nric }: RecordOwner, content: string) =>
 export const makePrefillRecord = (
   owner: RecordOwner,
   questionIds: string[],
-): string => {
+): TablesPrefillRecord => {
   const content = Buffer.from(
     JSON.stringify({
       questionIds,
       madeAt: Date.now(),
     } satisfies RecordContent),
   ).toString('base64url')
-  return `${content}.${sign(owner, content).toString('base64url')}`
+  return {
+    record: `${content}.${sign(owner, content).toString('base64url')}`,
+    person: sign(owner).toString('base64url'),
+  }
 }
 
 /**
@@ -43,6 +47,7 @@ export const readPrefillRecord = (
   record: string,
 ): string[] => {
   const [content, signature = ''] = record.split('.')
+  if (!content) return []
   const [given, expected] = [
     Buffer.from(signature, 'base64url'),
     sign(owner, content),

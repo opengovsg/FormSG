@@ -12,7 +12,7 @@ import { encode as encodeBase64 } from '@stablelib/base64'
 import { chain, forOwn, isEmpty, keyBy, omit, pick } from 'lodash'
 
 import { E2EE_SUBMISSION_VERSION } from 'formsg-shared/constants'
-import { ProductItem } from 'formsg-shared/types'
+import { ProductItem, TablesFilledIn } from 'formsg-shared/types'
 import {
   BasicField,
   FormFieldDto,
@@ -106,6 +106,7 @@ type CreateStorageSubmissionFormDataArgs = CreateEmailSubmissionFormDataArgs & {
   paymentProducts?: ProductItem[]
   payments?: PaymentFieldsDto
   version: number
+  tablesPrefill?: TablesFilledIn
 }
 
 type CreateMultirespondentSubmissionFormDataArgs =
@@ -116,6 +117,7 @@ type CreateMultirespondentSubmissionFormDataArgs =
     paymentReceiptEmail?: string
     paymentProducts?: ProductItem[]
     payments?: PaymentFieldsDto
+    tablesPrefill?: TablesFilledIn
   }
 
 /**

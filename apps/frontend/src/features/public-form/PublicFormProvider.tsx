@@ -96,7 +96,7 @@ import {
   decryptSubmission,
 } from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
-import { toFieldValue } from './utils/prefilledAnswers'
+import { getFilledIn, toFieldValue } from './utils/prefilledAnswers'
 import {
   getDraftToSave,
   getRestoreDraftFormValues,
@@ -1076,6 +1076,30 @@ export const PublicFormProvider = ({
     isSaveDraftEnabled,
   ])
 
+  const tablesPrefill = useMemo(
+    () =>
+      previousSubmissionId
+        ? undefined
+        : getFilledIn({
+            formFields,
+            prefilledAnswers,
+            prefilledRecord: data?.prefilledRecord,
+            initialValues: defaultFormValues,
+            draftResponses: isSaveDraftEnabled ? draftResponsesToRestore : {},
+            draft: draftSubmission?.fromTables,
+          }),
+    [
+      previousSubmissionId,
+      formFields,
+      prefilledAnswers,
+      data?.prefilledRecord,
+      defaultFormValues,
+      isSaveDraftEnabled,
+      draftResponsesToRestore,
+      draftSubmission?.fromTables,
+    ],
+  )
+
   const formMethods = useForm<FormFieldValues>({
     defaultValues: defaultFormValues,
     mode: 'onTouched',
@@ -1104,7 +1128,16 @@ export const PublicFormProvider = ({
       formFields,
     })
 
-    setDraftSubmission(draftToSave)
+    setDraftSubmission({
+      ...draftToSave,
+      ...(tablesPrefill &&
+        data?.prefilledRecord && {
+          fromTables: {
+            person: data.prefilledRecord.person,
+            questionIds: tablesPrefill.questionIds,
+          },
+        }),
+    })
 
     // Prevent restore toast from showing if the draft is created in the same session.
     hasShownRestoredDraftToast.current = true
@@ -1178,6 +1211,7 @@ export const PublicFormProvider = ({
         },
         respondentEmails: respondentEmails,
         selectedFormLanguage: selectedLanguage,
+        tablesPrefill,
       }
 
       const logMeta = {
@@ -1537,6 +1571,7 @@ export const PublicFormProvider = ({
       showErrorToast,
       getCaptchaResponse,
       previousSubmissionId,
+      tablesPrefill,
       updateMultirespondentSubmissionMutation,
       submitMultirespondentFormMutation,
       submitEmailModeFormFetchMutation,
