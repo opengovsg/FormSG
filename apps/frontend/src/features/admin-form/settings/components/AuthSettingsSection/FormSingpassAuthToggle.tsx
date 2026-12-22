@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { FormAuthType, FormSettings } from 'formsg-shared/types'
 
@@ -18,6 +19,9 @@ export const FormSingpassAuthToggle = ({
   settings,
   isDisabled,
 }: FormSingpassAuthToggleProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.settings.singpass.authToggle',
+  })
   const isSingpassAuthEnabled =
     settings && settings?.authType !== FormAuthType.NIL
 
@@ -38,8 +42,8 @@ export const FormSingpassAuthToggle = ({
       isDisabled={isDisabled}
       isLoading={!settings || mutateFormAuthType.isLoading}
       isChecked={isSingpassAuthEnabled}
-      label="Enable Singpass authentication"
-      description={`Respondents must log in with Singpass before filling in your form. [Learn more](${GUIDE_SPCP_ESRVCID})`}
+      label={t('label')}
+      description={t('description', { link: GUIDE_SPCP_ESRVCID })}
       onChange={handleToggleSingpassAuth}
     />
   )
