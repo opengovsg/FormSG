@@ -140,7 +140,7 @@ export const EditTable = ({ field }: EditTableProps): JSX.Element => {
         <Textarea {...register('description')} />
         <FormErrorMessage>{errors?.description?.message}</FormErrorMessage>
       </FormControl>
-      <Stack spacing="2rem">
+      <Stack spacing="1.5rem">
         <FormControl
           isRequired
           isReadOnly={isLoading}
