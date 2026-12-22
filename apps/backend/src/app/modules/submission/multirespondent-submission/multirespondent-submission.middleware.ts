@@ -1,4 +1,8 @@
-import type { FieldResponsesV4, FieldResponseV4 } from '@opengovsg/formsg-sdk'
+import {
+  ADDRESS_SUBFIELD_KEYS,
+  type FieldResponsesV4,
+  type FieldResponseV4,
+} from '@opengovsg/formsg-sdk'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
@@ -143,12 +147,51 @@ import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
 
+const answerEntriesSchema = Joi.object().pattern(
+  Joi.string(),
+  Joi.object({ value: Joi.object().required() }).unknown(),
+)
+
+const addressAnswerSchema = Joi.object(
+  Object.fromEntries(
+    ADDRESS_SUBFIELD_KEYS.map((key) => [key, Joi.object().required()]),
+  ),
+).unknown()
+
+const stringAnswerSchema = Joi.object({
+  value: Joi.string().allow('').required(),
+  signature: Joi.string().allow('', null),
+}).unknown()
+
+/**
+ * Checks only the shape that adaptV4ToV3, form logic and field validation read
+ * without checking. Whether a value is valid is left to field validation, which
+ * knows the form field.
+ */
+const answerSchema = Joi.when('fieldType', {
+  switch: [
+    // addAttachmentToResponses has already checked attachment answers.
+    { is: BasicField.Attachment, then: Joi.required() },
+    {
+      is: Joi.valid(BasicField.Table, BasicField.Children).required(),
+      then: answerEntriesSchema.required(),
+    },
+    { is: BasicField.Address, then: addressAnswerSchema.required() },
+    // Field validation checks that these values are arrays.
+    {
+      is: Joi.valid(BasicField.Checkbox, BasicField.Signature).required(),
+      then: Joi.object().required(),
+    },
+  ],
+  otherwise: stringAnswerSchema.required(),
+})
+
 const multirespondentSubmissionBodySchema = Joi.object({
   responses: Joi.object().pattern(
     /^[a-fA-F0-9]{24}$/,
     Joi.object({
       fieldType: Joi.string().valid(...Object.values(BasicField)),
-      answer: Joi.required(),
+      answer: answerSchema,
       question: Joi.any().strip(),
       // Provenance is server-owned: strip every client-supplied key. In
       // particular myinfoVerified is stamped after the MyInfo hash check and

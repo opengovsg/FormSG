@@ -107,4 +107,57 @@ describe('POST /forms/:formId/submissions/multirespondent', () => {
       expect(response.status).toBe(422)
     },
   )
+
+  const submitAnswer = async (fieldType: BasicField, answer: unknown) => {
+    const field = generateDefaultField(fieldType, {
+      _id: String(new ObjectId()),
+      required: false,
+    })
+    const { form } = await dbHandler.insertMultirespondentForm({
+      formOptions: { status: FormStatus.Public, form_fields: [field] },
+    })
+
+    return request
+      .post(`/forms/${form._id}/submissions/multirespondent`)
+      .query({ captchaResponse: 'null' })
+      .field(
+        'body',
+        JSON.stringify({
+          responses: { [field._id]: { fieldType, answer } },
+          version: MULTIRESPONDENT_FORM_SUBMISSION_VERSION,
+        }),
+      )
+      .timeout(5000)
+  }
+
+  it.each([
+    [BasicField.ShortText, null],
+    [BasicField.Checkbox, null],
+    [BasicField.Signature, null],
+    [BasicField.Table, null],
+    [BasicField.Table, { row: null }],
+    [BasicField.Table, { row: { rowNum: 0 } }],
+    [BasicField.Address, {}],
+    [BasicField.Children, null],
+    [BasicField.Children, { child0: null }],
+    [BasicField.Children, { child0: { value: null } }],
+    ...[
+      BasicField.Email,
+      BasicField.Mobile,
+      BasicField.Radio,
+      BasicField.YesNo,
+    ].flatMap((fieldType): [BasicField, unknown][] => [
+      [fieldType, {}],
+      [fieldType, { value: null }],
+      [fieldType, { value: 5 }],
+    ]),
+    [BasicField.Email, { value: '', signature: 5 }],
+  ])(
+    'should return 400 when the %s answer is %j',
+    async (fieldType, answer) => {
+      const response = await submitAnswer(fieldType, answer)
+
+      expect(response.status).toBe(400)
+    },
+  )
 })
