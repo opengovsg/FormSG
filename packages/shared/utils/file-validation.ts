@@ -164,7 +164,7 @@ export const createZipBudget = (): ZipBudget => ({
 
 export const getInvalidFileExtensionsInZip = (
   file: Blob | Buffer,
-  budget = createZipBudget(),
+  budget: ZipBudget,
 ): Promise<string[]> => {
   const unzipWithinLimit = (
     fileEntry: JSZip.JSZipObject,

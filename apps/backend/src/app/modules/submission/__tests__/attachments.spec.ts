@@ -5,8 +5,10 @@ import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
 import { BasicField } from 'formsg-shared/types'
 import { isAttachmentFileIdValid } from 'formsg-shared/utils/attachment'
 import {
+  createZipBudget,
   MAX_ZIP_NESTING_DEPTH,
   MAX_ZIP_UNZIPPED_BYTES,
+  ZipBudget,
 } from 'formsg-shared/utils/file-validation'
 import JSZip from 'jszip'
 import { okAsync } from 'neverthrow'
@@ -51,7 +53,10 @@ const form = {
 
 describe('attachments', () => {
   describe('scanMultiAttachment', () => {
-    const scanFiles = (contents: Record<string, string | Buffer>) => {
+    const scanFiles = (
+      contents: Record<string, string | Buffer>,
+      zipBudget: ZipBudget = createZipBudget(),
+    ) => {
       const byKey = new Map<string, Buffer>()
       const manifest = Object.entries(contents).map(([name, content]) => {
         const key = randomUUID()
@@ -65,6 +70,7 @@ describe('attachments', () => {
         id: 'field',
         manifest: JSON.stringify(manifest),
         scan,
+        zipBudget,
       })
       return { result, scan }
     }
@@ -153,6 +159,27 @@ describe('attachments', () => {
       expect((await result)._unsafeUnwrapErr()).toBeInstanceOf(
         InvalidMultiAttachmentError,
       )
+    })
+
+    it('shares one unzipped size limit across questions given the same budget', async () => {
+      const halfBomb = await zipFiles(
+        {
+          'zeros.zip': await zipFiles({
+            'z.dat': Buffer.alloc(MAX_ZIP_UNZIPPED_BYTES * 0.6),
+          }),
+        },
+        'DEFLATE',
+      )
+      const zipBudget = createZipBudget()
+
+      expect(
+        (await scanFiles({ 'a.zip': halfBomb }, zipBudget).result).isOk(),
+      ).toBe(true)
+      expect(
+        (
+          await scanFiles({ 'b.zip': halfBomb }, zipBudget).result
+        )._unsafeUnwrapErr(),
+      ).toBeInstanceOf(InvalidMultiAttachmentError)
     })
 
     it('accepts a file name with a backslash, which is not a folder', async () => {

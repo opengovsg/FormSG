@@ -6,6 +6,7 @@ import {
   WorkflowStatus,
   WorkflowType,
 } from 'formsg-shared/types'
+import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { readFileSync } from 'fs'
 import { StatusCodes } from 'http-status-codes'
 import { cloneDeep, merge } from 'lodash'
@@ -529,92 +530,114 @@ describe('submission.utils', () => {
       // Special case where we found instances where the filename was not a string
       // See https://www.notion.so/opengov/TypeError-Cannot-read-properties-of-undefined-reading-split-in-file-validation-js-6f4dcc17e6fc48319d8f7f0f997685c2?pvs=4
       // We can remove this test case when the issue is found and fixed
-      const promiseOutcome = getInvalidFileExtensions([
-        { ...validSingleFile, filename: null as unknown as string },
-      ])
+      const promiseOutcome = getInvalidFileExtensions(
+        [{ ...validSingleFile, filename: null as unknown as string }],
+        createZipBudget(),
+      )
       await expect(promiseOutcome).toReject()
     })
 
     it('should return empty array when given a single valid file', async () => {
-      const invalid = await getInvalidFileExtensions([validSingleFile])
+      const invalid = await getInvalidFileExtensions(
+        [validSingleFile],
+        createZipBudget(),
+      )
       expect(invalid).toEqual([])
     })
 
     it('should return empty array when given a multiple valid files', async () => {
-      const invalid = await getInvalidFileExtensions([
-        validSingleFile,
-        validSingleFile,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [validSingleFile, validSingleFile],
+        createZipBudget(),
+      )
       expect(invalid).toEqual([])
     })
 
     it('should return invalid extension when given a single invalid file', async () => {
-      const invalid = await getInvalidFileExtensions([invalidSingleFile])
+      const invalid = await getInvalidFileExtensions(
+        [invalidSingleFile],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.py'])
     })
 
     it('should return invalid extensions when given a multiple invalid files', async () => {
-      const invalid = await getInvalidFileExtensions([
-        invalidSingleFile,
-        invalidSingleFile,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [invalidSingleFile, invalidSingleFile],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.py', '.py'])
     })
 
     it('should return invalid extensions when given a mix of valid and invalid files', async () => {
-      const invalid = await getInvalidFileExtensions([
-        validSingleFile,
-        invalidSingleFile,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [validSingleFile, invalidSingleFile],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.py'])
     })
 
     it('should return empty array when given a single valid zip', async () => {
-      const invalid = await getInvalidFileExtensions([zipOnlyValid])
+      const invalid = await getInvalidFileExtensions(
+        [zipOnlyValid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual([])
     })
 
     it('should return empty array when given multiple valid zips', async () => {
-      const invalid = await getInvalidFileExtensions([
-        zipOnlyValid,
-        zipOnlyValid,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [zipOnlyValid, zipOnlyValid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual([])
     })
 
     it('should return invalid extensions when given a zip with only invalid files', async () => {
-      const invalid = await getInvalidFileExtensions([zipOnlyInvalid])
+      const invalid = await getInvalidFileExtensions(
+        [zipOnlyInvalid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.a', '.abc', '.py'])
     })
 
     it('should return invalid extensions when given a zip with a mix of valid and invalid files', async () => {
-      const invalid = await getInvalidFileExtensions([zipWithValidAndInvalid])
+      const invalid = await getInvalidFileExtensions(
+        [zipWithValidAndInvalid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.a', '.oo'])
     })
 
     it('should return invalid extensions when given multiple invalid zips', async () => {
-      const invalid = await getInvalidFileExtensions([
-        zipOnlyInvalid,
-        zipWithValidAndInvalid,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [zipOnlyInvalid, zipWithValidAndInvalid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.a', '.abc', '.py', '.a', '.oo'])
     })
 
     it('should return invalid extensions when given a mix of valid and invalid zips', async () => {
-      const invalid = await getInvalidFileExtensions([
-        zipOnlyValid,
-        zipOnlyInvalid,
-      ])
+      const invalid = await getInvalidFileExtensions(
+        [zipOnlyValid, zipOnlyInvalid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.a', '.abc', '.py'])
     })
 
     it('should return empty array when given nested zips with valid filetypes', async () => {
-      const invalid = await getInvalidFileExtensions([zipNestedValid])
+      const invalid = await getInvalidFileExtensions(
+        [zipNestedValid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual([])
     })
 
     it('should return invalid extensions when given nested zips with invalid filetypes', async () => {
-      const invalid = await getInvalidFileExtensions([zipNestedInvalid])
+      const invalid = await getInvalidFileExtensions(
+        [zipNestedInvalid],
+        createZipBudget(),
+      )
       expect(invalid).toEqual(['.a', '.oo'])
     })
   })

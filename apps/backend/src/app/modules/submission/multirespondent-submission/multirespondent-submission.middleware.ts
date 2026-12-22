@@ -20,6 +20,7 @@ import {
   isPaymentsProducts,
   SubmissionType,
 } from 'formsg-shared/types'
+import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import {
   formUsesAuthType,
@@ -558,6 +559,7 @@ export const scanAndRetrieveAttachments = async (
           secretKey: submissionSecretKey,
         })
       : undefined
+  const zipBudget = createZipBudget()
   const scanAndRetrieveFilesResult = await scanAttachments(
     attachmentResponsesToRetrieve,
     ({ id, ...response }) =>
@@ -573,6 +575,7 @@ export const scanAndRetrieveAttachments = async (
           ),
         retained:
           readRetained && ((fileId, name) => readRetained(id, fileId, name)),
+        zipBudget,
       }).map((scanned) => ({ ...scanned, id })),
   )
 

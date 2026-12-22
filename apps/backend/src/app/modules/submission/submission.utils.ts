@@ -815,7 +815,7 @@ export const isQuarantinedAttachmentResponse = (
  */
 export const getInvalidFileExtensions = (
   attachments: IAttachmentInfo[],
-  zipBudget?: FileValidation.ZipBudget,
+  zipBudget: FileValidation.ZipBudget,
 ): Promise<string[]> => {
   // Turn it into an array of promises that each resolve
   // to an array of file extensions that are invalid (if any)

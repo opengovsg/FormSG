@@ -92,37 +92,55 @@ describe('File validation utils', () => {
   describe('getInvalidFileExtensionsInZip', () => {
     it('should return empty array when there is only valid files', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'onlyvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual([])
     })
 
     it('should return invalid extensions when zipped files are all invalid file extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'onlyinvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual(['.a', '.abc', '.py'])
     })
 
     it('should return only invalid extensions when zip has some valid file extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'invalidandvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual(['.a', '.oo'])
     })
 
     it('should exclude repeated invalid extensions', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'repeated.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual(['.a'])
     })
 
     it('should exclude folders', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'folder.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual([])
     })
 
     it('should include invalid extensions in nested zip files', async () => {
       const file = fs.readFileSync(path.join(RESOURCES, 'nestedInvalid.zip'))
-      const actual = await getInvalidFileExtensionsInZip(file)
+      const actual = await getInvalidFileExtensionsInZip(
+        file,
+        createZipBudget(),
+      )
       expect(actual).toEqual(['.a', '.oo'])
     })
 
@@ -140,12 +158,16 @@ describe('File validation utils', () => {
 
     it('should resolve a zip nested within the allowed depth', async () => {
       const file = await nestZip(MAX_ZIP_NESTING_DEPTH - 1)
-      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).resolves.toEqual([])
     })
 
     it('should reject a zip nested beyond the allowed depth', async () => {
       const file = await nestZip(MAX_ZIP_NESTING_DEPTH + 1)
-      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow()
     })
 
     it('should reject a zip with more entries than allowed', async () => {
@@ -154,7 +176,9 @@ describe('File validation utils', () => {
         zip.file(`file-${i}.txt`, 'x')
       }
       const file = await zip.generateAsync({ type: 'nodebuffer' })
-      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow()
     })
 
     it('should not leave an unhandled rejection when a nested zip precedes the entry limit', async () => {
@@ -167,7 +191,9 @@ describe('File validation utils', () => {
       }
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
-      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow()
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow()
       await new Promise((resolve) => setTimeout(resolve, 100))
 
       process.off('unhandledRejection', unhandled)
@@ -188,9 +214,9 @@ describe('File validation utils', () => {
       )
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
-      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
-        'Zip file is too large when unzipped',
-      )
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file is too large when unzipped')
     })
 
     it('should reject when nested zips together unzip past the size limit', async () => {
@@ -200,9 +226,9 @@ describe('File validation utils', () => {
         .file('b.zip', nested, { compression: 'DEFLATE' })
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
-      await expect(getInvalidFileExtensionsInZip(file)).rejects.toThrow(
-        'Zip file is too large when unzipped',
-      )
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file is too large when unzipped')
     })
 
     it('should reject when zips sharing a budget together unzip past the size limit', async () => {
@@ -229,7 +255,9 @@ describe('File validation utils', () => {
       )
       const file = await zip.generateAsync({ type: 'nodebuffer' })
 
-      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).resolves.toEqual([])
     })
 
     it('should accept a 20MB upload nested as deep as allowed', async () => {
@@ -243,7 +271,9 @@ describe('File validation utils', () => {
           .generateAsync({ type: 'nodebuffer' })
       }
 
-      await expect(getInvalidFileExtensionsInZip(file)).resolves.toEqual([])
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).resolves.toEqual([])
     })
   })
 })
