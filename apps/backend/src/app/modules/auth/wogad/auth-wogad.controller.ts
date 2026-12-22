@@ -61,7 +61,7 @@ const generatePkcePair = () => {
 const validateWogadConfig: ControllerHandler = (_req, res, next) => {
   if (!isWogadConfigDefined || !ccaSingleton) {
     return res.status(StatusCodes.METHOD_NOT_ALLOWED).json({
-      message: 'Logging in with WOG AD is not available.',
+      message: 'Logging in with WOG AD is currently not available.',
     })
   }
   return next()
