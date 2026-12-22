@@ -5,7 +5,6 @@ import crypto from 'crypto'
 import { StatusCodes } from 'http-status-codes'
 import { validate } from 'uuid'
 
-import { config } from '../config'
 import { handler } from '../index'
 import * as LoggerService from '../logger'
 import { S3Service } from '../s3.service'
@@ -237,6 +236,13 @@ describe('handler', () => {
     expect(validate(bodyJson.cleanFileKey)).toBe(true)
     // Should not be same as quarantine file key
     expect(bodyJson.cleanFileKey).not.toBe(mockUUID)
+    expect(MockS3Service.prototype.moveS3File).toHaveBeenCalledWith({
+      sourceBucketName: 'local-guardduty-quarantine-bucket',
+      sourceObjectKey: mockUUID,
+      sourceObjectVersionId: 'mockVersionId',
+      destinationBucketName: 'local-guardduty-clean-bucket',
+      destinationObjectKey: bodyJson.cleanFileKey,
+    })
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'clean file moved to clean bucket',
@@ -281,7 +287,7 @@ describe('handler', () => {
       expect.objectContaining({
         message: 'Failed to move file to clean bucket',
         err: new Error('Failed to move file'),
-        bucket: config.virusScannerQuarantineS3Bucket,
+        bucket: 'local-guardduty-quarantine-bucket',
         key: mockUUID,
       }),
     )
