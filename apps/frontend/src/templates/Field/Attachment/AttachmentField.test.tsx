@@ -296,7 +296,7 @@ describe('attachment validation', () => {
     }) as unknown as File
     vi.mocked(imageCompression).mockResolvedValueOnce(emptyCompressedBlob)
 
-    const overSizeLimitImage = new File(['x'], 'photo.png', {
+    const overSizeLimitImage = new File(['photo'], 'photo.png', {
       type: 'image/png',
     })
     Object.defineProperty(overSizeLimitImage, 'size', { value: 2 * MB })
@@ -344,7 +344,7 @@ describe('attachment validation', () => {
     const attachedFile = await screen.findByText('existing.pdf')
     // An undecodable image rejects with a DOM event, not an Error.
     vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
-    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+    const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
     Object.defineProperty(photo, 'size', { value: 2 * MB })
 
     // The file input is gone once a file is attached, so drop the replacement.
@@ -381,7 +381,7 @@ describe('attachment validation', () => {
     await user.upload(input, pdf('existing.pdf'))
     await screen.findByText('existing.pdf')
     vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
-    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+    const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
     Object.defineProperty(photo, 'size', { value: 2 * MB })
 
     await user.upload(input, [pdf('new.pdf'), photo])
@@ -491,7 +491,7 @@ describe('attachment validation', () => {
     }) as unknown as File
     vi.mocked(imageCompression).mockResolvedValueOnce(emptyCompressedBlob)
 
-    const overSizeLimitImage = new File(['x'], 'photo.png', {
+    const overSizeLimitImage = new File(['photo'], 'photo.png', {
       type: 'image/png',
     })
     Object.defineProperty(overSizeLimitImage, 'size', { value: 2 * MB })
