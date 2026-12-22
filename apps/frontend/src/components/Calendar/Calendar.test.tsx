@@ -1,5 +1,5 @@
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { isSameDay, startOfDay } from 'date-fns'
 
@@ -39,6 +39,36 @@ describe('Calendar', () => {
 
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it.each([
+    {
+      month: 'February 2026',
+      value: new Date(2026, 1, 15),
+      last: 'Sat Mar 14 2026',
+    },
+    {
+      month: 'December 2026',
+      value: new Date(2026, 11, 15),
+      last: 'Sat Jan 09 2027',
+    },
+    {
+      month: 'August 2026',
+      value: new Date(2026, 7, 15),
+      last: 'Sat Sep 05 2026',
+    },
+  ])(
+    "keeps $month six weeks tall with next month's days",
+    ({ month, value, last }) => {
+      renderCalendar({ value })
+      const grid = screen.getByRole('table', { name: month })
+
+      // Day names plus six full weeks of dates, whatever the month
+      expect(within(grid).getAllByRole('row', { hidden: true })).toHaveLength(7)
+      const dates = within(grid).getAllByRole('button', { hidden: true })
+      expect(dates).toHaveLength(42)
+      expect(dates[41]).toHaveAccessibleName(last)
+    },
+  )
 
   it('keeps focus when an arrow key moves into the next month', async () => {
     renderCalendar({ value: new Date(2026, 1, 28) })
