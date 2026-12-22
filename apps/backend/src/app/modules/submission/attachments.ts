@@ -15,7 +15,7 @@ import {
   isMultiAttachmentField,
 } from 'formsg-shared/utils/attachment'
 import { NON_RESPONSE_FIELD_SET } from 'formsg-shared/utils/field'
-import { createZipBudget } from 'formsg-shared/utils/file-validation'
+import type { ZipBudget } from 'formsg-shared/utils/file-validation'
 import { omit } from 'lodash'
 import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow'
 import { z } from 'zod'
@@ -219,6 +219,7 @@ export const scanMultiAttachment = <E>({
   manifest,
   scan,
   retained,
+  zipBudget,
 }: {
   id: string
   manifest: string
@@ -227,6 +228,7 @@ export const scanMultiAttachment = <E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
+  zipBudget: ZipBudget
 }): ResultAsync<
   MultiAttachmentFiles,
   E | KeptFileError | AttachmentIdCollisionError
@@ -299,7 +301,7 @@ export const scanMultiAttachment = <E>({
       return ResultAsync.fromPromise(
         getInvalidFileExtensions(
           named.map((file) => ({ ...file, fieldId: id })),
-          createZipBudget(),
+          zipBudget,
         ),
         () => reject('zip_check_failed'),
       ).andThen((invalidExtensions) =>
@@ -346,6 +348,7 @@ export const scanAttachmentResponse = <R, S extends R, E>({
   shape,
   scan,
   retained,
+  zipBudget,
 }: {
   id: string
   response: R
@@ -356,6 +359,7 @@ export const scanAttachmentResponse = <R, S extends R, E>({
     fileId: string,
     name: string,
   ) => ResultAsync<Buffer, KeptFileError>
+  zipBudget: ZipBudget
 }): ResultAsync<R, E | KeptFileError | AttachmentIdCollisionError> =>
   isMulti
     ? scanMultiAttachment({
@@ -363,6 +367,7 @@ export const scanAttachmentResponse = <R, S extends R, E>({
         manifest: shape.manifest(response),
         scan: (file) => scan(shape.withFile(response, file)).map(shape.content),
         retained,
+        zipBudget,
       }).map((content) => shape.withContent(response, content))
     : scan(response)
 

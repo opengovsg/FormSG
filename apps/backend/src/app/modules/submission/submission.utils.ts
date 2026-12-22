@@ -27,7 +27,6 @@ import StatusCodes from 'http-status-codes'
 import {
   chain,
   differenceBy,
-  flattenDeep,
   intersectionBy,
   keyBy,
   omit,
@@ -813,14 +812,12 @@ export const isQuarantinedAttachmentResponse = (
  * @param attachments - Array of file objects
  * @returns Whether all attachments are valid
  */
-export const getInvalidFileExtensions = (
+export const getInvalidFileExtensions = async (
   attachments: IAttachmentInfo[],
-  zipBudget?: FileValidation.ZipBudget,
+  zipBudget: FileValidation.ZipBudget,
 ): Promise<string[]> => {
-  // Turn it into an array of promises that each resolve
-  // to an array of file extensions that are invalid (if any)
-  const promises = attachments.map((attachment) => {
-    const { filename } = attachment
+  const invalidExtensions: string[] = []
+  for (const { filename, content } of attachments) {
     // Special case where we found instances where the filename was not a string
     // See https://www.notion.so/opengov/TypeError-Cannot-read-properties-of-undefined-reading-split-in-file-validation-js-6f4dcc17e6fc48319d8f7f0f997685c2?pvs=4
     // We can remove this handling when the issue is found and fixed
@@ -832,20 +829,21 @@ export const getInvalidFileExtensions = (
           filename,
         },
       })
-      return Promise.reject(new Error('filename is required'))
+      throw new Error('filename is required')
     }
     const extension = FileValidation.getFileExtension(filename)
     if (FileValidation.isInvalidFileExtension(extension)) {
-      return Promise.resolve([extension])
+      invalidExtensions.push(extension)
+    } else if (extension === '.zip') {
+      invalidExtensions.push(
+        ...(await FileValidation.getInvalidFileExtensionsInZip(
+          content,
+          zipBudget,
+        )),
+      )
     }
-    if (extension !== '.zip') return Promise.resolve([])
-    return FileValidation.getInvalidFileExtensionsInZip(
-      attachment.content,
-      zipBudget,
-    )
-  })
-
-  return Promise.all(promises).then((results) => flattenDeep(results))
+  }
+  return invalidExtensions
 }
 
 export const isValidAttachmentId = (id: string) => {
@@ -884,8 +882,14 @@ export const mapAttachmentsFromResponses = (
 ): IAttachmentInfo[] => {
   // look for attachments in parsedResponses
   // Could be undefined if it is not required, or hidden
+  const seen = new Set<string>()
   return responses
     .filter(isAttachmentResponse)
+    .filter(({ _id }) => {
+      if (seen.has(_id)) return false
+      seen.add(_id)
+      return true
+    })
     .flatMap(({ _id: fieldId, filename, content }) =>
       Buffer.isBuffer(content)
         ? [{ fieldId, filename, content }]
