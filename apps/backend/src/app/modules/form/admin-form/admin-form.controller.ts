@@ -7,7 +7,7 @@ import { AuthedSessionData } from 'express-session'
 import {
   featureFlags,
   FORM_ORIGIN_OTHER_DETAIL_MAX_LENGTH,
-  PLUMBER_WEBHOOK_URL_REGEX,
+  getMultipleAttachmentsBlockedPlatform,
 } from 'formsg-shared/constants'
 import {
   KB,
@@ -1692,8 +1692,6 @@ const isNricFieldEnabledFor = (
   isAdminFlagOn(featureFlags.isNricFieldEnabled, growthbook, user, formId)
 
 const MULTIPLE_ATTACHMENTS_DISABLED = 'Multiple attachments are not enabled.'
-const MULTIPLE_ATTACHMENTS_PLUMBER =
-  'Multiple attachments are not available yet for forms connected to Plumber.'
 
 // Saved multi-file fields stay editable after the flag turns off.
 const checkMultipleAttachmentsAllowed = ({
@@ -1710,15 +1708,17 @@ const checkMultipleAttachmentsAllowed = ({
   fieldId?: string
 }) => {
   const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
-  // Turning it on changes the webhook shape and breaks running Plumber pipes.
-  const isPlumber = PLUMBER_WEBHOOK_URL_REGEX.test(form.webhook?.url ?? '')
+  // Turning it on changes the webhook shape and breaks running integrations.
+  const blockedPlatform = getMultipleAttachmentsBlockedPlatform(
+    form.webhook?.url,
+  )
   const isAllowed =
     field.fieldType !== BasicField.Attachment ||
     !field.allowMultiple ||
     (savedField &&
       savedField.fieldType === BasicField.Attachment &&
       savedField.allowMultiple) ||
-    (!isPlumber &&
+    (!blockedPlatform &&
       isAdminFlagOn(
         featureFlags.attachmentsMultiUpload,
         growthbook,
@@ -1729,8 +1729,8 @@ const checkMultipleAttachmentsAllowed = ({
     ? okAsync(form)
     : errAsync(
         new ForbiddenFormError(
-          isPlumber
-            ? MULTIPLE_ATTACHMENTS_PLUMBER
+          blockedPlatform
+            ? `Multiple attachments are not available yet for forms connected to ${blockedPlatform}.`
             : MULTIPLE_ATTACHMENTS_DISABLED,
         ),
       )
