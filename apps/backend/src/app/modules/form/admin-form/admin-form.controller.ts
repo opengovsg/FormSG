@@ -2728,10 +2728,15 @@ const _handleUpdateOptionsToRecipientsMap: ControllerHandler<
     })
 }
 
+export const optionsToRecipientsMapValidator = Joi.object().pattern(
+  Joi.string(),
+  Joi.array().items(Joi.string().email()).min(1),
+)
+
 export const handleUpdateOptionsToRecipientsMap = [
   celebrate({
     [Segments.BODY]: Joi.object({
-      optionsToRecipientsMap: Joi.object(),
+      optionsToRecipientsMap: optionsToRecipientsMapValidator,
       fieldOptions: Joi.array().items(Joi.string()).required(),
     }),
     [Segments.PARAMS]: Joi.object({

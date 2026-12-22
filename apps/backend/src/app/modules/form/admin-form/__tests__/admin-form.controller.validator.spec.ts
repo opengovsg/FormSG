@@ -2,7 +2,10 @@ import { FORM_ORIGIN_OTHER_DETAIL_MAX_LENGTH } from 'formsg-shared/constants'
 import { CLIENT_CHECKBOX_OTHERS_INPUT_VALUE } from 'formsg-shared/constants/form'
 import { FormOrigin } from 'formsg-shared/types'
 
-import { clientMetadataValidator } from '../admin-form.controller'
+import {
+  clientMetadataValidator,
+  optionsToRecipientsMapValidator,
+} from '../admin-form.controller'
 
 const OTHERS = CLIENT_CHECKBOX_OTHERS_INPUT_VALUE
 
@@ -98,5 +101,41 @@ describe('clientMetadataValidator', () => {
       const { error } = clientMetadataValidator.validate(metadata)
       expect(error).toBeDefined()
     })
+  })
+})
+
+describe('optionsToRecipientsMapValidator', () => {
+  const acceptCases: Array<{ name: string; map: unknown }> = [
+    { name: 'an empty map', map: {} },
+    {
+      name: 'options mapped to one or more emails',
+      map: {
+        option1: ['a@example.com'],
+        option2: ['b@example.com', 'c@example.com'],
+      },
+    },
+  ]
+
+  it.each(acceptCases)('should accept $name', ({ map }) => {
+    const { error } = optionsToRecipientsMapValidator.validate(map)
+    expect(error).toBeUndefined()
+  })
+
+  const rejectCases: Array<{ name: string; map: unknown }> = [
+    { name: 'a string instead of a map', map: 'a@example.com' },
+    { name: 'an array instead of a map', map: [['a@example.com']] },
+    {
+      name: 'a string instead of a recipients array',
+      map: { option1: 'a@example.com' },
+    },
+    { name: 'a number instead of a recipients array', map: { option1: 1 } },
+    { name: 'an empty recipients array', map: { option1: [] } },
+    { name: 'a non-email recipient', map: { option1: ['not-an-email'] } },
+    { name: 'a non-string recipient', map: { option1: [1] } },
+  ]
+
+  it.each(rejectCases)('should reject $name', ({ map }) => {
+    const { error } = optionsToRecipientsMapValidator.validate(map)
+    expect(error).toBeDefined()
   })
 })
