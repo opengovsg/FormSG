@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { QueryClient, useQuery, UseQueryResult } from 'react-query'
 import { useParams } from 'react-router'
 
-import { TablesConnectionDto } from 'formsg-shared/types'
+import {
+  TablesColumnDto,
+  TablesConnectionDto,
+  TablesPrefillDto,
+  TablesTableDto,
+} from 'formsg-shared/types'
 import { FormSettings } from 'formsg-shared/types/form/form'
 import { EncryptedStringsMessageContent } from 'formsg-shared/utils/crypto'
 
@@ -13,7 +18,10 @@ import { adminFormKeys } from '../common/queries'
 import {
   getFormEncryptedWhitelistedSubmitterIds,
   getFormSettings,
+  getTablesColumns,
   getTablesConnection,
+  getTablesPrefill,
+  getTablesTables,
   validateStripeAccount,
 } from './SettingsService'
 
@@ -28,6 +36,10 @@ export const adminFormSettingsKeys = {
   whitelist: (id: string) =>
     [...adminFormSettingsKeys.id(id), 'whitelist'] as const,
   tables: (id: string) => [...adminFormSettingsKeys.id(id), 'tables'] as const,
+  tablesPrefill: (id: string) =>
+    [...adminFormSettingsKeys.id(id), 'tablesPrefill'] as const,
+  tablesOptions: (id: string) =>
+    [...adminFormSettingsKeys.id(id), 'tablesOptions'] as const,
 }
 
 /**
@@ -60,6 +72,41 @@ export const useTablesConnection = () => {
     adminFormSettingsKeys.tables(formId),
     () => getTablesConnection(formId),
     { staleTime: 0 },
+  )
+}
+
+/** Read again whenever the page is shown, as the table can change meanwhile. */
+export const useTablesPrefill = () => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  return useQuery<TablesPrefillDto, ApiError>(
+    adminFormSettingsKeys.tablesPrefill(formId),
+    () => getTablesPrefill(formId),
+    { staleTime: 0 },
+  )
+}
+
+export const useTablesTables = () => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  return useQuery<TablesTableDto[], ApiError>(
+    adminFormSettingsKeys.tablesOptions(formId),
+    () => getTablesTables(formId),
+    { staleTime: 0 },
+  )
+}
+
+/** The columns of a table, once one is chosen. */
+export const useTablesColumns = (tableId?: string) => {
+  const { formId } = useParams()
+  if (!formId) throw new Error('No formId provided')
+
+  return useQuery<TablesColumnDto[], ApiError>(
+    [...adminFormSettingsKeys.tablesOptions(formId), tableId],
+    () => getTablesColumns(formId, tableId ?? ''),
+    { staleTime: 0, enabled: !!tableId },
   )
 }
 

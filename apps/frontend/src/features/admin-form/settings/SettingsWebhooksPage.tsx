@@ -4,7 +4,7 @@ import { Divider, Skeleton, Text } from '@chakra-ui/react'
 import { PlumberTile } from '~features/admin-form/create/integration/CreatePageIntegrationTab'
 
 import { CategoryHeader } from './components/CategoryHeader'
-import { TablesSection } from './components/TablesSection'
+import { TablesPrefillSection, TablesSection } from './components/TablesSection'
 import { WebhooksSection } from './components/WebhooksSection'
 import { WebhooksErrorMsg } from './components/WebhooksSection/WebhooksErrorMsg'
 import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
@@ -55,7 +55,12 @@ export const SettingsWebhooksPage = (): JSX.Element => {
           : t('features.adminForm.settings.webhooks.title')}
       </CategoryHeader>
       <WebhooksSection />
-      {isTablesOn && <TablesSection />}
+      {isTablesOn && (
+        <>
+          <TablesSection />
+          <TablesPrefillSection />
+        </>
+      )}
       {otherIntegrations}
     </Skeleton>
   )

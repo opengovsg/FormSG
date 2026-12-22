@@ -4,7 +4,11 @@ import { useMutation, useQueryClient } from 'react-query'
 import { useNavigate, useParams } from 'react-router'
 import { formatInTimeZone } from 'date-fns-tz'
 
-import { DateString } from 'formsg-shared/types'
+import {
+  DateString,
+  TablesPrefillChoice,
+  TablesPrefillDto,
+} from 'formsg-shared/types'
 import {
   FormAuthType,
   FormOrigin,
@@ -36,6 +40,8 @@ import {
   createStripeAccount,
   disconnectTables,
   MrfEmailNotificationSettings,
+  removeTablesPrefill,
+  saveTablesPrefill,
   unlinkStripeAccount,
   updateBusinessInfo,
   updateFormAuthType,
@@ -799,4 +805,88 @@ export const useMutateStripeAccount = () => {
     linkStripeAccountMutation,
     unlinkStripeAccountMutation,
   }
+}
+
+/** Errors are shown beside the choices, so there is no toast for them. */
+export const useSaveTablesPrefill = () => {
+  const { t } = useTranslation()
+  const { formId } = useParams()
+  if (!formId) {
+    throw new Error(t('features.adminForm.settings.mutations.missingFormId'))
+  }
+  const queryClient = useQueryClient()
+  const toast = useToast({ status: 'success', isClosable: true })
+
+  return useMutation<TablesPrefillDto, ApiError, TablesPrefillChoice>(
+    (choice) => saveTablesPrefill(formId, choice),
+    {
+      onSuccess: (prefill) => {
+        queryClient.setQueryData(
+          adminFormSettingsKeys.tablesPrefill(formId),
+          prefill,
+        )
+        toast.closeAll()
+        toast({
+          description: t(
+            'features.adminForm.settings.webhooks.tablesPrefill.saveSuccess',
+          ),
+        })
+      },
+      // The form, the table or what is saved may not be what this page shows.
+      onError: () =>
+        Promise.all(
+          [
+            adminFormKeys.id(formId),
+            adminFormSettingsKeys.tablesPrefill(formId),
+            adminFormSettingsKeys.tablesOptions(formId),
+          ].map((queryKey) => queryClient.invalidateQueries(queryKey)),
+        ),
+    },
+  )
+}
+
+export const useRemoveTablesPrefill = () => {
+  const { t } = useTranslation()
+  const { formId } = useParams()
+  if (!formId) {
+    throw new Error(t('features.adminForm.settings.mutations.missingFormId'))
+  }
+  const queryClient = useQueryClient()
+  const toast = useToast({ status: 'success', isClosable: true })
+
+  return useMutation(
+    (prefillId: string) => removeTablesPrefill(formId, prefillId),
+    {
+      onSuccess: (current) => {
+        queryClient.setQueryData(
+          adminFormSettingsKeys.tablesPrefill(formId),
+          current,
+        )
+        toast.closeAll()
+        toast(
+          current.prefill
+            ? {
+                description: t(
+                  'features.adminForm.settings.webhooks.tablesPrefill.stillSetUp',
+                ),
+                status: 'warning',
+              }
+            : {
+                description: t(
+                  'features.adminForm.settings.webhooks.tablesPrefill.removeSuccess',
+                ),
+              },
+        )
+      },
+      onError: () => {
+        toast.closeAll()
+        toast({
+          description: t(
+            'features.adminForm.settings.webhooks.tablesPrefill.removeError',
+          ),
+          status: 'danger',
+        })
+      },
+    },
+  )
 }

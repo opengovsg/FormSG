@@ -70,4 +70,78 @@ export const enSG = {
     stillConnected:
       'The form was connected again in the meantime. Please check the connection.',
   },
+  tablesPrefill: {
+    title: 'Fill in answers from Tables',
+    loading: 'Loading how answers are filled in',
+    description:
+      "Save respondents from typing what you already know. When someone logs in with Singpass, the form looks for their NRIC in your table and fills in answers from their row. They can change these answers, and FormSG doesn't check that they are true.",
+    setUp: 'Set up',
+    change: 'Change',
+    remove: 'Remove',
+    needsSingpass:
+      'To use this, turn on Singpass login for this form in the Singpass settings.',
+    cannotSetUp:
+      "You can't set this up, because you don't have access to Tables yet.",
+    tableLabel: 'Table',
+    tableName: '{database}: {table}',
+    matchColumnLabel: 'Column with NRICs',
+    fieldsLabel: 'Answers filled in',
+    fieldFrom: '{question}, from "{column}"',
+    setUpByLabel: 'Set up by',
+    setUpAtLabel: 'Set up on',
+    hidden:
+      "You can't see which table this is, because you can't edit its database in Tables.",
+    problems: {
+      access:
+        'Answers are no longer filled in, because {person} cannot edit both this form and the database any more. Someone who can edit both must set this up again.',
+      matchColumn:
+        'Answers are no longer filled in, because the column with NRICs was deleted or is no longer a text column. Choose the column again.',
+      missing:
+        'Answers are no longer filled in, because Tables does not have this setup any more. Set it up again.',
+      unknown:
+        'Tables could not be reached, so the table and columns are not shown here. Please try again later.',
+      login:
+        'Answers are no longer filled in, because respondents do not log in to this form with Singpass.',
+    },
+    loadError: "Couldn't load how answers are filled in. Please try again.",
+    modal: {
+      warning:
+        'Values from this table will be shown to whoever logs in with that NRIC. Check that each NRIC is correct, and that each person may see the values you choose.',
+      loadingTables: 'Loading your tables',
+      loadingColumns: 'Loading the columns',
+      tablesError: "Couldn't load your tables. Please try again.",
+      columnsError: "Couldn't load the columns. Please try again.",
+      noTables:
+        "You don't have a table that you can edit. Create one in Tables, or ask the owner of a database to make you an editor.",
+      noQuestions:
+        'This form has no questions that can be filled in. Email, mobile number and Singpass questions are always left to the respondent.',
+      tablePlaceholder: 'Choose a table',
+      matchColumnDescription:
+        "The text column that holds each person's NRIC or FIN. If two rows have the same one, nothing is filled in.",
+      matchColumnPlaceholder: 'Choose a column',
+      noTextColumns: 'This table has no text columns. Choose another table.',
+      fieldsTitle: 'Answers to fill in',
+      fieldsDescription:
+        'Choose the column for each question. A value that does not fit the question is left blank.',
+      fieldPlaceholder: 'Leave blank',
+      save: 'Save',
+      tableRequired: 'Please choose a table',
+      matchColumnRequired: 'Please choose the column with NRICs',
+      fieldsRequired: 'Please choose a column for at least one question',
+      noAccess: "You can't edit this form or this table any more.",
+      changed:
+        'The form or the table has changed. Check your choices and save again.',
+      saveError: "Couldn't save. Please try again.",
+    },
+    saveSuccess: 'Saved. The form now fills in answers from Tables.',
+    removeModal: {
+      title: 'Stop filling in answers from Tables?',
+      description:
+        'Respondents will answer every question themselves. Your table and the responses you already have stay as they are.',
+    },
+    removeSuccess: 'The form no longer fills in answers from Tables.',
+    removeError: "Couldn't remove this. Please try again.",
+    stillSetUp:
+      'This was set up again in the meantime. Please check what is filled in.',
+  },
 }

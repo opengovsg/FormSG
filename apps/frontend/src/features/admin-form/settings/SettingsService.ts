@@ -1,6 +1,12 @@
 import Stripe from 'stripe'
 
-import { TablesConnectionDto } from 'formsg-shared/types'
+import {
+  TablesColumnDto,
+  TablesConnectionDto,
+  TablesPrefillChoice,
+  TablesPrefillDto,
+  TablesTableDto,
+} from 'formsg-shared/types'
 import {
   EmailFormSettings,
   FormMetadata,
@@ -327,6 +333,48 @@ export const disconnectTables = async (
     { connectionId },
   ).then(({ data }) => data)
 }
+
+const tablesPrefillEndpoint = (formId: string) =>
+  `${ADMIN_FORM_ENDPOINT}/${formId}/tables/prefill`
+
+export const getTablesPrefill = async (
+  formId: string,
+): Promise<TablesPrefillDto> =>
+  ApiService.get<TablesPrefillDto>(tablesPrefillEndpoint(formId)).then(
+    ({ data }) => data,
+  )
+
+export const saveTablesPrefill = async (
+  formId: string,
+  choice: TablesPrefillChoice,
+): Promise<TablesPrefillDto> =>
+  ApiService.post<TablesPrefillDto>(tablesPrefillEndpoint(formId), choice).then(
+    ({ data }) => data,
+  )
+
+export const removeTablesPrefill = async (
+  formId: string,
+  prefillId: string,
+): Promise<TablesPrefillDto> =>
+  ApiService.post<TablesPrefillDto>(`${tablesPrefillEndpoint(formId)}/remove`, {
+    prefillId,
+  }).then(({ data }) => data)
+
+/** The tables that the user can edit. */
+export const getTablesTables = async (
+  formId: string,
+): Promise<TablesTableDto[]> =>
+  ApiService.get<TablesTableDto[]>(
+    `${tablesPrefillEndpoint(formId)}/options`,
+  ).then(({ data }) => data)
+
+export const getTablesColumns = async (
+  formId: string,
+  tableId: string,
+): Promise<TablesColumnDto[]> =>
+  ApiService.get<TablesColumnDto[]>(
+    `${tablesPrefillEndpoint(formId)}/options/${tableId}`,
+  ).then(({ data }) => data)
 
 export const createStripeAccount = async (formId: string) => {
   return ApiService.post<{ authUrl: string }>(

@@ -8,6 +8,7 @@ import {
   getAdminFormView,
   MOCK_TABLES_CONNECTIONS,
   tablesConnectionHandlers,
+  tablesPrefillHandlers,
 } from '~/mocks/msw/handlers/admin-form'
 
 import { StoryRouter, viewportModes } from '~utils/storybook'
@@ -23,6 +24,7 @@ const SettingsWithForm = () => {
 }
 
 const formHandlers = (isTablesOn?: true) => [
+  ...tablesPrefillHandlers(),
   getAdminFormSettings({
     overrides: { responseMode: FormResponseMode.Encrypt },
     delay: 0,

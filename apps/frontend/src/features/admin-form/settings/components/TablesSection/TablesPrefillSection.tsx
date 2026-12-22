@@ -1,0 +1,201 @@
+import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Skeleton, Stack, Text } from '@chakra-ui/react'
+
+import { FormResponseMode, TablesPrefillDto } from 'formsg-shared/types'
+import { getTablesFillableFields } from 'formsg-shared/utils/tables-prefill'
+
+import { HttpError } from '~services/ApiService'
+import Button from '~components/Button'
+import InlineMessage from '~components/InlineMessage'
+
+import { useAdminForm } from '~features/admin-form/common/queries'
+
+import { useRemoveTablesPrefill } from '../../mutations'
+import { useTablesPrefill } from '../../queries'
+
+import { SetUpPrefillModal } from './SetUpPrefillModal'
+import { TablesConfirmModal } from './TablesConfirmModal'
+import {
+  formatDate,
+  TablesDetails,
+  TablesLoadError,
+  TablesPart,
+} from './TablesParts'
+
+export const TablesPrefillSection = (): JSX.Element | null => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.settings.webhooks.tablesPrefill',
+  })
+  const { data: form } = useAdminForm({ enabled: false })
+  const { data, error, isError, isFetching, refetch } = useTablesPrefill()
+  const remove = useRemoveTablesPrefill()
+  const [isSettingUp, setIsSettingUp] = useState(false)
+  const [toRemove, setToRemove] = useState<string>()
+  const sectionRef = useRef<HTMLDivElement>(null)
+  const setUpButtonRef = useRef<HTMLButtonElement>(null)
+  const removeButtonRef = useRef<HTMLButtonElement>(null)
+
+  const questions = useMemo(
+    () =>
+      form
+        ? getTablesFillableFields(
+            form.form_fields,
+            form.responseMode === FormResponseMode.Multirespondent
+              ? form.workflow
+              : undefined,
+          )
+        : [],
+    [form],
+  )
+
+  // Tables was turned off since the form was loaded.
+  if (error instanceof HttpError && error.code === 404) return null
+
+  const canSetUp = !!data?.canSetUp && data.usesSingpass
+  const setUpButton = (label: string) =>
+    canSetUp && (
+      <Button
+        ref={setUpButtonRef}
+        // Filled when there is nothing beside it.
+        variant={data?.prefill ? 'outline' : 'solid'}
+        onClick={() => setIsSettingUp(true)}
+      >
+        {label}
+      </Button>
+    )
+
+  const renderPrefill = ({
+    prefill,
+    usesSingpass,
+  }: TablesPrefillDto & {
+    prefill: NonNullable<TablesPrefillDto['prefill']>
+  }) => {
+    const { details, setUpBy, setUpAt } = prefill
+    const problem = usesSingpass ? prefill.problem : 'login'
+    return (
+      <Stack spacing="1.5rem" align="flex-start">
+        {problem && (
+          <InlineMessage variant="warning">
+            <Text overflowWrap="anywhere">
+              {t(`problems.${problem}`, { person: setUpBy })}
+            </Text>
+          </InlineMessage>
+        )}
+        <TablesDetails
+          details={[
+            ...(details
+              ? [
+                  {
+                    label: t('tableLabel'),
+                    value: t('tableName', {
+                      database: details.table.databaseName,
+                      table: details.table.name,
+                    }),
+                  },
+                  ...(details.matchColumn
+                    ? [
+                        {
+                          label: t('matchColumnLabel'),
+                          value: details.matchColumn.name,
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t('fieldsLabel'),
+                    value: questions.flatMap(({ _id, title }) =>
+                      details.fields
+                        .filter(({ questionId }) => questionId === _id)
+                        .map(({ column }) =>
+                          t('fieldFrom', {
+                            question: title,
+                            column: column.name,
+                          }),
+                        ),
+                    ),
+                  },
+                ]
+              : []),
+            { label: t('setUpByLabel'), value: setUpBy },
+            { label: t('setUpAtLabel'), value: formatDate(setUpAt) },
+          ]}
+        />
+        {!details && !prefill.problem && (
+          <Text textStyle="body-2" color="secondary.500">
+            {t('hidden')}
+          </Text>
+        )}
+        <Stack direction={{ base: 'column', md: 'row' }} spacing="1rem">
+          {setUpButton(details ? t('change') : t('setUp'))}
+          <Button
+            ref={removeButtonRef}
+            variant="outline"
+            colorScheme="danger"
+            onClick={() => setToRemove(prefill.prefillId)}
+          >
+            {t('remove')}
+          </Button>
+        </Stack>
+      </Stack>
+    )
+  }
+
+  const renderContent = () => {
+    if (!data) {
+      return isError ? (
+        <TablesLoadError
+          message={t('loadError')}
+          isLoading={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <Skeleton h="6rem" role="status" aria-label={t('loading')} />
+      )
+    }
+    const { prefill } = data
+    if (prefill) return renderPrefill({ ...data, prefill })
+    return (
+      <Stack spacing="1.5rem" align="flex-start">
+        <Text textStyle="body-2" color="secondary.500">
+          {t('description')}
+        </Text>
+        {canSetUp ? (
+          setUpButton(t('setUp'))
+        ) : (
+          <InlineMessage>
+            <Text>{t(data.canSetUp ? 'needsSingpass' : 'cannotSetUp')}</Text>
+          </InlineMessage>
+        )}
+      </Stack>
+    )
+  }
+
+  return (
+    <>
+      <TablesPart id="tables-prefill" ref={sectionRef} title={t('title')}>
+        {renderContent()}
+      </TablesPart>
+      {isSettingUp && (
+        <SetUpPrefillModal
+          onClose={() => setIsSettingUp(false)}
+          questions={questions}
+          saved={data?.prefill?.details}
+          finalFocusRef={canSetUp ? setUpButtonRef : sectionRef}
+        />
+      )}
+      <TablesConfirmModal
+        isOpen={!!toRemove}
+        onClose={() => setToRemove(undefined)}
+        isLoading={remove.isLoading}
+        title={t('removeModal.title')}
+        description={t('removeModal.description')}
+        action={t('remove')}
+        finalFocusRef={data?.prefill ? removeButtonRef : sectionRef}
+        onConfirm={() => {
+          if (!toRemove) return
+          remove.mutate(toRemove, { onSuccess: () => setToRemove(undefined) })
+        }}
+      />
+    </>
+  )
+}

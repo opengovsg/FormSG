@@ -53,4 +53,61 @@ export interface Webhooks extends HasTitle {
     disconnectError: string
     stillConnected: string
   }
+  tablesPrefill: {
+    title: string
+    loading: string
+    description: string
+    setUp: string
+    change: string
+    remove: string
+    needsSingpass: string
+    cannotSetUp: string
+    tableLabel: string
+    tableName: string
+    matchColumnLabel: string
+    fieldsLabel: string
+    fieldFrom: string
+    setUpByLabel: string
+    setUpAtLabel: string
+    hidden: string
+    problems: {
+      access: string
+      matchColumn: string
+      missing: string
+      unknown: string
+      login: string
+    }
+    loadError: string
+    modal: {
+      warning: string
+      loadingTables: string
+      loadingColumns: string
+      tablesError: string
+      columnsError: string
+      noTables: string
+      noQuestions: string
+      tablePlaceholder: string
+      matchColumnDescription: string
+      matchColumnPlaceholder: string
+      noTextColumns: string
+      fieldsTitle: string
+      fieldsDescription: string
+      fieldPlaceholder: string
+      save: string
+      tableRequired: string
+      matchColumnRequired: string
+      fieldsRequired: string
+      noAccess: string
+      changed: string
+      saveError: string
+    }
+    saveSuccess: string
+    removeModal: {
+      title: string
+      description: string
+    }
+    removeSuccess: string
+    removeError: string
+    stillSetUp: string
+  }
 }

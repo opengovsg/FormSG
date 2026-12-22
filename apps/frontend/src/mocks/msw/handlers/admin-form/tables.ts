@@ -1,6 +1,13 @@
 import { delay as MswDelay, http, HttpResponse } from 'msw'
 
-import { DateString, TablesConnectionDto } from 'formsg-shared/types'
+import {
+  DateString,
+  TablesColumnDto,
+  TablesConnectionDto,
+  TablesPrefillChoice,
+  TablesPrefillDto,
+  TablesTableDto,
+} from 'formsg-shared/types'
 
 const PATH = '/api/v3/admin/forms/:formId/tables'
 
@@ -50,6 +57,122 @@ export const tablesConnectionHandlers = ({
     }),
     http.post(`${PATH}/disconnect`, () => {
       current = afterDisconnecting
+      return HttpResponse.json(current)
+    }),
+  ]
+}
+
+/** What the user can edit in Tables. */
+export const MOCK_TABLES: (TablesTableDto & { columns: TablesColumnDto[] })[] =
+  [
+    {
+      id: 'people',
+      name: 'People',
+      databaseName: 'Volunteers 2026',
+      columns: [
+        { id: 'name', name: 'Full name', type: 'text' },
+        { id: 'nric', name: 'NRIC', type: 'text' },
+        { id: 'years', name: 'Years', type: 'number' },
+        { id: 'role', name: 'Preferred role', type: 'single_select' },
+      ],
+    },
+    {
+      id: 'shifts',
+      name: 'Shifts',
+      databaseName: 'Volunteers 2026',
+      columns: [{ id: 'places', name: 'Places', type: 'number' }],
+    },
+  ]
+
+/** The questions of a form that MOCK_TABLES_PREFILLS.setUp belongs to. */
+export const MOCK_TABLES_QUESTIONS = {
+  name: '5da04eafe397fc0013f63d01',
+  years: '5da04eafe397fc0013f63d02',
+  role: '5da04eafe397fc0013f63d03',
+} as const
+
+const MOCK_PREFILL = {
+  prefillId: '66666666-7777-4888-9999-000000000000',
+  setUpBy: 'mei@example.gov.sg',
+  setUpAt: '2026-01-02T03:04:05.000Z' as DateString,
+}
+
+export const MOCK_TABLES_PREFILLS = {
+  none: { usesSingpass: true, canSetUp: true },
+  setUp: {
+    usesSingpass: true,
+    canSetUp: true,
+    prefill: {
+      ...MOCK_PREFILL,
+      details: {
+        table: MOCK_TABLES[0],
+        matchColumn: { id: 'nric', name: 'NRIC' },
+        fields: [
+          {
+            questionId: MOCK_TABLES_QUESTIONS.name,
+            column: { id: 'name', name: 'Full name' },
+          },
+          {
+            questionId: MOCK_TABLES_QUESTIONS.years,
+            column: { id: 'years', name: 'Years' },
+          },
+        ],
+      },
+    },
+  },
+  /** Set up in a database that this user cannot edit. */
+  hidden: { usesSingpass: true, canSetUp: true, prefill: MOCK_PREFILL },
+} satisfies Record<string, TablesPrefillDto>
+
+/** Remembers what is saved and removed, as the server does. */
+export const tablesPrefillHandlers = ({
+  prefill = MOCK_TABLES_PREFILLS.none,
+  tables = MOCK_TABLES,
+  delay = 0,
+}: {
+  prefill?: TablesPrefillDto
+  tables?: typeof MOCK_TABLES
+  delay?: number | 'infinite'
+} = {}) => {
+  let current = prefill
+  return [
+    http.get(`${PATH}/prefill`, async () => {
+      await MswDelay(delay)
+      return HttpResponse.json(current)
+    }),
+    http.get(`${PATH}/prefill/options`, () => HttpResponse.json(tables)),
+    http.get<{ tableId: string }>(
+      `${PATH}/prefill/options/:tableId`,
+      ({ params }) =>
+        HttpResponse.json(
+          tables.find(({ id }) => id === params.tableId)?.columns,
+        ),
+    ),
+    http.post<never, TablesPrefillChoice>(
+      `${PATH}/prefill`,
+      async ({ request }) => {
+        const choice = await request.json()
+        const table = tables.find(({ id }) => id === choice.tableId)
+        const column = (id: string) => table!.columns.find((c) => c.id === id)!
+        current = {
+          ...current,
+          prefill: {
+            ...MOCK_PREFILL,
+            details: {
+              table: table!,
+              matchColumn: column(choice.matchColumnId),
+              fields: choice.fields.map(({ questionId, columnId }) => ({
+                questionId,
+                column: column(columnId),
+              })),
+            },
+          },
+        }
+        return HttpResponse.json(current)
+      },
+    ),
+    http.post(`${PATH}/prefill/remove`, () => {
+      current = { ...current, prefill: undefined }
       return HttpResponse.json(current)
     }),
   ]
