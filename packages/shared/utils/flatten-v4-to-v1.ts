@@ -149,7 +149,7 @@ export const toAddressInput = ({
 /**
  * Builds the entry for one form field, before validation.
  */
-const buildEntry = (
+export const toV1Response = (
   field: FormFieldDto,
   answer: AnswerV4 | undefined,
   isVisible: boolean,
@@ -380,7 +380,7 @@ export const flattenV4ToFormFields = ({
   const entries: WebhookFieldResponse[] = []
   const emittingFields: FormFieldDto[] = []
   for (const field of formFields) {
-    const entry = buildEntry(
+    const entry = toV1Response(
       field,
       v4Responses[field._id]?.answer,
       visibleFieldIds.has(field._id),

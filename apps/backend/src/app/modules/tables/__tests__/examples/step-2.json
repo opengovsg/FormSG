@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "type": "response",
+  "connectionId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+  "form": {
+    "id": "6a0000000000000000000003",
+    "title": "Booth application"
+  },
+  "submission": {
+    "id": "6a0000000000000000003001",
+    "step": 1,
+    "submittedAt": "2026-12-21T01:15:30.250Z"
+  },
+  "questions": [
+    {
+      "id": "6a0000000000000000000301",
+      "title": "Organisation",
+      "type": "textfield",
+      "answer": "Example Bakery"
+    },
+    {
+      "id": "6a0000000000000000000302",
+      "title": "Booth size",
+      "type": "radiobutton",
+      "options": ["Small", "Large"],
+      "answer": "Large"
+    },
+    {
+      "id": "6a0000000000000000000303",
+      "title": "Decision",
+      "type": "dropdown",
+      "options": ["Approved", "Rejected"],
+      "answer": "Approved"
+    },
+    {
+      "id": "6a0000000000000000000304",
+      "title": "Remarks",
+      "type": "textarea",
+      "answer": ""
+    }
+  ]
+}

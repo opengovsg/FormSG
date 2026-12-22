@@ -1,0 +1,12 @@
+{
+  "publicKey": "KUY1XT30ar+XreVjsS1w/c3EpDs2oASbF6G3evvaUJM=",
+  "secretKey": "/u+LP57Ib9y5Ytpud56FzuitSC9O6lJ4EOLOFHpsHlYpRjVdPfRqv5et5WOxLXD9zcSkOzagBJsXobd6+9pQkw==",
+  "url": "https://tables.example.test/api/formsg/responses",
+  "time": 1766199845678,
+  "submissionId": "6a0000000000000000001001",
+  "formId": "6a0000000000000000000001",
+  "body": "{\"version\":1,\"note\":\"Zoë\"}",
+  "digest": "b12bc58e7aa9fd8f2b0de00c56cf4333400e10dc88d030fb84ee02472d944fd6",
+  "signed": "v2.https://tables.example.test/api/formsg/responses.6a0000000000000000001001.6a0000000000000000000001.1766199845678.b12bc58e7aa9fd8f2b0de00c56cf4333400e10dc88d030fb84ee02472d944fd6",
+  "header": "t=1766199845678,s=6a0000000000000000001001,f=6a0000000000000000000001,v2=uKc5mQRuIAKE5ap8zhMdiq3XZGKTAQVSTSGpDlFyrhPE+2FNEAJAzALFifc4ToEVaxSSj3kXc3MniNGvzl0SAg=="
+}

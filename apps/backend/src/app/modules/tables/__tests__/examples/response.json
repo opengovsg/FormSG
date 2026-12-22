@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "type": "response",
+  "connectionId": "11111111-2222-4333-8444-555555555555",
+  "form": {
+    "id": "6a0000000000000000000001",
+    "title": "Volunteer registration"
+  },
+  "submission": {
+    "id": "6a0000000000000000001001",
+    "step": 0,
+    "submittedAt": "2026-12-20T03:04:05.678Z"
+  },
+  "questions": [
+    {
+      "id": "6a0000000000000000000101",
+      "title": "Name",
+      "type": "textfield",
+      "answer": "Mei Lin Example"
+    },
+    {
+      "id": "6a0000000000000000000102",
+      "title": "NRIC",
+      "type": "nric",
+      "answer": "S1234567D"
+    },
+    {
+      "id": "6a0000000000000000000103",
+      "title": "Email",
+      "type": "email",
+      "answer": "mei.lin@example.test"
+    },
+    {
+      "id": "6a0000000000000000000104",
+      "title": "Mobile number",
+      "type": "mobile",
+      "answer": "+6591234567"
+    },
+    {
+      "id": "6a0000000000000000000105",
+      "title": "Preferred role",
+      "type": "dropdown",
+      "options": ["Usher", "Registration", "First aid"],
+      "answer": "First aid"
+    },
+    {
+      "id": "6a0000000000000000000106",
+      "title": "Shift",
+      "type": "radiobutton",
+      "options": ["Morning", "Afternoon, until 6 pm"],
+      "answer": "Afternoon, until 6 pm"
+    },
+    {
+      "id": "6a0000000000000000000107",
+      "title": "Dietary needs",
+      "type": "checkbox",
+      "options": ["Vegetarian", "Halal", "No nuts, no seeds"],
+      "answer": ["Halal", "No nuts, no seeds", "Others: no shellfish, please"]
+    },
+    {
+      "id": "6a0000000000000000000108",
+      "title": "Country of birth",
+      "type": "country_region",
+      "options": ["SINGAPORE", "MALAYSIA", "OTHERS"],
+      "answer": "SINGAPORE"
+    },
+    {
+      "id": "6a0000000000000000000109",
+      "title": "Years of experience",
+      "type": "number",
+      "answer": "007"
+    },
+    {
+      "id": "6a0000000000000000000110",
+      "title": "Confidence",
+      "type": "rating",
+      "answer": "4"
+    },
+    {
+      "id": "6a0000000000000000000111",
+      "title": "First day",
+      "type": "date",
+      "answer": "25 Dec 2026"
+    },
+    {
+      "id": "6a0000000000000000000112",
+      "title": "Has volunteered before",
+      "type": "yes_no",
+      "answer": "Yes"
+    },
+    {
+      "id": "6a0000000000000000000113",
+      "title": "Certificates",
+      "type": "attachment",
+      "answer": ["first-aid.pdf", "cpr.pdf"]
+    },
+    {
+      "id": "6a0000000000000000000114",
+      "title": "Past events",
+      "type": "table",
+      "columns": ["Event", "Year"],
+      "answer": [
+        ["Book fair", "2024"],
+        ["River clean-up", "2025"]
+      ]
+    },
+    {
+      "id": "6a0000000000000000000115",
+      "title": "Home address",
+      "type": "address",
+      "answer": ["12", "Example Street", "", "05", "123", "123456"]
+    },
+    {
+      "id": "6a0000000000000000000116",
+      "title": "Declaration",
+      "type": "signature",
+      "answer": "Signed"
+    },
+    {
+      "id": "6a0000000000000000000117",
+      "title": "About you",
+      "type": "textarea",
+      "answer": "I like meeting people.\nI can lift boxes."
+    },
+    {
+      "id": "6a0000000000000000000118",
+      "title": "Name",
+      "type": "textfield"
+    }
+  ]
+}
