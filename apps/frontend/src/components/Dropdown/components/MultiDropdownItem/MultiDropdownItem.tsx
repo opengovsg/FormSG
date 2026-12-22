@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Flex,
   Icon,
@@ -32,6 +33,7 @@ export const MultiDropdownItem = ({
   item,
   index,
 }: MultiDropdownItemProps): JSX.Element => {
+  const { t } = useTranslation()
   const {
     getItemProps,
     isItemSelected,
@@ -103,7 +105,9 @@ export const MultiDropdownItem = ({
             </Text>
           )}
           {isSelected && (
-            <VisuallyHidden aria-live="assertive">, selected</VisuallyHidden>
+            <VisuallyHidden aria-live="assertive">
+              {t('components.multiDropdownItem.selected')}
+            </VisuallyHidden>
           )}
         </Flex>
       </Stack>
