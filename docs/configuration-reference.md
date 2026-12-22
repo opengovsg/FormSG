@@ -259,6 +259,17 @@ These environment variables also allow Storage mode forms to support authenticat
 | -------------------- | --------------------------------------------------------------------- |
 | `SIGNING_SECRET_KEY` | The secret key for signing verified content passed into the database. |
 
+**Tables**
+
+Form admins can connect a Storage mode or Multi-respondent form to a table in Tables. The answers of each submission are then also sent there, signed with `SIGNING_SECRET_KEY`. They are sent once, as readable text over HTTPS. The encrypted copy of the submission does not change.
+
+Forms can only be connected through the public API with a platform key, and only while the `tables-integration` feature flag is on for the admin of the form.
+
+| Variable                  | Description                                                                                                                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TABLES_RESPONSES_URL`    | The full HTTPS address that responses are sent to. HTTP is allowed in development. The server does not start if the address is not valid. If it is not set, no form can be connected and nothing is sent. |
+| `PLATFORM_API_RATE_LIMIT` | Per-minute, per-IP, per-instance request limit for the routes that connect forms to Tables. Defaults to 100.                                                                                              |
+
 #### Tests
 
 | Variable                   | Description                                                                                                                                     |

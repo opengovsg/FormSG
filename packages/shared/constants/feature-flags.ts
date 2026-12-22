@@ -38,6 +38,7 @@ export const featureFlags = {
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
   attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
   mrfGuidedMode: 'mrf-guided-mode' as const,
+  tablesIntegration: 'tables-integration' as const,
 }
 
 export enum AdminEmailPdfFeatureValue {
