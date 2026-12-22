@@ -42,25 +42,33 @@ export const NavbarFormStatus = ({
     // The secret key dialog lives inside the switch and takes focus, which
     // closes the popover. Keeping the content mounted keeps the dialog open.
     <Popover placement="bottom-end" isLazy lazyBehavior="keepMounted">
-      {/* Box keeps the tooltip and the popover from fighting over one ref. */}
-      <Tooltip label={t('features.adminForm.navbar.formStatus.tooltip')}>
-        <Box>
-          <PopoverTrigger>
-            <Button
-              variant="outline"
-              colorScheme="secondary"
-              rightIcon={<BiChevronDown fontSize="1.25rem" />}
-            >
-              <FormStatusLabel status={status} />
-            </Button>
-          </PopoverTrigger>
-        </Box>
-      </Tooltip>
-      <PopoverContent w="26rem">
-        <PopoverBody p="1rem">
-          <FormStatusToggle formId={formId} source="Navbar" />
-        </PopoverBody>
-      </PopoverContent>
+      {({ onClose }) => (
+        <>
+          {/* Box keeps the tooltip and the popover from fighting over one ref. */}
+          <Tooltip label={t('features.adminForm.navbar.formStatus.tooltip')}>
+            <Box>
+              <PopoverTrigger>
+                <Button
+                  variant="outline"
+                  colorScheme="secondary"
+                  rightIcon={<BiChevronDown fontSize="1.25rem" />}
+                >
+                  <FormStatusLabel status={status} />
+                </Button>
+              </PopoverTrigger>
+            </Box>
+          </Tooltip>
+          <PopoverContent w="26rem">
+            <PopoverBody p="1rem">
+              <FormStatusToggle
+                formId={formId}
+                source="Navbar"
+                onNavigateToFix={onClose}
+              />
+            </PopoverBody>
+          </PopoverContent>
+        </>
+      )}
     </Popover>
   )
 }
