@@ -29,6 +29,7 @@ export const enSG: Workspace = {
       subText: 'Try another search or remove filters',
     },
     legacyFilterLabel: 'Legacy forms',
+    archivedFilterLabel: 'Archived forms',
   },
   actions: {
     preview: 'Preview',

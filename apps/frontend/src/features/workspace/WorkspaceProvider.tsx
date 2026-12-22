@@ -12,6 +12,11 @@ import fuzzysort from 'fuzzysort'
 import { FormId, FormResponseMode, FormStatus } from 'formsg-shared/types'
 import { Workspace } from 'formsg-shared/types/workspace'
 
+import {
+  isFormArchivePending,
+  useIsInactiveFormArchiveEnabled,
+} from '~features/admin-form/common/archive/useIsFormArchivePending'
+
 import { useDashboard, useWorkspace } from './queries'
 import { FilterOption, filterOptionMap, filterOptionReverseMap } from './types'
 import { WorkspaceContext } from './WorkspaceContext'
@@ -36,6 +41,7 @@ export const WorkspaceProvider = ({
 
   const isLoading = dashboardIsLoading || workspaceIsLoading
 
+  const isArchiveEnabled = useIsInactiveFormArchiveEnabled()
   const [activeSearch, setActiveSearch] = useState<string>('')
   const [activeFilter, setActiveFilter] = useState<FilterOption>(
     filterOptionMap[searchParams.get('filter') ?? 'none'] ??
@@ -98,6 +104,11 @@ export const WorkspaceProvider = ({
           (form) => form.responseMode === FormResponseMode.Multirespondent,
         )
         break
+      case FilterOption.ArchivedForms:
+        displayedForms = displayedForms.filter(
+          (form) => isArchiveEnabled && isFormArchivePending(form),
+        )
+        break
       default:
         break
     }
@@ -117,6 +128,7 @@ export const WorkspaceProvider = ({
     activeSearch,
     currentWorkspace,
     activeWorkspace,
+    isArchiveEnabled,
   ])
 
   const displayedFormsCount = useMemo(
