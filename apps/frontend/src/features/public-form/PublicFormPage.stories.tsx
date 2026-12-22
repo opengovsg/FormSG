@@ -1054,40 +1054,33 @@ const makeLargePhoto = async () => {
   return new File([blob], 'photo.jpg', { type: 'image/jpeg' })
 }
 
-const saveDraftWhileProcessing = async (photo: File) => {
-  const screen = within(document.body)
-  const input = await screen.findByTestId(ATTACHMENT_FIELD_ID)
-  await userEvent.upload(input, photo)
-  await screen.findByText('Processing files…')
-  const saveDraftButton = screen
-    .getAllByRole('button', { name: 'Save a draft' })
-    .find((button) => !button.closest('.chakra-slide')) as HTMLElement
-  await userEvent.click(saveDraftButton)
-  await waitFor(
-    () => expect(screen.queryByText('Processing files…')).toBeNull(),
-    { timeout: 20000 },
-  )
-}
-
-const getSavedDraft = () =>
-  _getFromIndexedDBForTest({
-    key: STORAGE_MODE_PUBLIC_FORM_SAVE_DRAFT_KEY,
-    storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
-  }) as Promise<DraftSubmission | undefined>
-
 export const WithSaveDraftEnabledWaitsForAttachmentProcessing = Template.bind(
   {},
 )
 WithSaveDraftEnabledWaitsForAttachmentProcessing.parameters =
   WithSaveDraftEnabled.parameters
 WithSaveDraftEnabledWaitsForAttachmentProcessing.play = async () => {
+  const screen = within(document.body)
   try {
-    await saveDraftWhileProcessing(await makeLargePhoto())
+    const input = await screen.findByTestId(ATTACHMENT_FIELD_ID)
+    await userEvent.upload(input, await makeLargePhoto())
+    await screen.findByText('Processing files…')
+    const saveDraftButton = screen
+      .getAllByRole('button', { name: 'Save a draft' })
+      .find((button) => !button.closest('.chakra-slide')) as HTMLElement
+    await userEvent.click(saveDraftButton)
+    await waitFor(
+      () => expect(screen.queryByText('Processing files…')).toBeNull(),
+      { timeout: 20000 },
+    )
 
     await waitFor(() =>
       expect(document.body).toHaveTextContent(/Draft saved\./),
     )
-    const savedDraft = await getSavedDraft()
+    const savedDraft = (await _getFromIndexedDBForTest({
+      key: STORAGE_MODE_PUBLIC_FORM_SAVE_DRAFT_KEY,
+      storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
+    })) as DraftSubmission | undefined
     expect(
       (savedDraft?.draftResponses?.[ATTACHMENT_FIELD_ID] as File | undefined)
         ?.name,
