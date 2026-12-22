@@ -274,6 +274,7 @@ export const enSG: Fields = {
     maximumSize: 'Maximum size of individual attachment',
     maximumSizeMultiple: 'Total maximum size of all attachments',
     allowMultiple: 'Allow respondent to add multiple attachments',
+    allowMultiplePlumber: 'Not available yet for forms connected to Plumber.',
     restrictFileTypes: {
       title: 'Restrict file types',
       inputLabel: 'File types allowed',

@@ -5,7 +5,10 @@ import { Box, FormControl, Skeleton } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 import { extend, pick } from 'lodash'
 
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  PLUMBER_WEBHOOK_URL_REGEX,
+} from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
 import {
   AttachmentFieldBase,
@@ -127,6 +130,10 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
   const canAllowMultiple =
     isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
+  // Turning it on changes the webhook shape and breaks running Plumber pipes.
+  const isMultipleBlockedByPlumber =
+    !wasSavedMultiple &&
+    PLUMBER_WEBHOOK_URL_REGEX.test(form?.webhook?.url ?? '')
 
   const requiredValidationRule = useMemo(
     () =>
@@ -279,6 +286,14 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
             label={t(
               'features.adminForm.sidebar.fields.attachment.allowMultiple',
             )}
+            isDisabled={isMultipleBlockedByPlumber}
+            description={
+              isMultipleBlockedByPlumber
+                ? t(
+                    'features.adminForm.sidebar.fields.attachment.allowMultiplePlumber',
+                  )
+                : undefined
+            }
           />
         </FormControl>
       ) : null}
