@@ -13,6 +13,10 @@ const customRender = (ui: React.ReactElement, options?: RenderOptions) =>
 
 export { customRender as render }
 
+/** What Datadog calls a click on the element, if the page says. */
+export const getDatadogActionName = (element: HTMLElement) =>
+  element.closest('[data-dd-action-name]')?.getAttribute('data-dd-action-name')
+
 /**
  * Whether the element is masked in Datadog session replay recordings.
  */

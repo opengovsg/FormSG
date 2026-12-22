@@ -63,9 +63,13 @@ type PresignedPost = AttachmentPresignedPostDataMapType['presignedPostData']
 export const getPublicFormView = async (
   formId: string,
 ): Promise<PublicFormViewDto> => {
-  return ApiService.get<PublicFormViewDto>(`${PUBLIC_FORMS_ENDPOINT}/${formId}`)
-    .then(({ data }) => data)
-    .then(transformAllIsoStringsToDate)
+  return ApiService.get<PublicFormViewDto>(
+    `${PUBLIC_FORMS_ENDPOINT}/${formId}`,
+  ).then(({ data: { prefilledAnswers, ...view } }) => ({
+    ...transformAllIsoStringsToDate(view),
+    // Kept as they are, as a text answer can look like a date.
+    ...(prefilledAnswers && { prefilledAnswers }),
+  }))
 }
 
 /**

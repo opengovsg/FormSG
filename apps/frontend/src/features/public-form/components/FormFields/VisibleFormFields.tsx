@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Control, useWatch } from 'react-hook-form'
+import { Box } from '@chakra-ui/react'
 
 import {
   FormColorTheme,
@@ -47,7 +48,7 @@ export const VisibleFormFields = ({
   const watchedValues = useWatch({ control })
   const { setVisibleFieldIdsForScrollData } = useFormSections()
   const [visibleFormFields, setVisibleFormFields] = useState(formFields)
-  const { setNumVisibleFields } = usePublicFormContext()
+  const { setNumVisibleFields, prefilledAnswers } = usePublicFormContext()
 
   useEffect(() => {
     const visibleFieldIds = getVisibleFieldIds(watchedValues, {
@@ -76,22 +77,35 @@ export const VisibleFormFields = ({
 
   return (
     <>
-      {visibleFormFields.map((field) => (
-        <FieldFactory
-          colorTheme={colorTheme}
-          field={field}
-          disableRequiredValidation={
-            !isFieldEnabledByMrfWorkflow(workflowStep, field) ||
-            isLoginIdentityField(field)
-          }
-          isHighContrast={
-            !isFieldEnabledByMrfWorkflow(workflowStep, field) ||
-            isLoginField(field)
-          }
-          key={field._id}
-          prefill={fieldPrefillMap[field._id]}
-        />
-      ))}
+      {visibleFormFields.map((field) => {
+        const formField = (
+          <FieldFactory
+            colorTheme={colorTheme}
+            field={field}
+            disableRequiredValidation={
+              !isFieldEnabledByMrfWorkflow(workflowStep, field) ||
+              isLoginIdentityField(field)
+            }
+            isHighContrast={
+              !isFieldEnabledByMrfWorkflow(workflowStep, field) ||
+              isLoginField(field)
+            }
+            key={field._id}
+            prefill={fieldPrefillMap[field._id]}
+          />
+        )
+        if (prefilledAnswers?.[field._id] === undefined) return formField
+        // Session replays and click tracking must not learn the value.
+        return (
+          <Box
+            key={field._id}
+            data-dd-privacy="mask"
+            data-dd-action-name="Prefilled field"
+          >
+            {formField}
+          </Box>
+        )
+      })}
     </>
   )
 }

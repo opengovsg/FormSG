@@ -435,6 +435,153 @@ SingpassAuthorized.parameters = {
   },
 }
 
+const FIELD_IN_TABLES = {
+  title: '',
+  description: '',
+  required: true,
+  disabled: false,
+}
+const FIELDS_IN_TABLES = [
+  {
+    ...FIELD_IN_TABLES,
+    ...PREFILLABLE_EMPTY_SHORTTEXT_FIELD,
+    title: 'Full name',
+    allowPrefill: false,
+    _id: '5da04eafe397fc0013f63c01',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    title: 'Years of experience',
+    fieldType: BasicField.Number,
+    ValidationOptions: {
+      selectedValidation: null,
+      LengthValidationOptions: {
+        selectedLengthValidation: null,
+        customVal: null,
+      },
+      RangeValidationOptions: { customMin: null, customMax: null },
+    },
+    _id: '5da04eafe397fc0013f63c02',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    title: 'First day',
+    fieldType: BasicField.Date,
+    dateValidation: {
+      selectedDateValidation: null,
+      customMinDate: null,
+      customMaxDate: null,
+    },
+    _id: '5da04eafe397fc0013f63c03',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    title: 'Preferred role',
+    fieldType: BasicField.Dropdown,
+    fieldOptions: ['Usher', 'First aid'],
+    _id: '5da04eafe397fc0013f63c04',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    title: 'Shift',
+    fieldType: BasicField.Radio,
+    fieldOptions: ['Morning', 'Afternoon'],
+    othersRadioButton: true,
+    _id: '5da04eafe397fc0013f63c05',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    title: 'Dietary needs',
+    fieldType: BasicField.Checkbox,
+    fieldOptions: ['Vegetarian', 'Halal', 'No nuts'],
+    othersRadioButton: false,
+    validateByValue: false,
+    ValidationOptions: { customMin: null, customMax: null },
+    _id: '5da04eafe397fc0013f63c06',
+  },
+  {
+    ...FIELD_IN_TABLES,
+    ...PREFILLABLE_EMPTY_SHORTTEXT_FIELD,
+    title: 'Team',
+    allowPrefill: false,
+    _id: '5da04eafe397fc0013f63c07',
+  },
+]
+const ANSWERS_IN_TABLES = [
+  'Mei Lin Example',
+  '4',
+  '15/01/2027',
+  'First aid',
+  'Afternoon',
+  ['Vegetarian', 'Halal'],
+]
+
+/** The last field has no answer in Tables, or one that does not fit. */
+export const SingpassPrefilledFromTables = Template.bind({})
+SingpassPrefilledFromTables.storyName = 'Singpass/Prefilled from Tables'
+SingpassPrefilledFromTables.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        getPublicFormResponse({
+          delay: 0,
+          overrides: {
+            form: {
+              title: 'Volunteer details',
+              authType: FormAuthType.SP,
+              responseMode: FormResponseMode.Encrypt,
+              isSaveDraftEnabled: true,
+              form_fields: FIELDS_IN_TABLES as never,
+            },
+            spcpSession: { userName: 'S1234567A' },
+            prefilledAnswers: Object.fromEntries(
+              ANSWERS_IN_TABLES.map((answer, at) => [
+                FIELDS_IN_TABLES[at]._id,
+                answer,
+              ]),
+            ),
+          },
+        }),
+        ...DEFAULT_MSW_HANDLERS,
+      ],
+    },
+  },
+}
+
+export const SingpassPrefilledFromTablesSavesOnlyChanges = Template.bind({})
+SingpassPrefilledFromTablesSavesOnlyChanges.storyName =
+  'Singpass/Prefilled from Tables saves only changes'
+SingpassPrefilledFromTablesSavesOnlyChanges.parameters =
+  SingpassPrefilledFromTables.parameters
+SingpassPrefilledFromTablesSavesOnlyChanges.play = async ({
+  canvasElement,
+}) => {
+  const canvas = within(canvasElement)
+  const years = await canvas.findByRole('spinbutton', {
+    name: /Years of experience/,
+  })
+  await waitFor(() => expect(years).toHaveValue('4'))
+  await userEvent.clear(years)
+  await userEvent.type(years, '5')
+  const [saveDraftButton] = await canvas.findAllByRole('button', {
+    name: 'Save a draft',
+  })
+  await userEvent.click(saveDraftButton)
+
+  const key = 'formsg-save-draft-61540ece3d4a6e50ac0cc6ff'
+  const storeName = SAVE_DRAFT_INDEXEDDB_STORE_NAME
+  await waitFor(async () => {
+    const draft = (await _getFromIndexedDBForTest({ key, storeName })) as
+      | DraftSubmission
+      | undefined
+    await expect(draft?.draftResponses).toEqual({
+      [FIELDS_IN_TABLES[1]._id]: '5',
+    })
+    await expect(JSON.stringify(draft)).not.toContain('Mei Lin')
+  })
+  await _removeFromIndexedDBForTest({ key, storeName })
+}
+
 export const CorppassUnauthorized = Template.bind({})
 CorppassUnauthorized.storyName = 'Corppass/Unauthorized'
 CorppassUnauthorized.parameters = {

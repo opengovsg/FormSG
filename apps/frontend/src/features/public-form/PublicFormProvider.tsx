@@ -33,6 +33,7 @@ import {
   Language,
   ProductItem,
   PublicFormDto,
+  PublicFormViewDto,
   StrippedFormWorkflowStepDto,
 } from 'formsg-shared/types/form'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
@@ -95,6 +96,7 @@ import {
   decryptSubmission,
 } from './utils/decryptSubmission'
 import { postIFrameMessage } from './utils/iframeMessaging'
+import { toFieldValue } from './utils/prefilledAnswers'
 import {
   getDraftToSave,
   getRestoreDraftFormValues,
@@ -290,6 +292,7 @@ export const getInitialFormValues = ({
   augmentedFormFields,
   fieldPrefillMap,
   draftResponsesToRestore,
+  prefilledAnswers,
   searchParams,
   isSaveDraftEnabled,
 }: {
@@ -301,11 +304,21 @@ export const getInitialFormValues = ({
   augmentedFormFields: FormFieldDto[]
   fieldPrefillMap: PrefillMap
   draftResponsesToRestore: FormFieldValues
+  /** From Tables. Everything else that fills in a field comes before them. */
+  prefilledAnswers?: PublicFormViewDto['prefilledAnswers']
   searchParams: URLSearchParams
   isSaveDraftEnabled: boolean
 }): FormFieldValues => {
   const defaultFormValues = augmentedFormFields.reduce<FormFieldValues>(
     (acc, field) => {
+      const prefilledAnswer = prefilledAnswers?.[field._id]
+      // A draft also remembers that the respondent cleared an answer.
+      const isInDraft =
+        isSaveDraftEnabled && field._id in (draftResponsesToRestore ?? {})
+      if (prefilledAnswer !== undefined && !isInDraft) {
+        acc[field._id] = toFieldValue(field, prefilledAnswer)
+      }
+
       if (formResponseMode === FormResponseMode.Multirespondent) {
         const isEditable = isFieldEnabledByMrfWorkflow(
           currentStepNumberWorkflowStep,
@@ -1029,6 +1042,11 @@ export const PublicFormProvider = ({
     isPublicFormPage,
   ])
 
+  // They are for the first step only.
+  const prefilledAnswers = previousSubmissionId
+    ? undefined
+    : data?.prefilledAnswers
+
   const defaultFormValues = useMemo(() => {
     if (!form?.responseMode) return {}
     return getInitialFormValues({
@@ -1040,6 +1058,7 @@ export const PublicFormProvider = ({
       currentStepNumberWorkflowStep,
       fieldPrefillMap,
       draftResponsesToRestore,
+      prefilledAnswers,
       searchParams,
       isSaveDraftEnabled,
     })
@@ -1052,6 +1071,7 @@ export const PublicFormProvider = ({
     currentStepNumberWorkflowStep,
     fieldPrefillMap,
     draftResponsesToRestore,
+    prefilledAnswers,
     searchParams,
     isSaveDraftEnabled,
   ])
@@ -1581,6 +1601,7 @@ export const PublicFormProvider = ({
         currentWorkflowStep: currentStepNumberWorkflowStep,
         ...commonFormValues,
         ...data,
+        prefilledAnswers,
         ...rest,
       }}
     >
