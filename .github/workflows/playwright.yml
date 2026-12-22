@@ -117,7 +117,26 @@ jobs:
           service-name: ${{ secrets.DD_SERVICE }}
           api-key: ${{ secrets.DD_API_KEY }}
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps "${PLAYWRIGHT_PROJECT%%-*}"
+        # Normally under a minute, but it sometimes hangs for 10-20. Stop a stuck
+        # attempt and retry. System packages are installed as root so that
+        # `timeout` can also kill apt, which it can't do through Playwright's
+        # own sudo call.
+        run: |
+          browser="${PLAYWRIGHT_PROJECT%%-*}"
+          playwright=./node_modules/.bin/playwright
+
+          retry() {
+            for attempt in 1 2 3; do
+              "$@" && return 0
+              echo "::warning::Attempt $attempt of 3 failed or timed out: $*"
+              # An interrupted apt run can leave packages half-configured.
+              sudo dpkg --configure -a || true
+            done
+            return 1
+          }
+
+          retry sudo env "PATH=$PATH" timeout --kill-after=10 120 "$playwright" install-deps "$browser"
+          retry timeout --kill-after=10 120 "$playwright" install "$browser"
       - name: Run Playwright tests
         env:
           NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }}
