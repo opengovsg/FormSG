@@ -56,18 +56,28 @@ export const TablesPrefillSection = (): JSX.Element | null => {
   const renderPrefill = ({
     prefill,
     usesSingpass,
+    canUpdateRows,
   }: TablesPrefillDto & {
     prefill: NonNullable<TablesPrefillDto['prefill']>
   }) => {
     const { details, setUpBy, setUpAt } = prefill
     const problem = usesSingpass ? prefill.problem : 'login'
+    const isUpdating = prefill.onSubmit === 'update'
+    const problems = [
+      ...(problem ? [t(`problems.${problem}`, { person: setUpBy })] : []),
+      ...(isUpdating && problem && problem !== 'unknown'
+        ? [t('problems.addsRows')]
+        : isUpdating && !canUpdateRows
+          ? [t('problems.cannotUpdate')]
+          : prefill.hasUpdateProblem
+            ? [t('problems.update')]
+            : []),
+    ]
     return (
       <>
-        {problem && (
+        {problems.length > 0 && (
           <InlineMessage variant="warning">
-            <Text overflowWrap="anywhere">
-              {t(`problems.${problem}`, { person: setUpBy })}
-            </Text>
+            <Text overflowWrap="anywhere">{problems.join(' ')}</Text>
           </InlineMessage>
         )}
         <TablesDetails
@@ -104,6 +114,10 @@ export const TablesPrefillSection = (): JSX.Element | null => {
                   },
                 ]
               : []),
+            {
+              label: t('onSubmitLabel'),
+              value: t(`onSubmit.${prefill.onSubmit}`),
+            },
             { label: t('setUpByLabel'), value: setUpBy },
             { label: t('setUpAtLabel'), value: formatDate(setUpAt) },
           ]}
@@ -180,7 +194,8 @@ export const TablesPrefillSection = (): JSX.Element | null => {
         <SetUpPrefillModal
           onClose={() => setIsSettingUp(false)}
           questions={questions}
-          saved={data?.prefill?.details}
+          saved={data?.prefill}
+          canUpdateRows={!!data?.canUpdateRows}
           finalFocusRef={canSetUp ? setUpButtonRef : sectionRef}
         />
       )}

@@ -55,6 +55,8 @@ export type TablesPrefillDto = {
   usesSingpass: boolean
   /** Whether this user can use Tables at all. */
   canSetUp: boolean
+  /** Whether a response of this form can update a row in any table. */
+  canUpdateRows: boolean
   prefill?: {
     prefillId: string
     setUpBy: string

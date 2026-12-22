@@ -67,6 +67,8 @@ export interface Webhooks extends HasTitle {
     matchColumnLabel: string
     fieldsLabel: string
     fieldFrom: string
+    onSubmitLabel: string
+    onSubmit: { add: string; update: string }
     setUpByLabel: string
     setUpAtLabel: string
     hidden: string
@@ -76,6 +78,9 @@ export interface Webhooks extends HasTitle {
       missing: string
       unknown: string
       login: string
+      update: string
+      cannotUpdate: string
+      addsRows: string
     }
     loadError: string
     modal: {
@@ -93,6 +98,10 @@ export interface Webhooks extends HasTitle {
       fieldsTitle: string
       fieldsDescription: string
       fieldPlaceholder: string
+      addDescription: string
+      updateDescription: string
+      updateUnavailable: string
+      cannotUpdate: string
       save: string
       tableRequired: string
       matchColumnRequired: string

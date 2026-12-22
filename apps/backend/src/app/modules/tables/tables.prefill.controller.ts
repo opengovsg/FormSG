@@ -83,10 +83,7 @@ const toPrefillDto = async (
     setUpBy,
     setUpAt: setUpAt.toISOString() as never,
     onSubmit: isUpdating ? 'update' : 'add',
-    ...(isUpdating &&
-      (known?.updateProblem || !PrefillService.canUpdateRows(form)) && {
-        hasUpdateProblem: true,
-      }),
+    ...(isUpdating && known?.updateProblem && { hasUpdateProblem: true }),
     ...(problem && { problem }),
     ...(table && {
       details: {
@@ -110,6 +107,7 @@ const respondWithPrefill = async (
   return res.json({
     usesSingpass: usesSingpassLogin(form.authType),
     canSetUp: isTablesOn(req.growthbook, user),
+    canUpdateRows: PrefillService.canUpdateRows(form),
     ...(prefill.value && {
       prefill: await toPrefillDto(editor, prefill.value),
     }),
@@ -140,8 +138,7 @@ export const handleListTables = asTablesUser(
       ? res.json(
           answer.tables.map((table) => ({
             ...PrefillService.toTableDto(table),
-            ...(table.getsResponses &&
-              PrefillService.canUpdateRows(form) && { getsResponses: true }),
+            ...(table.getsResponses && { getsResponses: true }),
           })) satisfies TablesTableDto[],
         )
       : res.sendStatus(StatusCodes.SERVICE_UNAVAILABLE)

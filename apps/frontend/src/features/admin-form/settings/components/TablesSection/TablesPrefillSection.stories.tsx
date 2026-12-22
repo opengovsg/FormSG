@@ -144,6 +144,46 @@ SetUp.parameters = {
   ...parameters({ prefill: MOCK_TABLES_PREFILLS.setUp }),
 }
 
+/** What a form that was set up says about updating rows. */
+const updating = (
+  more: Partial<NonNullable<TablesPrefillDto['prefill']>> = {},
+): TablesPrefillDto => ({
+  ...MOCK_TABLES_PREFILLS.setUp,
+  prefill: {
+    ...MOCK_TABLES_PREFILLS.setUp.prefill,
+    onSubmit: 'update',
+    ...more,
+  },
+})
+
+export const UpdatesRows = Template.bind({})
+UpdatesRows.parameters = parameters({ prefill: updating() })
+
+export const ChoosingToUpdateRows = Template.bind({})
+ChoosingToUpdateRows.parameters = SettingUp.parameters
+ChoosingToUpdateRows.play = async (context) => {
+  await SettingUp.play?.(context)
+  const update = await screen.findByRole('radio', { name: /^Update their row/ })
+  await userEvent.click(update)
+  await waitFor(() => expect(update).toBeChecked())
+  update.closest('label')?.scrollIntoView({ block: 'end' })
+}
+
+export const CannotUpdateRows = Template.bind({})
+CannotUpdateRows.parameters = parameters({
+  prefill: updating({ hasUpdateProblem: true }),
+})
+
+export const OnlyAddsRows = Template.bind({})
+OnlyAddsRows.parameters = parameters({
+  prefill: { ...updating(), canUpdateRows: false },
+})
+
+export const AddsRowsUntilFixed = Template.bind({})
+AddsRowsUntilFixed.parameters = parameters({
+  prefill: updating({ problem: 'matchColumn' }),
+})
+
 const withProblem = (
   problem: NonNullable<TablesPrefillDto['prefill']>['problem'],
 ) => ({
@@ -179,12 +219,12 @@ SetUpWithoutSingpass.parameters = parameters({
 
 export const WithoutSingpass = Template.bind({})
 WithoutSingpass.parameters = parameters({
-  prefill: { usesSingpass: false, canSetUp: true },
+  prefill: { usesSingpass: false, canSetUp: true, canUpdateRows: true },
 })
 
 export const WithoutTables = Template.bind({})
 WithoutTables.parameters = parameters({
-  prefill: { usesSingpass: true, canSetUp: false },
+  prefill: { usesSingpass: true, canSetUp: false, canUpdateRows: true },
 })
 
 export const NoTables = Template.bind({})

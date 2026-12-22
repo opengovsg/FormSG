@@ -15,7 +15,11 @@ import {
   useBreakpointValue,
 } from '@chakra-ui/react'
 
-import { FormFieldDto, TablesPrefillDto } from 'formsg-shared/types'
+import {
+  FormFieldDto,
+  TablesOnSubmit,
+  TablesPrefillDto,
+} from 'formsg-shared/types'
 
 import { ApiError } from '~typings/core'
 
@@ -25,6 +29,7 @@ import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
 import { ModalCloseButton } from '~components/Modal'
+import Radio from '~components/Radio'
 
 import { useSaveTablesPrefill } from '../../mutations'
 import { useTablesColumns, useTablesTables } from '../../queries'
@@ -37,7 +42,8 @@ interface SetUpPrefillModalProps {
   /** The questions that can be filled in. */
   questions: FormFieldDto[]
   /** What is saved now, if the user may see it. */
-  saved?: NonNullable<TablesPrefillDto['prefill']>['details']
+  saved?: TablesPrefillDto['prefill']
+  canUpdateRows: boolean
   /** Where focus goes when this closes. */
   finalFocusRef: RefObject<HTMLElement>
 }
@@ -57,7 +63,8 @@ const getSaveErrorKey = (error: ApiError) => {
 export const SetUpPrefillModal = ({
   onClose,
   questions,
-  saved,
+  saved: prefill,
+  canUpdateRows,
   finalFocusRef,
 }: SetUpPrefillModalProps): JSX.Element => {
   const { t } = useTranslation()
@@ -72,11 +79,13 @@ export const SetUpPrefillModal = ({
   const tables = useTablesTables()
   const save = useSaveTablesPrefill()
 
+  const saved = prefill?.details
   const [tableId, setTableId] = useState(saved?.table.id ?? '')
   // What the user chose for this table. The rest is saved or suggested.
   const [chosen, setChosen] = useState<{
     matchColumnId?: string
     fields: Record<string, string>
+    onSubmit?: TablesOnSubmit
   }>({ fields: {} })
   const [isChecked, setIsChecked] = useState(false)
   const tableRef = useRef<HTMLInputElement>(null)
@@ -113,6 +122,10 @@ export const SetUpPrefillModal = ({
       ? [{ questionId: _id as string, columnId }]
       : []
   })
+  const canUpdate = canUpdateRows && !!table?.getsResponses
+  const onSubmit =
+    chosen.onSubmit ??
+    (saved?.table.id === tableId ? prefill?.onSubmit : undefined)
   const toItem = ({ id, name }: { id: string; name: string }) => ({
     value: id,
     label: name,
@@ -125,7 +138,12 @@ export const SetUpPrefillModal = ({
     if (!matchColumn) return matchColumnRef.current?.focus()
     if (!fields.length) return firstFieldRef.current?.focus()
     save.mutate(
-      { tableId: table.id, matchColumnId: matchColumn.id, fields },
+      {
+        tableId: table.id,
+        matchColumnId: matchColumn.id,
+        fields,
+        onSubmit: canUpdate && onSubmit === 'update' ? 'update' : 'add',
+      },
       { onSuccess: onClose },
     )
   }
@@ -230,6 +248,51 @@ export const SetUpPrefillModal = ({
             )
           })}
         </Stack>
+        {canUpdate ? (
+          <FormControl isRequired>
+            <FormLabel id="tables-prefill-on-submit">
+              {t(
+                'features.adminForm.settings.webhooks.tablesPrefill.onSubmitLabel',
+              )}
+            </FormLabel>
+            <Radio.RadioGroup
+              aria-labelledby="tables-prefill-on-submit"
+              name="tables-prefill-on-submit"
+              value={onSubmit ?? 'add'}
+              onChange={(onSubmit: TablesOnSubmit) =>
+                setChosen((now) => ({ ...now, onSubmit }))
+              }
+            >
+              <Stack spacing="0.5rem">
+                {(['add', 'update'] as const).map((value) => (
+                  <Radio
+                    key={value}
+                    value={value}
+                    allowDeselect={false}
+                    aria-describedby={`tables-prefill-on-submit-${value}`}
+                  >
+                    <Text>
+                      {t(
+                        `features.adminForm.settings.webhooks.tablesPrefill.onSubmit.${value}`,
+                      )}
+                    </Text>
+                    <Text
+                      id={`tables-prefill-on-submit-${value}`}
+                      textStyle="body-2"
+                      color="secondary.500"
+                    >
+                      {tModal(`${value}Description`)}
+                    </Text>
+                  </Radio>
+                ))}
+              </Stack>
+            </Radio.RadioGroup>
+          </FormControl>
+        ) : (
+          <Text textStyle="body-2" color="secondary.500">
+            {tModal(canUpdateRows ? 'updateUnavailable' : 'cannotUpdate')}
+          </Text>
+        )}
       </>
     )
   }

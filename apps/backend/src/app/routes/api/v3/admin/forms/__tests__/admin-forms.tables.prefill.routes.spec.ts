@@ -239,6 +239,7 @@ describe('admin-form.tables.prefill.routes', () => {
       expect(response.body).toEqual({
         usesSingpass: true,
         canSetUp: true,
+        canUpdateRows: true,
         prefill: {
           prefillId: PREFILL_ID,
           setUpBy: EDITOR,
@@ -428,19 +429,13 @@ describe('admin-form.tables.prefill.routes', () => {
         .updateOne({ _id: form._id }, { $set: options })
       await setUp(form, { isUpdating: true })
       answerWith({
-        tables: {
-          tables: [{ ...tablesExample.tables[0], getsResponses: true }],
-        },
         read: readUpdating(),
       })
       const session = await login(EDITOR)
 
       expect((await save(session, form, UPDATE)).status).toBe(409)
       expect(tables.received).toHaveLength(0)
-      expect((await session.get(path(form, '/options'))).body).toEqual([TABLE])
-      expect((await read(session, form)).body.prefill.hasUpdateProblem).toBe(
-        true,
-      )
+      expect((await read(session, form)).body.canUpdateRows).toBe(false)
     })
 
     it('should refuse anything else', async () => {
@@ -464,7 +459,11 @@ describe('admin-form.tables.prefill.routes', () => {
 
       const response = await read(await login(EDITOR), form)
 
-      expect(response.body).toEqual({ usesSingpass: false, canSetUp: true })
+      expect(response.body).toEqual({
+        usesSingpass: false,
+        canSetUp: true,
+        canUpdateRows: false,
+      })
       expect(tables.received).toHaveLength(0)
     })
 
@@ -514,7 +513,11 @@ describe('admin-form.tables.prefill.routes', () => {
 
       const response = await remove(await login(OWNER), form)
 
-      expect(response.body).toEqual({ usesSingpass: true, canSetUp: true })
+      expect(response.body).toEqual({
+        usesSingpass: true,
+        canSetUp: true,
+        canUpdateRows: true,
+      })
       expect(tables.received[0].body).toMatchObject({
         type: 'remove',
         by: OWNER,

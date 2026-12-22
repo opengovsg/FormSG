@@ -69,12 +69,19 @@ export const MOCK_TABLES: (TablesTableDto & { columns: TablesColumnDto[] })[] =
       id: 'people',
       name: 'People',
       databaseName: 'Volunteers 2026',
+      getsResponses: true,
       columns: [
         { id: 'name', name: 'Full name', type: 'text' },
         { id: 'nric', name: 'NRIC', type: 'text' },
         { id: 'years', name: 'Years', type: 'number' },
         { id: 'role', name: 'Preferred role', type: 'single_select' },
       ],
+    },
+    {
+      id: 'team',
+      name: 'Team',
+      databaseName: 'Volunteers 2026',
+      columns: [{ id: 'team-nric', name: 'NRIC', type: 'text' }],
     },
     {
       id: 'shifts',
@@ -95,13 +102,15 @@ const MOCK_PREFILL = {
   prefillId: '66666666-7777-4888-9999-000000000000',
   setUpBy: 'mei@example.gov.sg',
   setUpAt: '2026-01-02T03:04:05.000Z' as DateString,
+  onSubmit: 'add' as const,
 }
 
 export const MOCK_TABLES_PREFILLS = {
-  none: { usesSingpass: true, canSetUp: true },
+  none: { usesSingpass: true, canSetUp: true, canUpdateRows: true },
   setUp: {
     usesSingpass: true,
     canSetUp: true,
+    canUpdateRows: true,
     prefill: {
       ...MOCK_PREFILL,
       details: {
@@ -121,7 +130,12 @@ export const MOCK_TABLES_PREFILLS = {
     },
   },
   /** Set up in a database that this user cannot edit. */
-  hidden: { usesSingpass: true, canSetUp: true, prefill: MOCK_PREFILL },
+  hidden: {
+    usesSingpass: true,
+    canSetUp: true,
+    canUpdateRows: true,
+    prefill: MOCK_PREFILL,
+  },
 } satisfies Record<string, TablesPrefillDto>
 
 /** Remembers what is saved and removed, as the server does. */
@@ -158,6 +172,7 @@ export const tablesPrefillHandlers = ({
           ...current,
           prefill: {
             ...MOCK_PREFILL,
+            onSubmit: choice.onSubmit ?? 'add',
             details: {
               table: table!,
               matchColumn: column(choice.matchColumnId),

@@ -87,6 +87,8 @@ export const enSG = {
     matchColumnLabel: 'Column with NRICs',
     fieldsLabel: 'Answers filled in',
     fieldFrom: '{question}, from "{column}"',
+    onSubmitLabel: 'When someone submits the form',
+    onSubmit: { add: 'Add a new row', update: 'Update their row' },
     setUpByLabel: 'Set up by',
     setUpAtLabel: 'Set up on',
     hidden:
@@ -102,6 +104,12 @@ export const enSG = {
         'Tables could not be reached, so the table and columns are not shown here. Please try again later.',
       login:
         'Answers are no longer filled in, because respondents do not log in to this form with Singpass.',
+      update:
+        "Responses no longer update rows, because this form's responses do not go to this table any more. Send them to this table again, or change this to add a new row.",
+      cannotUpdate:
+        'Responses to this form add new rows and cannot update any, because it takes payments, or has more than one respondent and no Myinfo login.',
+      addsRows:
+        'Until this is fixed, each response adds a new row instead of updating one.',
     },
     loadError: "Couldn't load how answers are filled in. Please try again.",
     modal: {
@@ -124,6 +132,13 @@ export const enSG = {
       fieldsDescription:
         'Choose the column for each question. A value that does not fit the question is left blank.',
       fieldPlaceholder: 'Leave blank',
+      addDescription: 'Every response gets its own row.',
+      updateDescription:
+        "Their answers replace the values in their row, and an answer that they remove is removed from the row too. You can find the old values in the table's history. If no row has their NRIC, or more than one does, a new row is added and marked for you to check.",
+      updateUnavailable:
+        "To update rows instead of adding them, send this form's responses to this table first.",
+      cannotUpdate:
+        'Every response adds a new row. Rows cannot be updated by a form that takes payments, or by a multi-respondent form without Myinfo login.',
       save: 'Save',
       tableRequired: 'Please choose a table',
       matchColumnRequired: 'Please choose the column with NRICs',

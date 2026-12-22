@@ -109,6 +109,7 @@ describe('TablesPrefillSection', () => {
             { questionId: years, columnId: 'years' },
             { questionId: role, columnId: 'role' },
           ],
+          onSubmit: 'add',
         },
       ],
     ])
@@ -118,6 +119,7 @@ describe('TablesPrefillSection', () => {
       'Full name, from "Full name"',
       'Years of experience, from "Years"',
       'Preferred role?, from "Preferred role"',
+      'Add a new row',
       'mei@example.gov.sg',
       '2 Jan 2026, 11:04 AM',
     ])
@@ -149,6 +151,53 @@ describe('TablesPrefillSection', () => {
     expect(sent.mock.calls[0][0].fields).toEqual([
       { questionId: name, columnId: 'name' },
     ])
+  })
+
+  it('can update rows, chosen by keyboard', async () => {
+    const user = userEvent.setup()
+    const { sent, handler } = onSave()
+    const Case = withRequests('NotSetUp', handler)
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user))
+    await choose(user, 'Table', 'People')
+    const add = await dialog.findByRole('radio', { name: /^Add a new row/ })
+    const update = dialog.getByRole('radio', { name: /^Update their row/ })
+    expect(add).toBeChecked()
+    expect(update).toHaveAccessibleDescription(
+      /replace the values in their row.*If no row has their NRIC, or more than one does, a new row is added/,
+    )
+    add.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(update).toBeChecked()
+    await press(user, dialog.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(sent).toHaveBeenCalled())
+    expect(sent.mock.calls[0][0].onSubmit).toBe('update')
+    expect(
+      await within(await findSection()).findByText('Update their row'),
+    ).toBeInTheDocument()
+
+    // It stays chosen, until another table is.
+    const change = within(await openSetUp(user, 'Change'))
+    expect(
+      await change.findByRole('radio', { name: /^Update their row/ }),
+    ).toBeChecked()
+    await choose(user, 'Table', 'Team')
+    expect(
+      await change.findByText(/send this form's responses to this table first/),
+    ).toBeInTheDocument()
+    expect(change.queryByRole('radio')).toBeNull()
+  })
+
+  it('says why no table can be updated', async () => {
+    const user = userEvent.setup()
+    render(<composed.OnlyAddsRows />)
+    const dialog = within(await openSetUp(user, 'Change'))
+    expect(
+      await dialog.findByText(/Rows cannot be updated by a form that takes/),
+    ).toBeInTheDocument()
+    expect(dialog.queryByRole('radio')).toBeNull()
   })
 
   it('asks for what is missing and goes there', async () => {
@@ -230,6 +279,21 @@ describe('TablesPrefillSection', () => {
       'SetUpWithoutSingpass',
       /do not log in to this form with Singpass/,
       ['Remove'],
+    ],
+    [
+      'CannotUpdateRows',
+      /^Responses no longer update rows/,
+      ['Change', 'Remove'],
+    ],
+    [
+      'OnlyAddsRows',
+      /add new rows and cannot update any, because it takes payments/,
+      ['Change', 'Remove'],
+    ],
+    [
+      'AddsRowsUntilFixed',
+      /Choose the column again\. Until this is fixed, each response adds a new row/,
+      ['Change', 'Remove'],
     ],
     ['WithoutSingpass', /turn on Singpass login/, []],
     ['WithoutTables', /don't have access to Tables/, []],
