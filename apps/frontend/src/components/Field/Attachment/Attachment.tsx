@@ -1,17 +1,18 @@
-import { useCallback, useContext, useMemo, useState } from 'react'
-import { DropzoneProps, FileRejection } from 'react-dropzone'
+import { useCallback, useMemo } from 'react'
+import { DropzoneProps } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import { Box, forwardRef, Text, UseFormControlProps } from '@chakra-ui/react'
 
 import { ThemeColorScheme } from '~theme/foundations/colours'
 
-import { PublicFormContext } from '~features/public-form/PublicFormContext'
-
 import { downloadFile } from './utils/downloadFile'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
-import { useAttachmentDropzone } from './useAttachmentDropzone'
+import {
+  AttachmentDropHandler,
+  useAttachmentDropzone,
+} from './useAttachmentDropzone'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
 import { getFileSizeInUnitOf } from './utils'
 
@@ -19,9 +20,9 @@ export interface AttachmentProps extends UseFormControlProps<HTMLElement> {
   /**
    * Callback to be invoked when the file is attached or removed.
    * Do not use undefined to clear the value, use null instead.
-   * Resolves false when the file could not be stored.
+   * Resolve false if the file could not be stored. Any other result means it was.
    */
-  onChange: (file: File | null) => void | boolean | Promise<void | boolean>
+  onChange: (file: File | null) => void | Promise<void | boolean>
   /**
    * If exists, callback to be invoked when file has errors.
    */
@@ -147,46 +148,23 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
     const hasKnownFileSize = !value || Number.isFinite(value.size)
     const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
-    const [isProcessing, setIsProcessing] = useState(false)
-    const attachmentWork = useContext(PublicFormContext)?.attachmentWork
-
-    const fail = useCallback(
-      (errMsg: string) => {
-        onError?.(errMsg)
-        return false
-      },
-      [onError],
-    )
-
-    const addFile = useCallback(
-      async (
-        [acceptedFile]: File[],
-        rejectedFiles: FileRejection[],
-      ): Promise<boolean> => {
+    const handleFileDrop = useCallback<AttachmentDropHandler>(
+      async ([acceptedFile], rejectedFiles) => {
+        const fail = (errMsg: string) => {
+          onError?.(errMsg)
+          return false
+        }
         const [firstRejection] = rejectedFiles
         if (firstRejection) {
           return fail(getRejectionErrorMessage(firstRejection))
         }
-        setIsProcessing(true)
-        try {
-          const zipError = await getZipError([acceptedFile])
-          if (zipError) return fail(zipError)
-          const prepared = await prepareFile(acceptedFile)
-          if (prepared.kind === 'error') return fail(prepared.errorMessage)
-          return (await onChange(prepared.file)) !== false
-        } finally {
-          setIsProcessing(false)
-        }
+        const zipError = await getZipError([acceptedFile])
+        if (zipError) return fail(zipError)
+        const prepared = await prepareFile(acceptedFile)
+        if (prepared.kind === 'error') return fail(prepared.errorMessage)
+        return (await onChange(prepared.file)) !== false
       },
-      [fail, getRejectionErrorMessage, onChange, prepareFile, getZipError],
-    )
-
-    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
-      (acceptedFiles, rejectedFiles) => {
-        const work = addFile(acceptedFiles, rejectedFiles)
-        attachmentWork?.track(work)
-      },
-      [addFile, attachmentWork],
+      [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
     )
 
     const {
@@ -194,6 +172,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       rootRef,
       mergedRefs,
       isDragActive,
+      isProcessing,
       styles,
       rootProps,
       dropzoneInputProps,
@@ -207,7 +186,6 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       validator: fileValidator,
       onDrop: handleFileDrop,
       colorScheme,
-      isDisabled: isProcessing,
     })
 
     const _handleRemoveFile = useCallback(() => {

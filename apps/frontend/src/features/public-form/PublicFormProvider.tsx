@@ -152,6 +152,7 @@ export function useCommonFormProvider(formId: string) {
   const useToastProps = useMemo(() => ({ isClosable: true }), [])
   const toast = useToast(useToastProps)
   const vfnToastIdRef = useRef<string | number>()
+  const [attachmentWork] = useState(createAttachmentWork)
 
   const getTransactionId = useCallback(async () => {
     if (!vfnTransaction || isPast(vfnTransaction.expireAt)) {
@@ -174,6 +175,7 @@ export function useCommonFormProvider(formId: string) {
     toast,
     vfnToastIdRef,
     expiryInMs,
+    attachmentWork,
     miniHeaderRef,
     getTransactionId,
     isMobileDrawerOpen,
@@ -1062,10 +1064,8 @@ export const PublicFormProvider = ({
     mode: 'onTouched',
   })
 
-  const [attachmentWork] = useState(createAttachmentWork)
-
   const onSaveDraft = async () => {
-    if (!(await attachmentWork.waitForAll())) return
+    if (!(await commonFormValues.attachmentWork.waitForAll())) return
     // Used to track save draft usage
     datadogLogs.logger.info('Save draft used', {
       meta: {
@@ -1579,7 +1579,6 @@ export const PublicFormProvider = ({
         isSaveDraftEnabled,
         draftLastSavedDateTimeString,
         onSaveDraft,
-        attachmentWork,
         defaultFormValues,
         augmentedFormFields,
         fieldPrefillMap,

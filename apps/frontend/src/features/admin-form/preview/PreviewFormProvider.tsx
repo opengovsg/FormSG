@@ -35,7 +35,6 @@ import { useIsMrfStepLoginEnabled } from '~features/admin-form/create/workflow/h
 import { isFormPaymentsEnabled } from '~features/form/utils/isFormPaymentsEnabled'
 import { applyMyInfoVerifiedView } from '~features/myinfo/utils'
 import { SubmitEmailFormArgs } from '~features/public-form/PublicFormService'
-import { createAttachmentWork } from '~features/public-form/utils/attachmentWork'
 
 import { useEnv } from '../../env/queries'
 import { axiosDebugFlow } from '../../public-form/utils'
@@ -340,8 +339,6 @@ export const PreviewFormProvider = ({
     })
   }
 
-  const [attachmentWork] = useState(createAttachmentWork)
-
   const [searchParams] = useSearchParams()
 
   const form = data?.form
@@ -529,7 +526,6 @@ export const PreviewFormProvider = ({
         isPaymentEnabled,
         isPreview: true,
         onSaveDraft,
-        attachmentWork,
         isSaveDraftEnabled,
         draftLastSavedDateTimeString: undefined,
         augmentedFormFields,
