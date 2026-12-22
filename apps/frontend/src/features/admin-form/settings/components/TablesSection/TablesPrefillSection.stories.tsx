@@ -1,6 +1,6 @@
 import { Meta, StoryFn } from '@storybook/react-vite'
 import { http, HttpResponse } from 'msw'
-import { screen, userEvent } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   BasicField,
@@ -117,6 +117,25 @@ SettingUp.play = async () => {
     await screen.findByRole('option', { name: 'Volunteers 2026: People' }),
   )
   await screen.findByRole('combobox', { name: /^Column with NRICs/ })
+}
+
+export const SetUpAndRemoved = Template.bind({})
+SetUpAndRemoved.parameters = parameters()
+SetUpAndRemoved.play = async (context) => {
+  await SettingUp.play?.(context)
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Change' })).toHaveFocus(),
+  )
+  // The handlers remember this, and the story can run again.
+  await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  await userEvent.click(dialog.getByRole('button', { name: 'Remove' }))
+  await waitFor(() =>
+    expect(
+      screen.getByRole('region', { name: 'Fill in answers from Tables' }),
+    ).toHaveFocus(),
+  )
 }
 
 export const SetUp = Template.bind({})

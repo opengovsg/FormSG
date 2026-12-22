@@ -53,18 +53,6 @@ export const TablesPrefillSection = (): JSX.Element | null => {
   if (error instanceof HttpError && error.code === 404) return null
 
   const canSetUp = !!data?.canSetUp && data.usesSingpass
-  const setUpButton = (label: string) =>
-    canSetUp && (
-      <Button
-        ref={setUpButtonRef}
-        // Filled when there is nothing beside it.
-        variant={data?.prefill ? 'outline' : 'solid'}
-        onClick={() => setIsSettingUp(true)}
-      >
-        {label}
-      </Button>
-    )
-
   const renderPrefill = ({
     prefill,
     usesSingpass,
@@ -74,7 +62,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
     const { details, setUpBy, setUpAt } = prefill
     const problem = usesSingpass ? prefill.problem : 'login'
     return (
-      <Stack spacing="1.5rem" align="flex-start">
+      <>
         {problem && (
           <InlineMessage variant="warning">
             <Text overflowWrap="anywhere">
@@ -125,18 +113,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
             {t('hidden')}
           </Text>
         )}
-        <Stack direction={{ base: 'column', md: 'row' }} spacing="1rem">
-          {setUpButton(details ? t('change') : t('setUp'))}
-          <Button
-            ref={removeButtonRef}
-            variant="outline"
-            colorScheme="danger"
-            onClick={() => setToRemove(prefill.prefillId)}
-          >
-            {t('remove')}
-          </Button>
-        </Stack>
-      </Stack>
+      </>
     )
   }
 
@@ -153,19 +130,43 @@ export const TablesPrefillSection = (): JSX.Element | null => {
       )
     }
     const { prefill } = data
-    if (prefill) return renderPrefill({ ...data, prefill })
     return (
       <Stack spacing="1.5rem" align="flex-start">
-        <Text textStyle="body-2" color="secondary.500">
-          {t('description')}
-        </Text>
-        {canSetUp ? (
-          setUpButton(t('setUp'))
+        {prefill ? (
+          renderPrefill({ ...data, prefill })
         ) : (
+          <Text textStyle="body-2" color="secondary.500">
+            {t('description')}
+          </Text>
+        )}
+        {!prefill && !canSetUp && (
           <InlineMessage>
             <Text>{t(data.canSetUp ? 'needsSingpass' : 'cannotSetUp')}</Text>
           </InlineMessage>
         )}
+        {/* The first button stays in place once this is set up, so that focus
+            can return to it. */}
+        <Stack direction={{ base: 'column', md: 'row' }} spacing="1rem">
+          {canSetUp && (
+            <Button
+              ref={setUpButtonRef}
+              variant={prefill ? 'outline' : 'solid'}
+              onClick={() => setIsSettingUp(true)}
+            >
+              {t(prefill?.details ? 'change' : 'setUp')}
+            </Button>
+          )}
+          {prefill && (
+            <Button
+              ref={removeButtonRef}
+              variant="outline"
+              colorScheme="danger"
+              onClick={() => setToRemove(prefill.prefillId)}
+            >
+              {t('remove')}
+            </Button>
+          )}
+        </Stack>
       </Stack>
     )
   }
