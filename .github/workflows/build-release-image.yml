@@ -7,6 +7,10 @@ on:
         description: 'Version tag to build (e.g., v7.4.5)'
         required: true
         type: string
+    outputs:
+      image-digest:
+        description: 'sha256 digest of the release image pushed to GHCR'
+        value: ${{ jobs.build-release.outputs.image-digest }}
   workflow_dispatch:
     inputs:
       tag:
@@ -22,8 +26,22 @@ env:
   IMAGE_NAME: ghcr.io/opengovsg/formsg
 
 jobs:
+  validate-tag:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check tag format
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Refusing to build '$TAG': expected a vX.Y.Z release tag"
+            exit 1
+          fi
+
   ensure-base-images:
     name: Ensure base images
+    needs: validate-tag
     uses: ./.github/workflows/build-base-images.yml
     permissions:
       contents: read
@@ -31,23 +49,32 @@ jobs:
 
   build-release:
     name: Build release image
-    needs: ensure-base-images
+    needs: [validate-tag, ensure-base-images]
     runs-on: ubuntu-latest
+    outputs:
+      image-digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           # Build the tagged release commit. Both the workflow_call (from the
           # release workflow) and workflow_dispatch paths supply the tag.
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
 
-      - name: Determine version tag
+      - name: Resolve the tagged commit
         id: version
         env:
           TAG: ${{ inputs.tag }}
         run: |
+          TAG_SHA="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if [ "$TAG_SHA" != "$HEAD_SHA" ]; then
+            echo "::error::Checked-out commit $HEAD_SHA does not match tag $TAG ($TAG_SHA)"
+            exit 1
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "Building release image for $TAG"
+          echo "sha=$TAG_SHA" >> "$GITHUB_OUTPUT"
+          echo "Building release image for $TAG at $TAG_SHA"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
@@ -56,25 +83,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check if release image already exists
-        id: check-exists
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          IMAGE="$IMAGE_NAME:release-$TAG"
-          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Release image already exists: $IMAGE"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Set up Docker Buildx
-        if: steps.check-exists.outputs.skip != 'true'
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build and push release image
-        if: steps.check-exists.outputs.skip != 'true'
+        id: build
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
@@ -82,11 +95,23 @@ jobs:
           push: true
           tags: |
             ${{ env.IMAGE_NAME }}:release-${{ steps.version.outputs.tag }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.version.outputs.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.tag }}
           build-args: |
             BUILD_BASE_IMAGE=${{ needs.ensure-base-images.outputs.build-base-image }}
             RUNTIME_BASE_IMAGE=${{ needs.ensure-base-images.outputs.runtime-base-image }}
             APP_VERSION=${{ steps.version.outputs.tag }}
             DD_RUM_APP_ID=${{ secrets.DD_RUM_APP_ID }}
             DD_RUM_CLIENT_TOKEN=${{ secrets.DD_RUM_CLIENT_TOKEN }}
-          cache-from: |
-            type=registry,ref=${{ env.IMAGE_NAME }}:build-latest
+
+      - name: Record the release image digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Build did not return a sha256 digest: '$DIGEST'"
+            exit 1
+          fi
+          echo "Pushed $IMAGE_NAME@$DIGEST"
+          echo "Release image: \`$IMAGE_NAME@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
