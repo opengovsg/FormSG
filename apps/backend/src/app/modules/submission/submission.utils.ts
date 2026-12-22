@@ -79,6 +79,7 @@ import { genericMapRouteErrorTransform } from '../../utils/error'
 import { buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import {
+  ApplicationError,
   DatabaseConflictError,
   DatabaseError,
   DatabasePayloadSizeError,
@@ -199,6 +200,29 @@ export const sendRouteError = (
 }
 
 /**
+ * Names the login an expired or missing login cookie belongs to, so
+ * respondents are told which login to redo. Myinfo forms log in with Singpass.
+ */
+const getLoginName = (error: ApplicationError) => {
+  if (
+    error instanceof MyInfoMissingLoginCookieError ||
+    error instanceof MyInfoInvalidLoginCookieError
+  ) {
+    return 'Singpass'
+  }
+  const authType = 'authType' in error ? error.authType : undefined
+  switch (authType) {
+    case FormAuthType.SP:
+    case FormAuthType.MyInfo:
+      return 'Singpass'
+    case FormAuthType.CP:
+      return 'Corppass'
+    default:
+      return undefined
+  }
+}
+
+/**
  * Handler to map ApplicationErrors to their correct status code and error
  * messages.
  * @param error The error to retrieve the status codes and error messages
@@ -260,13 +284,24 @@ const errorMapper: MapRouteError = (
     case InvalidJwtError:
     case MyInfoMissingLoginCookieError:
     case MyInfoInvalidLoginCookieError:
-    case MalformedVerifiedContentError:
-      return {
-        statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage:
-          'Something went wrong with your login. Log in again and submit your form.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
-      }
+    case MalformedVerifiedContentError: {
+      const loginName = getLoginName(error)
+      return loginName
+        ? {
+            statusCode: StatusCodes.UNAUTHORIZED,
+            errorMessage: `Your ${loginName} login has expired. Please log in again to submit your form.`,
+            errorMessageKey: i18nKey(
+              ErrorPrefix.Submission,
+              `loginExpired.${loginName.toLowerCase()}`,
+            ),
+          }
+        : {
+            statusCode: StatusCodes.UNAUTHORIZED,
+            errorMessage:
+              'Your login has expired. Please log in again to submit your form.',
+            errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
+          }
+    }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,

@@ -40,7 +40,13 @@ export const enSG: PublicForm = {
     submission: {
       saveFailed: 'Your form could not be submitted. Please try again.',
       loginFailed:
-        'Something went wrong with your login. Log in again and submit your form.',
+        'Your login has expired. Please log in again to submit your form.',
+      loginExpired: {
+        singpass:
+          'Your Singpass login has expired. Please log in again to submit your form.',
+        corppass:
+          'Your Corppass login has expired. Please log in again to submit your form.',
+      },
       myInfo: {
         expired:
           'Your Myinfo verification has expired. Refresh the page and submit again.',

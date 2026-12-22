@@ -1,3 +1,5 @@
+import { FormAuthType } from 'formsg-shared/types'
+
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
 /**
@@ -13,8 +15,11 @@ export class CreateRedirectUrlError extends ApplicationError {
  * JWT could not be decoded.
  */
 export class VerifyJwtError extends ApplicationError {
-  constructor(message = 'Invalid JWT') {
-    super(message, undefined, ErrorCodes.SPCP_VERIFY_JWT)
+  constructor(
+    readonly authType?: FormAuthType,
+    message = 'Invalid JWT',
+  ) {
+    super(message, authType && { authType }, ErrorCodes.SPCP_VERIFY_JWT)
   }
 }
 
@@ -34,9 +39,10 @@ export class MissingAttributesError extends ApplicationError {
  */
 export class InvalidJwtError extends ApplicationError {
   constructor(
+    readonly authType?: FormAuthType,
     message = 'Decoded JWT did not contain the correct SPCP attributes',
   ) {
-    super(message, undefined, ErrorCodes.SPCP_INVALID_JWT)
+    super(message, authType && { authType }, ErrorCodes.SPCP_INVALID_JWT)
   }
 }
 
@@ -44,8 +50,11 @@ export class InvalidJwtError extends ApplicationError {
  * JWT not present in cookies
  */
 export class MissingJwtError extends ApplicationError {
-  constructor(message = 'No JWT present in cookies') {
-    super(message, undefined, ErrorCodes.SPCP_MISSING_JWT)
+  constructor(
+    readonly authType?: FormAuthType,
+    message = 'No JWT present in cookies',
+  ) {
+    super(message, authType && { authType }, ErrorCodes.SPCP_MISSING_JWT)
   }
 }
 

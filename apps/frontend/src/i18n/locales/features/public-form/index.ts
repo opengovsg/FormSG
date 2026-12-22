@@ -30,6 +30,10 @@ export interface PublicForm {
     submission: {
       saveFailed: string
       loginFailed: string
+      loginExpired: {
+        singpass: string
+        corppass: string
+      }
       myInfo: {
         expired: string
         failed: string

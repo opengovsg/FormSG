@@ -136,9 +136,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -166,9 +166,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -200,9 +200,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -234,9 +234,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -310,9 +310,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -340,9 +340,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -372,9 +372,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -409,9 +409,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Singpass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.singpass',
           spcpSubmissionFailure: true,
         })
       })
@@ -472,9 +472,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Corppass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.corppass',
           spcpSubmissionFailure: true,
         })
       })
@@ -502,9 +502,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Corppass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.corppass',
           spcpSubmissionFailure: true,
         })
       })
@@ -533,9 +533,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Corppass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.corppass',
           spcpSubmissionFailure: true,
         })
       })
@@ -566,9 +566,9 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(401)
         expect(response.body).toEqual({
           message:
-            'Something went wrong with your login. Log in again and submit your form.',
+            'Your Corppass login has expired. Please log in again to submit your form.',
           messageKey:
-            'features.publicForm.backendErrors.submission.loginFailed',
+            'features.publicForm.backendErrors.submission.loginExpired.corppass',
           spcpSubmissionFailure: true,
         })
       })
@@ -1233,9 +1233,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Singpass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.singpass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1263,9 +1263,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Singpass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.singpass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1297,9 +1297,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Singpass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.singpass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1333,9 +1333,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Singpass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.singpass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1397,9 +1397,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Corppass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.corppass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1427,9 +1427,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Corppass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.corppass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1458,9 +1458,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Corppass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.corppass',
             spcpSubmissionFailure: true,
           })
         })
@@ -1491,9 +1491,9 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(401)
           expect(response.body).toEqual({
             message:
-              'Something went wrong with your login. Log in again and submit your form.',
+              'Your Corppass login has expired. Please log in again to submit your form.',
             messageKey:
-              'features.publicForm.backendErrors.submission.loginFailed',
+              'features.publicForm.backendErrors.submission.loginExpired.corppass',
             spcpSubmissionFailure: true,
           })
         })

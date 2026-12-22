@@ -1,11 +1,20 @@
+import { FormAuthType } from 'formsg-shared/types'
+
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
 /**
  * Verified content has the wrong shape
  */
 export class MalformedVerifiedContentError extends ApplicationError {
-  constructor(message = 'Verified content is malformed') {
-    super(message, undefined, ErrorCodes.VERIFIED_CONTENT_MALFORMED)
+  constructor(
+    readonly authType?: FormAuthType,
+    message = 'Verified content is malformed',
+  ) {
+    super(
+      message,
+      authType && { authType },
+      ErrorCodes.VERIFIED_CONTENT_MALFORMED,
+    )
   }
 }
 

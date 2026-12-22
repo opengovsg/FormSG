@@ -1,6 +1,7 @@
 import { ObjectId } from 'bson'
 import {
   BasicField,
+  FormAuthType,
   FormResponseMode,
   FormWorkflowStepDto,
   WorkflowStatus,
@@ -15,7 +16,8 @@ import {
   IMultirespondentSubmissionSchema,
   SingleAnswerFieldResponse,
 } from '../../../../types'
-import { VerifyJwtError } from '../../spcp/spcp.errors'
+import { MyInfoMissingLoginCookieError } from '../../myinfo/myinfo.errors'
+import { MissingJwtError, VerifyJwtError } from '../../spcp/spcp.errors'
 import {
   SnapshotWriteError,
   V1ContentMappingError,
@@ -112,9 +114,27 @@ describe('submission.utils', () => {
   describe('mapRouteError', () => {
     it.each([
       [
+        new VerifyJwtError(FormAuthType.SP),
+        StatusCodes.UNAUTHORIZED,
+        'Your Singpass login has expired. Please log in again to submit your form.',
+        'loginExpired.singpass',
+      ],
+      [
+        new MissingJwtError(FormAuthType.CP),
+        StatusCodes.UNAUTHORIZED,
+        'Your Corppass login has expired. Please log in again to submit your form.',
+        'loginExpired.corppass',
+      ],
+      [
+        new MyInfoMissingLoginCookieError(),
+        StatusCodes.UNAUTHORIZED,
+        'Your Singpass login has expired. Please log in again to submit your form.',
+        'loginExpired.singpass',
+      ],
+      [
         new VerifyJwtError(),
         StatusCodes.UNAUTHORIZED,
-        'Something went wrong with your login. Log in again and submit your form.',
+        'Your login has expired. Please log in again to submit your form.',
         'loginFailed',
       ],
       [

@@ -452,7 +452,7 @@ export const verifyMrfStepAuthCookie = (
 > => {
   const token = cookies[getMrfStepAuthCookieName(expected)]
   if (!token) {
-    return err(new MissingJwtError())
+    return err(new MissingJwtError(expected.authType))
   }
   return Result.fromThrowable(
     () =>
@@ -460,12 +460,12 @@ export const verifyMrfStepAuthCookie = (
         algorithms: ['HS256'],
         audience: MRF_STEP_AUTH_AUDIENCE,
       }),
-    () => new VerifyJwtError(),
+    () => new VerifyJwtError(expected.authType),
   )().andThen((decoded) => {
     const parsed = VerifiedMrfStepAuthSchema.safeParse(decoded)
     return parsed.success && isSameMrfStepAuthContext(parsed.data, expected)
       ? ok(parsed.data)
-      : err(new InvalidJwtError())
+      : err(new InvalidJwtError(expected.authType))
   })
 }
 
@@ -525,20 +525,20 @@ export const verifyCpStepBinding = (
     )().andThen((decoded) => {
       const parsed = CpStepBindingSchema.safeParse(decoded)
       if (!parsed.success) {
-        return err(new InvalidJwtError())
+        return err(new InvalidJwtError(FormAuthType.CP))
       }
       const { nonce: boundNonce, ...context } = parsed.data
       return boundNonce === nonce
         ? ok<MrfStepAuthContext, unknown>(context)
-        : err(new InvalidJwtError())
+        : err(new InvalidJwtError(FormAuthType.CP))
     })
 
   return verify(false).orElse((error) => {
     if (!(error instanceof TokenExpiredError)) {
-      return err(new InvalidJwtError())
+      return err(new InvalidJwtError(FormAuthType.CP))
     }
     return verify(true)
-      .mapErr(() => new InvalidJwtError())
+      .mapErr(() => new InvalidJwtError(FormAuthType.CP))
       .andThen((context) => err(new CpStepBindingExpiredError(context)))
   })
 }

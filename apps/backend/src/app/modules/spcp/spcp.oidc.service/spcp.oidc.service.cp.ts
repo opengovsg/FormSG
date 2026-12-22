@@ -69,7 +69,7 @@ export class CpOidcServiceClass extends SpcpOidcServiceClass {
           meta: logMeta,
           error,
         })
-        return new VerifyJwtError()
+        return new VerifyJwtError(this.authType)
       },
     ).andThen((payload) => {
       if (isCorppassJwtPayload(payload)) {
@@ -86,7 +86,7 @@ export class CpOidcServiceClass extends SpcpOidcServiceClass {
           payloadKeys,
         },
       })
-      return errAsync(new InvalidJwtError())
+      return errAsync(new InvalidJwtError(this.authType))
     })
 
     return result
