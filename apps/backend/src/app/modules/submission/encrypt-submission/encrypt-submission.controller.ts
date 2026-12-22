@@ -30,7 +30,6 @@ import { getEncryptSubmissionModel } from '../../../models/submission.server.mod
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
 import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
-import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
 import { ApplicationError } from '../../core/core.errors'
 import { ControllerHandler } from '../../core/core.types'
@@ -46,7 +45,6 @@ import { getOidcService } from '../../spcp/spcp.oidc.service'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import * as ReceiverMiddleware from '../receiver/receiver.middleware'
-import { SubmissionFailedError } from '../submission.errors'
 import {
   logPreviousFormatSubmitterIdMatch,
   uploadAttachments,
@@ -61,11 +59,7 @@ import {
 } from '../submission.utils'
 import { reportSubmissionResponseTime } from '../submissions.statsd-client'
 
-import {
-  ensureFormWithinSubmissionLimits,
-  ensurePublicForm,
-  ensureValidCaptcha,
-} from './encrypt-submission.ensures'
+import { ensureFormSubmittable } from './encrypt-submission.ensures'
 import * as EncryptSubmissionMiddleware from './encrypt-submission.middleware'
 import { performEncryptPostSubmissionActions } from './encrypt-submission.service'
 import {
@@ -106,26 +100,6 @@ const submitEncryptModeForm = async (
   const form: IPopulatedEncryptedForm = req.formsg.encryptedFormDef
 
   setFormTags(formDef)
-
-  const ensurePipeline = new Pipeline(
-    ensurePublicForm,
-    ensureValidCaptcha,
-    ensureFormWithinSubmissionLimits,
-  )
-
-  const hasEnsuredAll = await ensurePipeline.execute({
-    form,
-    logMeta,
-    req,
-    res,
-  })
-
-  if (!hasEnsuredAll) {
-    if (!res.headersSent) {
-      return sendRouteError(res, mapRouteError(new SubmissionFailedError()))
-    }
-    return // required to stop submission processing
-  }
 
   const encryptedPayload = req.formsg.encryptedPayload
 
@@ -782,6 +756,7 @@ export const handleStorageSubmission = [
   ReceiverMiddleware.receiveStorageSubmission,
   EncryptSubmissionMiddleware.validateStorageSubmissionParams,
   EncryptSubmissionMiddleware.createFormsgAndRetrieveForm,
+  ensureFormSubmittable,
   EncryptSubmissionMiddleware.scanAndRetrieveAttachments,
   EncryptSubmissionMiddleware.validateStorageSubmission,
   EncryptSubmissionMiddleware.validatePaymentSubmission,

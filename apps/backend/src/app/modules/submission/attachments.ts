@@ -51,6 +51,13 @@ type FormWithFields = {
   }[]
 }
 
+export const getAttachmentFieldIds = ({ form_fields }: FormWithFields) =>
+  new Set(
+    form_fields
+      .filter(({ fieldType }) => fieldType === BasicField.Attachment)
+      .map(({ _id }) => String(_id)),
+  )
+
 export const getMultiAttachmentFieldIds = ({ form_fields }: FormWithFields) =>
   new Set(
     form_fields.filter(isMultiAttachmentField).map(({ _id }) => String(_id)),
@@ -182,10 +189,12 @@ const scanInBatches = async <T, U, E>(
 // The local scanner can only serve one invocation at a time.
 const scansAtOnce = (limit: number) => (isDev ? 1 : limit)
 
+export const ATTACHMENT_SCANS_AT_ONCE = 5
+
 export const scanAttachments = <T, U, E>(
   items: T[],
   scan: (item: T) => ResultAsync<U, E>,
-) => scanInBatches(items, scan, scansAtOnce(Infinity))
+) => scanInBatches(items, scan, scansAtOnce(ATTACHMENT_SCANS_AT_ONCE))
 
 export type KeptFileError =
   | InvalidMultiAttachmentError

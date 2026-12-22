@@ -42,11 +42,7 @@ import { FormInvalidResponseModeError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
 import * as UserService from '../../user/user.service'
 import { recordWorkflowEvent } from '../../workflow-event/workflow-event.service'
-import {
-  ensureFormWithinSubmissionLimits,
-  ensurePublicForm,
-  ensureValidCaptcha,
-} from '../encrypt-submission/encrypt-submission.ensures'
+import { ensureFormSubmittable } from '../encrypt-submission/encrypt-submission.ensures'
 import {
   getPaymentAmount,
   getPaymentIntentDescription,
@@ -121,12 +117,7 @@ const submitMultirespondentForm = async (
 
   const gb = req.growthbook
 
-  const ensurePipeline = new Pipeline(
-    ensurePublicForm,
-    ensureValidCaptcha,
-    ensureSubmitterIdIsWhitelisted,
-    ensureFormWithinSubmissionLimits,
-  )
+  const ensurePipeline = new Pipeline(ensureSubmitterIdIsWhitelisted)
 
   const hasEnsuredAll = await ensurePipeline.execute({
     form,
@@ -489,26 +480,6 @@ const updateMultirespondentSubmission = async (
 
   setFormTags(currentForm)
 
-  const ensurePipeline = new Pipeline(
-    ensurePublicForm,
-    ensureValidCaptcha,
-    ensureFormWithinSubmissionLimits,
-  )
-
-  const hasEnsuredAll = await ensurePipeline.execute({
-    form: currentForm,
-    logMeta,
-    req,
-    res,
-  })
-
-  if (!hasEnsuredAll) {
-    if (!res.headersSent) {
-      return sendRouteError(res, mapRouteError(new SubmissionFailedError()))
-    }
-    return // required to stop submission processing
-  }
-
   const encryptedPayload = req.formsg.encryptedPayload
 
   const updateMultiRespondentFormSubmissionResult =
@@ -611,6 +582,7 @@ export const handleMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  ensureFormSubmittable,
   MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmission,
@@ -628,6 +600,7 @@ export const handleUpdateMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateUpdateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  ensureFormSubmittable,
   MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.verifyMrfStepAuth,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,

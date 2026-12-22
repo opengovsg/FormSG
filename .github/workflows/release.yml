@@ -193,6 +193,7 @@ jobs:
     uses: ./.github/workflows/deploy-ecs-stg.yml
     with:
       version: ${{ needs.release.outputs.version }}
+      image-digest: ${{ needs.build.outputs.image-digest }}
     secrets: inherit
 
   smoke-stg:
@@ -215,6 +216,7 @@ jobs:
     uses: ./.github/workflows/deploy-ecs-prod.yml
     with:
       version: ${{ needs.release.outputs.version }}
+      image-digest: ${{ needs.build.outputs.image-digest }}
     secrets: inherit
 
   deploy-pdf-gen-stg:
