@@ -82,7 +82,7 @@ export const PreviewFormProvider = ({
             : t('features.adminForm.preview.errorToast'),
       })
     },
-    [toast],
+    [toast, t],
   )
 
   useEffect(() => {
