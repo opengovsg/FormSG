@@ -1,15 +1,12 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
-import mongoose, { Model } from 'mongoose'
+import mongoose from 'mongoose'
 
 let replSet: MongoMemoryReplSet | undefined
 
 /**
  * Connect to an in-memory single-node replica set, which supports transactions
  */
-const connect = async (
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  models: Model<any>[] = [],
-): Promise<typeof mongoose> => {
+const connect = async (): Promise<typeof mongoose> => {
   replSet = await MongoMemoryReplSet.create({
     binary: { version: process.env.MONGO_BINARY_VERSION || '6.0.19' },
     replSet: { count: 1, storageEngine: 'wiredTiger' },
@@ -17,9 +14,9 @@ const connect = async (
   const conn = await mongoose.connect(replSet.getUri(), {
     directConnection: true,
   })
-  for (const model of models) {
-    await model.init()
-  }
+  // Every registered model builds indexes on connect, and discriminators share
+  // a collection. A build still running makes the first transaction conflict.
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init()))
   return conn
 }
 
