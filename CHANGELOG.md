@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.107.0](https://github.com/opengovsg/formsg/compare/v9.106.1...v9.107.0) (2026-12-22)
+
+
+### Features
+
+* **attachment:** offer every size from 1 to 20 MB (#10891) ([#10891](https://github.com/opengovsg/formsg/commit/61143272ae614b98839b7a885bebf90cc157386a))
+* **attachment:** put file type categories in two columns (#10895) ([#10895](https://github.com/opengovsg/formsg/commit/ef8ab359612be06f5f01a36248920f0bcafb25ec))
+* **attachment:** say file(s) on fields that take several files (#10894) ([#10894](https://github.com/opengovsg/formsg/commit/c464c992bac55405a10243a9527f1060a273b8ea))
+* **i18n:** extract remaining text from results page (#10885) ([#10885](https://github.com/opengovsg/formsg/commit/0324d8eafc2109d546086497fe37f5f49b435135))
+* **i18n:** extract text from AuthSettingsSection (#10892) ([#10892](https://github.com/opengovsg/formsg/commit/c2861d23e98131717aa27abe29b982088127168b))
+* **i18n:** extract text from design drawers (#10898) ([#10898](https://github.com/opengovsg/formsg/commit/919f2c33ed1ac43e4abccc16cd7ba18b4068fbbc))
+* **i18n:** extract text from Dropdown component (#10889) ([#10889](https://github.com/opengovsg/formsg/commit/0b86eef8664d9f380c3474e9a9fa83a6ab8c564a))
+* **i18n:** extract text from workflow section (#10887) ([#10887](https://github.com/opengovsg/formsg/commit/2d2130e83d257bd99db8759ed3d020e011bb3f22))
+
+
+### Bug Fixes
+
+* **calendar:** keep every month six weeks tall (#10886) ([#10886](https://github.com/opengovsg/formsg/commit/06b7496cf55cdde59307f480ab4fadbd04c0f632))
+* **calendar:** keep focus when arrow keys cross into another month (#10888) ([#10888](https://github.com/opengovsg/formsg/commit/77e7f64edfe49630d55257288842157e46cd13e1))
+* **EditShortText:** remove divider between pre-fill toggles (#10883) ([#10883](https://github.com/opengovsg/formsg/commit/4cdd1bb19d3b7ff5892fbf09be3f16eefa3c5c1e))
+* **EditTable:** match row settings spacing to other fields (#10884) ([#10884](https://github.com/opengovsg/formsg/commit/7372aef3e5772fbee554232b60da00b3a09467e0))
+* **mrf:** return 400 for malformed answers (#10897) ([#10897](https://github.com/opengovsg/formsg/commit/caf8086484911a669f3f62d7199be048a274b4db))
+* **settings:** say who gets each email on the Emails page (#10790) ([#10790](https://github.com/opengovsg/formsg/commit/4f55020eec3922c815c8ed2b26f087830fedb8be))
+* **submission:** bind presigned POST grants to the form's attachment fields (#10893) ([#10893](https://github.com/opengovsg/formsg/commit/37fdd3cbd63113920d12614a01933e94dc0b8f66))
+
+
+### CI
+
+* remove the Codex AI code review (#10881) ([#10881](https://github.com/opengovsg/formsg/commit/e910aa006f1ace28562da87d9a7e596686117df4))
+
 ## [9.106.1](https://github.com/opengovsg/formsg/compare/v9.106.0...v9.106.1) (2026-12-22)
 
 
