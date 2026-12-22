@@ -277,8 +277,8 @@ describe('submitting while an attachment is still processing', () => {
       expect(onSubmit).not.toHaveBeenCalled()
       resolveClone(new ArrayBuffer(0))
 
-      await screen.findByText(error)
       await waitFor(() => expect(submitButton).toBeEnabled())
+      expect(screen.getByText(error)).toBeInTheDocument()
       expect(onSubmit).not.toHaveBeenCalled()
     },
   )

@@ -117,9 +117,9 @@ export const AttachmentField = ({
               'features.publicForm.components.fields.attachment.error.fileReadError',
             ),
           )
+          return false
         }
-        onChange(clone ?? undefined)
-        return clone !== null
+        onChange(clone)
       },
     [clearErrors, cloneFile, fieldName, schema.disabled, setErrorMessage, t],
   )
