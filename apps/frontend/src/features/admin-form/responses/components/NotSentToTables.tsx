@@ -11,7 +11,7 @@ export const NotSentToTablesBadge = (): JSX.Element => {
     <Badge
       width="fit-content"
       display="flex"
-      textColor="warning.700"
+      textColor="secondary.700"
       textStyle="caption-1"
       backgroundColor="warning.100"
     >
