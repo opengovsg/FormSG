@@ -59,7 +59,9 @@ export const AttachmentDropzone = ({
 
       {isDragActive ? (
         <Text aria-hidden color="secondary.700">
-          Drop the file here...
+          {inputProps.multiple
+            ? 'Drop the file(s) here...'
+            : 'Drop the file here...'}
         </Text>
       ) : (
         <DropzoneText inputProps={inputProps} />
