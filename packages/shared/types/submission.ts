@@ -258,6 +258,8 @@ export type SubmissionDtoBase = {
   submissionType: SubmissionType.Encrypt | SubmissionType.Multirespondent
   refNo: SubmissionId
   submissionTime: string
+  /** The form is connected to Tables, which did not confirm this response. */
+  isNotSentToTables?: true
 }
 
 export type StorageModeSubmissionDto = SubmissionDtoBase & {
@@ -392,6 +394,8 @@ export type SubmissionMetadata = {
   submissionTime: string
   payments: SubmissionPaymentMetadata
   mrf?: SubmissionMrfMetadata
+  /** The form is connected to Tables, which did not confirm this response. */
+  isNotSentToTables?: true
 }
 
 export type SubmissionMetadataList = {

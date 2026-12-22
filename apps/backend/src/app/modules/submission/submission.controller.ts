@@ -28,6 +28,7 @@ import { ControllerHandler } from '../core/core.types'
 import { PermissionLevel } from '../form/admin-form/admin-form.types'
 import * as FormService from '../form/form.service'
 import { PaymentNotFoundError } from '../payments/payments.errors'
+import { markNotSent } from '../tables/tables.service'
 import { getPopulatedUserById } from '../user/user.service'
 
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
@@ -106,26 +107,30 @@ export const getMetadata: ControllerHandler<
       .andThen(checkFormIsEncryptModeOrMultirespondent)
       // Step 4: Retrieve submission metadata.
       .andThen((form) => {
-        // Step 4a: Retrieve specific submission id.
-        if (submissionId) {
-          return getSubmissionMetadata(
-            form.responseMode,
-            formId,
-            submissionId,
-          ).map((metadata) => {
-            const metadataList: SubmissionMetadataList = metadata
-              ? { metadata: [metadata], count: 1 }
-              : { metadata: [], count: 0 }
-            return metadataList
-          })
-        }
-        // Step 4b: Retrieve all submissions of given form id.
-        return getSubmissionMetadataList(
-          form.responseMode,
-          formId,
-          page,
-          pageSize,
-          { startDate, endDate, before },
+        const metadataList = submissionId
+          ? // Step 4a: Retrieve specific submission id.
+            getSubmissionMetadata(form.responseMode, formId, submissionId).map(
+              (metadata): SubmissionMetadataList =>
+                metadata
+                  ? { metadata: [metadata], count: 1 }
+                  : { metadata: [], count: 0 },
+            )
+          : // Step 4b: Retrieve all submissions of given form id.
+            getSubmissionMetadataList(
+              form.responseMode,
+              formId,
+              page,
+              pageSize,
+              { startDate, endDate, before },
+            )
+        // Step 5: Mark those that did not reach Tables, if it is on.
+        return metadataList.andThen((list) =>
+          markNotSent(
+            form,
+            list.metadata,
+            ({ refNo }) => refNo,
+            req.growthbook,
+          ).map((metadata) => ({ ...list, metadata })),
         )
       })
       .map((metadataList) => {
@@ -219,53 +224,60 @@ export const handleGetEncryptedResponse: ControllerHandler<
       .andThen(checkFormIsEncryptModeOrMultirespondent)
       // Step 4: Is encrypt mode form, retrieve submission data.
       .andThen((form) =>
-        getEncryptedSubmissionData(form.responseMode, formId, submissionId),
+        getEncryptedSubmissionData(form.responseMode, formId, submissionId).map(
+          (submissionData) => ({ form, submissionData }),
+        ),
       )
       // Step 5: If there is an associated payment, get the payment details.
-      .andThen((submissionData) => {
+      .andThen(({ form, submissionData }) => {
         // Remaining login duration in seconds.
         const urlExpiry = (req.session?.cookie.maxAge ?? 0) / 1000
         return transformAttachmentMetasToSignedUrls(
           submissionData.attachmentMetadata,
           urlExpiry,
-        ).andThen((presignedUrls) => {
-          const paymentDataResult: ResultAsync<
-            SubmissionPaymentDto | undefined,
-            DatabaseError | PaymentNotFoundError
-          > = !submissionData.paymentId
-            ? okAsync(undefined)
-            : getSubmissionPaymentDto(submissionData.paymentId)
+        )
+          .andThen((presignedUrls) => {
+            const paymentDataResult: ResultAsync<
+              SubmissionPaymentDto | undefined,
+              DatabaseError | PaymentNotFoundError
+            > = !submissionData.paymentId
+              ? okAsync(undefined)
+              : getSubmissionPaymentDto(submissionData.paymentId)
 
-          return paymentDataResult.andThen((paymentData) => {
-            switch (submissionData.submissionType) {
-              case SubmissionType.Encrypt: {
-                return okAsync(
-                  createStorageModeSubmissionDto(
-                    submissionData,
-                    presignedUrls,
-                    paymentData,
-                  ),
-                )
+            return paymentDataResult.andThen((paymentData) => {
+              switch (submissionData.submissionType) {
+                case SubmissionType.Encrypt: {
+                  return okAsync<SubmissionDto>(
+                    createStorageModeSubmissionDto(
+                      submissionData,
+                      presignedUrls,
+                      paymentData,
+                    ),
+                  )
+                }
+                case SubmissionType.Multirespondent: {
+                  return okAsync<SubmissionDto>(
+                    createMultirespondentSubmissionDto(
+                      submissionData,
+                      presignedUrls,
+                      paymentData,
+                    ),
+                  )
+                }
+                default: {
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                  const _: never = submissionData
+                  return errAsync(new InvalidSubmissionTypeError())
+                }
               }
-              case SubmissionType.Multirespondent: {
-                return okAsync(
-                  createMultirespondentSubmissionDto(
-                    submissionData,
-                    presignedUrls,
-                    paymentData,
-                  ),
-                )
-              }
-              default: {
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const _: never = submissionData
-                return errAsync(new InvalidSubmissionTypeError())
-              }
-            }
+            })
           })
-        })
+          .andThen((dto) =>
+            // Step 6: Mark it if it did not reach Tables, if that is on.
+            markNotSent(form, [dto], () => submissionId, req.growthbook),
+          )
       })
-      .map((responseData) => {
+      .map(([responseData]) => {
         logger.info({
           message: 'Get encrypted response using submissionId success',
           meta: logMeta,

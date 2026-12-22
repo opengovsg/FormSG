@@ -28,7 +28,8 @@ const TablesDeliverySchema = new Schema<ITablesDelivery, ITablesDeliveryModel>({
   status: { type: Number },
 } as Record<keyof ITablesDelivery, object>)
 
-TablesDeliverySchema.index({ formId: 1, submissionId: 1 })
+// Finds the last delivery of each response on a page.
+TablesDeliverySchema.index({ formId: 1, submissionId: 1, submittedAt: -1 })
 
 const getTablesDeliveryModel = (db: Mongoose): ITablesDeliveryModel => {
   try {

@@ -15,6 +15,7 @@ import {
   answerDisconnected,
   setTablesUrl,
   startFakeTables,
+  waitUntil,
   withFlag,
 } from 'src/app/modules/tables/__tests__/tables.helpers'
 import { sendResponseToTables } from 'src/app/modules/tables/tables.sender'
@@ -428,6 +429,153 @@ describe('admin-form.tables.routes', () => {
       setTablesUrl('')
 
       await expectUnknown(form)
+    })
+  })
+
+  describe('responses that did not reach Tables', () => {
+    const insertSubmission = async (form: IPopulatedForm) =>
+      String(
+        (
+          await mongoose.model('encryptSubmission').create({
+            form: form._id,
+            authType: 'NIL',
+            submissionType: 'encryptSubmission',
+            encryptedContent: 'encrypted',
+            version: 1,
+          })
+        )._id,
+      )
+    const deliver = (
+      form: IPopulatedForm,
+      submissionId: string,
+      outcome: string,
+      {
+        minute = 0,
+        ...rest
+      }: { minute?: number; type?: string; _id?: unknown } = {},
+    ) =>
+      TablesDelivery.create({
+        formId: form._id,
+        submissionId,
+        connectionId: CONNECTION_ID,
+        type: 'response',
+        step: minute,
+        submittedAt: new Date(Date.UTC(2026, 0, 1, 0, minute)),
+        outcome,
+        ...rest,
+      })
+    const longAgo = () =>
+      new mongoose.Types.ObjectId(Math.floor(Date.now() / 1000) - 120)
+
+    const list = async (session: Session, form: IPopulatedForm) => {
+      const response = await session
+        .get(`/admin/forms/${form._id}/submissions/metadata`)
+        .query({ page: 1 })
+      expect(response.status).toBe(200)
+      return Object.fromEntries(
+        response.body.metadata.map((row: Record<string, unknown>) => [
+          row.refNo,
+          row.isNotSentToTables,
+        ]),
+      )
+    }
+
+    it('should be marked by their last delivery', async () => {
+      const form = await insertForm()
+      const refused = await insertSubmission(form)
+      await deliver(form, refused, 'not_sent')
+      const sent = await insertSubmission(form)
+      await deliver(form, sent, 'sent')
+      const stuck = await insertSubmission(form)
+      await deliver(form, stuck, 'sending', { _id: longAgo() })
+      const sending = await insertSubmission(form)
+      await deliver(form, sending, 'sending')
+      const laterStepArrived = await insertSubmission(form)
+      await deliver(form, laterStepArrived, 'sent', { minute: 2 })
+      await deliver(form, laterStepArrived, 'not_sent', { minute: 1 })
+      const laterStepFailed = await insertSubmission(form)
+      await deliver(form, laterStepFailed, 'not_sent', { minute: 2 })
+      await deliver(form, laterStepFailed, 'sent', { minute: 1 })
+      const onlyTest = await insertSubmission(form)
+      await deliver(form, onlyTest, 'not_sent', { type: 'test' })
+      const beforeConnecting = await insertSubmission(form)
+
+      // Someone who can only read responses sees it as well.
+      await expect(list(await login(VIEWER), form)).resolves.toEqual({
+        [refused]: true,
+        [sent]: undefined,
+        [stuck]: true,
+        [sending]: undefined,
+        [laterStepArrived]: undefined,
+        [laterStepFailed]: true,
+        [onlyTest]: undefined,
+        [beforeConnecting]: undefined,
+      })
+    })
+
+    it('should be marked on their own page and when searched for', async () => {
+      const form = await insertForm()
+      const refused = await insertSubmission(form)
+      await deliver(form, refused, 'not_sent')
+      const sent = await insertSubmission(form)
+      await deliver(form, sent, 'sent')
+      const session = await login(OWNER)
+      const readOne = (id: string) =>
+        session.get(`/admin/forms/${form._id}/submissions/${id}`)
+
+      expect((await readOne(refused)).body.isNotSentToTables).toBe(true)
+      expect((await readOne(sent)).body).not.toHaveProperty('isNotSentToTables')
+      const found = await session
+        .get(`/admin/forms/${form._id}/submissions/metadata`)
+        .query({ submissionId: refused })
+      expect(found.body.metadata).toMatchObject([{ isNotSentToTables: true }])
+    })
+
+    it('should not be marked while the flag is off', async () => {
+      const form = await insertForm()
+      const refused = await insertSubmission(form)
+      await deliver(form, refused, 'not_sent')
+      isFlagOn = false
+      const session = await login(OWNER)
+
+      await expect(list(session, form)).resolves.toEqual({
+        [refused]: undefined,
+      })
+      const one = await session.get(
+        `/admin/forms/${form._id}/submissions/${refused}`,
+      )
+      expect(one.body).not.toHaveProperty('isNotSentToTables')
+    })
+
+    it('should still be listed when the marks cannot be read', async () => {
+      const form = await insertForm()
+      const refused = await insertSubmission(form)
+      const broken = jest.spyOn(TablesDelivery, 'aggregate').mockReturnValue({
+        exec: () => Promise.reject(new Error('Broken')),
+      } as never)
+
+      await expect(list(await login(OWNER), form)).resolves.toEqual({
+        [refused]: undefined,
+      })
+      broken.mockRestore()
+    })
+
+    it('should be found through the index', async () => {
+      const form = await insertForm()
+      const id = await insertSubmission(form)
+      await deliver(form, id, 'not_sent')
+      await TablesDelivery.init()
+
+      const plan = await waitUntil(() =>
+        TablesDelivery.find({ formId: form._id, submissionId: { $in: [id] } })
+          .sort({ formId: 1, submissionId: 1, submittedAt: -1 })
+          .explain('queryPlanner'),
+      )
+
+      expect(JSON.stringify(plan)).toContain(
+        'formId_1_submissionId_1_submittedAt_-1',
+      )
+      expect(JSON.stringify(plan)).not.toContain('"SORT"')
     })
   })
 })

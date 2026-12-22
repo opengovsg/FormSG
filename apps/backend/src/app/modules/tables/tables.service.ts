@@ -13,10 +13,13 @@ import {
   IPopulatedUser,
   ITablesConnection,
   ITablesDisconnection,
+  TablesDeliveryOutcome,
+  TablesDeliveryType,
 } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import getFormModel from '../../models/form.server.model'
 import getTablesConnectionModel from '../../models/tables_connection.server.model'
+import getTablesDeliveryModel from '../../models/tables_delivery.server.model'
 import getTablesDisconnectionModel from '../../models/tables_disconnection.server.model'
 import { transformMongoError } from '../../utils/handle-mongo-error'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
@@ -28,12 +31,14 @@ import {
   FormNotFoundError,
 } from '../form/form.errors'
 
+import { TABLES_STUCK_AFTER_MS } from './tables.constants'
 import { isTablesOn } from './tables.flag'
 
 const logger = createLoggerWithLabel(module)
 const FormModel = getFormModel(mongoose)
 const TablesConnection = getTablesConnectionModel(mongoose)
 const TablesDisconnection = getTablesDisconnectionModel(mongoose)
+const TablesDelivery = getTablesDeliveryModel(mongoose)
 
 const fromDatabase = <T>(
   promise: Promise<T>,
@@ -237,6 +242,71 @@ export const renameDatabase = (
     ).exec(),
     'renameDatabase',
   )
+
+/**
+ * Marks the submissions that Tables did not confirm. Only the last delivery of
+ * each counts, because a later step carries the answers of all steps so far.
+ * Marks nothing if that cannot be found out.
+ *
+ * @param getId returns the ID of the submission that an item is about. The
+ * metadata of a list holds ObjectIds, whatever their type says.
+ */
+export const markNotSent = <T extends { isNotSentToTables?: true }>(
+  form: Pick<IPopulatedForm, '_id' | 'admin' | 'responseMode'>,
+  items: T[],
+  getId: (item: T) => string,
+  growthbook?: GrowthBook,
+): ResultAsync<T[], never> => {
+  if (!items.length || !isTablesOnForForm(form, growthbook)) {
+    return okAsync(items)
+  }
+  const { ObjectId } = mongoose.Types
+  return fromDatabase(
+    TablesDelivery.aggregate<{
+      _id: mongoose.Types.ObjectId
+      outcome: TablesDeliveryOutcome
+      recordId: mongoose.Types.ObjectId
+    }>([
+      {
+        $match: {
+          formId: new ObjectId(String(form._id)),
+          submissionId: {
+            $in: items.map((item) => new ObjectId(String(getId(item)))),
+          },
+          type: TablesDeliveryType.Response,
+        },
+      },
+      { $sort: { formId: 1, submissionId: 1, submittedAt: -1 } },
+      {
+        $group: {
+          _id: '$submissionId',
+          outcome: { $first: '$outcome' },
+          recordId: { $first: '$_id' },
+        },
+      },
+    ]).exec(),
+    'markNotSent',
+  )
+    .map((deliveries) => {
+      const stuckBefore = Date.now() - TABLES_STUCK_AFTER_MS
+      const notSent = new Set(
+        deliveries
+          .filter(
+            ({ outcome, recordId }) =>
+              outcome === TablesDeliveryOutcome.NotSent ||
+              (outcome === TablesDeliveryOutcome.Sending &&
+                recordId.getTimestamp().getTime() < stuckBefore),
+          )
+          .map(({ _id }) => String(_id)),
+      )
+      return items.map((item) =>
+        notSent.has(String(getId(item)))
+          ? { ...item, isNotSentToTables: true as const }
+          : item,
+      )
+    })
+    .orElse(() => okAsync(items))
+}
 
 export const findConnection = (
   formId: string,
