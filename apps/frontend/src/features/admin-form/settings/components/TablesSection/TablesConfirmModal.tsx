@@ -15,24 +15,29 @@ import {
 import Button from '~components/Button'
 import { ModalCloseButton } from '~components/Modal'
 
-interface DisconnectTablesModalProps {
+interface TablesConfirmModalProps {
   isOpen: boolean
   onClose: () => void
-  onDisconnect: () => void
+  onConfirm: () => void
   isLoading: boolean
-  databaseName: string
+  title: string
+  description: string
+  /** What the button that confirms says. */
+  action: string
   /** Where focus goes when the button that opened this is gone. */
   finalFocusRef: RefObject<HTMLElement>
 }
 
-export const DisconnectTablesModal = ({
+export const TablesConfirmModal = ({
   isOpen,
   onClose,
-  onDisconnect,
+  onConfirm,
   isLoading,
-  databaseName,
+  title,
+  description,
+  action,
   finalFocusRef,
-}: DisconnectTablesModalProps): JSX.Element => {
+}: TablesConfirmModalProps): JSX.Element => {
   const { t } = useTranslation()
   const modalSize = useBreakpointValue({
     base: 'mobile',
@@ -53,18 +58,11 @@ export const DisconnectTablesModal = ({
       <ModalContent>
         <ModalCloseButton isDisabled={isLoading} />
         <ModalHeader color="secondary.700" overflowWrap="anywhere" pr="3rem">
-          {t(
-            'features.adminForm.settings.webhooks.tables.disconnectModal.title',
-            {
-              database: databaseName,
-            },
-          )}
+          {title}
         </ModalHeader>
         <ModalBody>
           <Text textStyle="body-2" color="secondary.500">
-            {t(
-              'features.adminForm.settings.webhooks.tables.disconnectModal.description',
-            )}
+            {description}
           </Text>
         </ModalBody>
         <ModalFooter>
@@ -84,9 +82,9 @@ export const DisconnectTablesModal = ({
             <Button
               colorScheme="danger"
               isLoading={isLoading}
-              onClick={onDisconnect}
+              onClick={onConfirm}
             >
-              {t('features.adminForm.settings.webhooks.tables.disconnect')}
+              {action}
             </Button>
           </Stack>
         </ModalFooter>

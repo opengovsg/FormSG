@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiLinkExternal } from 'react-icons/bi'
-import { Box, Divider, Skeleton, Stack, Text } from '@chakra-ui/react'
-import { formatInTimeZone } from 'date-fns-tz'
+import { Skeleton, Stack, Text } from '@chakra-ui/react'
 
 import { TablesConnectionDto } from 'formsg-shared/types'
 
@@ -13,14 +12,15 @@ import InlineMessage from '~components/InlineMessage'
 import { useDisconnectTables } from '../../mutations'
 import { useTablesConnection } from '../../queries'
 
-import { DisconnectTablesModal } from './DisconnectTablesModal'
+import { TablesConfirmModal } from './TablesConfirmModal'
+import {
+  formatDate,
+  TablesDetails,
+  TablesLoadError,
+  TablesPart,
+} from './TablesParts'
 
 type Connected = Extract<TablesConnectionDto, { status: 'connected' }>
-
-const HEADING_ID = 'tables-connection'
-
-const formatDate = (date: string) =>
-  formatInTimeZone(date, 'Asia/Singapore', 'd MMM yyyy, h:mm a')
 
 export const TablesSection = (): JSX.Element | null => {
   const { t } = useTranslation()
@@ -71,20 +71,11 @@ export const TablesSection = (): JSX.Element | null => {
     // What was read before is still shown if reading it again fails.
     if (!connection) {
       return isError ? (
-        <Stack spacing="1rem" align="flex-start">
-          <InlineMessage variant="error" role="alert">
-            <Text>
-              {t('features.adminForm.settings.webhooks.tables.loadError')}
-            </Text>
-          </InlineMessage>
-          <Button
-            variant="outline"
-            isLoading={isFetching}
-            onClick={() => void refetch()}
-          >
-            {t('features.adminForm.settings.webhooks.tables.tryAgain')}
-          </Button>
-        </Stack>
+        <TablesLoadError
+          message={t('features.adminForm.settings.webhooks.tables.loadError')}
+          isLoading={isFetching}
+          onRetry={() => void refetch()}
+        />
       ) : (
         <Skeleton
           h="6rem"
@@ -138,8 +129,8 @@ export const TablesSection = (): JSX.Element | null => {
                 </Text>
               </InlineMessage>
             )}
-            <Stack as="dl" spacing="1rem">
-              {[
+            <TablesDetails
+              details={[
                 {
                   label: t(
                     'features.adminForm.settings.webhooks.tables.databaseLabel',
@@ -158,22 +149,8 @@ export const TablesSection = (): JSX.Element | null => {
                   ),
                   value: formatDate(connection.connectedAt),
                 },
-              ].map(({ label, value }) => (
-                <Box key={label}>
-                  <Text as="dt" textStyle="subhead-1" color="secondary.700">
-                    {label}
-                  </Text>
-                  <Text
-                    as="dd"
-                    textStyle="body-1"
-                    color="secondary.500"
-                    overflowWrap="anywhere"
-                  >
-                    {value}
-                  </Text>
-                </Box>
-              ))}
-            </Stack>
+              ]}
+            />
             <Button
               ref={disconnectButtonRef}
               variant="outline"
@@ -192,34 +169,29 @@ export const TablesSection = (): JSX.Element | null => {
 
   return (
     <>
-      <Divider my="2.5rem" />
-      <Box
-        as="section"
+      <TablesPart
+        id="tables-connection"
         ref={sectionRef}
-        tabIndex={-1}
-        aria-labelledby={HEADING_ID}
-        _focus={{ outline: 'none' }}
+        title={t('features.adminForm.settings.webhooks.tables.title')}
       >
-        <Text
-          as="h3"
-          id={HEADING_ID}
-          textStyle="subhead-1"
-          color="secondary.700"
-          mb="0.75rem"
-        >
-          {t('features.adminForm.settings.webhooks.tables.title')}
-        </Text>
         {renderConnection()}
-      </Box>
-      <DisconnectTablesModal
+      </TablesPart>
+      <TablesConfirmModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         isLoading={disconnect.isLoading}
-        databaseName={toDisconnect?.databaseName ?? ''}
+        title={t(
+          'features.adminForm.settings.webhooks.tables.disconnectModal.title',
+          { database: toDisconnect?.databaseName ?? '' },
+        )}
+        description={t(
+          'features.adminForm.settings.webhooks.tables.disconnectModal.description',
+        )}
+        action={t('features.adminForm.settings.webhooks.tables.disconnect')}
         finalFocusRef={
           connection?.status === 'connected' ? disconnectButtonRef : sectionRef
         }
-        onDisconnect={() => {
+        onConfirm={() => {
           if (!toDisconnect) return
           disconnect.mutate(toDisconnect.connectionId, {
             onSuccess: () => setIsModalOpen(false),
