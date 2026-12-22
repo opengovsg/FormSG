@@ -152,6 +152,7 @@ export const validateEncryptSubmissionParams = celebrate({
 export const validateStorageSubmissionParams = celebrate({
   [Segments.BODY]: Joi.object({
     ...sharedSubmissionParams,
+    responses: sharedSubmissionParams.responses.unique('_id'),
     paymentProducts: Joi.array().items(
       Joi.object().keys({
         data: JoiPaymentProduct.required(),

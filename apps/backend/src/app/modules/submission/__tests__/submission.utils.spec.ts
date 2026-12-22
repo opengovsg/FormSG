@@ -747,6 +747,25 @@ describe('submission.utils', () => {
         content: secondAttachment.content,
       })
     })
+
+    it('should keep only the first response for a repeated field id', () => {
+      const response = merge(
+        getResponse(zipOnlyValid.fieldId, MOCK_ANSWER),
+        zipOnlyValid,
+      )
+      const result = mapAttachmentsFromResponses([
+        response,
+        cloneDeep(response),
+        cloneDeep(response),
+      ])
+      expect(result).toEqual([
+        {
+          fieldId: zipOnlyValid.fieldId,
+          filename: zipOnlyValid.filename,
+          content: zipOnlyValid.content,
+        },
+      ])
+    })
   })
 
   describe('shouldIncludeEmailJson', () => {

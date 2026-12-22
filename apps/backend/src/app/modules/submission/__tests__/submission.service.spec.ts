@@ -17,7 +17,9 @@ import {
   SubmittedNonApprovalStep,
   WorkflowType,
 } from 'formsg-shared/types'
+import { MAX_ZIP_UNZIPPED_BYTES } from 'formsg-shared/utils/file-validation'
 import { readFileSync } from 'fs'
+import JSZip from 'jszip'
 import { clone, omit, times } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync, ok, okAsync } from 'neverthrow'
@@ -2747,6 +2749,47 @@ describe('submission.service', () => {
       )
       expect(result._unsafeUnwrap()).toEqual(true)
     })
+
+    const halfBomb = async () =>
+      new JSZip()
+        .file(
+          'zeros.zip',
+          await new JSZip()
+            .file('zeros.dat', Buffer.alloc(MAX_ZIP_UNZIPPED_BYTES * 0.6), {
+              compression: 'STORE',
+            })
+            .generateAsync({ type: 'nodebuffer' }),
+          { compression: 'DEFLATE' },
+        )
+        .generateAsync({ type: 'nodebuffer' })
+
+    it('should reject submissions whose zips together unzip past the request limit', async () => {
+      const content = await halfBomb()
+      const responses = [
+        generateNewAttachmentResponse({ content, filename: 'a.zip' }),
+        generateNewAttachmentResponse({ content, filename: 'b.zip' }),
+      ].map((response) => omit(response, ['isVisible', 'isUserVerified']))
+
+      const result = await SubmissionService.validateAttachments(
+        responses,
+        FormResponseMode.Encrypt,
+      )
+      expect(result._unsafeUnwrapErr()).toEqual(new InvalidFileExtensionError())
+    }, 30_000)
+
+    it('should count a zip once when responses repeat its field id', async () => {
+      const content = await halfBomb()
+      const response = omit(
+        generateNewAttachmentResponse({ content, filename: 'a.zip' }),
+        ['isVisible', 'isUserVerified'],
+      )
+
+      const result = await SubmissionService.validateAttachments(
+        [response, clone(response), clone(response)],
+        FormResponseMode.Encrypt,
+      )
+      expect(result._unsafeUnwrap()).toEqual(true)
+    }, 30_000)
   })
 
   describe('transformAttachmentMetasToSignedUrls', () => {
