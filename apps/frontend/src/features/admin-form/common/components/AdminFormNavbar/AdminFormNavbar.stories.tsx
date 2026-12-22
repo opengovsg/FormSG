@@ -51,6 +51,13 @@ FormStatusClosed.args = {
   showFormStatus: true,
 }
 
+export const FormStatusViewOnly = Template.bind({})
+FormStatusViewOnly.args = {
+  formInfo: { ...MOCK_FORM, status: FormStatus.Public },
+  showFormStatus: true,
+  viewOnly: true,
+}
+
 export const Skeleton = Template.bind({})
 Skeleton.args = {
   formInfo: undefined,

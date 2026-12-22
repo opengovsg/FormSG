@@ -250,6 +250,7 @@ export const AdminFormNavbar = ({
               <NavbarFormStatus
                 formId={formInfo._id}
                 status={formInfo.status}
+                viewOnly={viewOnly}
               />
             )}
             <Tooltip label={t('features.adminForm.navbar.manageCollaborators')}>

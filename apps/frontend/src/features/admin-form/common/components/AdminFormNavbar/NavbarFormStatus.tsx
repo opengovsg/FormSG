@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { BiChevronDown } from 'react-icons/bi'
 import {
   Box,
+  Flex,
   Popover,
   PopoverBody,
   PopoverContent,
@@ -19,13 +20,23 @@ import { FormStatusLabel } from '~features/workspace/components/WorkspaceFormRow
 interface NavbarFormStatusProps {
   formId: string
   status: FormStatus
+  viewOnly: boolean
 }
 
 export const NavbarFormStatus = ({
   formId,
   status,
+  viewOnly,
 }: NavbarFormStatusProps): JSX.Element => {
   const { t } = useTranslation()
+
+  if (viewOnly) {
+    return (
+      <Flex align="center" px="0.5rem">
+        <FormStatusLabel status={status} />
+      </Flex>
+    )
+  }
 
   return (
     // The secret key dialog lives inside the switch and takes focus, which

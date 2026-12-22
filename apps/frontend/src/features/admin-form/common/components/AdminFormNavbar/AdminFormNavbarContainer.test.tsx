@@ -35,10 +35,12 @@ const formId = '620115cf3bc125001349fa01' as FormId
 const renderNavbar = ({
   status,
   flagOn = true,
+  canEdit = true,
   formOverrides = {},
 }: {
   status: FormStatus
   flagOn?: boolean
+  canEdit?: boolean
   formOverrides?: Partial<AdminFormDto>
 }) => {
   flags.set(featureFlags.openCloseNavBar, flagOn)
@@ -48,10 +50,15 @@ const renderNavbar = ({
     },
   })
   const form = createMockForm({ _id: formId, status, ...formOverrides }).form
-  client.setQueryData(userKeys.base, MOCK_USER)
+  client.setQueryData(userKeys.base, {
+    ...MOCK_USER,
+    email: canEdit ? form.admin.email : 'viewer@example.com',
+  })
   client.setQueryData(adminFormKeys.id(formId), form)
   client.setQueryData(adminFormSettingsKeys.id(formId), form)
-  client.setQueryData(adminFormKeys.collaborators(formId), [])
+  client.setQueryData(adminFormKeys.collaborators(formId), [
+    { email: 'viewer@example.com', write: false },
+  ])
 
   render(
     // @ts-expect-error missing children in React Query v3 provider types
@@ -96,6 +103,15 @@ describe('form status in the admin form navbar', () => {
     expect(
       screen.getByRole('button', { name: 'Open', ...desktop }),
     ).toBeInTheDocument()
+  })
+
+  it('shows a view-only collaborator the status without a way to change it', () => {
+    renderNavbar({ status: FormStatus.Public, canEdit: false })
+
+    expect(screen.getByText('Open')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Open', ...desktop }),
+    ).not.toBeInTheDocument()
   })
 
   it('lets an editor close the form from the navbar', async () => {
