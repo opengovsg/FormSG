@@ -17,6 +17,7 @@ import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
+import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 import { buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
@@ -397,7 +398,9 @@ export const streamEncryptedResponses: ControllerHandler<
     .pipe(
       transformAttachmentMetaStream({
         enabled: req.query.downloadAttachments,
-        urlValidDuration: (req.session?.cookie.maxAge ?? 0) / 1000,
+        urlValidDuration:
+          (req.session?.cookie?.maxAge ?? config.cookieSettings?.maxAge ?? 0) /
+          1000,
       }),
     )
     .pipe(addMrfMetadata())
