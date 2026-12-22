@@ -45,26 +45,18 @@ import {
   generateLegacyHashedSubmitterId,
   getCookieNameByAuthType,
 } from '../../submission.utils'
-import { submitEncryptModeFormForTest } from '../encrypt-submission.controller'
+import {
+  handleStorageSubmission,
+  submitEncryptModeFormForTest,
+} from '../encrypt-submission.controller'
+import { ensureFormSubmittable } from '../encrypt-submission.ensures'
+import { scanAndRetrieveAttachments } from '../encrypt-submission.middleware'
 import {
   EncryptSubmissionContent,
   SubmitEncryptModeFormHandlerRequest,
 } from '../encrypt-submission.types'
 
 jest.mock('src/app/modules/datadog/datadog.utils')
-jest.mock('src/app/utils/pipeline-middleware', () => {
-  const MockPipeline = jest.fn().mockImplementation(() => {
-    return {
-      execute: jest.fn(() => {
-        return okAsync(true)
-      }),
-    }
-  })
-
-  return {
-    Pipeline: MockPipeline,
-  }
-})
 jest.mock('src/app/modules/spcp/spcp.oidc.service')
 jest.mock('src/app/modules/myinfo/myinfo.util')
 jest.mock('src/app/modules/myinfo/myinfo.service')
@@ -98,6 +90,18 @@ describe('encrypt-submission.controller', () => {
     jest.clearAllMocks()
   })
   afterAll(async () => await dbHandler.closeDatabase())
+
+  describe('handleStorageSubmission', () => {
+    it('checks the form is submittable before scanning any attachment', () => {
+      const ensureIndex = handleStorageSubmission.indexOf(ensureFormSubmittable)
+      const scanIndex = handleStorageSubmission.indexOf(
+        scanAndRetrieveAttachments as never,
+      )
+
+      expect(ensureIndex).toBeGreaterThan(-1)
+      expect(scanIndex).toBeGreaterThan(ensureIndex)
+    })
+  })
 
   describe('submitterId', () => {
     const MOCK_JWT_PAYLOAD = {
