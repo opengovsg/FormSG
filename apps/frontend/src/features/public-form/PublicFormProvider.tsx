@@ -90,6 +90,7 @@ import {
   useFetchPrefillQuery,
 } from './hooks/useFetchPrefillQuery'
 import type { PreviousMultiAttachments } from './utils/attachmentUploads'
+import { createAttachmentWork } from './utils/attachmentWork'
 import {
   decryptPreviousAttachments,
   decryptSubmission,
@@ -151,6 +152,7 @@ export function useCommonFormProvider(formId: string) {
   const useToastProps = useMemo(() => ({ isClosable: true }), [])
   const toast = useToast(useToastProps)
   const vfnToastIdRef = useRef<string | number>()
+  const [attachmentWork] = useState(createAttachmentWork)
 
   const getTransactionId = useCallback(async () => {
     if (!vfnTransaction || isPast(vfnTransaction.expireAt)) {
@@ -173,6 +175,7 @@ export function useCommonFormProvider(formId: string) {
     toast,
     vfnToastIdRef,
     expiryInMs,
+    attachmentWork,
     miniHeaderRef,
     getTransactionId,
     isMobileDrawerOpen,
@@ -1061,7 +1064,16 @@ export const PublicFormProvider = ({
     mode: 'onTouched',
   })
 
-  const onSaveDraft = () => {
+  const onSaveDraft = async () => {
+    if (!(await commonFormValues.attachmentWork.waitForAll())) {
+      toast({
+        status: 'danger',
+        description: t(
+          'features.publicForm.components.saveDraft.toast.attachmentFailed',
+        ),
+      })
+      return
+    }
     // Used to track save draft usage
     datadogLogs.logger.info('Save draft used', {
       meta: {

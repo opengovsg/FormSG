@@ -25,6 +25,7 @@ export interface Fields {
     dragActiveMultiple: string
     uploadPrompt: string
     uploadPromptMultiple: string
+    processing: string
     attachmentSizeCounter: string
     maxAttachmentSize: string
     fileConstraintsText: string

@@ -172,6 +172,10 @@ export const enSG: PublicForm = {
       preventSubmission: 'Submission disabled',
       proceedToPay: 'Proceed to pay',
       submitNow: 'Submit now',
+      toast: {
+        attachmentFailed:
+          "Your form wasn't submitted because a file couldn't be processed. Check your attachments and try again.",
+      },
     },
     saveDraft: {
       toast: {
@@ -182,6 +186,8 @@ export const enSG: PublicForm = {
           'Some fields were not restored as the form has been updated.',
         previewNoDraftSaved:
           'Since you are in preview mode, there is no draft saved.',
+        attachmentFailed:
+          "Your draft wasn't saved because a file couldn't be processed. Check your attachments and try again.",
       },
       tooltip: {
         default: 'Save a draft',

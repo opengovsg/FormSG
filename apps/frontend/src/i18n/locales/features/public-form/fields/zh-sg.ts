@@ -15,6 +15,7 @@ export const zhSG: PartialDeep<Fields> = {
     nothingFound: '没有匹配结果',
   },
   attachment: {
+    processing: '正在处理文件…',
     attachmentSizeCounter:
       '文件大小：{usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:

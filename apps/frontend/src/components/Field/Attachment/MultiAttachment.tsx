@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { DropzoneProps } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import {
@@ -21,12 +21,16 @@ import { totalFileSize } from './utils/totalFileSize'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
-import { useAttachmentDropzone } from './useAttachmentDropzone'
+import {
+  AttachmentDropHandler,
+  useAttachmentDropzone,
+} from './useAttachmentDropzone'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
 import { getFileSizeInUnitOf } from './utils'
 
 export interface MultiAttachmentProps extends UseFormControlProps<HTMLElement> {
-  onChange: (files: File[]) => void | Promise<void>
+  /** Resolve false if the files could not be stored. Any other result means they were. */
+  onChange: (files: File[]) => void | Promise<void | boolean>
   onError?: (errMsg: string) => void
   value: File[]
   name: string
@@ -71,16 +75,19 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
       maxSize: maxTotalSize,
       tooLargeErrorKey: 'totalSizeTooLarge',
     })
-    const [isAddingFiles, setIsAddingFiles] = useState(false)
 
-    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
+    const handleFileDrop = useCallback<AttachmentDropHandler>(
       async (acceptedFiles, rejectedFiles) => {
+        const fail = (errMsg: string) => {
+          onError?.(errMsg)
+          return false
+        }
         const [firstRejection] = rejectedFiles
         if (firstRejection) {
-          return onError?.(getRejectionErrorMessage(firstRejection))
+          return fail(getRejectionErrorMessage(firstRejection))
         }
         if (files.length + acceptedFiles.length > maxFiles) {
-          return onError?.(
+          return fail(
             t(
               'features.publicForm.components.fields.attachment.error.tooManyAttachments',
               { maxFiles },
@@ -91,7 +98,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
           findInvalidFileNameReason(acceptedFiles.map(({ name }) => name)) !==
           undefined
         ) {
-          return onError?.(
+          return fail(
             t(
               'features.publicForm.components.fields.attachment.error.invalidFilename',
             ),
@@ -101,43 +108,38 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
           [...files, ...acceptedFiles].map(({ name }) => name),
         )
         if (clash) {
-          return onError?.(
+          return fail(
             t(
               'features.publicForm.components.fields.attachment.error.duplicateFilename',
               { fileName: clash.name },
             ),
           )
         }
-        setIsAddingFiles(true)
-        try {
-          const zipError = await getZipError([...files, ...acceptedFiles])
-          if (zipError) return onError?.(zipError)
-          const newFiles: File[] = []
-          for (const file of acceptedFiles) {
-            const result = await prepareFile(
-              file,
-              maxTotalSize &&
-                Math.max(
-                  0,
-                  maxTotalSize - totalFileSize([...files, ...newFiles]),
-                ),
-            )
-            if (result.kind === 'error') return onError?.(result.errorMessage)
-            newFiles.push(result.file)
-          }
-          const nextFiles = [...files, ...newFiles]
-          if (maxTotalSize && totalFileSize(nextFiles) > maxTotalSize) {
-            return onError?.(
-              t(
-                'features.publicForm.components.fields.attachment.error.totalSizeTooLarge',
-                { readableMaxSize },
+        const zipError = await getZipError([...files, ...acceptedFiles])
+        if (zipError) return fail(zipError)
+        const newFiles: File[] = []
+        for (const file of acceptedFiles) {
+          const result = await prepareFile(
+            file,
+            maxTotalSize &&
+              Math.max(
+                0,
+                maxTotalSize - totalFileSize([...files, ...newFiles]),
               ),
-            )
-          }
-          await onChange(nextFiles)
-        } finally {
-          setIsAddingFiles(false)
+          )
+          if (result.kind === 'error') return fail(result.errorMessage)
+          newFiles.push(result.file)
         }
+        const nextFiles = [...files, ...newFiles]
+        if (maxTotalSize && totalFileSize(nextFiles) > maxTotalSize) {
+          return fail(
+            t(
+              'features.publicForm.components.fields.attachment.error.totalSizeTooLarge',
+              { readableMaxSize },
+            ),
+          )
+        }
+        return (await onChange(nextFiles)) !== false
       },
       [
         files,
@@ -158,6 +160,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
       rootRef,
       mergedRefs,
       isDragActive,
+      isProcessing,
       styles,
       rootProps,
       dropzoneInputProps,
@@ -171,7 +174,6 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
       validator: fileValidator,
       onDrop: handleFileDrop,
       colorScheme,
-      isDisabled: isAddingFiles,
     })
 
     const handleRemoveFile = useCallback(
@@ -191,9 +193,11 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
             ref={mergedRefs}
             __css={styles.dropzone}
             tabIndex={inputProps.disabled ? -1 : 0}
+            aria-busy={isProcessing}
           >
             <AttachmentDropzone
               isDragActive={isDragActive}
+              isLoading={isProcessing}
               inputProps={dropzoneInputProps}
               readableMaxSize={readableMaxSize}
               question={title}
@@ -231,7 +235,7 @@ export const MultiAttachment = forwardRef<MultiAttachmentProps, 'div'>(
                   handleDownloadFile={() => downloadFile(file)}
                   showDownload={showDownload}
                   showRemove={showRemove}
-                  isRemoveDisabled={isAddingFiles}
+                  isRemoveDisabled={isProcessing}
                 />
               ))}
             </Stack>

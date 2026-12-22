@@ -23,6 +23,7 @@ export const enSG: Fields = {
       'Click to upload file, maximum file size of {readableMaxSize}',
     uploadPromptMultiple:
       'Click to upload file(s), maximum file size of {readableMaxSize}',
+    processing: 'Processing files…',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:

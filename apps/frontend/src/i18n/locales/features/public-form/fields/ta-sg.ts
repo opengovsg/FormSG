@@ -15,6 +15,7 @@ export const taSG: PartialDeep<Fields> = {
     nothingFound: 'முடிவுகள் எதுவும் பொருந்தவில்லை',
   },
   attachment: {
+    processing: 'கோப்புகளைச் செயலாக்குகிறது…',
     attachmentSizeCounter:
       'கோப்பின் அளவு: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:

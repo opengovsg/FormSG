@@ -5,6 +5,7 @@ import {
   Flex,
   Stack,
   Text,
+  useCallbackRef,
   useDisclosure,
   VisuallyHidden,
 } from '@chakra-ui/react'
@@ -18,6 +19,7 @@ import {
 } from 'formsg-shared/types'
 
 import { useIsMobile } from '~hooks/useIsMobile'
+import { useToast } from '~hooks/useToast'
 import { getValueInSelectedLanguage } from '~utils/multiLanguage'
 import Button, { ButtonProps } from '~components/Button'
 import InlineMessage from '~components/InlineMessage'
@@ -81,13 +83,16 @@ export const PublicFormSubmitButton = ({
 }: PublicFormSubmitButtonProps): JSX.Element => {
   const { t, i18n } = useTranslation()
   const [prevPaymentId, setPrevPaymentId] = useState('')
+  const [isWaitingForAttachments, setIsWaitingForAttachments] = useState(false)
   const colorScheme = useFormColorScheme()
   const { isSaveDraftEnabled } = usePublicFormContext()
 
   const isMobile = useIsMobile()
+  const toast = useToast({ isClosable: true, status: 'danger' })
   const { isSubmitting } = useFormState()
   const formInputs = useWatch<FormFieldValues>({}) as FormFieldValues
   const {
+    attachmentWork,
     formId,
     isPaymentEnabled,
     isPreview,
@@ -145,6 +150,40 @@ export const PublicFormSubmitButton = ({
     }
   }
 
+  // The form stays editable while we wait for attachments, so run the action
+  // from the latest render, not the one that was clicked.
+  const latestSubmitAction = useCallbackRef<
+    MouseEventHandler<HTMLButtonElement>
+  >(
+    preventSubmissionLogic
+      ? undefined
+      : isPaymentEnabled && !isPreview
+        ? checkBeforeOpen
+        : onSubmit,
+  )
+
+  // react-hook-form snapshots the values when the action runs, so a drop that
+  // is still being compressed or cloned would be left out. Running it after a
+  // failed drop would clear that field's error, so stop there instead.
+  const handleSubmitClick: MouseEventHandler<HTMLButtonElement> = async (
+    event,
+  ) => {
+    setIsWaitingForAttachments(true)
+    try {
+      if (!(await attachmentWork.waitForAll())) {
+        toast({
+          description: t(
+            'features.publicForm.components.submitButton.toast.attachmentFailed',
+          ),
+        })
+        return
+      }
+    } finally {
+      setIsWaitingForAttachments(false)
+    }
+    latestSubmitAction(event)
+  }
+
   const isSingleSubmissionOnlyModalOpen = hasSingleSubmissionValidationError
   const onSingleSubmissionModalClose = () => {
     // the setter will only exist for public forms and will be undefined for preview
@@ -185,7 +224,7 @@ export const PublicFormSubmitButton = ({
           isFullWidth={isMobile}
           colorScheme={colorScheme}
           type="button"
-          isLoading={isSubmitting}
+          isLoading={isSubmitting || isWaitingForAttachments}
           isDisabled={
             !!preventSubmissionLogic || (!onSubmit && !isTemplatePreview)
           }
@@ -193,11 +232,7 @@ export const PublicFormSubmitButton = ({
             'features.publicForm.components.submitButton.loadingText',
           )}
           onClick={
-            isPaymentEnabled && !isPreview
-              ? checkBeforeOpen
-              : isTemplatePreview
-                ? onTemplatePreviewSubmitClick
-                : onSubmit
+            isTemplatePreview ? onTemplatePreviewSubmitClick : handleSubmitClick
           }
         >
           <VisuallyHidden>

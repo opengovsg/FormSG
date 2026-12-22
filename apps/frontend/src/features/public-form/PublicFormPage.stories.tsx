@@ -2,6 +2,7 @@ import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { MB } from 'formsg-shared/constants/file'
 import { DateString, ErrorCode, Language } from 'formsg-shared/types'
 import { BasicField } from 'formsg-shared/types/field'
 import {
@@ -1031,6 +1032,97 @@ WithSaveDraftEnabledAndClickFormHeaderSaveDraftButton.play = async ({
       storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
     })
   })
+}
+
+const ATTACHMENT_FIELD_ID = '5da04f873738d10012607783'
+
+// Seeded noise keeps the JPEG over the field's 1 MB limit, so it is still
+// compressing when Save draft is clicked, and the same on every run.
+const makeLargePhoto = async () => {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 2000
+  const context = canvas.getContext('2d') as CanvasRenderingContext2D
+  const image = context.createImageData(canvas.width, canvas.height)
+  let seed = 1
+  for (let i = 0; i < image.data.length; i++) {
+    seed = (seed * 1103515245 + 12345) >>> 0
+    image.data[i] = i % 4 === 3 ? 255 : seed >>> 24
+  }
+  context.putImageData(image, 0, 0)
+  const blob = await new Promise<Blob>((resolve) =>
+    canvas.toBlob((b) => resolve(b as Blob), 'image/jpeg', 0.95),
+  )
+  return new File([blob], 'photo.jpg', { type: 'image/jpeg' })
+}
+
+export const WithSaveDraftEnabledWaitsForAttachmentProcessing = Template.bind(
+  {},
+)
+WithSaveDraftEnabledWaitsForAttachmentProcessing.parameters =
+  WithSaveDraftEnabled.parameters
+WithSaveDraftEnabledWaitsForAttachmentProcessing.play = async () => {
+  const screen = within(document.body)
+  try {
+    const input = await screen.findByTestId(ATTACHMENT_FIELD_ID)
+    await userEvent.upload(input, await makeLargePhoto())
+    await screen.findByText('Processing files…')
+    const saveDraftButton = screen
+      .getAllByRole('button', { name: 'Save a draft' })
+      .find((button) => !button.closest('.chakra-slide')) as HTMLElement
+    await userEvent.click(saveDraftButton)
+    await waitFor(
+      () => expect(screen.queryByText('Processing files…')).toBeNull(),
+      { timeout: 20000 },
+    )
+
+    await waitFor(() =>
+      expect(document.body).toHaveTextContent(/Draft saved\./),
+    )
+    const savedDraft = (await _getFromIndexedDBForTest({
+      key: STORAGE_MODE_PUBLIC_FORM_SAVE_DRAFT_KEY,
+      storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
+    })) as DraftSubmission | undefined
+    expect(
+      (savedDraft?.draftResponses?.[ATTACHMENT_FIELD_ID] as File | undefined)
+        ?.name,
+    ).toBe('photo.jpg')
+  } finally {
+    await _removeFromIndexedDBForTest({
+      key: STORAGE_MODE_PUBLIC_FORM_SAVE_DRAFT_KEY,
+      storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
+    })
+  }
+}
+
+export const WithSaveDraftEnabledAttachmentFails = Template.bind({})
+WithSaveDraftEnabledAttachmentFails.parameters = WithSaveDraftEnabled.parameters
+WithSaveDraftEnabledAttachmentFails.play = async () => {
+  const screen = within(document.body)
+  // Over the field's 1 MB limit, and unreadable once Save draft is clicked.
+  const photo = new File([new Uint8Array(1.5 * MB)], 'photo.jpg', {
+    type: 'image/jpeg',
+  })
+  let failRead!: (error: Error) => void
+  photo.arrayBuffer = () =>
+    new Promise((_, reject) => {
+      failRead = reject
+    })
+
+  await userEvent.upload(await screen.findByTestId(ATTACHMENT_FIELD_ID), photo)
+  await screen.findByText('Processing files…')
+  const saveDraftButton = screen
+    .getAllByRole('button', { name: 'Save a draft' })
+    .find((button) => !button.closest('.chakra-slide')) as HTMLElement
+  await userEvent.click(saveDraftButton)
+  failRead(new Error('unreadable'))
+
+  await waitFor(() =>
+    expect(document.body).toHaveTextContent(/Your draft wasn't saved/),
+  )
+  await expect(document.body).toHaveTextContent(
+    /There was an issue processing your image/,
+  )
+  await expect(document.body).not.toHaveTextContent(/Draft saved\./)
 }
 
 export const WithSaveDraftEnabledPersistsPrefilledFields = Template.bind({})

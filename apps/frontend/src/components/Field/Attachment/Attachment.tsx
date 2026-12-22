@@ -9,7 +9,10 @@ import { downloadFile } from './utils/downloadFile'
 import { AttachmentStylesProvider } from './AttachmentContext'
 import { AttachmentDropzone } from './AttachmentDropzone'
 import { AttachmentFileInfo } from './AttachmentFileInfo'
-import { useAttachmentDropzone } from './useAttachmentDropzone'
+import {
+  AttachmentDropHandler,
+  useAttachmentDropzone,
+} from './useAttachmentDropzone'
 import { useAttachmentFileChecks } from './useAttachmentFileChecks'
 import { getFileSizeInUnitOf } from './utils'
 
@@ -17,8 +20,9 @@ export interface AttachmentProps extends UseFormControlProps<HTMLElement> {
   /**
    * Callback to be invoked when the file is attached or removed.
    * Do not use undefined to clear the value, use null instead.
+   * Resolve false if the file could not be stored. Any other result means it was.
    */
-  onChange: (file: File | null) => void
+  onChange: (file: File | null) => void | Promise<void | boolean>
   /**
    * If exists, callback to be invoked when file has errors.
    */
@@ -144,17 +148,21 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
     const hasKnownFileSize = !value || Number.isFinite(value.size)
     const showCounters = showFileSize && readableMaxSize && hasKnownFileSize
 
-    const handleFileDrop = useCallback<NonNullable<DropzoneProps['onDrop']>>(
+    const handleFileDrop = useCallback<AttachmentDropHandler>(
       async ([acceptedFile], rejectedFiles) => {
+        const fail = (errMsg: string) => {
+          onError?.(errMsg)
+          return false
+        }
         const [firstRejection] = rejectedFiles
         if (firstRejection) {
-          return onError?.(getRejectionErrorMessage(firstRejection))
+          return fail(getRejectionErrorMessage(firstRejection))
         }
         const zipError = await getZipError([acceptedFile])
-        if (zipError) return onError?.(zipError)
+        if (zipError) return fail(zipError)
         const prepared = await prepareFile(acceptedFile)
-        if (prepared.kind === 'error') return onError?.(prepared.errorMessage)
-        onChange(prepared.file)
+        if (prepared.kind === 'error') return fail(prepared.errorMessage)
+        return (await onChange(prepared.file)) !== false
       },
       [getRejectionErrorMessage, onChange, onError, prepareFile, getZipError],
     )
@@ -164,6 +172,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
       rootRef,
       mergedRefs,
       isDragActive,
+      isProcessing,
       styles,
       rootProps,
       dropzoneInputProps,
@@ -210,6 +219,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
               ? { role: 'button', ref: mergedRefs, __css: styles.dropzone }
               : {})}
             tabIndex={inputProps.disabled ? -1 : 0} // prevent focus capture when disabled
+            aria-busy={isProcessing}
           >
             {value ? (
               <AttachmentFileInfo
@@ -226,6 +236,7 @@ export const Attachment = forwardRef<AttachmentProps, 'div'>(
             ) : (
               <AttachmentDropzone
                 isDragActive={isDragActive}
+                isLoading={isProcessing}
                 inputProps={dropzoneInputProps}
                 readableMaxSize={readableMaxSize}
                 question={title}
