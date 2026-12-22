@@ -71,6 +71,7 @@ import { attachmentHash } from '../attachment-content'
 import {
   addAttachmentFiles,
   attachmentShapeV4,
+  getAttachmentFieldIds,
   getMultiAttachmentFieldIds,
   getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentAnswersV4,
@@ -544,6 +545,21 @@ export const scanAndRetrieveAttachments = async (
       )
 
   const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
+  const attachmentFieldIds = getAttachmentFieldIds(respondentFormDef)
+  const unknownAttachment = attachmentResponsesToRetrieve.find(
+    ({ id }) => !attachmentFieldIds.has(id),
+  )
+  if (unknownAttachment) {
+    const error = new ProcessingError(
+      'Attachment response does not match an attachment field',
+    )
+    logger.error({
+      message: 'Rejected attachment responses before scanning',
+      meta: { ...logMeta, fieldId: unknownAttachment.id },
+      error,
+    })
+    return sendRouteError(res, mapRouteError(error))
+  }
   const multi = getMultiAttachmentFieldIds(respondentFormDef)
   const formId = String(req.formsg.formDef._id)
   const previous = req.formsg.mrfSubmission

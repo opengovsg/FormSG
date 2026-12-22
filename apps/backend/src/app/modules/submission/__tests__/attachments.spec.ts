@@ -13,8 +13,11 @@ import { okAsync } from 'neverthrow'
 
 import { attachmentHash } from 'src/app/modules/submission/attachment-content'
 import {
+  ATTACHMENT_SCANS_AT_ONCE,
+  getAttachmentFieldIds,
   getMultiAttachmentQuestionNumbers,
   nameMultiAttachmentAnswersV4,
+  scanAttachments,
   scanMultiAttachment,
   toEmailAttachments,
 } from 'src/app/modules/submission/attachments'
@@ -50,6 +53,41 @@ const form = {
 } as unknown as Pick<IPopulatedForm, 'form_fields'>
 
 describe('attachments', () => {
+  describe('getAttachmentFieldIds', () => {
+    it('lists every attachment field, single or multi', () => {
+      expect(getAttachmentFieldIds(form)).toEqual(
+        new Set([String(multi._id), String(single._id)]),
+      )
+    })
+  })
+
+  describe('scanAttachments', () => {
+    it('never has more than the batch size of scans in flight', async () => {
+      let inFlight = 0
+      let peak = 0
+      const scan = jest.fn((item: number) => {
+        inFlight += 1
+        peak = Math.max(peak, inFlight)
+        return okAsync(item).map(async (value) => {
+          await new Promise((resolve) => setTimeout(resolve, 1))
+          inFlight -= 1
+          return value
+        })
+      })
+      const items = Array.from(
+        { length: 3 * ATTACHMENT_SCANS_AT_ONCE },
+        (_, i) => i,
+      )
+
+      const result = await scanAttachments(items, scan)
+
+      expect(result._unsafeUnwrap()).toEqual(items)
+      expect(scan).toHaveBeenCalledTimes(items.length)
+      expect(peak).toBeLessThanOrEqual(ATTACHMENT_SCANS_AT_ONCE)
+      expect(peak).toBeGreaterThan(1)
+    })
+  })
+
   describe('scanMultiAttachment', () => {
     const scanFiles = (contents: Record<string, string | Buffer>) => {
       const byKey = new Map<string, Buffer>()

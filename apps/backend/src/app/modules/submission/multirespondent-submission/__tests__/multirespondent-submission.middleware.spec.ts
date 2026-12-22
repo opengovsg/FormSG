@@ -140,7 +140,12 @@ describe('Multirespondent Submission Middleware', () => {
         get: jest.fn(),
         headers: {},
         body: { responses: { [fieldId]: scanned } },
-        formsg: { formDef: { _id: new ObjectId(), form_fields: [] } },
+        formsg: {
+          formDef: {
+            _id: new ObjectId(),
+            form_fields: [{ _id: fieldId, fieldType: BasicField.Attachment }],
+          },
+        },
       }
       const next = jest.fn()
 
@@ -154,6 +159,91 @@ describe('Multirespondent Submission Middleware', () => {
         md5Hash: '5d41402abc4b2a76b9719d911017c592',
       })
       expect(next).toHaveBeenCalledWith()
+    })
+
+    it.each([
+      ['a field the form does not have', []],
+      [
+        'a field that is not an attachment field',
+        (fieldId: string) => [
+          { _id: fieldId, fieldType: BasicField.ShortText },
+        ],
+      ],
+    ])(
+      'rejects an attachment response for %s without scanning',
+      async (_name, formFields) => {
+        const fieldId = new ObjectId().toHexString()
+        const scan = jest.spyOn(
+          SubmissionService,
+          'triggerGuardDutyScanThenDownloadCleanFileChainV4',
+        )
+        const req = {
+          get: jest.fn(),
+          headers: {},
+          body: {
+            responses: {
+              [fieldId]: {
+                fieldType: BasicField.Attachment,
+                answer: { value: crypto.randomUUID(), hasBeenScanned: false },
+                provenance: {},
+              },
+            },
+          },
+          formsg: {
+            formDef: {
+              _id: new ObjectId(),
+              form_fields:
+                typeof formFields === 'function'
+                  ? formFields(fieldId)
+                  : formFields,
+            },
+          },
+        }
+        const res = expressHandler.mockResponse()
+        const next = jest.fn()
+
+        await scanAndRetrieveAttachments(req as any, res, next)
+
+        expect(scan).not.toHaveBeenCalled()
+        expect(next).not.toHaveBeenCalled()
+        expect(res.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST)
+      },
+    )
+
+    it('checks attachment responses against the snapshotted fields of a later step', async () => {
+      const fieldId = new ObjectId().toHexString()
+      const scan = jest.spyOn(
+        SubmissionService,
+        'triggerGuardDutyScanThenDownloadCleanFileChainV4',
+      )
+      const req = {
+        get: jest.fn(),
+        headers: {},
+        body: {
+          responses: {
+            [fieldId]: {
+              fieldType: BasicField.Attachment,
+              answer: { value: crypto.randomUUID(), hasBeenScanned: false },
+              provenance: {},
+            },
+          },
+        },
+        formsg: {
+          formDef: {
+            _id: new ObjectId(),
+            form_fields: [{ _id: fieldId, fieldType: BasicField.Attachment }],
+          },
+          snapshottedFormDef: { form_fields: [] },
+        },
+      }
+      const res = expressHandler.mockResponse()
+      const next = jest.fn()
+
+      await scanAndRetrieveAttachments(req as any, res, next)
+
+      expect(scan).not.toHaveBeenCalled()
+      expect(next).not.toHaveBeenCalled()
+      expect(res.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST)
     })
 
     describe('a later step', () => {
