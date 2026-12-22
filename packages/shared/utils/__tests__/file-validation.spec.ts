@@ -181,6 +181,153 @@ describe('File validation utils', () => {
       ).rejects.toThrow()
     })
 
+    it('should accept a zip with exactly as many entries as allowed', async () => {
+      const zip = new JSZip()
+      for (let i = 0; i < MAX_ZIP_ENTRY_COUNT; i++) {
+        zip.file(`file-${i}.txt`, 'x')
+      }
+      const file = await zip.generateAsync({ type: 'nodebuffer' })
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).resolves.toEqual([])
+    })
+
+    const u16 = (n: number) => [n & 0xff, (n >> 8) & 0xff]
+    const u32 = (n: number) => [...u16(n & 0xffff), ...u16(n >>> 16)]
+    const localHeader = Buffer.from([
+      ...u32(0x04034b50),
+      ...u16(20),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(0),
+      ...u32(0),
+      ...u16(0),
+      ...u16(0),
+    ])
+    const centralRecord = Buffer.from([
+      ...u32(0x02014b50),
+      ...u16(20),
+      ...u16(20),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(0),
+      ...u32(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(0),
+    ])
+    const endOfCentralDirectory = (
+      declaredEntries: number,
+      cdSize: number,
+      cdOffset: number,
+    ) =>
+      Buffer.from([
+        ...u32(0x06054b50),
+        ...u16(0),
+        ...u16(0),
+        ...u16(declaredEntries),
+        ...u16(declaredEntries),
+        ...u32(cdSize),
+        ...u32(cdOffset),
+        ...u16(0),
+      ])
+    const craftZip = (records: number, declaredEntries = records) =>
+      Buffer.concat([
+        localHeader,
+        ...Array.from({ length: records }, () => centralRecord),
+        endOfCentralDirectory(
+          declaredEntries,
+          centralRecord.length * records,
+          localHeader.length,
+        ),
+      ])
+
+    it('should reject a central directory with too many records before parsing it', async () => {
+      const loadAsync = jest.spyOn(JSZip, 'loadAsync')
+      const file = craftZip(MAX_ZIP_ENTRY_COUNT * 5)
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file has too many entries')
+      expect(loadAsync).not.toHaveBeenCalled()
+      loadAsync.mockRestore()
+    })
+
+    it('should count the records physically present, not the declared total', async () => {
+      const loadAsync = jest.spyOn(JSZip, 'loadAsync')
+      const file = craftZip(MAX_ZIP_ENTRY_COUNT * 5, 1)
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file has too many entries')
+      expect(loadAsync).not.toHaveBeenCalled()
+      loadAsync.mockRestore()
+    })
+
+    it('should reject a nested zip whose central directory has too many records', async () => {
+      const loadAsync = jest.spyOn(JSZip, 'loadAsync')
+      const file = await new JSZip()
+        .file('inner.zip', craftZip(MAX_ZIP_ENTRY_COUNT * 5), {
+          compression: 'DEFLATE',
+        })
+        .generateAsync({ type: 'nodebuffer' })
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file has too many entries')
+      expect(loadAsync).toHaveBeenCalledTimes(1)
+      loadAsync.mockRestore()
+    })
+
+    it('should reject zip64 markers before parsing', async () => {
+      const loadAsync = jest.spyOn(JSZip, 'loadAsync')
+      const file = Buffer.concat([
+        localHeader,
+        centralRecord,
+        endOfCentralDirectory(0xffff, centralRecord.length, localHeader.length),
+      ])
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip64 files are not supported')
+      expect(loadAsync).not.toHaveBeenCalled()
+      loadAsync.mockRestore()
+    })
+
+    it('should reject a file without an end of central directory record', async () => {
+      await expect(
+        getInvalidFileExtensionsInZip(Buffer.from('broken'), createZipBudget()),
+      ).rejects.toThrow('Zip file has no end of central directory record')
+    })
+
+    it('should reject a central directory that does not end at the end record', async () => {
+      const file = Buffer.concat([
+        localHeader,
+        centralRecord,
+        endOfCentralDirectory(1, centralRecord.length, 0),
+      ])
+
+      await expect(
+        getInvalidFileExtensionsInZip(file, createZipBudget()),
+      ).rejects.toThrow('Zip file central directory is malformed')
+    })
+
+    it('should accept a small crafted zip with a matching central directory', async () => {
+      await expect(
+        getInvalidFileExtensionsInZip(craftZip(1), createZipBudget()),
+      ).resolves.toEqual([])
+    })
+
     it('should not leave an unhandled rejection when a nested zip precedes the entry limit', async () => {
       const unhandled = jest.fn()
       process.on('unhandledRejection', unhandled)
