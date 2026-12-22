@@ -38,7 +38,9 @@ const buildMrfContent = (formId: ObjectId) =>
   >[3]
 
 describe('MultirespondentSubmission.saveIfSubmitterIdIsUnique', () => {
-  beforeAll(() => replSetDbHandler.connect())
+  beforeAll(() =>
+    replSetDbHandler.connect([MultirespondentSubmission, EncryptSubmission]),
+  )
   afterEach(() => replSetDbHandler.clearDatabase())
   afterAll(() => replSetDbHandler.closeDatabase())
 

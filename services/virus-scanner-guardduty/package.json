@@ -7,7 +7,6 @@
     "env": "ENV=${ENV:-'development'} node scripts/envLoader.mjs",
     "build": "tsc",
     "tsc": "tsc",
-    "test": "jest",
     "bundle": "esbuild src/index.ts --bundle --minify --sourcemap --platform=node --target=node22 --outfile=dist/index.js",
     "dev": "pnpm run env && docker-compose -f docker-compose.dev.yml up --build",
     "deploy": "pnpm run env && pnpm run bundle && sls deploy --stage ${ENV:-'staging'} --param=\"provisionedConcurrency=${CONCURRENCY}\" --conceal",

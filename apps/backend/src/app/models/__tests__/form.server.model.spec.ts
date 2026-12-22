@@ -33,7 +33,6 @@ import {
 import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 import { cloneDeep, map, merge, omit, orderBy, pick } from 'lodash'
-import MockDate from 'mockdate'
 import mongoose, { Types } from 'mongoose'
 import nacl from 'tweetnacl'
 import { encodeBase64 } from 'tweetnacl-util'
@@ -2847,8 +2846,6 @@ describe('Form Model', () => {
     })
 
     describe('updateStartPageById', () => {
-      afterEach(() => MockDate.reset())
-
       it('should update start page and return updated form when successful', async () => {
         // Arrange
         const formParams = merge({}, MOCK_EMAIL_FORM_PARAMS, {
@@ -2857,10 +2854,8 @@ describe('Form Model', () => {
             title: 'old title',
           },
         })
-        MockDate.set('2020-01-01')
         const form = (await Form.create(formParams)).toObject<IFormDocument>()
         const prevModifiedDate = form.lastModified
-        MockDate.reset()
         const updatedStartPage: FormStartPage = {
           paragraph: 'some description paragraph',
           colorTheme: FormColorTheme.Blue,

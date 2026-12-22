@@ -724,7 +724,7 @@ describe('Verification Model', () => {
             ...generateFieldParams(),
             signedData: 'mockSignedData',
             hashedOtp: 'mockHashedOtp',
-            hashCreatedAt: new Date(Date.now() - 1000),
+            hashCreatedAt: new Date(),
             hashRetries: 3,
             otpRequests: 3,
           }
@@ -761,7 +761,7 @@ describe('Verification Model', () => {
             ...generateFieldParams(),
             signedData: 'mockSignedData',
             hashedOtp: 'mockHashedOtp',
-            hashCreatedAt: new Date(Date.now() - 1000),
+            hashCreatedAt: new Date(),
             hashRetries: 3,
             otpRequests: 1,
           }
@@ -825,7 +825,7 @@ describe('Verification Model', () => {
           ...generatePaymentContactFieldParams(),
           signedData: 'mockSignedData',
           hashedOtp: 'mockHashedOtp',
-          hashCreatedAt: new Date(Date.now() - 1000),
+          hashCreatedAt: new Date(),
           hashRetries: 3,
           otpRequests: 3,
         }
@@ -867,7 +867,7 @@ describe('Verification Model', () => {
             ...generateFieldParams(),
             signedData: 'mockSignedData',
             hashedOtp: 'mockHashedOtp',
-            hashCreatedAt: new Date(Date.now() - 1000),
+            hashCreatedAt: new Date(),
             hashRetries: 3,
             otpRequests: 1,
           }

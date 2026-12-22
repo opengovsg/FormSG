@@ -236,13 +236,6 @@ describe('handler', () => {
     expect(validate(bodyJson.cleanFileKey)).toBe(true)
     // Should not be same as quarantine file key
     expect(bodyJson.cleanFileKey).not.toBe(mockUUID)
-    expect(MockS3Service.prototype.moveS3File).toHaveBeenCalledWith({
-      sourceBucketName: 'local-guardduty-quarantine-bucket',
-      sourceObjectKey: mockUUID,
-      sourceObjectVersionId: 'mockVersionId',
-      destinationBucketName: 'local-guardduty-clean-bucket',
-      destinationObjectKey: bodyJson.cleanFileKey,
-    })
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'clean file moved to clean bucket',

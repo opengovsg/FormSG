@@ -62,7 +62,9 @@ describe.each(MODELS)(
         legacySubmitterId,
       )
 
-    beforeAll(() => replSetDbHandler.connect())
+    beforeAll(() =>
+      replSetDbHandler.connect([EncryptSubmission, EmailSubmission]),
+    )
     afterEach(() => replSetDbHandler.clearDatabase())
     afterAll(() => replSetDbHandler.closeDatabase())
 
