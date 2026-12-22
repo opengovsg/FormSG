@@ -35,7 +35,7 @@ export const enSG = {
   archivedForm: {
     title: 'This form has been archived',
     description:
-      'This form has had no responses for over a year, so it has been archived and is now read-only. You can still see how many responses it received, but you cannot edit the form, view its responses or collect new ones.',
-    cta: 'Okay',
+      "This form has had no responses for over a year, so we've archived it. You can no longer edit it, collect responses, or view past responses. You can still duplicate it from your dashboard. <supportLink>Contact support</supportLink> for help.",
+    cta: 'View form',
   },
 }

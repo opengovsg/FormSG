@@ -81,7 +81,7 @@ describe('ArchivedFormGate', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Builder')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Okay' }))
+    await userEvent.click(screen.getByRole('button', { name: 'View form' }))
 
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -90,7 +90,9 @@ describe('ArchivedFormGate', () => {
 
   it('shows the modal again when a request is refused for the archived form', async () => {
     await renderForm()
-    await userEvent.click(await screen.findByRole('button', { name: 'Okay' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'View form' }),
+    )
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
