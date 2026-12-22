@@ -11,7 +11,7 @@ import { isSameDay } from 'date-fns'
 import { useCalendar } from './CalendarContext'
 import { CalendarHeader } from './CalendarHeader'
 import { useCalendarStyles } from './CalendarStyleProvider'
-import { DayOfMonth } from './DayOfMonth'
+import { DayOfMonth, DayOfMonthPlaceholder } from './DayOfMonth'
 import { useCalendarNames } from './useCalendarNames'
 import { generateClassNameForDate } from './utils'
 
@@ -96,6 +96,19 @@ export const CalendarPanel = forwardRef<object, 'button'>(
                     </chakra.tr>
                   )
                 })}
+                {/* Pad every month to six weeks so the arrows above don't move */}
+                {Array.from(
+                  { length: 6 - calendar.weeks.length },
+                  (_, windex) => (
+                    <chakra.tr key={`empty-${windex}`} aria-hidden>
+                      {dayNames.map((_, index) => (
+                        <chakra.td key={index}>
+                          <DayOfMonthPlaceholder />
+                        </chakra.td>
+                      ))}
+                    </chakra.tr>
+                  ),
+                )}
               </chakra.tbody>
             </chakra.table>
             <VisuallyHidden aria-live="polite">
