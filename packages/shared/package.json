@@ -47,6 +47,36 @@
     "./types/submission": {
       "default": "./types/submission.ts"
     },
+    "./types/agency": {
+      "default": "./types/agency.ts"
+    },
+    "./types/analytics": {
+      "default": "./types/analytics.ts"
+    },
+    "./types/auth": {
+      "default": "./types/auth.ts"
+    },
+    "./types/core": {
+      "default": "./types/core.ts"
+    },
+    "./types/field/childrenCompoundField": {
+      "default": "./types/field/childrenCompoundField.ts"
+    },
+    "./types/form/form_auth": {
+      "default": "./types/form/form_auth.ts"
+    },
+    "./types/generic": {
+      "default": "./types/generic.ts"
+    },
+    "./types/response": {
+      "default": "./types/response.ts"
+    },
+    "./types/user": {
+      "default": "./types/user.ts"
+    },
+    "./types/workspace": {
+      "default": "./types/workspace.ts"
+    },
     "./constants": {
       "require": "./dist/constants/index.js",
       "default": "./constants/index.ts"
