@@ -62,9 +62,6 @@
     "./types/field/childrenCompoundField": {
       "default": "./types/field/childrenCompoundField.ts"
     },
-    "./types/form/form_auth": {
-      "default": "./types/form/form_auth.ts"
-    },
     "./types/generic": {
       "default": "./types/generic.ts"
     },
