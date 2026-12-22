@@ -99,6 +99,9 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
             mt: 0,
             maxH: MENU_MAX_HEIGHT,
             pointerEvents: 'auto',
+            // Categories sit in two columns; every other row spans both.
+            display: isOpen ? 'grid' : undefined,
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
           }}
         >
           {isOpen
@@ -119,6 +122,7 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
                     {startsGroup ? (
                       <ListItem
                         aria-hidden
+                        gridColumn="1 / -1"
                         px="1rem"
                         pt="0.75rem"
                         pb="0.25rem"
@@ -133,6 +137,9 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
                     ) : null}
                     <ListItem
                       sx={styles.item}
+                      gridColumn={
+                        isCategory(nameOf(option)) ? undefined : '1 / -1'
+                      }
                       aria-checked={isIndeterminate ? 'mixed' : isChecked}
                       {...getItemProps({ item, index, disabled: isDisabled })}
                     >
@@ -155,7 +162,7 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
               })
             : null}
           {isOpen && items.length === 0 ? (
-            <ListItem role="option" sx={styles.emptyItem}>
+            <ListItem role="option" sx={styles.emptyItem} gridColumn="1 / -1">
               {nothingFoundLabel}
             </ListItem>
           ) : null}
