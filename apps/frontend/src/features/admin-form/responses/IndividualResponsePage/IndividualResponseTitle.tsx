@@ -47,7 +47,9 @@ export const IndividualResponseTitle = ({
         </Text>
         <Box flexShrink={0}>
           <IconButton
-            aria-label="Print"
+            aria-label={t(
+              'features.adminForm.responses.individualResponse.printAriaLabel',
+            )}
             icon={<FaRegFilePdf />}
             isLoading={isLoading}
             onClick={async () => {

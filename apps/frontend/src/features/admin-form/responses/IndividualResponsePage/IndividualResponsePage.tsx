@@ -278,13 +278,17 @@ const IndividualResponseContent = ({
     <Stack spacing="1rem" textStyle="body-1">
       <SimpleGrid columns={{ base: 1, md: 2 }} spacing="1rem">
         <StackRow
-          label="Response ID"
+          label={t(
+            'features.adminForm.responses.individualResponse.responseIdLabel',
+          )}
           value={submissionId}
           isLoading={isLoading}
           isError={isError}
         />
         <StackRow
-          label="Timestamp"
+          label={t(
+            'features.adminForm.responses.individualResponse.timestampLabel',
+          )}
           value={
             data?.submissionTime ?? t('features.common.loadingWithEllipsis')
           }

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { FormResponseMode } from 'formsg-shared/types/form'
 
 import { useToast } from '~hooks/useToast'
@@ -9,6 +11,7 @@ import { ResponsesPageSkeleton } from './ResponsesPageSkeleton'
 import { StorageResponsesTab } from './storage'
 
 export const ResponsesPage = (): JSX.Element => {
+  const { t } = useTranslation()
   const { data: form, isLoading } = useAdminForm()
 
   const toast = useToast({ status: 'danger' })
@@ -17,8 +20,7 @@ export const ResponsesPage = (): JSX.Element => {
 
   if (!form) {
     toast({
-      description:
-        'There was an error retrieving your form. Please try again later.',
+      description: t('features.adminForm.toasts.form.retrieval.error'),
     })
     return <ResponsesPageSkeleton />
   }
