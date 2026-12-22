@@ -38,7 +38,11 @@ import {
 const I18N_PREFIX =
   'features.adminForm.sidebar.fields.attachment.restrictFileTypes'
 
-const MENU_MAX_HEIGHT = 'min(29rem, 45vh)'
+const MENU_MAX_HEIGHT = {
+  // Less the menu's padding, so a short screen doesn't cut off the All row.
+  base: 'min(30rem, 60vh, calc(var(--select-available-height, 100vh) - 1rem))',
+  lg: 'min(29rem, 45vh)',
+}
 
 // A leading '-' marks a row that unticks All or a category.
 const ALL = 'all'
@@ -99,9 +103,12 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
             mt: 0,
             maxH: MENU_MAX_HEIGHT,
             pointerEvents: 'auto',
-            // Categories sit in two columns; every other row spans both.
+            // From lg up, categories sit in two columns. Every other row spans both.
             display: isOpen ? 'grid' : undefined,
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gridTemplateColumns: {
+              base: 'minmax(0, 1fr)',
+              lg: 'repeat(2, minmax(0, 1fr))',
+            },
           }}
         >
           {isOpen
