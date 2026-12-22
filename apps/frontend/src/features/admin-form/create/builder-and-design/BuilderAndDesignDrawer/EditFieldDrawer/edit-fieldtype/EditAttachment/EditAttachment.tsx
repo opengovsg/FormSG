@@ -7,7 +7,7 @@ import { extend, pick } from 'lodash'
 
 import {
   featureFlags,
-  PLUMBER_WEBHOOK_URL_REGEX,
+  getMultipleAttachmentsBlockedPlatform,
 } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
 import {
@@ -130,10 +130,10 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
   const canAllowMultiple =
     isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
-  // Turning it on changes the webhook shape and breaks running Plumber pipes.
-  const isMultipleBlockedByPlumber =
-    !wasSavedMultiple &&
-    PLUMBER_WEBHOOK_URL_REGEX.test(form?.webhook?.url ?? '')
+  // Turning it on changes the webhook shape and breaks running integrations.
+  const blockedPlatform = wasSavedMultiple
+    ? undefined
+    : getMultipleAttachmentsBlockedPlatform(form?.webhook?.url)
 
   const requiredValidationRule = useMemo(
     () =>
@@ -286,12 +286,13 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
             label={t(
               'features.adminForm.sidebar.fields.attachment.allowMultiple',
             )}
-            isDisabled={isMultipleBlockedByPlumber}
+            isDisabled={!!blockedPlatform}
           />
-          {isMultipleBlockedByPlumber ? (
+          {blockedPlatform ? (
             <InlineMessage mt="1rem" variant="warning">
               {t(
-                'features.adminForm.sidebar.fields.attachment.allowMultiplePlumber',
+                'features.adminForm.sidebar.fields.attachment.allowMultipleBlocked',
+                { platform: blockedPlatform },
               )}
             </InlineMessage>
           ) : null}
