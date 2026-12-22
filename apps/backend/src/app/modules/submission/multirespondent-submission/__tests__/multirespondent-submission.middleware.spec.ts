@@ -313,6 +313,43 @@ describe('Multirespondent Submission Middleware', () => {
         ),
       )
 
+    it.each([
+      [BasicField.ShortText, { value: '' }],
+      [BasicField.Rating, { value: '5' }],
+      [BasicField.Email, { value: 'a@example.com', signature: 'sig' }],
+      [BasicField.Radio, { value: 'Other', isOthersInput: true }],
+      [BasicField.Checkbox, { value: ['A'], othersInput: 'B' }],
+      [BasicField.Attachment, { value: 'key', hasBeenScanned: false }],
+      [BasicField.Table, { row: { rowNum: 0, value: { col: 1 } } }],
+      [
+        BasicField.Children,
+        {
+          child0: {
+            type: 'birth',
+            value: { childname: { value: 'A', myInfo: { attr: 'childname' } } },
+          },
+        },
+      ],
+      [
+        BasicField.Address,
+        {
+          postalCode: { value: '' },
+          blockNumber: { value: '' },
+          streetName: { value: '' },
+          buildingName: { value: '' },
+          levelNumber: { value: '' },
+          unitNumber: { value: '' },
+        },
+      ],
+      [BasicField.Signature, { type: 'draw', value: [[[0, 0, 0]]] }],
+    ])('keeps a well-formed %s answer unchanged', async (fieldType, answer) => {
+      const id = new ObjectId().toHexString()
+      const body = { version: 4, responses: { [id]: { fieldType, answer } } }
+
+      expect(await runValidator(body)).toBeFalsy()
+      expect(body.responses[id].answer).toEqual(answer)
+    })
+
     it('accepts a payment amount below the global minimum, which is enforced in the controller where global_min_amount_override applies', async () => {
       const error = await runValidator({
         version: 4,

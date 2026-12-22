@@ -143,12 +143,48 @@ import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
 
+const answerEntriesSchema = Joi.object().pattern(
+  Joi.string(),
+  Joi.object({ value: Joi.object().required() }).unknown(),
+)
+
+const addressSubFieldSchema = Joi.object().required()
+
+/**
+ * Checks only that the containers adaptV4ToV3 reads from are present. Answer
+ * values are left to field validation, which knows the form field.
+ */
+const answerSchema = Joi.when('fieldType', {
+  switch: [
+    // scanAndRetrieveAttachments checks attachment answers.
+    { is: BasicField.Attachment, then: Joi.required() },
+    {
+      is: Joi.valid(BasicField.Table, BasicField.Children).required(),
+      then: answerEntriesSchema.required(),
+    },
+    {
+      is: BasicField.Address,
+      then: Joi.object({
+        postalCode: addressSubFieldSchema,
+        blockNumber: addressSubFieldSchema,
+        streetName: addressSubFieldSchema,
+        buildingName: addressSubFieldSchema,
+        levelNumber: addressSubFieldSchema,
+        unitNumber: addressSubFieldSchema,
+      })
+        .unknown()
+        .required(),
+    },
+  ],
+  otherwise: Joi.object().required(),
+})
+
 const multirespondentSubmissionBodySchema = Joi.object({
   responses: Joi.object().pattern(
     /^[a-fA-F0-9]{24}$/,
     Joi.object({
       fieldType: Joi.string().valid(...Object.values(BasicField)),
-      answer: Joi.required(),
+      answer: answerSchema,
       question: Joi.any().strip(),
       // Provenance is server-owned: strip every client-supplied key. In
       // particular myinfoVerified is stamped after the MyInfo hash check and
