@@ -15,10 +15,11 @@ const NO_ORIENTATION = -1 // what browser-image-compression uses
  * The library reads EXIF in FileReader callbacks, where a read past the end of
  * the file throws an error that nothing catches, so compression never settles.
  * Passing it the orientation skips its first reader. This function makes the
- * same reads as its second, so the error becomes a rejection here. All other
- * problems are left for the library to report.
+ * same reads as its second, which only runs for image/jpeg, so the error becomes
+ * a rejection here. All other problems are left for the library to report.
  */
 export const readExifOrientation = async (file: File): Promise<number> => {
+  if (file.type !== 'image/jpeg') return NO_ORIENTATION
   const view = new DataView(await fileArrayBuffer(file))
   if (view.getUint16(0) !== JPEG_START) return NO_ORIENTATION
 
