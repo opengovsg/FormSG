@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { QueryClient, useMutation, useQueryClient } from 'react-query'
 import { useParams } from 'react-router'
 
@@ -50,6 +51,7 @@ export const useWorkflowMutations = () => {
   const { formWorkflow, formFields } = useAdminFormWorkflow()
   if (!formWorkflow) throw new Error('No form workflow found')
 
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const adminFormKey = adminFormKeys.id(formId)
   const toast = useToast({ status: 'success', isClosable: true })
@@ -97,7 +99,9 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully created.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepCreated',
+          ),
         })
 
         if (isWorkflowFeedbackEligible(updatedWorkflow, formFields ?? [])) {
@@ -128,7 +132,9 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully deleted.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepDeleted',
+          ),
         })
       },
       onError: handleError,
@@ -150,7 +156,9 @@ export const useWorkflowMutations = () => {
         invalidateFormQueries()
         setGuidedWrapUp(GuidedWrapUp.None)
         toast({
-          description: 'The workflow was successfully deleted.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.workflowDeleted',
+          ),
         })
       },
       onError: handleError,
@@ -177,7 +185,9 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully updated.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepUpdated',
+          ),
         })
 
         if (isWorkflowFeedbackEligible(updatedWorkflow, formFields ?? [])) {

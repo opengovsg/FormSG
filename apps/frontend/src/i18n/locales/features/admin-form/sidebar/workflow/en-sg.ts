@@ -28,8 +28,27 @@ export const enSG: Workflow = {
     required: 'Type at least one email, or choose a field.',
   },
   staticRespondent: {
+    label: 'Specific emails',
+    required: 'You must enter at least one email to receive responses',
+    placeholder: 'me@example.com',
+    hint: 'Separate multiple emails with a comma',
     invalidEmails:
       "Enter valid emails separated by commas, like me@example.com. Invalid emails won't be saved.",
+  },
+  activeStep: {
+    saveStep: 'Save step',
+  },
+  inactiveStep: {
+    noFieldsSelected: 'No fields selected',
+    allFieldsDeleted:
+      'All fields were deleted, please select at least one field',
+    fieldDeleted: 'This field was deleted, please select another field',
+  },
+  mutations: {
+    stepCreated: 'The step was successfully created.',
+    stepDeleted: 'The step was successfully deleted.',
+    workflowDeleted: 'The workflow was successfully deleted.',
+    stepUpdated: 'The step was successfully updated.',
   },
   dynamicRespondent: {
     title: 'An Email field from the form',
