@@ -928,9 +928,9 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         default: true,
       },
 
+      // No default: Mongoose writes defaults on save(), so old forms would gain a false no admin chose
       isEmailJsonDisabled: {
         type: Boolean,
-        default: false,
       },
 
       savedViews: {

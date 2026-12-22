@@ -588,7 +588,7 @@ const omitWorkflowStepAuth = <T extends object>(params: T): T => {
 }
 
 export const createForm = (
-  // isSaveDraftEnabled omitted: creation decides it, not the caller.
+  // Creation decides these, not the caller.
   formParams: Omit<
     Merge<IForm, { admin: string }>,
     'isSaveDraftEnabled' | 'isEmailJsonDisabled'
@@ -686,12 +686,11 @@ export const createForm = (
     }
   }
 
-  // Copied forms bypass createForm, so they keep inheriting their source's
-  // settings; the schema defaults stay false for forms predating the fields.
+  // Copied forms skip createForm and keep their source's settings.
   const newFormParams = {
     ...omitWorkflowStepAuth(formParams),
     isSaveDraftEnabled: true,
-    isEmailJsonDisabled: startWithEmailJsonOff,
+    ...(startWithEmailJsonOff && { isEmailJsonDisabled: true }),
   }
 
   if (workspaceId)

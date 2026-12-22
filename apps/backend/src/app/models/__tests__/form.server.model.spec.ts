@@ -108,7 +108,6 @@ const FORM_DEFAULTS = {
   isSaveDraftEnabled: false,
   hasCaptcha: true,
   hasIssueNotification: true,
-  isEmailJsonDisabled: false,
   hasMultiLang: false,
   hasRespondentCopy: false,
   form_fields: [],
@@ -197,6 +196,23 @@ describe('Form Model', () => {
         ])
         const expectedObject = merge({}, FORM_DEFAULTS, MOCK_FORM_PARAMS)
         expect(actualSavedObject).toEqual(expectedObject)
+      })
+
+      it('should not write isEmailJsonDisabled when saving a form that never set it', async () => {
+        // Arrange
+        const { insertedId: _id } = await Form.collection.insertOne({
+          ...MOCK_FORM_PARAMS,
+        })
+
+        // Act
+        const form = await Form.findById(_id)
+        form!.title = 'edited title'
+        await form!.save()
+
+        // Assert
+        const raw = await Form.collection.findOne({ _id })
+        expect(raw?.title).toEqual('edited title')
+        expect(raw).not.toHaveProperty('isEmailJsonDisabled')
       })
 
       it('should keep saved view column filters, without old search fields', async () => {

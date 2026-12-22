@@ -2,9 +2,7 @@ import { useCallback, useContext, useMemo } from 'react'
 import { DropzoneProps, FileRejection } from 'react-dropzone'
 import { useTranslation } from 'react-i18next'
 import { datadogLogs } from '@datadog/browser-logs'
-import imageCompression from 'browser-image-compression'
 
-import { MB } from 'formsg-shared/constants/file'
 import {
   getFileExtension,
   MAX_ZIP_ENTRY_COUNT,
@@ -13,6 +11,7 @@ import {
 
 import { PublicFormContext } from '~features/public-form/PublicFormContext'
 
+import { compressImage } from './utils/compressImage'
 import { validateAttachmentZips } from './utils/validateAttachmentZips'
 import { getReadableFileSize } from './utils'
 
@@ -96,20 +95,15 @@ export const useAttachmentFileChecks = ({
         compressTo &&
         file.size > compressTo
       ) {
-        const blob = await imageCompression(file, {
-          maxSizeMB: compressTo / MB,
-          maxWidthOrHeight: 1440,
-          initialQuality: 0.8,
-          useWebWorker: false,
-          preserveExif: true,
-        })
-        if (blob.size === 0) {
-          datadogLogs.logger.warn('attachment empty after compression', {
+        const blob = await compressImage(file, compressTo).catch(() => null)
+        // The rejection isn't logged: it can be a DOM event holding the whole image.
+        if (!blob?.size) {
+          datadogLogs.logger.warn('attachment compression failed', {
             formId: publicFormId,
             fileName: file.name,
             originalSize: file.size,
             originalType: file.type,
-            reason: 'imageCompressionEmpty',
+            reason: blob ? 'imageCompressionEmpty' : 'imageCompressionError',
           })
           return {
             kind: 'error',
