@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.106.1](https://github.com/opengovsg/formsg/compare/v9.106.0...v9.106.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **settings:** stop saving isEmailJsonDisabled false nobody chose (#10879) ([#10879](https://github.com/opengovsg/formsg/commit/09c81f16e1af6cb74d80d652b8ca6e5edd8bfa2b))
+
+
+### CI
+
+* install only the browser each Playwright project uses (#10869) ([#10869](https://github.com/opengovsg/formsg/commit/46644d5406d1b45230c7fa4b4933ff8ef162c012))
+
+
+### Tests
+
+* **e2e:** speed up Playwright with parallel tests, API-created forms and direct sessions (#10724) ([#10724](https://github.com/opengovsg/formsg/commit/b99183a31524b97757588235d8c4a7825c96e90e))
+
 ## [9.106.0](https://github.com/opengovsg/formsg/compare/v9.105.0...v9.106.0) (2026-12-21)
 
 
