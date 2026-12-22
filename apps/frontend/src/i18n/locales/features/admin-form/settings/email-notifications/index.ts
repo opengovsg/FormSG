@@ -20,6 +20,7 @@ export interface EmailNotifications extends HasTitle {
   describeConfirmation: string
   describePaymentReceipt: string
   recipients: string
+  emailModeDescription: string
   completionRecipients: string
   retryRecipients: string
   sendConfirmation: string
