@@ -32,5 +32,9 @@ export { type LandingPayments } from './landing-payments'
 export { type Login } from './login'
 export { type NotFoundError } from './not-found-error'
 export { type PublicForm } from './public-form'
-export { type EmergencyContact, type TransferOwnership } from './user'
+export {
+  type Billing,
+  type EmergencyContact,
+  type TransferOwnership,
+} from './user'
 export { type Workspace } from './workspace'
