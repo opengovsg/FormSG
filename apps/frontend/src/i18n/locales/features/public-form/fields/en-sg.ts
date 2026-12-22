@@ -21,7 +21,7 @@ export const enSG: Fields = {
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:
-      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nNumber of files: {fileCount}/{maxFiles}',
+      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nFiles attached: {fileCount}/{maxFiles}',
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
