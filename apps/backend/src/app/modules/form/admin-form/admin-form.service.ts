@@ -2699,6 +2699,14 @@ export const updateFormSettings = (
   | DatabaseConflictError
   | DatabasePayloadSizeError
 > => {
+  if (body.status === FormStatus.Archived) {
+    return errAsync(
+      new MalformedParametersError(
+        'Forms cannot be archived through the settings endpoint',
+      ),
+    )
+  }
+
   const resultingUrl = body.webhook?.url ?? originalForm.webhook?.url
   if (
     body.webhook?.webhookFormat !== undefined &&
