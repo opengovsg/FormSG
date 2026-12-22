@@ -1,6 +1,6 @@
 import { datadogLogs } from '@datadog/browser-logs'
 import { composeStories } from '@storybook/react-vite'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import imageCompression from 'browser-image-compression'
 import JSZip from 'jszip'
@@ -327,6 +327,69 @@ describe('attachment validation', () => {
     expect(Object.keys(payload as object).sort()).toEqual(
       ['fileName', 'formId', 'originalSize', 'originalType', 'reason'].sort(),
     )
+  })
+
+  it('shows an error and keeps the attached file when compression fails in a single-file field', async () => {
+    const user = userEvent.setup()
+    const schema: AttachmentFieldSchema = merge(
+      {},
+      ValidationOptional.args?.schema,
+      { attachmentSize: AttachmentSize.OneMb },
+    )
+    render(<ValidationOptional schema={schema} />)
+    const existing = new File(['pdf'], 'existing.pdf', {
+      type: 'application/pdf',
+    })
+    await user.upload(screen.getByTestId(schema._id), existing)
+    const attachedFile = await screen.findByText('existing.pdf')
+    // An undecodable image rejects with a DOM event, not an Error.
+    vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
+    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(photo, 'size', { value: 2 * MB })
+
+    // The file input is gone once a file is attached, so drop the replacement.
+    fireEvent.drop(attachedFile, {
+      dataTransfer: { files: [photo], types: ['Files'] },
+    })
+
+    await screen.findByText(/there was an issue processing your image/i)
+    expect(screen.getByText('existing.pdf')).not.toBeNull()
+    expect(screen.queryByText('photo.jpg')).toBeNull()
+    expect(datadogLogs.logger.warn).toHaveBeenCalledWith(
+      'attachment compression failed',
+      {
+        formId: undefined,
+        fileName: 'photo.jpg',
+        originalSize: 2 * MB,
+        originalType: 'image/jpeg',
+        reason: 'imageCompressionError',
+      },
+    )
+  })
+
+  it('shows an error and adds none of the new files when compression fails in a multi-file field', async () => {
+    const user = userEvent.setup()
+    const schema: AttachmentFieldSchema = merge(
+      {},
+      ValidationOptional.args?.schema,
+      { attachmentSize: AttachmentSize.OneMb, allowMultiple: true },
+    )
+    render(<ValidationOptional schema={schema} />)
+    const input = screen.getByTestId(schema._id)
+    const pdf = (name: string) =>
+      new File(['pdf'], name, { type: 'application/pdf' })
+    await user.upload(input, pdf('existing.pdf'))
+    await screen.findByText('existing.pdf')
+    vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
+    const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(photo, 'size', { value: 2 * MB })
+
+    await user.upload(input, [pdf('new.pdf'), photo])
+
+    await screen.findByText(/there was an issue processing your image/i)
+    expect(screen.getByText('existing.pdf')).not.toBeNull()
+    expect(screen.queryByText('new.pdf')).toBeNull()
+    expect(screen.queryByText('photo.jpg')).toBeNull()
   })
 
   it('rejects empty file clone, shows reading error, and logs warn', async () => {
