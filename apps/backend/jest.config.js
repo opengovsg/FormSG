@@ -54,6 +54,7 @@ const commonProjectConfig = {
       isolatedModules: true,
     },
   },
+  setupFiles: ['<rootDir>/__tests__/setup/jest-loopback-listen.js'],
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup/jest-setupAfterEnv.js'],
 }
 
