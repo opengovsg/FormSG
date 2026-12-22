@@ -10,6 +10,9 @@ export const enSG: Navbar = {
   manageCollaborators: 'Manage collaborators',
   previewForm: 'Preview form',
   formActions: 'Form actions',
+  formStatus: {
+    tooltip: 'Open or close your form',
+  },
   shareBtn: {
     text: 'Share',
     textMobile: 'Share form link',

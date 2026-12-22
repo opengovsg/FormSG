@@ -1,5 +1,6 @@
 import { Meta, StoryFn } from '@storybook/react-vite'
 
+import { FormStatus } from 'formsg-shared/types'
 import { DateString } from 'formsg-shared/types/generic'
 
 import { getMobileViewGlobals, StoryRouter } from '~utils/storybook'
@@ -36,6 +37,18 @@ DefaultViewOnly.args = {
   formInfo: MOCK_FORM,
   viewOnly: true,
   previewFormLink: '/test',
+}
+
+export const FormStatusOpen = Template.bind({})
+FormStatusOpen.args = {
+  formInfo: { ...MOCK_FORM, status: FormStatus.Public },
+  showFormStatus: true,
+}
+
+export const FormStatusClosed = Template.bind({})
+FormStatusClosed.args = {
+  formInfo: { ...MOCK_FORM, status: FormStatus.Private },
+  showFormStatus: true,
 }
 
 export const Skeleton = Template.bind({})

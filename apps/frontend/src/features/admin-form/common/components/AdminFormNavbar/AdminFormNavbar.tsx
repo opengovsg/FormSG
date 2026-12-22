@@ -50,6 +50,7 @@ import { useUser } from '~features/user/queries'
 import { getShowFeatureFlagLastSeen } from '~features/user/utils'
 
 import { AdminFormNavbarBreadcrumbs } from './AdminFormNavbarBreadcrumbs'
+import { NavbarFormStatus } from './NavbarFormStatus'
 
 export interface AdminFormNavbarProps {
   /**
@@ -61,6 +62,7 @@ export interface AdminFormNavbarProps {
   handleAddCollabButtonClick: () => void
   handleShareButtonClick: () => void
   previewFormLink: string
+  showFormStatus?: boolean
 }
 
 /**
@@ -72,6 +74,7 @@ export const AdminFormNavbar = ({
   handleAddCollabButtonClick,
   handleShareButtonClick,
   previewFormLink,
+  showFormStatus,
 }: AdminFormNavbarProps): JSX.Element => {
   const { t } = useTranslation()
   const { ref, onMouseDown } = useDraggable<HTMLDivElement>()
@@ -233,10 +236,19 @@ export const AdminFormNavbar = ({
           icon={<BiDotsHorizontalRounded />}
         />
         <Box display={{ base: 'none', md: 'flex' }}>
-          <Flex pr="1rem" alignItems="center">
+          <Flex
+            pr="1rem"
+            alignItems="center"
+            display={
+              showFormStatus ? { base: 'flex', lg: 'none', xl: 'flex' } : 'flex'
+            }
+          >
             {renderLastModified}
           </Flex>
           <ButtonGroup spacing="0.5rem" isDisabled={!formInfo}>
+            {showFormStatus && formInfo && (
+              <NavbarFormStatus status={formInfo.status} />
+            )}
             <Tooltip label={t('features.adminForm.navbar.manageCollaborators')}>
               <IconButton
                 aria-label={t('features.adminForm.navbar.manageCollaborators')}
