@@ -1,0 +1,14 @@
+{
+  "table": {
+    "id": "7b2e9d14-6c3a-4f58-a1d0-2e4f6a8b0c3d",
+    "name": "Venues",
+    "database": {
+      "id": "0d1b8a52-7c1e-4d2f-8f6b-5e9b0c3a7d21",
+      "name": "Volunteers 2026"
+    }
+  },
+  "column": {
+    "id": "c0000000-0000-4000-8000-000000000021",
+    "name": "Place"
+  }
+}

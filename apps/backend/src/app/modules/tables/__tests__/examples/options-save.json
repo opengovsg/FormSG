@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "save",
+  "form": {
+    "id": "6a0000000000000000000001",
+    "title": "Volunteer registration"
+  },
+  "questionId": "6a0000000000000000000105",
+  "by": "mei@example.test",
+  "tableId": "7b2e9d14-6c3a-4f58-a1d0-2e4f6a8b0c3d",
+  "columnId": "c0000000-0000-4000-8000-000000000021",
+  "acceptsPublic": true
+}

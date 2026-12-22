@@ -25,15 +25,15 @@ type Handler<Body = unknown, Params = unknown> = ControllerHandler<
   unknown,
   Body
 >
-type Editor = { user: IPopulatedUser; form: IPopulatedForm; by: string }
+export type Editor = { user: IPopulatedUser; form: IPopulatedForm; by: string }
 
-const respondWithError = (res: Parameters<Handler>[1], error: Error) => {
+export const respondWithError = (res: Parameters<Handler>[1], error: Error) => {
   const { errorMessage, statusCode } = mapRouteError(error)
   return res.status(statusCode).json({ message: errorMessage })
 }
 
 /** Runs the handler for someone who can edit the form. */
-const asEditor =
+export const asEditor =
   <Body, Params>(
     handle: (
       editor: Editor,
@@ -55,7 +55,7 @@ const asEditor =
   }
 
 /** The same, for requests that Tables answers about the user's own tables. */
-const asTablesUser = <Body, Params>(
+export const asTablesUser = <Body, Params>(
   handle: Parameters<typeof asEditor<Body, Params>>[0],
 ) =>
   asEditor<Body, Params>(async (editor, req, res, next) =>

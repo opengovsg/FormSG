@@ -98,6 +98,11 @@ import * as SubmissionService from '../../submission/submission.service'
 import { mapRouteError as mapSubmissionError } from '../../submission/submission.utils'
 import { TABLES_REFRESH_WAIT_MS } from '../../tables/tables.constants'
 import { refreshDropdowns } from '../../tables/tables.dropdown.refresh'
+import {
+  endDeletedDropdowns,
+  ensureListIsOwn,
+  keepListFromTables,
+} from '../../tables/tables.dropdown.service'
 import { isTablesOnForForm } from '../../tables/tables.service'
 import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
@@ -2395,7 +2400,14 @@ export const _handleUpdateFormField: ControllerHandler<
       )
       // Step 3: User has permissions, update form field of retrieved form.
       .andThen((form) =>
-        AdminFormService.updateFormField(form, fieldId, updatedFormField),
+        keepListFromTables(
+          form,
+          fieldId,
+          updatedFormField,
+          req.growthbook,
+        ).andThen((field) =>
+          AdminFormService.updateFormField(form, fieldId, field),
+        ),
       )
       .map((updatedFormField) =>
         res.status(StatusCodes.OK).json(updatedFormField as FormFieldDto),
@@ -2717,6 +2729,7 @@ const _handleUpdateOptionsToRecipientsMap: ControllerHandler<
         level: PermissionLevel.Write,
       }),
     )
+    .andThen((form) => ensureListIsOwn(form, fieldId, req.growthbook))
     .andThen((form) => {
       return AdminFormService.updateOptionsToRecipientsMap(
         form,
@@ -3378,10 +3391,13 @@ export const handleDeleteFormField: ControllerHandler<
           user,
           formId,
           level: PermissionLevel.Write,
-        }),
+        }).andThen((form) =>
+          // Step 3: Delete form field.
+          AdminFormService.deleteFormField(form, fieldId).map(() => {
+            void endDeletedDropdowns(form, [fieldId], user.email)
+          }),
+        ),
       )
-      // Step 3: Delete form field.
-      .andThen((form) => AdminFormService.deleteFormField(form, fieldId))
       .map(() => res.sendStatus(StatusCodes.NO_CONTENT))
       .mapErr((error) => {
         logger.error({
@@ -3430,10 +3446,13 @@ export const handleDeleteFormFields: ControllerHandler<
           user,
           formId,
           level: PermissionLevel.Write,
-        }),
+        }).andThen((form) =>
+          // Step 3: Delete form fields.
+          AdminFormService.deleteFormFields(form, fieldIds).map(() => {
+            void endDeletedDropdowns(form, fieldIds, user.email)
+          }),
+        ),
       )
-      // Step 3: Delete form fields.
-      .andThen((form) => AdminFormService.deleteFormFields(form, fieldIds))
       .map(() => res.sendStatus(StatusCodes.NO_CONTENT))
       .mapErr((error) => {
         logger.error({

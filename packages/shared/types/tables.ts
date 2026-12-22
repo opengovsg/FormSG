@@ -1,3 +1,4 @@
+import { DropdownFieldBase } from './field'
 import { DateString } from './generic'
 
 /** What everyone who can edit a form may know of its connection to Tables. */
@@ -123,13 +124,13 @@ export type TablesDropdownDto = {
   canSetUp: boolean
   /** Its options decide who gets the next step, so they cannot come from Tables. */
   isUsedForRouting: boolean
+  /** The list that is saved now, which an open editor may not have yet. */
+  field: Pick<DropdownFieldBase, 'fieldOptions' | 'fieldOptionsTranslations'>
   source?: {
     sourceId: string
     setUpBy: string
     setUpAt: DateString
     refreshedAt: DateString
-    /** The list that the form has now. */
-    options: string[]
     problem?: TablesDropdownProblem
     /** Options that the form's logic waits for and that are not in the list. */
     missingInLogic: string[]

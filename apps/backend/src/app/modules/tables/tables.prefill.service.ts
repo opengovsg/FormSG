@@ -61,16 +61,16 @@ const ask = <T>(
   timeoutMs = TABLES_NOTICE_TIMEOUT_MS,
 ) => askTables<T>('prefill', form, asked, schema, timeoutMs)
 
-const named = {
+export const namedSchema = {
   id: Joi.string().required(),
   name: Joi.string().allow('').required(),
 }
-const tableSchema = Joi.object({
-  ...named,
-  database: Joi.object(named),
+export const tableSchema = Joi.object({
+  ...namedSchema,
+  database: Joi.object(namedSchema),
   getsResponses: Joi.boolean(),
 })
-type Table = {
+export type Table = {
   id: string
   name: string
   database: { name: string }
@@ -107,7 +107,7 @@ export const listColumns = (form: TablesForm, by: string, tableId: string) =>
     { type: 'columns', by, tableId },
     Joi.object({
       columns: Joi.array()
-        .items(Joi.object({ ...named, type: Joi.string().required() }))
+        .items(Joi.object({ ...namedSchema, type: Joi.string().required() }))
         .required(),
     }),
   )
@@ -131,11 +131,11 @@ export const readPrefill = (form: TablesForm, by: string) =>
         problem: Joi.string().valid('access', 'matchColumn'),
         updateProblem: Joi.string(),
         table: tableSchema,
-        matchColumn: Joi.object(named),
+        matchColumn: Joi.object(namedSchema),
         fields: Joi.array().items(
           Joi.object({
             questionId: Joi.string().required(),
-            column: Joi.object(named).required(),
+            column: Joi.object(namedSchema).required(),
           }),
         ),
       })

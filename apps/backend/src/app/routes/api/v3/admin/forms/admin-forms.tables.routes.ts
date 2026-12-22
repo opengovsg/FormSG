@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import * as TablesConnectionController from '../../../../../modules/tables/tables.connection.controller'
+import * as TablesDropdownController from '../../../../../modules/tables/tables.dropdown.controller'
 import { skipWithoutTables } from '../../../../../modules/tables/tables.middleware'
 import * as TablesPrefillController from '../../../../../modules/tables/tables.prefill.controller'
 
@@ -73,4 +74,26 @@ AdminFormsTablesRouter.get(
 AdminFormsTablesRouter.get(
   `${formPath}/prefill/options/:tableId`,
   TablesPrefillController.handleListColumns,
+)
+
+const dropdownPath = `${formPath}/dropdowns/:fieldId([a-fA-F0-9]{24})`
+
+/**
+ * Get, choose or change the column that the options of a dropdown come from
+ * @route GET /:formId/tables/dropdowns/:fieldId
+ * @route POST /:formId/tables/dropdowns/:fieldId
+ * @security session
+ */
+AdminFormsTablesRouter.route(dropdownPath)
+  .get(TablesDropdownController.handleGetDropdown)
+  .post(TablesDropdownController.handleSaveDropdown)
+
+/**
+ * Keep the options of a dropdown as they are, and stop taking them from Tables
+ * @route POST /:formId/tables/dropdowns/:fieldId/remove
+ * @security session
+ */
+AdminFormsTablesRouter.post(
+  `${dropdownPath}/remove`,
+  TablesDropdownController.handleRemoveDropdown,
 )
