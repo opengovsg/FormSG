@@ -10,9 +10,6 @@ export interface Navbar {
   manageCollaborators: string
   previewForm: string
   formActions: string
-  formStatus: {
-    tooltip: string
-  }
   shareBtn: {
     text: string
     textMobile: string
