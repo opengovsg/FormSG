@@ -138,6 +138,9 @@ patchedDependencies:
   braces@3.0.3:
     hash: 670192ceffea407101538b5379f1ac3f32588246c695da0cdfafafaac93a8313
     path: patches/braces@3.0.3.patch
+  browser-image-compression@2.0.2:
+    hash: 82e6d26a9ae5469afe3e0432742dbf1f1b146ed560ecc1f3ecfc966baaa448a1
+    path: patches/browser-image-compression@2.0.2.patch
 
 importers:
 
@@ -744,7 +747,7 @@ importers:
         version: 4.13.0
       browser-image-compression:
         specifier: ^2.0.2
-        version: 2.0.2
+        version: 2.0.2(patch_hash=82e6d26a9ae5469afe3e0432742dbf1f1b146ed560ecc1f3ecfc966baaa448a1)
       client-zip:
         specifier: ^2.5.1
         version: 2.5.1
@@ -21850,7 +21853,7 @@ snapshots:
 
   brorand@1.1.0: {}
 
-  browser-image-compression@2.0.2:
+  browser-image-compression@2.0.2(patch_hash=82e6d26a9ae5469afe3e0432742dbf1f1b146ed560ecc1f3ecfc966baaa448a1):
     dependencies:
       uzip: 0.20201231.0
 
