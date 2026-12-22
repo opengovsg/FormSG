@@ -25,11 +25,13 @@ import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
 import { ControllerHandler } from '../core/core.types'
 import { PermissionLevel } from '../form/admin-form/admin-form.types'
+import * as FormService from '../form/form.service'
 import { PaymentNotFoundError } from '../payments/payments.errors'
 import { getPopulatedUserById } from '../user/user.service'
 
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
 import { createMultirespondentSubmissionDto } from './multirespondent-submission/multirespondent-submission.utils'
+import { MAX_PRESIGNED_POST_ATTACHMENTS } from './submission.constants'
 import { InvalidSubmissionTypeError } from './submission.errors'
 import {
   addMrfMetadata,
@@ -461,7 +463,9 @@ export const handleStreamEncryptedResponses = [
  * Handler for POST /:formId/submissions/get-s3-presigned-post-data
  * Used by handleGetS3PresignedPostData after joi validation
  * @returns 200 with array of presigned post data
- * @returns 400 if ids are invalid or total file size exceeds 20MB
+ * @returns 400 if ids are not attachment fields of the form or total file size exceeds 20MB
+ * @returns 404 if the form does not exist or is not public
+ * @returns 410 if the form has been archived
  * @returns 500 if presigned post data cannot be retrieved or any other errors occur
  * Exported for testing
  */
@@ -477,7 +481,9 @@ export const getS3PresignedPostData: ControllerHandler<
     ...createReqMeta(req),
   }
 
-  return getQuarantinePresignedPostData(req.body)
+  return FormService.retrieveFullFormById(formId)
+    .andThen((form) => FormService.isFormPublic(form).map(() => form))
+    .andThen((form) => getQuarantinePresignedPostData(form, req.body))
     .map((presignedUrls) => {
       logger.info({
         message: 'Successfully retrieved quarantine presigned post data.',
@@ -518,6 +524,9 @@ const validateFileSizeSum = (
 // Handler for POST /:formId/submissions/storage/get-s3-presigned-post-data
 export const handleGetS3PresignedPostData = [
   celebrate({
+    [Segments.BODY]: Joi.array().max(MAX_PRESIGNED_POST_ATTACHMENTS),
+  }),
+  celebrate({
     [Segments.BODY]: Joi.array()
       .items(
         Joi.object().keys({
@@ -527,6 +536,8 @@ export const handleGetS3PresignedPostData = [
             )
             .required(),
           size: Joi.number()
+            .integer()
+            .min(1)
             .max(fileSizeLimitBytes(FormResponseMode.Encrypt)) // Max attachment size is 20MB
             .required(),
         }),
