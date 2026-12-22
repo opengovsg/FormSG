@@ -135,10 +135,14 @@ jobs:
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-${{ github.sha }}
 
-  frontend_test:
+  frontend_test_shards:
     needs: [changes, install, build]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -179,10 +183,27 @@ jobs:
           api-key: ${{ secrets.DD_API_KEY }}
       - name: Run frontend test
         env:
+          SHARD: ${{ matrix.shard }}
           DD_TAGS: layer:frontend
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
-        run: pnpm test:frontend
+        run: pnpm test:frontend --shard="$SHARD/3"
+
+  frontend_test:
+    # Aggregator preserving the stable `frontend_test` check name for branch
+    # protection, same as `backend_test` below.
+    if: always()
+    needs: frontend_test_shards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify frontend test shards
+        env:
+          SHARDS_RESULT: ${{ needs.frontend_test_shards.result }}
+        run: |
+          if [ "$SHARDS_RESULT" != "success" ] && [ "$SHARDS_RESULT" != "skipped" ]; then
+            echo "Frontend test shards finished with: $SHARDS_RESULT"
+            exit 1
+          fi
 
   frontend_lint:
     needs: [changes, install]
