@@ -65,6 +65,18 @@ export interface Fields {
         description: string
       }
     }
+    otp: {
+      required: string
+      pattern: string
+    }
+    submit: {
+      ariaLabel: string
+      label: string
+    }
+    emailField: {
+      verified: string
+      requiresVerification: string
+    }
   }
   respondentEmail: {
     title: string
