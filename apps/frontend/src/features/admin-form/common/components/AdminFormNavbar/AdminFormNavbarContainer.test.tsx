@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from 'react-query'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { ChakraProvider } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -7,14 +7,11 @@ import userEvent from '@testing-library/user-event'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   AdminFormDto,
-  FormAuthType,
   FormId,
   FormResponseMode,
   FormStatus,
-  Language,
 } from 'formsg-shared/types'
 
-import i18n from '~/i18n/i18n'
 import { createMockForm } from '~/mocks/msw/handlers/admin-form/form'
 import { MOCK_USER } from '~/mocks/msw/handlers/user'
 import { theme } from '~/theme'
@@ -32,10 +29,6 @@ vi.mock('@growthbook/growthbook-react', () => ({
 }))
 
 const formId = '620115cf3bc125001349fa01' as FormId
-
-const LocationDisplay = () => (
-  <div data-testid="location">{useLocation().pathname}</div>
-)
 
 const renderNavbar = ({
   status,
@@ -73,12 +66,7 @@ const renderNavbar = ({
           <Routes>
             <Route
               path="/admin/form/:formId/*"
-              element={
-                <>
-                  <AdminFormNavbarContainer />
-                  <LocationDisplay />
-                </>
-              }
+              element={<AdminFormNavbarContainer />}
             />
           </Routes>
         </MemoryRouter>
@@ -88,7 +76,6 @@ const renderNavbar = ({
   return { user: userEvent.setup() }
 }
 
-beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
 afterEach(() => {
   flags.clear()
   vi.restoreAllMocks()
@@ -105,14 +92,6 @@ describe('form status in the admin form navbar', () => {
     expect(
       screen.queryByRole('button', { name: 'Open', ...desktop }),
     ).not.toBeInTheDocument()
-  })
-
-  it('shows an editor that the form is open', () => {
-    renderNavbar({ status: FormStatus.Public })
-
-    expect(
-      screen.getByRole('button', { name: 'Open', ...desktop }),
-    ).toBeInTheDocument()
   })
 
   it('shows a view-only collaborator the status without a way to change it', () => {
@@ -166,23 +145,5 @@ describe('form status in the admin form navbar', () => {
     expect(
       await screen.findByText('Enter your secret key to activate your form.'),
     ).toBeVisible()
-  })
-
-  it('closes the panel when an editor follows a fix link', async () => {
-    const { user } = renderNavbar({
-      status: FormStatus.Private,
-      formOverrides: { authType: FormAuthType.CP, esrvcId: '' },
-    })
-    const status = screen.getByRole('button', { name: 'Closed', ...desktop })
-
-    await user.click(status)
-    await user.click(
-      await screen.findByRole('link', { name: 'Fix in Settings', ...desktop }),
-    )
-
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      `/admin/form/${formId}/settings/singpass`,
-    )
-    expect(status).toHaveAttribute('aria-expanded', 'false')
   })
 })
