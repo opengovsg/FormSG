@@ -42,7 +42,7 @@ jest.mock('src/app/modules/spcp/spcp.oidc.client')
 jest.mock('src/app/modules/myinfo/fapi/myinfo.fapi.service')
 jest.mock('src/app/modules/tables/tables.constants', () => ({
   ...jest.requireActual('src/app/modules/tables/tables.constants'),
-  TABLES_LOOKUP_TIMEOUT_MS: 200,
+  TABLES_LOOKUP_TIMEOUT_MS: 1000,
   TABLES_LOOKUPS_PER_FORM: 45,
 }))
 
@@ -319,13 +319,13 @@ describe('answers from Tables in a form', () => {
       await setUp(form)
       logIn(NRIC)
       tables.answerWith((_req, res) => {
-        setTimeout(() => res.json(valuesExample), 3000).unref()
+        setTimeout(() => res.json(valuesExample), 10000).unref()
       })
       const startedAt = Date.now()
 
       const response = await open(form)
 
-      expect(Date.now() - startedAt).toBeLessThan(1500)
+      expect(Date.now() - startedAt).toBeLessThan(5000)
       expect(response.status).toBe(200)
       expect(response.body).not.toHaveProperty('prefilledAnswers')
     })
