@@ -882,12 +882,19 @@ export const mapAttachmentsFromResponses = (
 ): IAttachmentInfo[] => {
   // look for attachments in parsedResponses
   // Could be undefined if it is not required, or hidden
-  return uniqBy(responses.filter(isAttachmentResponse), '_id').flatMap(
-    ({ _id: fieldId, filename, content }) =>
+  const seen = new Set<string>()
+  return responses
+    .filter(isAttachmentResponse)
+    .filter(({ _id }) => {
+      if (seen.has(_id)) return false
+      seen.add(_id)
+      return true
+    })
+    .flatMap(({ _id: fieldId, filename, content }) =>
       Buffer.isBuffer(content)
         ? [{ fieldId, filename, content }]
         : content.map((file) => ({ ...file, fieldId })),
-  )
+    )
 }
 
 export const storedAttachmentSchema = z.object({
