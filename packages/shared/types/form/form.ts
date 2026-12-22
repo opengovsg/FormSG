@@ -360,11 +360,20 @@ export type MultirespondentFormDto = Merge<
 
 export type FormDto = StorageFormDto | EmailFormDto | MultirespondentFormDto
 
-export type AdminStorageFormDto = Merge<StorageFormDto, { admin: UserDto }>
-export type AdminEmailFormDto = Merge<EmailFormDto, { admin: UserDto }>
+type AdminFormExtras = {
+  admin: UserDto
+  /**
+   * Whether the form can use Tables. By the flag of its owner, so that it is
+   * the same for everyone who can edit the form.
+   */
+  isTablesOn?: true
+}
+
+export type AdminStorageFormDto = Merge<StorageFormDto, AdminFormExtras>
+export type AdminEmailFormDto = Merge<EmailFormDto, AdminFormExtras>
 export type AdminMultirespondentFormDto = Merge<
   MultirespondentFormDto,
-  { admin: UserDto }
+  AdminFormExtras
 >
 export type AdminFormDto =
   | AdminStorageFormDto

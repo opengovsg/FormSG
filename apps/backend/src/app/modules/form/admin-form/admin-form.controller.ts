@@ -96,6 +96,7 @@ import * as EmailSubmissionService from '../../submission/email-submission/email
 import * as EncryptSubmissionService from '../../submission/encrypt-submission/encrypt-submission.service'
 import * as SubmissionService from '../../submission/submission.service'
 import { mapRouteError as mapSubmissionError } from '../../submission/submission.utils'
+import { isTablesOnForForm } from '../../tables/tables.service'
 import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
 import { ForbiddenFormError, PrivateFormError } from '../form.errors'
@@ -351,7 +352,13 @@ export const handleGetAdminForm: ControllerHandler<{ formId: string }> = (
           level: PermissionLevel.Read,
         }),
       )
-      .map((form) => res.status(StatusCodes.OK).json({ form }))
+      .map((form) =>
+        res.status(StatusCodes.OK).json({
+          form: isTablesOnForForm(form, req.growthbook)
+            ? { ...form.toJSON(), isTablesOn: true }
+            : form,
+        }),
+      )
       .mapErr((error) => {
         logger.error({
           message: 'Error retrieving single form',

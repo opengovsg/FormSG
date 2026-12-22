@@ -18,6 +18,7 @@ import { AdminFormsPreviewRouter } from './admin-forms.preview.routes'
 import { AdminFormsSavedViewsRouter } from './admin-forms.saved-views.routes'
 import { AdminFormsSettingsRouter } from './admin-forms.settings.routes'
 import { AdminFormsSubmissionsRouter } from './admin-forms.submissions.routes'
+import { AdminFormsTablesRouter } from './admin-forms.tables.routes'
 
 export const AdminFormsRouter = Router()
 
@@ -39,4 +40,5 @@ AdminFormsRouter.use(AdminFormsAnalyticsEventsRouter)
 AdminFormsRouter.use(AdminFormsPaymentsRouter)
 AdminFormsRouter.use(AdminFormsGoGovRouter)
 AdminFormsRouter.use(AdminFormsIssueRouter)
+AdminFormsRouter.use(AdminFormsTablesRouter)
 AdminFormsFormRouter.use(AdminFormsAssistanceRouter)
