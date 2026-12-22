@@ -174,7 +174,7 @@ const smallPdf = () =>
   new File(['pdf'], 'form.pdf', { type: 'application/pdf' })
 
 const largePhoto = () => {
-  const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' })
+  const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
   Object.defineProperty(photo, 'size', { value: 3 * MB })
   return photo
 }
