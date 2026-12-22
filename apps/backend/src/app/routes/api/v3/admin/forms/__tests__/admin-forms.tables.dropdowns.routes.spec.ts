@@ -4,6 +4,7 @@ import { generateDefaultField } from '__tests__/unit/backend/helpers/generate-fo
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import {
   BasicField,
+  FormResponseMode,
   LogicConditionState,
   LogicIfValue,
   LogicType,
@@ -535,6 +536,29 @@ describe('admin-form.tables.dropdowns.routes', () => {
         title: 'Where',
         fieldOptions: savedExample.options,
       })
+    })
+
+    it('should give a copy of the form the options and not the source', async () => {
+      const form = await insertFromTables()
+      const session = await login(OWNER)
+
+      const { body: copy } = await session
+        .post(`/admin/forms/${form._id}/duplicate`)
+        .send({
+          title: 'Copy of the form',
+          emails: [],
+          responseMode: FormResponseMode.Encrypt,
+          publicKey: 'publicKey',
+        })
+
+      expect((await savedField(copy)).fieldOptions).toEqual(
+        savedExample.options,
+      )
+      const { body } = await session.get(
+        path(copy, '', String((await savedField(copy))._id)),
+      )
+      expect(body).not.toHaveProperty('source')
+      expect(await TablesDropdown.countDocuments()).toBe(1)
     })
 
     it('should take the options as they are after it was stopped', async () => {
