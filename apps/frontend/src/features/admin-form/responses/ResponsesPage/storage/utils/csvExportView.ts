@@ -42,6 +42,9 @@ export const TABLE_COLUMN_ID_BY_CSV_COLUMN_ID: Record<string, string> = {
   [CSV_PAYMENT_COLUMN_IDS.payoutDate]: EXPORT_PAYOUT_DATE_COLUMN_ID,
 }
 
+/** Only in the table: the file has every response, whatever became of it. */
+export const NOT_SENT_TO_TABLES_COLUMN_ID = 'notSentToTables'
+
 const TABLE_ONLY_COLUMN_IDS = new Set([
   EXPORT_RESPONSE_NUMBER_COLUMN_ID,
   EXPORT_TIMESTAMP_COLUMN_ID,
@@ -51,6 +54,7 @@ const TABLE_ONLY_COLUMN_IDS = new Set([
   EXPORT_PAID_AMOUNT_COLUMN_ID,
   EXPORT_FEES_COLUMN_ID,
   EXPORT_PAYOUT_DATE_COLUMN_ID,
+  NOT_SENT_TO_TABLES_COLUMN_ID,
 ])
 
 /**

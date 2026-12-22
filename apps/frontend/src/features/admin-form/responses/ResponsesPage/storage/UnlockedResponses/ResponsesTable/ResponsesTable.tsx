@@ -48,6 +48,7 @@ import {
 } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
 import { getFieldColumnHeader } from '~features/admin-form/responses/common/utils/questionLabel'
 import { matchesColumnFilters } from '~features/admin-form/responses/common/utils/responseSearch'
+import { NotSentToTablesBadge } from '~features/admin-form/responses/components/NotSentToTables'
 import { WorkflowStatusBadge } from '~features/admin-form/responses/components/WorkflowStatusBadge'
 import {
   MRF_PENDING_RESPONSE_AT_LABEL,
@@ -64,6 +65,7 @@ import {
   EXPORT_PAYOUT_DATE_COLUMN_ID,
   EXPORT_PENDING_RESPONSE_AT_COLUMN_ID,
   EXPORT_WORKFLOW_STATUS_COLUMN_ID,
+  NOT_SENT_TO_TABLES_COLUMN_ID,
 } from '../../utils/csvExportView'
 import { useColumnVirtualizer } from '../hooks/useColumnVirtualizer'
 import { RESPONSE_NUMBER_COLUMN_ID } from '../savedViews'
@@ -519,17 +521,46 @@ export const ResponsesTable = () => {
     [handleRowClick, t],
   )
 
+  // Only there when a response needs it.
+  const hasNotSentToTables = metadataToUse.some(
+    ({ isNotSentToTables }) => isNotSentToTables,
+  )
+  const tablesColumn = useMemo(
+    (): Column<ResponseColumnData> => ({
+      id: NOT_SENT_TO_TABLES_COLUMN_ID,
+      Header: t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.notSentToTables.heading',
+      ),
+      Cell: ({ row }: CellProps<ResponseColumnData>) =>
+        row.original.isNotSentToTables ? <NotSentToTablesBadge /> : null,
+      width: 200,
+      minWidth: 200,
+      maxWidth: 200,
+    }),
+    [t],
+  )
+
   const columns = useMemo(() => {
-    if (!isDelightfulDashboard) return legacyColumns
-    if (!isRowActionsOn) return prefixColumns.concat(fieldColumns)
-    return [rowActionsColumn].concat(prefixColumns, fieldColumns)
+    const metadataColumns = isDelightfulDashboard
+      ? prefixColumns
+      : legacyColumns
+    const withTables = hasNotSentToTables
+      ? metadataColumns.flatMap((column) =>
+          getColumnId(column) === 'refNo' ? [column, tablesColumn] : column,
+        )
+      : metadataColumns
+    if (!isDelightfulDashboard) return withTables
+    const dataColumns = withTables.concat(fieldColumns)
+    return isRowActionsOn ? [rowActionsColumn].concat(dataColumns) : dataColumns
   }, [
     fieldColumns,
+    hasNotSentToTables,
     isDelightfulDashboard,
     isRowActionsOn,
     legacyColumns,
     prefixColumns,
     rowActionsColumn,
+    tablesColumn,
   ])
 
   // RATIONALE: react-table's global filter carries the column filters, as its

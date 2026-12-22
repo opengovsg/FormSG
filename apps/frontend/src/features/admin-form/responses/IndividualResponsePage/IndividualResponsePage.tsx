@@ -46,6 +46,10 @@ import {
   hasWorkflowSubmission,
   MRF_STATUS,
 } from '../common/utils/mrfSubmissionView'
+import {
+  NotSentToTablesBadge,
+  NotSentToTablesMessage,
+} from '../components/NotSentToTables'
 import { SecretKeyVerification } from '../components/SecretKeyVerification'
 import { WorkflowStatusBadge } from '../components/WorkflowStatusBadge'
 import {
@@ -423,6 +427,12 @@ const IndividualResponseContent = ({
       px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
       data-dd-privacy="mask"
     >
+      {data?.isNotSentToTables && (
+        <Stack spacing="0.5rem" mb="1.5rem">
+          <NotSentToTablesBadge />
+          <NotSentToTablesMessage about="response" />
+        </Stack>
+      )}
       {hasWorkflow ? (
         <WorkflowActionsSection
           overview={overview}

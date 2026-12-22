@@ -8,6 +8,7 @@ import {
 } from '~components/DateRangePicker'
 import Pagination from '~components/Pagination'
 
+import { NotSentToTablesMessage } from '~features/admin-form/responses/components/NotSentToTables'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 
 import { useResultsNavLayout } from '../../../components/FormResultsNavbar'
@@ -106,6 +107,8 @@ const DelightfulUnlockedResponses = (): JSX.Element => {
       />
 
       <ResponsesToolbar />
+
+      <NotSentToTablesNote />
 
       <Flex direction="column" gap="1rem" mb="3rem" w="100%" minW={0}>
         {/* No overflow here: the table scrolls its own body sideways, and an
@@ -207,6 +210,8 @@ const LegacyUnlockedResponses = (): JSX.Element => {
         <DownloadButton />
       </Flex>
 
+      <NotSentToTablesNote />
+
       <Box
         mb="3rem"
         overflowX="auto"
@@ -250,6 +255,15 @@ const LegacyUnlockedResponses = (): JSX.Element => {
       </Box>
     </Flex>
   )
+}
+
+const NotSentToTablesNote = (): JSX.Element | null => {
+  const { metadata, filteredMetadata, submissionId } = useUnlockedResponses()
+  const rows = submissionId ? filteredMetadata : metadata
+
+  return rows?.some(({ isNotSentToTables }) => isNotSentToTables) ? (
+    <NotSentToTablesMessage about="list" mb="1rem" />
+  ) : null
 }
 
 const ScanCappedNote = (): JSX.Element | null => {

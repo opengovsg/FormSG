@@ -77,6 +77,12 @@ export interface ResponsesResponsesPage {
           retry: string
         }
       }
+      notSentToTables: {
+        heading: string
+        label: string
+        listDescription: string
+        responseDescription: string
+      }
       submissionSearchbarPlaceholder: string
       searchResponsesPlaceholder: string
       filterMenu: {

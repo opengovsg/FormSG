@@ -1,5 +1,5 @@
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
@@ -178,5 +178,39 @@ describe('row actions menu', () => {
     expect(
       screen.getByRole('button', { name: 'More options for response 126' }),
     ).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('responses that did not reach Tables', () => {
+  beforeEach(() => {
+    columnFilters = []
+  })
+  afterEach(() => {
+    metadata = storageMetadata
+  })
+
+  it('marks them, and only them', () => {
+    metadata = storageMetadata
+      .slice(0, 3)
+      .map((row, index) =>
+        index === 1 ? { ...row, isNotSentToTables: true as const } : row,
+      )
+    render(table())
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Tables' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Not sent to Tables')).toHaveLength(1)
+    expect(
+      within(screen.getByTestId('response-row-matching-1')).getByText(
+        'Not sent to Tables',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows nothing about Tables when there are none', () => {
+    render(table())
+
+    expect(screen.queryByText(/Tables/)).toBeNull()
   })
 })

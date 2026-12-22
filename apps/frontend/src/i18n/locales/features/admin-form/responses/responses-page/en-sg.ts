@@ -92,6 +92,14 @@ export const enSG: ResponsesResponsesPage = {
           retry: "Couldn't load actions. Try again",
         },
       },
+      notSentToTables: {
+        heading: 'Tables',
+        label: 'Not sent to Tables',
+        listDescription:
+          'Some responses are marked "Not sent to Tables" because Tables did not confirm that it received them. They are still in FormSG, and will not be sent again.',
+        responseDescription:
+          'Tables did not confirm that it received this response. The response is still in FormSG, and will not be sent again.',
+      },
       submissionSearchbarPlaceholder: 'Search by response ID',
       searchResponsesPlaceholder: 'Search responses...',
       filterMenu: {

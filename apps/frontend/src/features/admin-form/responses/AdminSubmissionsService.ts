@@ -249,6 +249,7 @@ export const getDecryptedSubmissionById = async ({
     submissionTime: encryptedSubmission.submissionTime,
     submissionSecretKey,
     payment: encryptedSubmission.payment,
+    isNotSentToTables: encryptedSubmission.isNotSentToTables,
     mrf:
       encryptedSubmission.submissionType === SubmissionType.Multirespondent
         ? encryptedSubmission.mrfMeta
