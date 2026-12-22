@@ -58,41 +58,10 @@
       "types": "./types/submission.ts",
       "default": "./types/submission.ts"
     },
-    "./types/agency": {
-      "types": "./types/agency.ts",
-      "default": "./types/agency.ts"
-    },
-    "./types/analytics": {
-      "types": "./types/analytics.ts",
-      "default": "./types/analytics.ts"
-    },
-    "./types/auth": {
-      "types": "./types/auth.ts",
-      "default": "./types/auth.ts"
-    },
-    "./types/core": {
-      "types": "./types/core.ts",
-      "default": "./types/core.ts"
-    },
-    "./types/field/childrenCompoundField": {
-      "types": "./types/field/childrenCompoundField.ts",
-      "default": "./types/field/childrenCompoundField.ts"
-    },
-    "./types/generic": {
-      "types": "./types/generic.ts",
-      "default": "./types/generic.ts"
-    },
-    "./types/response": {
-      "types": "./types/response.ts",
-      "default": "./types/response.ts"
-    },
-    "./types/user": {
-      "types": "./types/user.ts",
-      "default": "./types/user.ts"
-    },
-    "./types/workspace": {
-      "types": "./types/workspace.ts",
-      "default": "./types/workspace.ts"
+    "./types/*": {
+      "types": "./types/*.ts",
+      "require": "./dist/types/*.js",
+      "default": "./types/*.ts"
     },
     "./constants": {
       "types": "./constants/index.ts",
