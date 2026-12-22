@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   Modal,
   ModalBody,
@@ -10,7 +10,9 @@ import {
   useBreakpointValue,
 } from '@chakra-ui/react'
 
+import { CONTACT_US } from '~constants/links'
 import Button from '~components/Button'
+import Link from '~components/Link'
 import { ModalCloseButton } from '~components/Modal'
 
 const COPY_KEY = 'features.adminForm.modals.archivedForm'
@@ -37,7 +39,12 @@ export const ArchivedFormModal = ({
         </ModalHeader>
         <ModalBody>
           <Text textStyle="body-2" color="secondary.500">
-            {t(`${COPY_KEY}.description`)}
+            <Trans
+              i18nKey={`${COPY_KEY}.description`}
+              components={{
+                supportLink: <Link isExternal href={CONTACT_US} />,
+              }}
+            />
           </Text>
         </ModalBody>
         <ModalFooter>
