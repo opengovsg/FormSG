@@ -2856,6 +2856,8 @@ describe('Form Model', () => {
         })
         const form = (await Form.create(formParams)).toObject<IFormDocument>()
         const prevModifiedDate = form.lastModified
+        // Let the clock move on, or both saves can share a millisecond.
+        await new Promise((resolve) => setTimeout(resolve, 2))
         const updatedStartPage: FormStartPage = {
           paragraph: 'some description paragraph',
           colorTheme: FormColorTheme.Blue,
