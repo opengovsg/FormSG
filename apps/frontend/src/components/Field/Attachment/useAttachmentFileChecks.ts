@@ -102,14 +102,15 @@ export const useAttachmentFileChecks = ({
           initialQuality: 0.8,
           useWebWorker: false,
           preserveExif: true,
-        })
-        if (blob.size === 0) {
-          datadogLogs.logger.warn('attachment empty after compression', {
+        }).catch(() => null)
+        // The rejection isn't logged: it can be a DOM event holding the whole image.
+        if (!blob?.size) {
+          datadogLogs.logger.warn('attachment compression failed', {
             formId: publicFormId,
             fileName: file.name,
             originalSize: file.size,
             originalType: file.type,
-            reason: 'imageCompressionEmpty',
+            reason: blob ? 'imageCompressionEmpty' : 'imageCompressionError',
           })
           return {
             kind: 'error',

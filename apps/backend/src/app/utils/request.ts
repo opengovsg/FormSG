@@ -37,70 +37,40 @@ export const getClientVersion = <R extends LooseRequest>(
   return req.get(X_FORMSG_CLIENT_VERSION)
 }
 
-// Masks the last 24 characters of a secret with asterisks, keeping a prefix
-// so log lines carrying the same secret can still be correlated.
-const MASK_REPLACEMENT = '************************'
+const SECRET_QUERY_PARAMS = ['key', 'token', 'stepToken', 'code'] as const
+const REDACTED = 'REDACTED'
 
-const HEADERS_RULES = {
-  referer: {
-    // Match the referer URL and replace the last 24 characters of the key with asterisks
-    // e.g.                  /edit/<form_id>/?key=12345678901234567890123456789012345678901234567890
-    // will be replaced with /edit/<form_id>/?key=12345678901234567890123456************************
-    regex: /(?<=\/edit\/[a-zA-Z0-9]{24}\?key=.+).{24}$/i,
-    replacement: MASK_REPLACEMENT,
-  },
-}
+const SECRET_QUERY_PARAM_REGEX = new RegExp(
+  `([?&](?:${SECRET_QUERY_PARAMS.join('|')})=)[^&#\\s]*`,
+  'gi',
+)
 
-const maskRefererHeaders = (
-  headers: ReqMeta['headers'],
-): ReqMeta['headers'] => {
-  if (typeof headers === 'string') {
-    return headers
+export const maskSecretQueryParams = (url: string): string =>
+  typeof url === 'string'
+    ? url.replace(SECRET_QUERY_PARAM_REGEX, `$1${REDACTED}`)
+    : url
+
+export const maskSecretQueryValues = <T>(query: T): T => {
+  if (!query || typeof query !== 'object') {
+    return query
   }
-  if (!headers?.referer) {
-    return headers
-  }
-  for (const [headerKey, { regex, replacement }] of Object.entries(
-    HEADERS_RULES,
-  )) {
-    const value = headers[headerKey]
-    if (typeof value === 'string') {
-      headers[headerKey] = value.replace(regex, replacement)
+  const masked = { ...query } as Record<string, unknown>
+  for (const param of SECRET_QUERY_PARAMS) {
+    if (param in masked) {
+      masked[param] = REDACTED
     }
   }
-  return headers
+  return masked as T
 }
 
-/**
- * Masks the OAuth exchange code that Singpass and Corppass append when
- * redirecting a respondent back to our login callbacks, in the same way as the
- * referer key masking above. The code is a single-use credential and must not
- * be logged in full.
- *
- * Note that the Datadog sensitive data scanner only redacts `code=` inside
- * url-shaped strings, so parsed values (`req.query.code`, `meta.code`) must be
- * masked here before they are logged.
- */
-export const maskOAuthCode = (code: unknown): unknown => {
-  if (typeof code !== 'string') {
-    return code
+export const maskRefererHeaders = (
+  headers: ReqMeta['headers'],
+): ReqMeta['headers'] => {
+  if (typeof headers?.referer !== 'string') {
+    return headers
   }
-
-  const maskLength = Math.min(code.length, MASK_REPLACEMENT.length)
-
-  return (
-    code.slice(0, code.length - maskLength) +
-    MASK_REPLACEMENT.slice(0, maskLength)
-  )
+  return { ...headers, referer: maskSecretQueryParams(headers.referer) }
 }
-
-const maskStepTokenQueryParam = (url: string): string =>
-  typeof url === 'string'
-    ? url.replace(
-        /([?&]stepToken=)([^&#]*)/g,
-        (_, param: string, token: string) => param + maskOAuthCode(token),
-      )
-    : url
 
 const redactLoadTestKey = (headers: ReqMeta['headers']): ReqMeta['headers'] =>
   headers?.[LOAD_TEST_BYPASS_HEADER]
@@ -113,7 +83,7 @@ export const createReqMeta = <R extends LooseRequest>(req: R): ReqMeta => {
     trace: getTrace(req), // trace using cloudflare cf-ray header, with x-request-id header as backup
     clientVersion: getClientVersion(req),
     url: req.baseUrl + req.path,
-    urlWithQueryParams: maskStepTokenQueryParam(req.originalUrl),
+    urlWithQueryParams: maskSecretQueryParams(req.originalUrl),
     headers: redactLoadTestKey(maskRefererHeaders(req.headers)),
   }
 }

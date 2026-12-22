@@ -19,8 +19,12 @@ export interface Fields {
   attachment: {
     disabled: string
     fileUploaderLink: string
+    fileUploaderLinkMultiple: string
     dragAndDrop: string
     dragActive: string
+    dragActiveMultiple: string
+    uploadPrompt: string
+    uploadPromptMultiple: string
     attachmentSizeCounter: string
     maxAttachmentSize: string
     fileConstraintsText: string
@@ -60,6 +64,18 @@ export interface Fields {
         title: string
         description: string
       }
+    }
+    otp: {
+      required: string
+      pattern: string
+    }
+    submit: {
+      ariaLabel: string
+      label: string
+    }
+    emailField: {
+      verified: string
+      requiresVerification: string
     }
   }
   respondentEmail: {

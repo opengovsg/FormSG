@@ -15,12 +15,18 @@ export const enSG: Fields = {
   attachment: {
     disabled: 'Attachment upload is disabled for you',
     fileUploaderLink: 'Choose file',
+    fileUploaderLinkMultiple: 'Choose file(s)',
     dragAndDrop: ' or drag and drop here',
-    dragActive: 'Drop the file here',
+    dragActive: 'Drop the file here...',
+    dragActiveMultiple: 'Drop the file(s) here...',
+    uploadPrompt:
+      'Click to upload file, maximum file size of {readableMaxSize}',
+    uploadPromptMultiple:
+      'Click to upload file(s), maximum file size of {readableMaxSize}',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:
-      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nNumber of files: {fileCount}/{maxFiles}',
+      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nFiles attached: {fileCount}/{maxFiles}',
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
@@ -80,6 +86,19 @@ export const enSG: Fields = {
         description:
           'An SMS with a verification code was sent to you. It will be valid for 30 minutes.',
       },
+    },
+    otp: {
+      required: 'OTP is required.',
+      pattern: 'Please enter a {otpLength} character OTP.',
+    },
+    submit: {
+      ariaLabel: 'Submit OTP for verification',
+      label: 'Submit',
+    },
+    emailField: {
+      verified: 'This input field has been successfully verified.',
+      requiresVerification:
+        'This is an input field which requires verification. After entering your email address, please click on the Verify button. You will receive a one-time password, which you can enter in the verification input field.',
     },
   },
   respondentEmail: {

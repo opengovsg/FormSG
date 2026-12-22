@@ -37,10 +37,14 @@ export const SelectPopoverProvider: FCC = ({ children }): JSX.Element => {
       hide(),
       // Set width to be the same as the reference element.
       size({
-        apply({ rects, elements }) {
+        apply({ rects, elements, availableHeight }) {
           Object.assign(elements.floating.style, {
             width: `${rects.reference.width}px`,
           })
+          elements.floating.style.setProperty(
+            '--select-available-height',
+            `${availableHeight}px`,
+          )
         },
       }),
     ],

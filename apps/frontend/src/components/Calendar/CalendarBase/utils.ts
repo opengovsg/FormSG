@@ -1,9 +1,13 @@
 import {
   addDays,
   differenceInCalendarMonths,
+  isSameDay,
+  isToday,
   startOfDay,
   subDays,
 } from 'date-fns'
+import { Calendar, DateObj } from 'dayzed'
+import chunk from 'lodash/chunk'
 import range from 'lodash/range'
 
 /**
@@ -112,4 +116,28 @@ export const getDateFromClassName = (
  */
 export const generateClassNameForDate = (id: string, date: Date): string => {
   return `${id}_${startOfDay(date).getTime()}`
+}
+
+/**
+ * Adds weeks of next month's days until a month has six, so the calendar is
+ * the same height whichever month is shown.
+ */
+export const fillWithNextMonth = (
+  weeks: Calendar['weeks'],
+  selectedDates: (Date | null | undefined)[],
+): Calendar['weeks'] => {
+  const lastWeek = weeks[weeks.length - 1]
+  const lastDate = (lastWeek[lastWeek.length - 1] as DateObj).date
+  const extraDays = range(1, (6 - weeks.length) * 7 + 1).map((n) => {
+    const date = addDays(lastDate, n)
+    return {
+      date,
+      selected: selectedDates.some((d) => !!d && isSameDay(d, date)),
+      selectable: true,
+      today: isToday(date),
+      prevMonth: false,
+      nextMonth: true,
+    }
+  })
+  return [...weeks, ...chunk(extraDays, 7)]
 }

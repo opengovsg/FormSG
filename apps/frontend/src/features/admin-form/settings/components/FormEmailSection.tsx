@@ -125,7 +125,9 @@ export const FormEmailSection = ({
 
   const isEmailMode = settings.responseMode === FormResponseMode.Email
 
-  const DESCRIPTION_TEXT = `Make sure these inboxes can handle this form's classification and sensitivity.`
+  const DESCRIPTION_TEXT = t(
+    'features.adminForm.settings.emailNotifications.emailModeDescription',
+  )
 
   return (
     <>

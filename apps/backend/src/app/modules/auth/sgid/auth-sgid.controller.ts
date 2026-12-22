@@ -9,13 +9,16 @@ import { resolveRedirectionUrl } from '../../../utils/urls'
 import { ControllerHandler } from '../../core/core.types'
 import * as UserService from '../../user/user.service'
 import * as AuthService from '../auth.service'
-import { SessionUser } from '../auth.types'
+import { SessionUser, SgidUser } from '../auth.types'
 import { mapRouteError, regenerateSession } from '../auth.utils'
 
 import { SGID_CODE_VERIFIER_COOKIE_NAME } from './auth-sgid.constants'
 import { AuthSgidService, SGID_LOGIN_OAUTH_STATE } from './auth-sgid.service'
 
 const logger = createLoggerWithLabel(module)
+
+const hasValidSgidProfiles = (sgid: SgidUser): boolean =>
+  typeof sgid.expiry === 'number' && sgid.expiry >= Date.now()
 
 export const generateAuthUrl: ControllerHandler<
   unknown,
@@ -168,11 +171,12 @@ export const getProfiles: ControllerHandler<
     return res.status(StatusCodes.BAD_REQUEST).send()
   }
 
-  if (req.session.sgid.expiry < Date.now()) {
+  if (!hasValidSgidProfiles(req.session.sgid)) {
     logger.info({
       message: 'Error logging in via sgID: session has expired',
       meta: logMeta,
     })
+    delete req.session.sgid
     res.redirect(StatusCodes.UNAUTHORIZED, resolveRedirectionUrl(`/login`))
     return
   }
@@ -187,7 +191,7 @@ export const getProfiles: ControllerHandler<
  *
  * @return 200 when OTP has been been successfully sent
  * @return 400 when session, profile, or workEmail is invalid
- * @return 401 when email domain is not whitelisted
+ * @return 401 when the profile selection has expired, or email domain is not whitelisted
  * @return 500 when unknown errors occurs during email validation, or creating the new account
  */
 export const setProfile: ControllerHandler<
@@ -218,6 +222,16 @@ export const setProfile: ControllerHandler<
       meta: logMeta,
     })
     return res.status(StatusCodes.BAD_REQUEST).json({ message })
+  }
+
+  if (!hasValidSgidProfiles(req.session.sgid)) {
+    const message = 'Error logging in via sgID: session has expired'
+    logger.info({
+      message,
+      meta: logMeta,
+    })
+    delete req.session.sgid
+    return res.status(StatusCodes.UNAUTHORIZED).json({ message })
   }
 
   const selectedProfile = req.session.sgid.profiles.find(

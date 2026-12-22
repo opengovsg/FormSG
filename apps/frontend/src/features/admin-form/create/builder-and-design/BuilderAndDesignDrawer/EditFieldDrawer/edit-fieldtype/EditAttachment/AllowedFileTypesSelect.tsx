@@ -38,7 +38,11 @@ import {
 const I18N_PREFIX =
   'features.adminForm.sidebar.fields.attachment.restrictFileTypes'
 
-const MENU_MAX_HEIGHT = 'min(29rem, 45vh)'
+const MENU_MAX_HEIGHT = {
+  // Less the menu's padding, so a short screen doesn't cut off the All row.
+  base: 'min(30rem, 60vh, calc(var(--select-available-height, 100vh) - 1rem))',
+  lg: 'min(29rem, 45vh)',
+}
 
 // A leading '-' marks a row that unticks All or a category.
 const ALL = 'all'
@@ -99,6 +103,12 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
             mt: 0,
             maxH: MENU_MAX_HEIGHT,
             pointerEvents: 'auto',
+            // From lg up, categories sit in two columns. Every other row spans both.
+            display: isOpen ? 'grid' : undefined,
+            gridTemplateColumns: {
+              base: 'minmax(0, 1fr)',
+              lg: 'repeat(2, minmax(0, 1fr))',
+            },
           }}
         >
           {isOpen
@@ -119,6 +129,7 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
                     {startsGroup ? (
                       <ListItem
                         aria-hidden
+                        gridColumn="1 / -1"
                         px="1rem"
                         pt="0.75rem"
                         pb="0.25rem"
@@ -133,6 +144,9 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
                     ) : null}
                     <ListItem
                       sx={styles.item}
+                      gridColumn={
+                        isCategory(nameOf(option)) ? undefined : '1 / -1'
+                      }
                       aria-checked={isIndeterminate ? 'mixed' : isChecked}
                       {...getItemProps({ item, index, disabled: isDisabled })}
                     >
@@ -155,7 +169,7 @@ const FileTypesMenu = ({ value }: { value: string[] }): JSX.Element => {
               })
             : null}
           {isOpen && items.length === 0 ? (
-            <ListItem role="option" sx={styles.emptyItem}>
+            <ListItem role="option" sx={styles.emptyItem} gridColumn="1 / -1">
               {nothingFoundLabel}
             </ListItem>
           ) : null}
