@@ -29,10 +29,11 @@ import Button from '~components/Button'
 import IconButton from '~components/IconButton'
 import Menu from '~components/Menu'
 
+import { useIsInactiveFormArchiveEnabled } from '~features/admin-form/common/archive/useIsFormArchivePending'
 import { FilterOption } from '~features/workspace/types'
 import {
-  FILTER_OPTIONS,
   getFilterOptionLabel,
+  getFilterOptions,
 } from '~features/workspace/utils/dashboardFilter'
 
 import {
@@ -91,7 +92,8 @@ export const MobileWorkspaceSearchbar = forwardRef<
     } = useWorkspaceSearchbar(props)
 
     const isMobile = useIsMobile()
-    const filterOptions = FILTER_OPTIONS
+    const isArchiveEnabled = useIsInactiveFormArchiveEnabled()
+    const filterOptions = getFilterOptions(isArchiveEnabled)
 
     const { isOpen, onClose, onOpen } = useDisclosure()
 

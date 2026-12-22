@@ -31,6 +31,7 @@ export interface Workspace {
     }
     // Label for the Legacy filter option (other options render their enum value).
     legacyFilterLabel: string
+    archivedFilterLabel: string
   }
   actions: {
     preview: string
