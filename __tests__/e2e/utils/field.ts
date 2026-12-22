@@ -164,18 +164,20 @@ export const isVerifiableFieldType = (
  * @param {Page} page the Playwright page
  * @param {Locator} input the Playwright locator pointing to the dropdown input
  * @param {string} value the value to fill in the dropdown
+ * @param {boolean} exact match the whole option name, not part of it
  */
 export const fillDropdown = async (
   page: Page,
   input: Locator,
   value: string,
+  exact?: boolean,
 ): Promise<void> => {
   await input.fill(value)
   const menuId = await input.getAttribute('aria-controls')
   const menu = page.locator(`id=${menuId}`)
   // Scroll menu into view to avoid flakiness.
   await menu.scrollIntoViewIfNeeded()
-  await menu.getByRole('option', { name: value }).click()
+  await menu.getByRole('option', { name: value, exact }).click()
 }
 
 /**
