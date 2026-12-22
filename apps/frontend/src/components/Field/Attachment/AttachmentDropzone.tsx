@@ -47,21 +47,30 @@ export const AttachmentDropzone = ({
   readableMaxSize,
   question,
 }: AttachmentDropzoneProps): JSX.Element => {
+  const { t } = useTranslation()
   const styles = useAttachmentStyles()
 
   return (
     <>
       <VisuallyHidden>
-        {question} Click to upload file, maximum file size of {readableMaxSize}
+        {question}{' '}
+        {t(
+          inputProps.multiple
+            ? 'features.publicForm.components.fields.attachment.uploadPromptMultiple'
+            : 'features.publicForm.components.fields.attachment.uploadPrompt',
+          { readableMaxSize: readableMaxSize ?? '' },
+        )}
       </VisuallyHidden>
       <chakra.input {...inputProps} data-testid={inputProps.name} />
       <Icon aria-hidden as={BxsCloudUpload} __css={styles.icon} />
 
       {isDragActive ? (
         <Text aria-hidden color="secondary.700">
-          {inputProps.multiple
-            ? 'Drop the file(s) here...'
-            : 'Drop the file here...'}
+          {t(
+            inputProps.multiple
+              ? 'features.publicForm.components.fields.attachment.dragActiveMultiple'
+              : 'features.publicForm.components.fields.attachment.dragActive',
+          )}
         </Text>
       ) : (
         <DropzoneText inputProps={inputProps} />

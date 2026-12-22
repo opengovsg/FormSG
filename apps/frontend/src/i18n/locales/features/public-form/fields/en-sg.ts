@@ -17,7 +17,12 @@ export const enSG: Fields = {
     fileUploaderLink: 'Choose file',
     fileUploaderLinkMultiple: 'Choose file(s)',
     dragAndDrop: ' or drag and drop here',
-    dragActive: 'Drop the file here',
+    dragActive: 'Drop the file here...',
+    dragActiveMultiple: 'Drop the file(s) here...',
+    uploadPrompt:
+      'Click to upload file, maximum file size of {readableMaxSize}',
+    uploadPromptMultiple:
+      'Click to upload file(s), maximum file size of {readableMaxSize}',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:
