@@ -75,6 +75,22 @@ export const ChartsPage = (): JSX.Element => {
     return <></>
   }
 
+  if (isArchivePending) {
+    return (
+      <Flex
+        flexDir="column"
+        align="center"
+        pb="4rem"
+        px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
+        {...resultsNavBleed}
+      >
+        <Container p={0} maxW="42.5rem">
+          <ArchivedResponsesCount heroSvg={<ChartsSvgr />} />
+        </Container>
+      </Flex>
+    )
+  }
+
   const responseCount = totalResponsesCount || 0
 
   if (responseCount === 0) {
@@ -112,22 +128,6 @@ export const ChartsPage = (): JSX.Element => {
           }
         />
       </EmptyChartsContainer>
-    )
-  }
-
-  if (isArchivePending) {
-    return (
-      <Flex
-        flexDir="column"
-        align="center"
-        pb="4rem"
-        px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
-        {...resultsNavBleed}
-      >
-        <Container p={0} maxW="42.5rem">
-          <ArchivedResponsesCount heroSvg={<ChartsSvgr />} />
-        </Container>
-      </Flex>
     )
   }
 
