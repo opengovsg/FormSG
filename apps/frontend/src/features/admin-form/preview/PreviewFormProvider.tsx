@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { datadogLogs } from '@datadog/browser-logs'
 import get from 'lodash/get'
-import simplur from 'simplur'
 
 import { FormAuthType, FormResponseMode } from 'formsg-shared/types/form'
 import {
@@ -79,7 +78,7 @@ export const PreviewFormProvider = ({
         description:
           error instanceof Error
             ? error.message
-            : t('features.adminForm.preview.errorToast'),
+            : t('features.publicForm.errors.submitFailure'),
       })
     },
     [toast, t],
@@ -110,14 +109,12 @@ export const PreviewFormProvider = ({
         duration: null,
         status: 'warning',
         isClosable: true,
-        description: simplur`Your verified field[|s] ${[
-          numVerifiable,
-        ]} [has|have] expired. Please verify [the|those] ${[
-          numVerifiable,
-        ]} field[|s] again.`,
+        description: t('features.publicForm.errors.verifiedFieldExpired', {
+          count: numVerifiable,
+        }),
       })
     }
-  }, [data?.form.form_fields, toast, vfnToastIdRef])
+  }, [data?.form.form_fields, toast, vfnToastIdRef, t])
 
   useTimeout(generateVfnExpiryToast, expiryInMs)
 
