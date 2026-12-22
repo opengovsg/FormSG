@@ -57,4 +57,13 @@ describe('readExifOrientation', () => {
   ])('rejects %s', async (_, file) => {
     await expect(readExifOrientation(file)).rejects.toThrow(RangeError)
   })
+
+  it('skips files that the library does not copy EXIF for', async () => {
+    const jpegNamedPng = new File(
+      [new Uint8Array([...START, 0xff, 0xff, 0xff, ...IMAGE_DATA])],
+      'photo.png',
+      { type: 'image/png' },
+    )
+    await expect(readExifOrientation(jpegNamedPng)).resolves.toBe(-1)
+  })
 })
