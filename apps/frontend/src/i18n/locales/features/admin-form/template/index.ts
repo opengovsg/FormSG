@@ -2,6 +2,7 @@ export * from './en-sg'
 
 export interface Template {
   formPreview: string
+  documentTitle: string
   previewLabel: string
   useTemplate: string
   useTemplateAriaLabel: string

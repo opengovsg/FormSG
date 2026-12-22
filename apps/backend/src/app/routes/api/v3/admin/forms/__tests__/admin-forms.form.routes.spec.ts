@@ -2572,6 +2572,35 @@ describe('admin-form.form.routes', () => {
     })
   })
 
+  describe('PUT /:formId/fields/:fieldId/options-to-recipients-map', () => {
+    it('should return 400 when a recipients value is not an array', async () => {
+      // Arrange
+      const formId = new Types.ObjectId().toHexString()
+      const fieldId = new Types.ObjectId().toHexString()
+
+      // Act
+      const response = await request
+        .put(
+          `/admin/forms/${formId}/fields/${fieldId}/options-to-recipients-map`,
+        )
+        .send({
+          optionsToRecipientsMap: { option1: 'a@example.com' },
+          fieldOptions: ['option1'],
+        })
+
+      // Assert
+      expect(response.status).toEqual(400)
+      expect(response.body).toEqual(
+        buildCelebrateError({
+          body: {
+            key: 'optionsToRecipientsMap.option1',
+            message: '"optionsToRecipientsMap.option1" must be an array',
+          },
+        }),
+      )
+    })
+  })
+
   describe('POST /:formId/fields', () => {
     it('should return 200 with created form field with positional argument', async () => {
       // Arrange

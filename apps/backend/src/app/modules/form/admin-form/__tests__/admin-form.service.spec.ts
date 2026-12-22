@@ -2308,6 +2308,27 @@ describe('admin-form.service', () => {
       })
     })
 
+    it('should reject archiving through settings without writing to the database', async () => {
+      // Arrange
+      const settingsToUpdate: SettingsUpdateDto = {
+        status: FormStatus.Archived,
+      }
+
+      // Act
+      const actualResult = await AdminFormService.updateFormSettings(
+        MOCK_ENCRYPT_FORM,
+        settingsToUpdate,
+      )
+
+      // Assert
+      expect(actualResult._unsafeUnwrapErr()).toBeInstanceOf(
+        MalformedParametersError,
+      )
+      expect(EMAIL_UPDATE_SPY).not.toHaveBeenCalled()
+      expect(ENCRYPT_UPDATE_SPY).not.toHaveBeenCalled()
+      expect(MULTIRESPONDENT_UPDATE_SPY).not.toHaveBeenCalled()
+    })
+
     it('should allow set form to public when form is storage mode even when isForceConvertToStorageMode is true', async () => {
       // Arrange
       const settingsToUpdate: SettingsUpdateDto = {
@@ -4416,6 +4437,40 @@ describe('admin-form.service', () => {
         expect(result._unsafeUnwrapErr().message).toBe(
           CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
         )
+      })
+
+      it('should return error if some recipients value is not an array', async () => {
+        // Arrange
+        const mockForm = {
+          _id: 'formId',
+          form_fields: [
+            {
+              _id: 'fieldId',
+              fieldType: BasicField.Dropdown,
+              fieldOptions: ['option1'],
+            },
+          ],
+          updateFormFieldById: jest.fn(),
+        } as unknown as IPopulatedForm
+
+        const nonArrayRecipientsMap = {
+          option1: 'test@example.com',
+        } as unknown as Record<string, string[]>
+
+        // Act
+        const result = await AdminFormService.updateOptionsToRecipientsMap(
+          mockForm,
+          'fieldId',
+          nonArrayRecipientsMap,
+          ['option1'],
+        )
+
+        // Assert
+        expect(result.isErr()).toBe(true)
+        expect(result._unsafeUnwrapErr().message).toBe(
+          CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
+        )
+        expect(mockForm.updateFormFieldById).not.toHaveBeenCalled()
       })
 
       it('should return error if some recipients are invalid emails', async () => {

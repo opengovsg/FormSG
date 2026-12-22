@@ -11,4 +11,8 @@ tracer.use('express', {
   middleware: false,
 })
 
+tracer.use('http', {
+  queryStringObfuscation: '(?<=(?:^|&)(?:key|token|stepToken|code)=)[^&]*',
+})
+
 export default tracer

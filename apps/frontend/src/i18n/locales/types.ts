@@ -32,6 +32,7 @@ import {
   Navbar,
   NavLabels,
   NotFoundError,
+  Preview,
   PublicForm,
   ResponsesCharts,
   ResponsesComponents,
@@ -64,6 +65,7 @@ interface Translation {
         navbar?: Navbar
         meta?: Meta
         modals?: Modals
+        preview?: Preview
         toasts?: Toasts
         settings?: Settings
         feedback?: Feedback

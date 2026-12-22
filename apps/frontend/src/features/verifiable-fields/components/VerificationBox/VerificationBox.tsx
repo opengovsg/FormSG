@@ -138,10 +138,17 @@ export const VerificationBox = ({
                   autoComplete="one-time-code"
                   autoFocus
                   {...register('otp', {
-                    required: 'OTP is required.',
+                    required: t(
+                      'features.publicForm.components.fields.verification.otp.required',
+                    ),
                     pattern: {
                       value: new RegExp(OTP_REGEX.source, 'i'),
-                      message: `Please enter a ${OTP_LENGTH} character OTP.`,
+                      message: t(
+                        'features.publicForm.components.fields.verification.otp.pattern',
+                        {
+                          otpLength: OTP_LENGTH,
+                        },
+                      ),
                     },
                   })}
                   onKeyDown={handleKeyDown}
@@ -151,10 +158,14 @@ export const VerificationBox = ({
               <Button
                 ml="0.5rem"
                 onClick={onSubmitForm}
-                aria-label="Submit OTP for verification"
+                aria-label={t(
+                  'features.publicForm.components.fields.verification.submit.ariaLabel',
+                )}
                 colorScheme={colorScheme}
               >
-                Submit
+                {t(
+                  'features.publicForm.components.fields.verification.submit.label',
+                )}
               </Button>
             </Flex>
             <FormErrorMessage>

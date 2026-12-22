@@ -76,19 +76,41 @@ const convertAttachmentAnswer = (
 }
 
 /**
- * Upper bounds on how much work one table or children answer can cause.
+ * Upper bounds on how much work one adaptV3ToV4 call can cause.
  *
- * V3 answers are loosely typed JSON, so both converters below check the
- * shape instead of trusting `length`. The limits sit far above anything the
- * form UI can produce — table rows are added one click at a time and a
- * children field holds one child with about a dozen attributes — so real
- * data never reaches them.
+ * V3 answers are loosely typed JSON, so the converters below check the
+ * shape instead of trusting `length`. The per-answer limits sit far above
+ * anything the form UI can produce — table rows are added one click at a
+ * time and a children field holds one child with at most eight MyInfo
+ * attributes — and the whole-call budget bounds the total output across
+ * every answer in the body.
  */
+export const MAX_V3_FIELDS = 1_000
 export const MAX_V3_TABLE_ROWS = 10_000
 export const MAX_V3_CHILDREN_CELLS = 10_000
+export const MAX_V3_CHILD_FIELDS = 8
+export const MAX_V3_TOTAL_CELLS = 50_000
+
+type ConversionBudget = { cells: number }
+
+const consumeBudget = (budget: ConversionBudget, cells: number): void => {
+  budget.cells += cells
+  if (budget.cells > MAX_V3_TOTAL_CELLS) {
+    throw new Error(
+      `Invalid responses: ${budget.cells} table rows and children cells exceeds ${MAX_V3_TOTAL_CELLS}`
+    )
+  }
+}
+
+const isStringRecord = (value: unknown): value is Record<string, string> =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((cell) => typeof cell === 'string')
 
 const convertTableAnswer = (
-  answer: Record<string, string>[]
+  answer: Record<string, string>[],
+  budget: ConversionBudget
 ): TableAnswerV4 => {
   if (!Array.isArray(answer)) {
     throw new Error('Invalid table answer: expected an array of rows')
@@ -98,6 +120,10 @@ const convertTableAnswer = (
       `Invalid table answer: ${answer.length} rows exceeds ${MAX_V3_TABLE_ROWS}`
     )
   }
+  if (!answer.every(isStringRecord)) {
+    throw new Error('Invalid table answer: expected rows of string values')
+  }
+  consumeBudget(budget, answer.length)
   const result: TableAnswerV4 = {}
   for (let i = 0; i < answer.length; i++) {
     const rowId = generateUUID()
@@ -106,10 +132,13 @@ const convertTableAnswer = (
   return result
 }
 
-const convertChildrenAnswer = (answer: {
-  child: string[][]
-  childFields: string[]
-}): ChildrenAnswerV4 => {
+const convertChildrenAnswer = (
+  answer: {
+    child: string[][]
+    childFields: string[]
+  },
+  budget: ConversionBudget
+): ChildrenAnswerV4 => {
   if (
     !Array.isArray(answer?.child) ||
     !Array.isArray(answer.childFields) ||
@@ -119,6 +148,19 @@ const convertChildrenAnswer = (answer: {
       'Invalid children answer: expected child and childFields arrays'
     )
   }
+  if (
+    answer.childFields.length > MAX_V3_CHILD_FIELDS ||
+    !answer.childFields.every((attr) => typeof attr === 'string')
+  ) {
+    throw new Error(
+      `Invalid children answer: expected at most ${MAX_V3_CHILD_FIELDS} childFields strings`
+    )
+  }
+  if (answer.child.some((row) => row.length > answer.childFields.length)) {
+    throw new Error(
+      'Invalid children answer: a child has more values than childFields'
+    )
+  }
   // Output size is child.length × childFields.length, so cap the product.
   const cells = answer.child.length * answer.childFields.length
   if (cells > MAX_V3_CHILDREN_CELLS) {
@@ -126,6 +168,7 @@ const convertChildrenAnswer = (answer: {
       `Invalid children answer: ${cells} cells exceeds ${MAX_V3_CHILDREN_CELLS}`
     )
   }
+  consumeBudget(budget, cells)
   const result: ChildrenAnswerV4 = {}
   for (let i = 0; i < answer.child.length; i++) {
     const childKey = `child${i}`
@@ -175,7 +218,8 @@ export const deriveQuestionFromMeta = (meta?: FormFieldMeta): string =>
 // since v3 answer types when decrypted in sdk are not well-typed, we do best-effort conversion based on field type
 const convertAnswer = (
   fieldType: FieldType,
-  answer: FormFieldsV3[string]['answer']
+  answer: FormFieldsV3[string]['answer'],
+  budget: ConversionBudget
 ): AnswerV4 => {
   if (GENERIC_STRING_FIELD_TYPES.has(fieldType)) {
     return convertStringAnswer(answer as string)
@@ -194,16 +238,15 @@ const convertAnswer = (
     case 'attachment':
       return convertAttachmentAnswer(answer)
     case 'table':
-      return convertTableAnswer(answer)
+      return convertTableAnswer(answer, budget)
     case 'children':
-      return convertChildrenAnswer(answer)
+      return convertChildrenAnswer(answer, budget)
     case 'address':
       return convertAddressAnswer(answer)
     case 'signature':
       return convertSignatureAnswer(answer)
     default:
-      // Safety fallback: coerce to string for any future field types
-      return convertStringAnswer(String(answer))
+      throw new Error(`Invalid field type: ${String(fieldType)}`)
   }
 }
 
@@ -221,9 +264,17 @@ export function adaptV3ToV4(
   const provenance: ResponseProvenance = options.provenance ?? {}
   const formFields: Record<string, FormFieldMeta> = options.formFields ?? {}
 
+  const entries = Object.entries(v3Responses)
+  if (entries.length > MAX_V3_FIELDS) {
+    throw new Error(
+      `Invalid responses: ${entries.length} fields exceeds ${MAX_V3_FIELDS}`
+    )
+  }
+
+  const budget: ConversionBudget = { cells: 0 }
   const v4Responses: FieldResponsesV4 = {}
 
-  for (const [fieldId, field] of Object.entries(v3Responses)) {
+  for (const [fieldId, field] of entries) {
     const meta = formFields[fieldId]
     const myInfo = meta?.myInfo
     const question = deriveQuestionFromMeta(meta)
@@ -231,7 +282,7 @@ export function adaptV3ToV4(
     v4Responses[fieldId] = {
       fieldType: field.fieldType,
       question,
-      answer: convertAnswer(field.fieldType, field.answer),
+      answer: convertAnswer(field.fieldType, field.answer, budget),
       provenance,
       ...(field.fieldType === 'attachment' &&
         typeof meta?.allowMultiple === 'boolean' && {

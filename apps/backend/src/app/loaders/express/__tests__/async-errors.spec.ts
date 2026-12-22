@@ -4,6 +4,7 @@ import express, {
   RequestHandler,
 } from 'express'
 import Layer from 'express/lib/router/layer'
+import { okAsync } from 'neverthrow'
 import supertest from 'supertest'
 
 import { forwardAsyncRejections } from '../async-errors'
@@ -142,6 +143,29 @@ describe('forwardAsyncRejections', () => {
 
     expect(response.status).toEqual(500)
     expect(tracedErrors).toContain(error)
+  })
+
+  it('should forward a throw inside a ResultAsync chain returned by a non-async handler', async () => {
+    const error = new TypeError('recipients.some is not a function')
+    const onUnhandledRejection = jest.fn()
+    process.on('unhandledRejection', onUnhandledRejection)
+    const app = createApp(() =>
+      okAsync(1).andThen(() => {
+        throw error
+      }),
+    )
+
+    try {
+      const response = await supertest(app).get('/')
+      await new Promise(setImmediate)
+
+      expect(response.status).toEqual(500)
+      expect(response.body).toEqual({ message: GENERIC_ERROR_MESSAGE })
+      expect(tracedErrors).toContain(error)
+      expect(onUnhandledRejection).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', onUnhandledRejection)
+    }
   })
 
   it('should not wrap dispatch again when applied twice', () => {

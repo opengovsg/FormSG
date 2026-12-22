@@ -27,6 +27,7 @@ const InnerVerifiableEmailField = ({
   disableRequiredValidation,
   ...formContainerProps
 }: VerifiableEmailFieldProps): JSX.Element => {
+  const { t } = useTranslation()
   const { handleInputChange, handleVfnButtonClick, hasSignature } =
     useVerifiableField()
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -39,10 +40,14 @@ const InnerVerifiableEmailField = ({
 
   const a11yLabel = useMemo(() => {
     if (hasSignature) {
-      return 'This input field has been successfully verified.'
+      return t(
+        'features.publicForm.components.fields.verification.emailField.verified',
+      )
     }
-    return 'This is an input field which requires verification. After entering your email address, please click on the Verify button. You will receive a one-time password, which you can enter in the verification input field.'
-  }, [hasSignature])
+    return t(
+      'features.publicForm.components.fields.verification.emailField.requiresVerification',
+    )
+  }, [hasSignature, t])
   return (
     <VerifiableFieldContainer schema={schema} {...formContainerProps}>
       <Box w="100%">

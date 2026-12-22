@@ -20,6 +20,8 @@ export const enSG = {
   describePaymentReceipt:
     'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
   recipients: 'Recipients',
+  emailModeDescription:
+    "Make sure these inboxes can handle this form's classification and sensitivity.",
   completionRecipients: 'Completion email recipients',
   retryRecipients: 'Retry saving recipients',
   sendConfirmation: 'Send acknowledgement email',

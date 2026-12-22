@@ -14,6 +14,7 @@ export interface Webhooks extends HasTitle {
   input: {
     label: string
     description: string
+    invalidUrl: string
   }
   retry: {
     label: string
