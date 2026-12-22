@@ -89,6 +89,7 @@ functions:
     # https://www.serverless.com/framework/docs/providers/aws/guide/serverless.yml/#provisioned-concurrency
     # 1 for staging environments, 5 for prod
     provisionedConcurrency: ${param:provisionedConcurrency}
+    reservedConcurrency: 100
   scanner:
     handler: dist/index.handler
     # Explicit name so it is independent of the function key, and shaped like
@@ -101,6 +102,7 @@ functions:
     timeout: 300
     memorySize: 128
     provisionedConcurrency: ${param:provisionedConcurrency}
+    reservedConcurrency: 100
 
 plugins:
   # required so that env variables are loaded in functions

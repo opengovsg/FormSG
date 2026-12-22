@@ -1,5 +1,4 @@
 import JSZip from 'jszip'
-import flattenDeep from 'lodash/flattenDeep'
 import uniq from 'lodash/uniq'
 
 // Note: Guide should be updated if the list of valid extensions is changed.
@@ -162,14 +161,94 @@ export const createZipBudget = (): ZipBudget => ({
   unzippedBytes: 0,
 })
 
+const EOCD_SIGNATURE = 0x06054b50
+const EOCD_LENGTH = 22
+const MAX_ZIP_COMMENT_LENGTH = 0xffff
+const CENTRAL_FILE_HEADER_SIGNATURE = 0x02014b50
+const CENTRAL_FILE_HEADER_LENGTH = 46
+
+export type ZipDirectoryStats = {
+  totalEntries: number
+  cdSize: number
+  cdOffset: number
+  eocdOffset: number
+}
+
+export const readZipDirectoryStats = (bytes: Uint8Array): ZipDirectoryStats => {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const scanEnd = Math.max(
+    0,
+    bytes.length - EOCD_LENGTH - MAX_ZIP_COMMENT_LENGTH,
+  )
+  for (
+    let eocdOffset = bytes.length - EOCD_LENGTH;
+    eocdOffset >= scanEnd;
+    eocdOffset--
+  ) {
+    if (view.getUint32(eocdOffset, true) !== EOCD_SIGNATURE) continue
+    const totalEntries = view.getUint16(eocdOffset + 10, true)
+    const cdSize = view.getUint32(eocdOffset + 12, true)
+    const cdOffset = view.getUint32(eocdOffset + 16, true)
+    if (
+      totalEntries === 0xffff ||
+      cdSize === 0xffffffff ||
+      cdOffset === 0xffffffff
+    ) {
+      throw new Error('Zip64 files are not supported')
+    }
+    if (cdOffset + cdSize !== eocdOffset) {
+      throw new Error('Zip file central directory is malformed')
+    }
+    return { totalEntries, cdSize, cdOffset, eocdOffset }
+  }
+  throw new Error('Zip file has no end of central directory record')
+}
+
+export const countZipDirectoryRecords = (
+  bytes: Uint8Array,
+  limit: number,
+): number => {
+  const { totalEntries, cdOffset, eocdOffset } = readZipDirectoryStats(bytes)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let count = 0
+  let offset = cdOffset
+  while (
+    count <= limit &&
+    offset + CENTRAL_FILE_HEADER_LENGTH <= eocdOffset &&
+    view.getUint32(offset, true) === CENTRAL_FILE_HEADER_SIGNATURE
+  ) {
+    count += 1
+    offset +=
+      CENTRAL_FILE_HEADER_LENGTH +
+      view.getUint16(offset + 28, true) +
+      view.getUint16(offset + 30, true) +
+      view.getUint16(offset + 32, true)
+  }
+  return Math.max(totalEntries, count)
+}
+
+const toBytes = (file: Blob | Uint8Array): Promise<Uint8Array> =>
+  file instanceof Uint8Array
+    ? Promise.resolve(file)
+    : new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () =>
+          resolve(new Uint8Array(reader.result as ArrayBuffer))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsArrayBuffer(file)
+      })
+
 export const getInvalidFileExtensionsInZip = (
   file: Blob | Buffer,
-  budget = createZipBudget(),
+  budget: ZipBudget,
 ): Promise<string[]> => {
   const unzipWithinLimit = (
     fileEntry: JSZip.JSZipObject,
   ): Promise<Uint8Array> =>
     new Promise((resolve, reject) => {
+      if (budget.unzippedBytes > MAX_ZIP_UNZIPPED_BYTES) {
+        return reject(new Error('Zip file is too large when unzipped'))
+      }
       const chunks: Uint8Array[] = []
       let entryBytes = 0
       const stream = (
@@ -208,29 +287,33 @@ export const getInvalidFileExtensionsInZip = (
     if (depth > MAX_ZIP_NESTING_DEPTH) {
       throw new Error('Zip file nesting is too deep')
     }
-    const zip = await JSZip.loadAsync(file)
-    const fileEntries = zip.filter((_relativePath, fileEntry) => !fileEntry.dir)
-    budget.entryCount += fileEntries.length
+    const bytes = await toBytes(file)
+    budget.entryCount += countZipDirectoryRecords(
+      bytes,
+      MAX_ZIP_ENTRY_COUNT - budget.entryCount,
+    )
     if (budget.entryCount > MAX_ZIP_ENTRY_COUNT) {
       throw new Error('Zip file has too many entries')
     }
-    const invalidFileExtensions: (string | string[] | Promise<string[]>)[] = []
-    fileEntries.forEach((fileEntry) => {
+    const zip = await JSZip.loadAsync(bytes)
+    const fileEntries = zip.filter((_relativePath, fileEntry) => !fileEntry.dir)
+    const invalidFileExtensions: string[] = []
+    const nestedZips: JSZip.JSZipObject[] = []
+    for (const fileEntry of fileEntries) {
       const fileExt = getFileExtension(fileEntry.name)
       if (isInvalidFileExtension(fileExt)) {
-        return invalidFileExtensions.push(fileExt)
+        invalidFileExtensions.push(fileExt)
+      } else if (fileExt === '.zip') {
+        nestedZips.push(fileEntry)
       }
-      if (fileExt === '.zip') {
-        return invalidFileExtensions.push(
-          unzipWithinLimit(fileEntry).then((nested) =>
-            checkZipForInvalidFiles(nested, depth + 1),
-          ),
-        )
-      }
-    })
-
-    const results = await Promise.all(invalidFileExtensions)
-    return uniq(flattenDeep(results))
+    }
+    for (const fileEntry of nestedZips) {
+      const nested = await unzipWithinLimit(fileEntry)
+      invalidFileExtensions.push(
+        ...(await checkZipForInvalidFiles(nested, depth + 1)),
+      )
+    }
+    return uniq(invalidFileExtensions)
   }
   return checkZipForInvalidFiles(file, 0)
 }

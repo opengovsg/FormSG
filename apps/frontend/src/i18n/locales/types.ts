@@ -13,8 +13,10 @@ import { ValidationConstants } from './constants'
 import {
   AdminForbiddenError,
   App,
+  Assistance,
   Collaborator,
   Common,
+  CommonMutations,
   EmergencyContact,
   FeatureTour,
   Feedback,
@@ -70,6 +72,8 @@ interface Translation {
         share?: Share
         featureTour?: FeatureTour
         collaborator?: Collaborator
+        assistance?: Assistance
+        commonMutations?: CommonMutations
         template?: Template
         responses?: {
           charts?: ResponsesCharts
