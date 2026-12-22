@@ -1,6 +1,7 @@
 import { Template } from '.'
 
 export const enSG: Template = {
+  formPreview: 'Form Preview',
   documentTitle: 'FormSG',
   previewLabel: 'Template Preview',
   useTemplate: 'Use this template',

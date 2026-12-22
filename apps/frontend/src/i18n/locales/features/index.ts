@@ -1,6 +1,8 @@
 export { type AdminForbiddenError } from './admin-forbidden-error'
 export {
+  type Assistance,
   type Collaborator,
+  type CommonMutations,
   type FeatureTour,
   type Feedback,
   type Fields,

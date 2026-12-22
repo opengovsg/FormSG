@@ -186,7 +186,7 @@ export const PreviewFormBanner = ({
               <Text textStyle="subhead-3">
                 {isTemplate
                   ? t('features.adminForm.template.previewLabel')
-                  : 'Form Preview'}
+                  : t('features.adminForm.template.formPreview')}
               </Text>
             </Flex>
             {isTemplate ? null : <PreviewStepSelect isSticky={isSticky} />}
