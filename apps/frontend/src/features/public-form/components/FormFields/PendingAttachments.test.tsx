@@ -247,6 +247,7 @@ describe('submitting while an attachment is still processing', () => {
     resolveCompression(new Blob([], { type: 'image/jpeg' }))
 
     await screen.findByText(/there was an issue processing your image/i)
+    await screen.findByText(/your form wasn't submitted/i)
     await waitFor(() => expect(submitButton).toBeEnabled())
     expect(onSubmit).not.toHaveBeenCalled()
   })

@@ -1065,7 +1065,15 @@ export const PublicFormProvider = ({
   })
 
   const onSaveDraft = async () => {
-    if (!(await commonFormValues.attachmentWork.waitForAll())) return
+    if (!(await commonFormValues.attachmentWork.waitForAll())) {
+      toast({
+        status: 'danger',
+        description: t(
+          'features.publicForm.components.saveDraft.toast.attachmentFailed',
+        ),
+      })
+      return
+    }
     // Used to track save draft usage
     datadogLogs.logger.info('Save draft used', {
       meta: {

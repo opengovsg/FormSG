@@ -19,6 +19,7 @@ import {
 } from 'formsg-shared/types'
 
 import { useIsMobile } from '~hooks/useIsMobile'
+import { useToast } from '~hooks/useToast'
 import { getValueInSelectedLanguage } from '~utils/multiLanguage'
 import Button, { ButtonProps } from '~components/Button'
 import InlineMessage from '~components/InlineMessage'
@@ -87,6 +88,7 @@ export const PublicFormSubmitButton = ({
   const { isSaveDraftEnabled } = usePublicFormContext()
 
   const isMobile = useIsMobile()
+  const toast = useToast({ isClosable: true, status: 'danger' })
   const { isSubmitting } = useFormState()
   const formInputs = useWatch<FormFieldValues>({}) as FormFieldValues
   const {
@@ -168,7 +170,14 @@ export const PublicFormSubmitButton = ({
   ) => {
     setIsWaitingForAttachments(true)
     try {
-      if (!(await attachmentWork.waitForAll())) return
+      if (!(await attachmentWork.waitForAll())) {
+        toast({
+          description: t(
+            'features.publicForm.components.submitButton.toast.attachmentFailed',
+          ),
+        })
+        return
+      }
     } finally {
       setIsWaitingForAttachments(false)
     }

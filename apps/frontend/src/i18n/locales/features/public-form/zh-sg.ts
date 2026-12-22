@@ -14,6 +14,10 @@ export const zhSG = {
     submitButton: {
       preventSubmission: '已禁用提交',
       submitNow: '立即提交',
+      toast: {
+        attachmentFailed:
+          '有文件无法处理，因此您的表格未提交。请检查附件后重试。',
+      },
     },
   },
 }

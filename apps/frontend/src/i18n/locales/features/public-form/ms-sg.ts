@@ -14,6 +14,10 @@ export const msSG = {
     submitButton: {
       preventSubmission: 'Penyerahan dinyahdayakan',
       submitNow: 'Serah sekarang',
+      toast: {
+        attachmentFailed:
+          'Borang anda tidak diserahkan kerana terdapat fail yang tidak dapat diproses. Semak lampiran anda dan cuba lagi.',
+      },
     },
   },
 }

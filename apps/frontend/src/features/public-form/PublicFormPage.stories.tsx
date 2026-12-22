@@ -2,6 +2,7 @@ import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { MB } from 'formsg-shared/constants/file'
 import { DateString, ErrorCode, Language } from 'formsg-shared/types'
 import { BasicField } from 'formsg-shared/types/field'
 import {
@@ -1091,6 +1092,37 @@ WithSaveDraftEnabledWaitsForAttachmentProcessing.play = async () => {
       storeName: SAVE_DRAFT_INDEXEDDB_STORE_NAME,
     })
   }
+}
+
+export const WithSaveDraftEnabledAttachmentFails = Template.bind({})
+WithSaveDraftEnabledAttachmentFails.parameters = WithSaveDraftEnabled.parameters
+WithSaveDraftEnabledAttachmentFails.play = async () => {
+  const screen = within(document.body)
+  // Over the field's 1 MB limit, and unreadable once Save draft is clicked.
+  const photo = new File([new Uint8Array(1.5 * MB)], 'photo.jpg', {
+    type: 'image/jpeg',
+  })
+  let failRead!: (error: Error) => void
+  photo.arrayBuffer = () =>
+    new Promise((_, reject) => {
+      failRead = reject
+    })
+
+  await userEvent.upload(await screen.findByTestId(ATTACHMENT_FIELD_ID), photo)
+  await screen.findByText('Processing files…')
+  const saveDraftButton = screen
+    .getAllByRole('button', { name: 'Save a draft' })
+    .find((button) => !button.closest('.chakra-slide')) as HTMLElement
+  await userEvent.click(saveDraftButton)
+  failRead(new Error('unreadable'))
+
+  await waitFor(() =>
+    expect(document.body).toHaveTextContent(/Your draft wasn't saved/),
+  )
+  await expect(document.body).toHaveTextContent(
+    /There was an issue processing your image/,
+  )
+  await expect(document.body).not.toHaveTextContent(/Draft saved\./)
 }
 
 export const WithSaveDraftEnabledPersistsPrefilledFields = Template.bind({})

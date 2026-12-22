@@ -123,6 +123,9 @@ export interface PublicForm {
       preventSubmission: string
       proceedToPay: string
       submitNow: string
+      toast: {
+        attachmentFailed: string
+      }
     }
     saveDraft: {
       toast: {
@@ -130,6 +133,7 @@ export interface PublicForm {
         restoredAllFields: string
         restoredOnlyUnchangedFields: string
         previewNoDraftSaved: string
+        attachmentFailed: string
       }
       tooltip: {
         default: string
