@@ -70,8 +70,16 @@ const fieldResponsesV3ToLogicFieldResponseTransformer = (
 ): Result<LogicFieldResponse[], ProcessingError> =>
   Result.combine(
     form_fields.map((ff) => {
-      const input = submission[ff._id]?.answer
+      const response = submission[ff._id]
+      const input = response?.answer
       if (!input) return ok(null)
+      // Logic reads the answer as the form field's type, before field
+      // validation compares the two types.
+      if (response.fieldType !== ff.fieldType) {
+        return err(
+          new ProcessingError('Response field type does not match form field'),
+        )
+      }
       const fieldTypeAndInput = {
         fieldType: ff.fieldType,
         input,
