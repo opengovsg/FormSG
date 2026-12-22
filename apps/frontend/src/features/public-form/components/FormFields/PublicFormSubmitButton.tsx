@@ -5,6 +5,7 @@ import {
   Flex,
   Stack,
   Text,
+  useCallbackRef,
   useDisclosure,
   VisuallyHidden,
 } from '@chakra-ui/react'
@@ -98,21 +99,6 @@ export const PublicFormSubmitButton = ({
     setHasSingleSubmissionValidationError,
   } = usePublicFormContext()
 
-  // react-hook-form snapshots the values when the handler runs, so a drop
-  // that is still being compressed or cloned would be left out. A failed
-  // drop has already set its field error, so stop without re-validating.
-  const afterAttachmentsSettle =
-    <Args extends unknown[]>(handler: (...args: Args) => unknown) =>
-    async (...args: Args) => {
-      setIsWaitingForAttachments(true)
-      try {
-        if (!(await attachmentWork.waitForAll())) return
-      } finally {
-        setIsWaitingForAttachments(false)
-      }
-      return handler(...args)
-    }
-
   // True when we're in template preview mode and a handler was passed in.
   // In that case the submit button should look fully active and its click
   // should open the "this is a template preview" modal instead of submitting.
@@ -160,6 +146,33 @@ export const PublicFormSubmitButton = ({
       }
       onPaymentsModalOpen()
     }
+  }
+
+  // The form stays editable while we wait for attachments, so run the action
+  // from the latest render, not the one that was clicked.
+  const latestSubmitAction = useCallbackRef<
+    MouseEventHandler<HTMLButtonElement>
+  >(
+    preventSubmissionLogic
+      ? undefined
+      : isPaymentEnabled && !isPreview
+        ? checkBeforeOpen
+        : onSubmit,
+  )
+
+  // react-hook-form snapshots the values when the action runs, so a drop that
+  // is still being compressed or cloned would be left out. Running it after a
+  // failed drop would clear that field's error, so stop there instead.
+  const handleSubmitClick: MouseEventHandler<HTMLButtonElement> = async (
+    event,
+  ) => {
+    setIsWaitingForAttachments(true)
+    try {
+      if (!(await attachmentWork.waitForAll())) return
+    } finally {
+      setIsWaitingForAttachments(false)
+    }
+    latestSubmitAction(event)
   }
 
   const isSingleSubmissionOnlyModalOpen = hasSingleSubmissionValidationError
@@ -210,11 +223,7 @@ export const PublicFormSubmitButton = ({
             'features.publicForm.components.submitButton.loadingText',
           )}
           onClick={
-            isPaymentEnabled && !isPreview
-              ? afterAttachmentsSettle(checkBeforeOpen)
-              : isTemplatePreview
-                ? onTemplatePreviewSubmitClick
-                : onSubmit && afterAttachmentsSettle(onSubmit)
+            isTemplatePreview ? onTemplatePreviewSubmitClick : handleSubmitClick
           }
         >
           <VisuallyHidden>

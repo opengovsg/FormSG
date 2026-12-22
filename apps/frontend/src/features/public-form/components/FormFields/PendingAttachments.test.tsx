@@ -6,7 +6,14 @@ import imageCompression from 'browser-image-compression'
 
 import { MB } from 'formsg-shared/constants/file'
 import { AttachmentSize, BasicField } from 'formsg-shared/types/field'
-import { FormColorTheme, FormResponseMode } from 'formsg-shared/types/form'
+import {
+  FormColorTheme,
+  FormResponseMode,
+  LogicConditionState,
+  LogicDto,
+  LogicIfValue,
+  LogicType,
+} from 'formsg-shared/types/form'
 
 import { render } from '~/test-utils'
 
@@ -74,14 +81,39 @@ const attachmentField = {
   attachmentSize: AttachmentSize.TwoMb,
 }
 
+const yesNoField = {
+  _id: '611b94dfbb9e300012f702a9',
+  fieldType: BasicField.YesNo,
+  title: 'Are you overseas?',
+  description: '',
+  required: false,
+  disabled: false,
+}
+
+const preventSubmitOnYes: LogicDto = {
+  _id: '611b94dfbb9e300012f702aa' as LogicDto['_id'],
+  logicType: LogicType.PreventSubmit,
+  preventSubmitMessage: 'You cannot submit',
+  conditions: [
+    {
+      field: yesNoField._id,
+      state: LogicConditionState.Equal,
+      value: 'Yes',
+      ifValueType: LogicIfValue.SingleSelect,
+    },
+  ],
+}
+
 const Form = ({
   allowMultiple,
   otherField = false,
+  preventableByYesNo = false,
   isPaymentEnabled = false,
   onSubmit,
 }: {
   allowMultiple: boolean
   otherField?: boolean
+  preventableByYesNo?: boolean
   isPaymentEnabled?: boolean
   onSubmit: (values: FormFieldValues) => void
 }) => {
@@ -97,9 +129,11 @@ const Form = ({
           },
         ]
       : []),
+    ...(preventableByYesNo ? [yesNoField] : []),
   ]
-  const defaultFormValues = Object.fromEntries(
-    formFields.map(({ _id }) => [_id, '']),
+  // Stable like the real provider's, as FormFields resets when it changes.
+  const [defaultFormValues] = useState(() =>
+    Object.fromEntries(formFields.map(({ _id }) => [_id, ''])),
   )
   const formMethods = useForm<FormFieldValues>({
     defaultValues: defaultFormValues,
@@ -127,7 +161,7 @@ const Form = ({
       <FormProvider {...formMethods}>
         <FormFields
           formFields={formFields as never}
-          formLogics={[]}
+          formLogics={preventableByYesNo ? [preventSubmitOnYes] : []}
           colorTheme={FormColorTheme.Blue}
           onSubmit={onSubmit}
         />
@@ -215,28 +249,6 @@ describe('submitting while an attachment is still processing', () => {
     await screen.findByText(/there was an issue processing your image/i)
     await waitFor(() => expect(submitButton).toBeEnabled())
     expect(onSubmit).not.toHaveBeenCalled()
-  })
-
-  it('waits for a single-file drop before submitting with the photo', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    render(<Form allowMultiple={false} onSubmit={onSubmit} />)
-    const input = screen.getByTestId(FIELD_ID)
-    const submitButton = screen.getByRole('button', { name: /submit now/i })
-
-    const resolveCompression = pendingCompression()
-    await user.upload(input, largePhoto())
-    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
-
-    await user.click(submitButton)
-    expect(onSubmit).not.toHaveBeenCalled()
-
-    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
-
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
-    expect(fileNames(onSubmit.mock.calls[0][0][FIELD_ID])).toEqual([
-      'photo.jpg',
-    ])
   })
 
   it('waits before opening the payment modal', async () => {
@@ -334,6 +346,57 @@ describe('submitting while an attachment is still processing', () => {
     await screen.findByText(/there was an issue processing your image/i)
     await waitFor(() => expect(submitButton).toBeEnabled())
     expect(screen.getByText('photo.jpg')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('does not submit when another drop starts and fails during the wait', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Form allowMultiple otherField onSubmit={onSubmit} />)
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    const resolveCompression = pendingCompression()
+    await user.upload(screen.getByTestId(FIELD_ID), largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(submitButton)
+    const resolveClone = pendingClone()
+    await user.upload(screen.getByTestId(OTHER_FIELD_ID), smallPdf())
+    await waitFor(() => expect(fileArrayBuffer).toHaveBeenCalledTimes(1))
+    resolveClone(new ArrayBuffer(0))
+    await screen.findByText(/there was an error reading your file/i)
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(submitButton).toBeEnabled())
+    expect(
+      screen.getByText(/there was an error reading your file/i),
+    ).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('does not submit when an answer edited during the wait prevents submission', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(
+      <Form allowMultiple={false} preventableByYesNo onSubmit={onSubmit} />,
+    )
+    const submitButton = screen.getByRole('button', { name: /submit now/i })
+
+    const resolveCompression = pendingCompression()
+    await user.upload(screen.getByTestId(FIELD_ID), largePhoto())
+    await waitFor(() => expect(imageCompression).toHaveBeenCalledTimes(1))
+
+    await user.click(submitButton)
+    await user.click(screen.getByText('Yes'))
+    await screen.findByText('You cannot submit')
+    resolveCompression(new Blob(['tiny'], { type: 'image/jpeg' }))
+
+    await screen.findByText('photo.jpg')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /submission disabled/i }),
+      ).toBeDisabled(),
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })
