@@ -55,6 +55,7 @@ import {
   validateMultirespondentSubmission,
   validateMultirespondentSubmissionParams,
   validatePaymentSubmission,
+  validateUpdateMultirespondentSubmissionParams,
   verifyLoginIdentityAnswers,
   verifyMyInfoHashes,
 } from '../multirespondent-submission.middleware'
@@ -348,6 +349,28 @@ describe('Multirespondent Submission Middleware', () => {
 
       expect(await runValidator(body)).toBeFalsy()
       expect(body.responses[id].answer).toEqual(answer)
+    })
+
+    it('rejects a malformed answer when updating a submission', async () => {
+      const body = {
+        version: 4,
+        submissionSecretKey: 'key',
+        responses: {
+          [new ObjectId().toHexString()]: {
+            fieldType: BasicField.Children,
+            answer: null,
+          },
+        },
+      }
+      const error = await new Promise((resolve) =>
+        validateUpdateMultirespondentSubmissionParams(
+          { body, method: 'PUT', headers: {}, query: {}, params: {} } as any,
+          {} as any,
+          resolve as any,
+        ),
+      )
+
+      expect(error).toBeTruthy()
     })
 
     it('accepts a payment amount below the global minimum, which is enforced in the controller where global_min_amount_override applies', async () => {

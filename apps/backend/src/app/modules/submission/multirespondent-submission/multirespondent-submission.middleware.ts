@@ -1,4 +1,8 @@
-import type { FieldResponsesV4, FieldResponseV4 } from '@opengovsg/formsg-sdk'
+import {
+  ADDRESS_SUBFIELD_KEYS,
+  type FieldResponsesV4,
+  type FieldResponseV4,
+} from '@opengovsg/formsg-sdk'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
@@ -148,35 +152,38 @@ const answerEntriesSchema = Joi.object().pattern(
   Joi.object({ value: Joi.object().required() }).unknown(),
 )
 
-const addressSubFieldSchema = Joi.object().required()
+const addressAnswerSchema = Joi.object(
+  Object.fromEntries(
+    ADDRESS_SUBFIELD_KEYS.map((key) => [key, Joi.object().required()]),
+  ),
+).unknown()
+
+const stringAnswerSchema = Joi.object({
+  value: Joi.string().allow('').required(),
+  signature: Joi.string().allow('', null),
+}).unknown()
 
 /**
- * Checks only that the containers adaptV4ToV3 reads from are present. Answer
- * values are left to field validation, which knows the form field.
+ * Checks only the shape that adaptV4ToV3, form logic and field validation read
+ * without checking. Whether a value is valid is left to field validation, which
+ * knows the form field.
  */
 const answerSchema = Joi.when('fieldType', {
   switch: [
-    // scanAndRetrieveAttachments checks attachment answers.
+    // addAttachmentToResponses has already checked attachment answers.
     { is: BasicField.Attachment, then: Joi.required() },
     {
       is: Joi.valid(BasicField.Table, BasicField.Children).required(),
       then: answerEntriesSchema.required(),
     },
+    { is: BasicField.Address, then: addressAnswerSchema.required() },
+    // Field validation checks that these values are arrays.
     {
-      is: BasicField.Address,
-      then: Joi.object({
-        postalCode: addressSubFieldSchema,
-        blockNumber: addressSubFieldSchema,
-        streetName: addressSubFieldSchema,
-        buildingName: addressSubFieldSchema,
-        levelNumber: addressSubFieldSchema,
-        unitNumber: addressSubFieldSchema,
-      })
-        .unknown()
-        .required(),
+      is: Joi.valid(BasicField.Checkbox, BasicField.Signature).required(),
+      then: Joi.object().required(),
     },
   ],
-  otherwise: Joi.object().required(),
+  otherwise: stringAnswerSchema.required(),
 })
 
 const multirespondentSubmissionBodySchema = Joi.object({

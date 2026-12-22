@@ -109,8 +109,9 @@ describe('POST /forms/:formId/submissions/multirespondent', () => {
   )
 
   const submitAnswer = async (fieldType: BasicField, answer: unknown) => {
-    const field = generateDefaultField(BasicField.ShortText, {
+    const field = generateDefaultField(fieldType, {
       _id: String(new ObjectId()),
+      required: false,
     })
     const { form } = await dbHandler.insertMultirespondentForm({
       formOptions: { status: FormStatus.Public, form_fields: [field] },
@@ -140,6 +141,17 @@ describe('POST /forms/:formId/submissions/multirespondent', () => {
     [BasicField.Children, null],
     [BasicField.Children, { child0: null }],
     [BasicField.Children, { child0: { value: null } }],
+    ...[
+      BasicField.Email,
+      BasicField.Mobile,
+      BasicField.Radio,
+      BasicField.YesNo,
+    ].flatMap((fieldType): [BasicField, unknown][] => [
+      [fieldType, {}],
+      [fieldType, { value: null }],
+      [fieldType, { value: 5 }],
+    ]),
+    [BasicField.Email, { value: '', signature: 5 }],
   ])(
     'should return 400 when the %s answer is %j',
     async (fieldType, answer) => {
