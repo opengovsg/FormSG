@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { BiChevronDown } from 'react-icons/bi'
 import {
   Box,
   Flex,
+  Icon,
   Popover,
   PopoverBody,
   PopoverContent,
@@ -11,16 +11,28 @@ import {
 
 import { FormStatus } from 'formsg-shared/types'
 
+import { BxsChevronDown } from '~assets/icons/BxsChevronDown'
+import { BxsChevronUp } from '~assets/icons/BxsChevronUp'
+import Badge from '~components/Badge'
 import Button from '~components/Button'
 import Tooltip from '~components/Tooltip'
 
 import { FormStatusToggle } from '~features/admin-form/settings/components/FormStatusToggle'
-import { FormStatusLabel } from '~features/workspace/components/WorkspaceFormRow/FormStatusLabel'
 
 interface NavbarFormStatusProps {
   formId: string
   status: FormStatus
   viewOnly: boolean
+}
+
+const FormStatusBadge = ({ status }: { status: FormStatus }) => {
+  const { t } = useTranslation()
+  const isOpen = status === FormStatus.Public
+  return (
+    <Badge variant="subtle" colorScheme={isOpen ? 'success' : 'neutral'}>
+      {t(`features.common.formStatus.${isOpen ? 'open' : 'closed'}`)}
+    </Badge>
+  )
 }
 
 export const NavbarFormStatus = ({
@@ -32,8 +44,8 @@ export const NavbarFormStatus = ({
 
   if (viewOnly) {
     return (
-      <Flex align="center" px="0.5rem">
-        <FormStatusLabel status={status} />
+      <Flex align="center">
+        <FormStatusBadge status={status} />
       </Flex>
     )
   }
@@ -42,18 +54,26 @@ export const NavbarFormStatus = ({
     // The secret key dialog lives inside the switch and takes focus, which
     // closes the popover. Keeping the content mounted keeps the dialog open.
     <Popover placement="bottom-end" isLazy lazyBehavior="keepMounted">
-      {({ onClose }) => (
+      {({ isOpen, onClose }) => (
         <>
           {/* Box keeps the tooltip and the popover from fighting over one ref. */}
           <Tooltip label={t('features.adminForm.navbar.formStatus.tooltip')}>
             <Box>
               <PopoverTrigger>
                 <Button
-                  variant="outline"
+                  variant="clear"
                   colorScheme="secondary"
-                  rightIcon={<BiChevronDown fontSize="1.25rem" />}
+                  px="0.5rem"
+                  iconSpacing="0.25rem"
+                  isActive={isOpen}
+                  rightIcon={
+                    <Icon
+                      as={isOpen ? BxsChevronUp : BxsChevronDown}
+                      fontSize="1.25rem"
+                    />
+                  }
                 >
-                  <FormStatusLabel status={status} />
+                  <FormStatusBadge status={status} />
                 </Button>
               </PopoverTrigger>
             </Box>
