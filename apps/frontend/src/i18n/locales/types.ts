@@ -4,6 +4,7 @@ import {
   Calendar,
   DatePicker,
   EmailSourceInput,
+  MultiDropdownItem,
   Pagination,
   SecretKeyVerificationInput,
 } from './components'
@@ -97,6 +98,7 @@ interface Translation {
       calendar?: Calendar
       datePicker?: DatePicker
       emailSourceInput?: EmailSourceInput
+      multiDropdownItem?: MultiDropdownItem
       pagination?: Pagination
       secretKeyVerificationInput?: SecretKeyVerificationInput
     }
