@@ -14,6 +14,7 @@ import {
   AdminForbiddenError,
   App,
   Assistance,
+  Billing,
   Collaborator,
   Common,
   CommonMutations,
@@ -92,6 +93,7 @@ interface Translation {
       login?: Login
       workspace?: Workspace
       user?: {
+        billing: Billing
         emergencyContact: EmergencyContact
         transferOwnership: TransferOwnership
       }
