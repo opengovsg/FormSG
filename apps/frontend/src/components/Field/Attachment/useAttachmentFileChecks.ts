@@ -96,6 +96,7 @@ export const useAttachmentFileChecks = ({
         compressTo &&
         file.size > compressTo
       ) {
+        // Patched (see patches/) to reject on unreadable EXIF instead of never settling.
         const blob = await imageCompression(file, {
           maxSizeMB: compressTo / MB,
           maxWidthOrHeight: 1440,
