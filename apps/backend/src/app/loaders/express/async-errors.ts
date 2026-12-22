@@ -7,15 +7,18 @@ type Marked<F> = F & { [FORWARDS_REJECTIONS]?: true }
 type Handler = Marked<(...args: unknown[]) => unknown>
 type Dispatch = Marked<(this: Layer, ...args: unknown[]) => unknown>
 
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  typeof (value as PromiseLike<unknown> | null)?.then === 'function'
+
 const withRejectionForwarding = (handle: Handler): Handler => {
   if (handle[FORWARDS_REJECTIONS]) {
     return handle
   }
   const forwarding: Handler = function (this: unknown, ...args: unknown[]) {
     const result = handle.apply(this, args)
-    if (result instanceof Promise) {
+    if (isThenable(result)) {
       const next = args[args.length - 1] as NextFunction
-      result.then(undefined, (error: unknown) =>
+      Promise.resolve(result).then(undefined, (error: unknown) =>
         next(error || new Error('Rejected promise')),
       )
     }

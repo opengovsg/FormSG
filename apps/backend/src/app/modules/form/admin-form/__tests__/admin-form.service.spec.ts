@@ -4439,6 +4439,40 @@ describe('admin-form.service', () => {
         )
       })
 
+      it('should return error if some recipients value is not an array', async () => {
+        // Arrange
+        const mockForm = {
+          _id: 'formId',
+          form_fields: [
+            {
+              _id: 'fieldId',
+              fieldType: BasicField.Dropdown,
+              fieldOptions: ['option1'],
+            },
+          ],
+          updateFormFieldById: jest.fn(),
+        } as unknown as IPopulatedForm
+
+        const nonArrayRecipientsMap = {
+          option1: 'test@example.com',
+        } as unknown as Record<string, string[]>
+
+        // Act
+        const result = await AdminFormService.updateOptionsToRecipientsMap(
+          mockForm,
+          'fieldId',
+          nonArrayRecipientsMap,
+          ['option1'],
+        )
+
+        // Assert
+        expect(result.isErr()).toBe(true)
+        expect(result._unsafeUnwrapErr().message).toBe(
+          CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
+        )
+        expect(mockForm.updateFormFieldById).not.toHaveBeenCalled()
+      })
+
       it('should return error if some recipients are invalid emails', async () => {
         // Arrange
         const mockForm = {
