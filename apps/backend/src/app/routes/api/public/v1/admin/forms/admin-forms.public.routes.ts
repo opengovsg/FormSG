@@ -6,7 +6,12 @@ import * as AdminFormController from '../../../../../../modules/form/admin-form/
 import * as SubmissionController from '../../../../../../modules/submission/submission.controller'
 import { limitRate } from '../../../../../../utils/limit-rate'
 
+import { AdminFormsTablesPublicRouter } from './admin-forms.tables.public.routes'
+
 export const AdminFormsPublicRouter = Router()
+
+// Has its own authentication, which only accepts platform keys.
+AdminFormsPublicRouter.use(AdminFormsTablesPublicRouter)
 
 // All routes in this handler should be protected by authentication.
 AdminFormsPublicRouter.use(authenticateApiKeyAndPlatform)

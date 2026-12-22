@@ -306,7 +306,7 @@ export const isPlatformApiUser: ControllerHandler<
     })
 }
 
-const validatePlatformUserEmailParams = celebrate({
+export const validatePlatformUserEmailParams = celebrate({
   [Segments.BODY]: Joi.object({
     userEmail: Joi.string().email().optional(),
   }).unknown(true),
