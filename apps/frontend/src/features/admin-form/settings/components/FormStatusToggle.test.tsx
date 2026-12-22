@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from 'react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ChakraProvider } from '@chakra-ui/react'
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { composeStories } from '@storybook/react-vite'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
+  FormArchiveStatus,
   FormAuthType,
   FormResponseMode,
   FormStatus,
@@ -115,4 +118,40 @@ it('opens the affected workflow step from Share when its login cannot fill a fie
     openWorkflowTab: true,
     stepId: 'affected',
   })
+})
+
+it('shows an archived form as closed with the switch off and disabled', async () => {
+  const form = createMockForm({
+    status: FormStatus.Public,
+    responseMode: FormResponseMode.Multirespondent,
+    archiveMetadata: {
+      status: FormArchiveStatus.Pending,
+      lastModifiedAt: '2026-12-22T00:00:00.000Z',
+    },
+  } as never).form
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  })
+  client.setQueryData(adminFormKeys.id(form._id), form)
+  client.setQueryData(adminFormSettingsKeys.id(form._id), form)
+  const growthbook = new GrowthBook({
+    features: { [featureFlags.inactiveFormArchive]: { defaultValue: true } },
+  })
+  const router = createMemoryRouter([
+    { path: '/', element: <FormStatusToggle formId={form._id} /> },
+  ])
+  render(
+    <GrowthBookProvider growthbook={growthbook}>
+      {/* @ts-expect-error missing children in React Query v3 provider types */}
+      <QueryClientProvider client={client}>
+        <ChakraProvider theme={theme}>
+          <RouterProvider router={router} />
+        </ChakraProvider>
+      </QueryClientProvider>
+    </GrowthBookProvider>,
+  )
+  expect(await screen.findByTestId('form-status')).toHaveTextContent(/CLOSED/i)
+  const toggle = screen.getByRole('checkbox', { name: 'Toggle form status' })
+  expect(toggle).not.toBeChecked()
+  expect(toggle).toBeDisabled()
 })

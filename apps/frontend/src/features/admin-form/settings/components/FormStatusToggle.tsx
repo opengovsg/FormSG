@@ -14,6 +14,7 @@ import InlineMessage from '~components/InlineMessage'
 import Link from '~components/Link'
 import { Switch } from '~components/Toggle/Switch'
 
+import { useIsFormArchivePending } from '~features/admin-form/common/archive/useIsFormArchivePending'
 import { useAdminFormWithId } from '~features/admin-form/common/queries'
 import { AuthenticationDraftNotice } from '~features/admin-form/create/common/AuthenticationDraftNotice'
 import { OPEN_WORKFLOW_TAB_STATE } from '~features/admin-form/create/common/OpenWorkflowTabOnArrival'
@@ -93,7 +94,8 @@ export const FormStatusToggle = ({
   const secretKeyActivationModalProps = useDisclosure()
   const { onOpen: onOpenActivationModal } = secretKeyActivationModalProps
 
-  const isFormPublic = status === FormStatus.Public
+  const isArchivePending = useIsFormArchivePending(adminForm)
+  const isFormPublic = status === FormStatus.Public && !isArchivePending
   const needsFormServiceId =
     !isFormPublic && authType && isEsrvcidRequired(authType) && !esrvcId
   const stepMissingServiceId =
@@ -239,7 +241,13 @@ export const FormStatusToggle = ({
           )}
         <FormStatusBanner isFormPublic={isFormPublic} id={statusId}>
           <Switch
-            isDisabled={!adminForm || !status || isSaving || hasBlockers}
+            isDisabled={
+              !adminForm ||
+              !status ||
+              isSaving ||
+              hasBlockers ||
+              isArchivePending
+            }
             aria-label={t(
               'features.adminForm.settings.general.status.ariaLabel',
             )}
