@@ -9,10 +9,19 @@ import {
   getRequestIp,
   getTrace,
   LOAD_TEST_BYPASS_HEADER,
-  maskOAuthCode,
+  maskRefererHeaders,
+  maskSecretQueryParams,
+  maskSecretQueryValues,
 } from '../../utils/request'
 
 const LOGGER_LABEL = 'network'
+
+const maskSecretsInMessage = winston.format((info) => {
+  if (typeof info.message === 'string') {
+    info.message = maskSecretQueryParams(info.message)
+  }
+  return info
+})
 
 type LogMeta = {
   clientIp: string
@@ -33,6 +42,7 @@ const loggingMiddleware = () => {
     format: winston.format.combine(
       winston.format.label({ label: LOGGER_LABEL }),
       winston.format.timestamp(),
+      maskSecretsInMessage(),
       config.isDevOrTest
         ? winston.format.combine(winston.format.colorize(), customFormat)
         : winston.format.json(),
@@ -86,19 +96,19 @@ const loggingMiddleware = () => {
 
       return meta
     },
-    // The parsed query object is logged alongside the url. The Datadog
-    // sensitive data scanner redacts `code=` inside the url strings but not
-    // the parsed `req.query.code` attribute, so the OAuth exchange code on
-    // Singpass/Corppass/sgID login callbacks must be masked here.
     requestFilter: (req, propName) => {
       const value = get(req, propName)
-      if (propName === 'query' && value && typeof value === 'object') {
-        const query = value as Record<string, unknown>
-        if ('code' in query) {
-          return { ...query, code: maskOAuthCode(query.code) }
-        }
+      switch (propName) {
+        case 'url':
+        case 'originalUrl':
+          return maskSecretQueryParams(value)
+        case 'query':
+          return maskSecretQueryValues(value)
+        case 'headers':
+          return maskRefererHeaders(value)
+        default:
+          return value
       }
-      return value
     },
     headerBlacklist: ['cookie', 'authorization', LOAD_TEST_BYPASS_HEADER],
     ignoredRoutes: ['/'],
