@@ -4,6 +4,8 @@ import {
   DateString,
   TablesColumnDto,
   TablesConnectionDto,
+  TablesDropdownChoice,
+  TablesDropdownDto,
   TablesPrefillChoice,
   TablesPrefillDto,
   TablesTableDto,
@@ -188,6 +190,80 @@ export const tablesPrefillHandlers = ({
     ),
     http.post(`${PATH}/prefill/remove`, () => {
       current = { ...current, prefill: undefined }
+      return HttpResponse.json(current)
+    }),
+  ]
+}
+
+const MOCK_SOURCE = {
+  sourceId: '77777777-8888-4999-8000-111111111111',
+  setUpBy: 'mei@example.gov.sg',
+  setUpAt: '2026-01-02T03:04:05.000Z' as DateString,
+  refreshedAt: '2026-02-03T04:05:06.000Z' as DateString,
+  missingInLogic: [],
+}
+
+export const MOCK_TABLES_DROPDOWNS = {
+  none: {
+    canSetUp: true,
+    isUsedForRouting: false,
+    field: { fieldOptions: ['Option 1', 'Option 2', 'Option 3'] },
+  },
+  setUp: {
+    canSetUp: true,
+    isUsedForRouting: false,
+    field: { fieldOptions: ['First aid', 'Registration desk', 'Usher'] },
+    source: {
+      ...MOCK_SOURCE,
+      details: {
+        table: MOCK_TABLES[0],
+        column: { id: 'role', name: 'Preferred role' },
+      },
+    },
+  },
+  /** From a database that this user cannot edit. */
+  hidden: {
+    canSetUp: true,
+    isUsedForRouting: false,
+    field: { fieldOptions: ['First aid', 'Registration desk', 'Usher'] },
+    source: MOCK_SOURCE,
+  },
+} satisfies Record<string, TablesDropdownDto>
+
+/** Remembers what is chosen and stopped, as the server does. */
+export const tablesDropdownHandlers = ({
+  dropdown = MOCK_TABLES_DROPDOWNS.none,
+  tables = MOCK_TABLES,
+}: {
+  dropdown?: TablesDropdownDto
+  tables?: typeof MOCK_TABLES
+} = {}) => {
+  let current: TablesDropdownDto = dropdown
+  return [
+    http.get(`${PATH}/dropdowns/:fieldId`, () => HttpResponse.json(current)),
+    http.post<never, TablesDropdownChoice>(
+      `${PATH}/dropdowns/:fieldId`,
+      async ({ request }) => {
+        const { tableId, columnId, acceptsPersonal } = await request.json()
+        if (columnId.includes('nric') && !acceptsPersonal) {
+          return HttpResponse.json({ message: 'personal' }, { status: 422 })
+        }
+        const table = tables.find(({ id }) => id === tableId)!
+        current = {
+          ...MOCK_TABLES_DROPDOWNS.setUp,
+          source: {
+            ...MOCK_SOURCE,
+            details: {
+              table,
+              column: table.columns.find(({ id }) => id === columnId),
+            },
+          },
+        }
+        return HttpResponse.json(current)
+      },
+    ),
+    http.post(`${PATH}/dropdowns/:fieldId/remove`, () => {
+      current = { ...current, source: undefined }
       return HttpResponse.json(current)
     }),
   ]

@@ -1,9 +1,15 @@
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FormControl } from '@chakra-ui/react'
+import { useQueryClient } from 'react-query'
+import { useParams } from 'react-router'
+import { FormControl, Text } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
-import { WorkflowType } from 'formsg-shared/types'
+import {
+  AdminFormDto,
+  TablesDropdownDto,
+  WorkflowType,
+} from 'formsg-shared/types'
 import { DropdownFieldBase } from 'formsg-shared/types/field'
 
 import { createBaseValidationRules } from '~utils/fieldValidation'
@@ -14,6 +20,13 @@ import Input from '~components/Input'
 import Textarea from '~components/Textarea'
 import Toggle from '~components/Toggle'
 
+import { adminFormKeys } from '~features/admin-form/common/queries'
+import {
+  FieldBuilderState,
+  useFieldBuilderStore,
+} from '~features/admin-form/create/builder-and-design/useFieldBuilderStore'
+import { useIsTablesOn } from '~features/admin-form/settings/hooks/useIsTablesOn'
+
 import { useAdminFormWorkflow } from '../../../../../../create/workflow/hooks/useAdminFormWorkflow'
 import { CreatePageDrawerContentContainer } from '../../../../../common'
 import {
@@ -23,6 +36,9 @@ import {
 import { FormFieldDrawerActions } from '../common/FormFieldDrawerActions'
 import { EditFieldProps } from '../common/types'
 import { useEditFieldForm } from '../common/useEditFieldForm'
+
+import { TablesOptions } from './TablesOptions'
+import { useTablesDropdown } from './useTablesDropdown'
 
 type EditDropdownProps = EditFieldProps<DropdownFieldBase>
 
@@ -52,6 +68,36 @@ const transformDropdownEditFormToField = (
   })
 }
 
+/** Gives the open field and the loaded form the list that is saved. */
+const useApplySavedOptions = (fieldId?: string) => {
+  const { formId = '' } = useParams()
+  const queryClient = useQueryClient()
+  return useCallback(
+    (options: TablesDropdownDto['field']) => {
+      const { stateData, updateEditState } = useFieldBuilderStore.getState()
+      if (
+        stateData.state === FieldBuilderState.EditingField &&
+        stateData.field._id === fieldId
+      ) {
+        updateEditState({ ...stateData.field, ...options } as never)
+      }
+      queryClient.setQueryData<AdminFormDto | undefined>(
+        adminFormKeys.id(formId),
+        (form) =>
+          form && {
+            ...form,
+            form_fields: form.form_fields.map((field) =>
+              field._id === fieldId
+                ? ({ ...field, ...options } as typeof field)
+                : field,
+            ),
+          },
+      )
+    },
+    [fieldId, formId, queryClient],
+  )
+}
+
 export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
   const { t } = useTranslation()
   const { formWorkflow } = useAdminFormWorkflow()
@@ -62,6 +108,7 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
     handleUpdateField,
     isLoading,
     handleCancel,
+    resetField,
   } = useEditFieldForm<EditDropdownInputs, DropdownFieldBase>({
     field,
     transform: {
@@ -70,6 +117,21 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
     },
     mode: 'onBlur',
   })
+
+  const isTablesOn = useIsTablesOn()
+  // A field that is being created has no ID.
+  const savedId = '_id' in field ? String(field._id) : undefined
+  const tables = useTablesDropdown(isTablesOn ? savedId : undefined)
+  const isFromTables = !!tables.data?.source
+  const applySavedOptions = useApplySavedOptions(savedId)
+  const savedOptions = tables.data?.source && tables.data.field
+  useEffect(() => {
+    if (!savedOptions) return
+    applySavedOptions(savedOptions)
+    resetField('fieldOptionsString', {
+      defaultValue: SPLIT_TEXTAREA_TRANSFORM.input(savedOptions.fieldOptions),
+    })
+  }, [applySavedOptions, resetField, savedOptions])
 
   const requiredValidationRule = useMemo(
     () =>
@@ -117,7 +179,7 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
       </FormControl>
       <FormControl
         isRequired
-        isReadOnly={isLoading}
+        isReadOnly={isLoading || tables.isLoading || isFromTables}
         isInvalid={!!errors.fieldOptionsString}
       >
         <FormLabel>
@@ -142,6 +204,14 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
           </InlineMessage>
         ) : null}
       </FormControl>
+      {isTablesOn &&
+        (savedId ? (
+          <TablesOptions fieldId={savedId} />
+        ) : (
+          <Text textStyle="body-2" color="secondary.500">
+            {t('features.adminForm.sidebar.fields.dropdown.tables.saveFirst')}
+          </Text>
+        ))}
       <FormFieldDrawerActions
         isLoading={isLoading}
         buttonText={buttonText}

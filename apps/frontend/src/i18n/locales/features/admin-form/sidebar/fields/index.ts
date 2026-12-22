@@ -120,6 +120,69 @@ export interface Fields {
   }
   dropdown: {
     conditionalRoutingWarning: string
+    tables: {
+      title: string
+      description: string
+      saveFirst: string
+      usedForRouting: string
+      loading: string
+      loadError: string
+      choose: string
+      change: string
+      stop: string
+      readOnly: string
+      tableLabel: string
+      columnLabel: string
+      setUpByLabel: string
+      refreshedAtLabel: string
+      tableName: string
+      hidden: string
+      keepsList: string
+      missingInLogic: string
+      problems: {
+        empty: string
+        tooMany: string
+        tooLong: string
+        personal: string
+        access: string
+        column: string
+        missing: string
+        unknown: string
+      }
+      modal: {
+        description: string
+        loadingTables: string
+        loadingColumns: string
+        tablesError: string
+        columnsError: string
+        noTables: string
+        tablePlaceholder: string
+        columnPlaceholder: string
+        columnDescription: string
+        warning: string
+        accept: string
+        personalWarning: string
+        acceptPersonal: string
+        save: string
+        tableRequired: string
+        columnRequired: string
+        acceptRequired: string
+        empty: string
+        tooMany: string
+        tooLong: string
+        noAccess: string
+        changed: string
+        saveError: string
+      }
+      saveSuccess: string
+      stopModal: {
+        title: string
+        description: string
+      }
+      stopSuccess: string
+      stopError: string
+      stillUsed: string
+    }
   }
   paragraph: string
   section: {

@@ -133,6 +133,94 @@ export const enSG: Fields = {
   dropdown: {
     conditionalRoutingWarning:
       'This field is linked to a step in your workflow. If you make any changes, ensure that the options and emails are updated in your CSV file.',
+    tables: {
+      title: 'Options from Tables',
+      description:
+        "Take the options from a column in Tables, so that you don't have to update them here.",
+      saveFirst: 'To take the options from Tables, save this field first.',
+      usedForRouting:
+        "These options can't come from Tables, because they decide who receives a step in your workflow.",
+      loading: 'Loading where the options come from',
+      loadError: "Couldn't load where the options come from. Please try again.",
+      choose: 'Use options from Tables',
+      change: 'Change column',
+      stop: 'Stop using Tables',
+      readOnly: 'You can edit these options only in Tables.',
+      tableLabel: 'Table',
+      columnLabel: 'Column',
+      setUpByLabel: 'Set up by',
+      refreshedAtLabel: 'Last refreshed',
+      tableName: '{database}: {table}',
+      hidden:
+        "You can't see which table this is, because you can't edit its database in Tables or Tables didn't answer.",
+      keepsList: 'Respondents still get the options above.',
+      missingInLogic:
+        "Your logic uses options that are no longer in the list: {options}. Respondents can't choose them any more, so check your logic.",
+      problems: {
+        empty:
+          'The options are not updated, because the column has no values now. Add values in Tables.',
+        tooMany:
+          'The options are not updated, because the column has more than 500 different values. Remove some in Tables, or choose another column.',
+        tooLong:
+          'The options are not updated, because a value in the column has more than 200 characters. Shorten it in Tables, or choose another column.',
+        personal:
+          'The options are not updated, because a new value looks like an NRIC, email address or phone number. Remove it in Tables, or choose the column again and accept that it becomes public.',
+        access:
+          'The options are not updated, because {person} cannot edit both this form and the database any more. Someone who can edit both must choose the column again.',
+        column:
+          'The options are not updated, because the column was deleted. Choose another column, or stop using Tables.',
+        missing:
+          'The options are not updated, because Tables does not have this setup any more. Choose the column again.',
+        unknown:
+          'Tables did not answer the last time, so the options may be out of date. FormSG tries again when someone opens the form.',
+      },
+      modal: {
+        description:
+          'The values of the column replace the options that this field has now. When they change in Tables, the form follows within a few minutes.',
+        loadingTables: 'Loading your tables',
+        loadingColumns: 'Loading the columns',
+        tablesError: "Couldn't load your tables. Please try again.",
+        columnsError: "Couldn't load the columns. Please try again.",
+        noTables:
+          "You don't have a table that you can edit. Create one in Tables, or ask the owner of a database to make you an editor.",
+        tablePlaceholder: 'Choose a table',
+        columnPlaceholder: 'Choose a column',
+        columnDescription:
+          'Each different value becomes an option. Empty cells are left out.',
+        warning:
+          'Everyone who can open this form will see every value in this column, and can copy the list. Values that are added later become public too.',
+        accept: 'I understand that these values become public',
+        personalWarning:
+          'Some values in this column look like NRICs, email addresses or phone numbers. Everyone who can open this form would see them. We recommend that you choose another column.',
+        acceptPersonal:
+          'Make these values public even if they are personal data',
+        save: 'Use these options',
+        tableRequired: 'Please choose a table',
+        columnRequired: 'Please choose a column',
+        acceptRequired: 'Please accept this to continue',
+        empty:
+          'This column has no values. Add values in Tables, or choose another column.',
+        tooMany:
+          'This column has more than 500 different values. Choose another column.',
+        tooLong:
+          'A value in this column has more than 200 characters. Shorten it in Tables, or choose another column.',
+        noAccess: "You can't edit this form or this table any more.",
+        changed:
+          'The form or the table has changed. Check your choices and save again.',
+        saveError: "Couldn't save. Please try again.",
+      },
+      saveSuccess: 'Saved. The options now come from Tables.',
+      stopModal: {
+        title: 'Stop taking options from Tables?',
+        description:
+          'The form keeps the options that it has now, and you can edit them here. They no longer change when the table does.',
+      },
+      stopSuccess:
+        'The options no longer come from Tables. You can edit them here.',
+      stopError: "Couldn't stop using Tables. Please try again.",
+      stillUsed:
+        'Someone has chosen another column in the meantime. Check it before you stop using it.',
+    },
   },
   paragraph: 'Paragraph',
   section: {
