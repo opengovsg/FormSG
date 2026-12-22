@@ -22,8 +22,7 @@ export const enSG = {
   },
   backendErrors: {
     unknown: 'Something went wrong. Please try again.',
-    archivePending:
-      'This form has been archived because it was inactive for over a year',
+    archivePending: 'This form has been archived.',
     collaborators: {
       invalidEmail: 'Please enter a valid email',
     },
