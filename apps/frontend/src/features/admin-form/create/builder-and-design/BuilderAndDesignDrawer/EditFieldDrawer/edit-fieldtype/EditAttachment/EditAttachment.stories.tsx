@@ -54,6 +54,20 @@ const Template: StoryFn<StoryArgs> = ({ field }) => {
 
 export const Default = Template.bind({})
 
+export const StorageForm = Template.bind({})
+StorageForm.parameters = {
+  msw: {
+    handlers: {
+      default: [
+        ...createFormBuilderMocks(
+          { responseMode: FormResponseMode.Encrypt },
+          0,
+        ),
+      ],
+    },
+  },
+}
+
 export const Loading = Template.bind({})
 Loading.parameters = {
   msw: { handlers: { default: [...createFormBuilderMocks({}, 'infinite')] } },

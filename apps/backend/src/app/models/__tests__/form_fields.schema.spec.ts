@@ -61,6 +61,16 @@ describe('Form Field Schema', () => {
     },
   )
 
+  it('allows every attachment size from 1 to 20 MB', async () => {
+    for (let size = 1; size <= 20; size++) {
+      const field = await createAndReturnFormField(
+        { fieldType: BasicField.Attachment, attachmentSize: String(size) },
+        FormResponseMode.Encrypt,
+      )
+      expect(field.toObject()).toHaveProperty('attachmentSize', String(size))
+    }
+  })
+
   it('allows multiple attachments on multi-respondent forms', async () => {
     const field = await createAndReturnFormField(
       { fieldType: BasicField.Attachment, allowMultiple: true },
