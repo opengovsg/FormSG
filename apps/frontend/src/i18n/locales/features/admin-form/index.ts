@@ -1,5 +1,6 @@
 export { type Assistance } from './assistance'
 export { type Collaborator } from './collaborator'
+export { type CommonMutations } from './common/mutations'
 export * from './en-sg'
 export { type FeatureTour } from './feature-tour'
 export { type Feedback } from './feedback'

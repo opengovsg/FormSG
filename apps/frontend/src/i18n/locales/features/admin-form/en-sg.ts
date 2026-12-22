@@ -1,3 +1,4 @@
+import { enSG as commonMutations } from './common/mutations'
 import { enSG as responsesCharts } from './responses/charts'
 import { enSG as responsesComponents } from './responses/components'
 import { enSG as responsesIndividualResponse } from './responses/individual-response'
@@ -84,5 +85,6 @@ export const enSG = {
   featureTour,
   collaborator,
   assistance,
+  commonMutations,
   template,
 }

@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
 import { useNavigate, useParams } from 'react-router'
 
@@ -83,6 +84,7 @@ export const useMutateCollaborators = () => {
   const { formId } = useCollaboratorWizard()
   if (!formId) throw new Error('No formId provided to useMutateCollaborators')
 
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useToast({ status: 'success', isClosable: true })
@@ -112,13 +114,17 @@ export const useMutateCollaborators = () => {
     let badRequestErrorMessage
     switch (formCollaboratorAction) {
       case FormCollaboratorAction.ADD:
-        badRequestErrorMessage = `The collaborator was unable to be added or edited. Please try again or refresh the page.`
+        badRequestErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.unableToAddOrEdit',
+        )
         break
       case FormCollaboratorAction.TRANSFER_OWNERSHIP:
         badRequestErrorMessage = originalErrorMessage
         break
       default:
-        badRequestErrorMessage = `Sorry, an error occurred. Please refresh the page and try again later.`
+        badRequestErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.sorryErrorOccurred',
+        )
     }
 
     return badRequestErrorMessage
@@ -130,23 +136,35 @@ export const useMutateCollaborators = () => {
     let defaultErrorMessage
     switch (formCollaboratorAction) {
       case FormCollaboratorAction.ADD:
-        defaultErrorMessage = 'Error adding collaborator.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorAdding',
+        )
         break
       case FormCollaboratorAction.UPDATE:
-        defaultErrorMessage = 'Error updating collaborator.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorUpdating',
+        )
         break
       case FormCollaboratorAction.REMOVE:
-        defaultErrorMessage = 'Error removing collaborator.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorRemoving',
+        )
         break
       case FormCollaboratorAction.REMOVE_SELF:
-        defaultErrorMessage = 'Error removing self.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorRemovingSelf',
+        )
         break
       case FormCollaboratorAction.TRANSFER_OWNERSHIP:
-        defaultErrorMessage = 'Error transfering form ownership.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorTransferringOwnership',
+        )
         break
       //should not reach
       default:
-        defaultErrorMessage = 'Error.'
+        defaultErrorMessage = t(
+          'features.adminForm.commonMutations.collaborator.errorGeneric',
+        )
     }
     return defaultErrorMessage
   }
@@ -163,8 +181,13 @@ export const useMutateCollaborators = () => {
         switch (error.code) {
           case 422:
             errorMessage = requestEmail
-              ? `${requestEmail} is not part of a whitelisted agency`
-              : `An unexpected error 422 happened`
+              ? t(
+                  'features.adminForm.commonMutations.collaborator.notWhitelisted',
+                  { email: requestEmail },
+                )
+              : t(
+                  'features.adminForm.commonMutations.collaborator.unexpectedError422',
+                )
             break
           case 400:
             errorMessage = getMappedBadRequestErrorMessage(
@@ -180,7 +203,7 @@ export const useMutateCollaborators = () => {
       // if error is not of type HttpError return the error message encapsulated in Error object
       return error.message
     },
-    [],
+    [getMappedBadRequestErrorMessage, getMappedDefaultErrorMessage, t],
   )
 
   const handleSuccess = useCallback(
@@ -234,7 +257,9 @@ export const useMutateCollaborators = () => {
       )
       if (index === -1)
         throw new Error(
-          'Collaborator to update does not seem to exist. Refresh and try again.',
+          t(
+            'features.adminForm.commonMutations.collaborator.collaboratorNotFound',
+          ),
         )
       const permissionListToUpdate = currentPermissions.slice()
       // Replace old permissions with new permission.
@@ -244,9 +269,13 @@ export const useMutateCollaborators = () => {
     },
     {
       onSuccess: (newData, { permissionToUpdate }) => {
-        const toastDescription = `${
-          permissionToUpdate.email
-        } has been updated to the ${permissionsToRole(permissionToUpdate)} role`
+        const toastDescription = t(
+          'features.adminForm.commonMutations.collaborator.updated',
+          {
+            email: permissionToUpdate.email,
+            role: permissionsToRole(permissionToUpdate),
+          },
+        )
         handleSuccess({ newData, toastDescription })
       },
       onError: (error: Error, { permissionToUpdate }) => {
@@ -266,9 +295,13 @@ export const useMutateCollaborators = () => {
     },
     {
       onSuccess: (newData, { newPermission }) => {
-        const toastDescription = `${
-          newPermission.email
-        } has been added as a ${permissionsToRole(newPermission)}`
+        const toastDescription = t(
+          'features.adminForm.commonMutations.collaborator.added',
+          {
+            email: newPermission.email,
+            role: permissionsToRole(newPermission),
+          },
+        )
         handleSuccess({ newData, toastDescription })
       },
       onError: (error: Error, { newPermission }) => {
@@ -290,7 +323,10 @@ export const useMutateCollaborators = () => {
     {
       onSuccess: (newData, { permissionToRemove }) => {
         // TODO: Decide if we want to allow redo (via readding permission)
-        const toastDescription = `${permissionToRemove.email} has been removed as a collaborator`
+        const toastDescription = t(
+          'features.adminForm.commonMutations.collaborator.removed',
+          { email: permissionToRemove.email },
+        )
         handleSuccess({ newData, toastDescription })
       },
       onError: (error: Error) => {
@@ -306,7 +342,10 @@ export const useMutateCollaborators = () => {
         toast.closeAll()
         // Show toast on success.
         toast({
-          description: `${newData.form.admin.email} is now the owner of this form`,
+          description: t(
+            'features.adminForm.commonMutations.collaborator.newOwner',
+            { email: newData.form.admin.email },
+          ),
         })
 
         // Update cached data.
@@ -330,8 +369,9 @@ export const useMutateCollaborators = () => {
     {
       onSuccess: () => {
         toast({
-          description:
-            'You have removed yourself as a collaborator from the form.',
+          description: t(
+            'features.adminForm.commonMutations.collaborator.removedSelf',
+          ),
         })
 
         // Remove all related queries from cache.
@@ -360,6 +400,7 @@ export const useMutateFormPage = () => {
   const { formId } = useParams()
   if (!formId) throw new Error('No formId provided')
 
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useToast({ status: 'success', isClosable: true })
 
@@ -385,7 +426,9 @@ export const useMutateFormPage = () => {
             oldData ? { ...oldData, startPage: newData } : undefined,
         )
         toast({
-          description: 'The form header and instructions were updated.',
+          description: t(
+            'features.adminForm.commonMutations.formPage.headerAndInstructionsUpdated',
+          ),
         })
       },
       onError: handleError,
@@ -415,7 +458,7 @@ export const useMutateFormPage = () => {
           (oldData) => (oldData ? { ...oldData, endPage: newData } : undefined),
         )
         toast({
-          description: 'The Thank you page was updated.',
+          description: t('features.adminForm.commonMutations.endPage.updated'),
         })
       },
       onError: handleError,
@@ -434,7 +477,7 @@ export const useMutateFormPage = () => {
             oldData ? { ...oldData, payments_field: newData } : undefined,
         )
         toast({
-          description: 'The payment was updated.',
+          description: t('features.adminForm.commonMutations.payments.updated'),
         })
       },
       onError: handleError,
@@ -461,7 +504,9 @@ export const useMutateFormPage = () => {
               : undefined,
         )
         toast({
-          description: 'Payments product was updated.',
+          description: t(
+            'features.adminForm.commonMutations.paymentsProduct.updated',
+          ),
         })
       },
       onError: handleError,
@@ -515,6 +560,7 @@ export const usePreviewFormMutations = (formId: string) => {
 
 export const useFormFeedbackMutations = (headers: string[]) => {
   const toast = useToast({ status: 'success', isClosable: true })
+  const { t } = useTranslation()
 
   const handleError = useCallback(
     (error: Error) => {
@@ -533,7 +579,9 @@ export const useFormFeedbackMutations = (headers: string[]) => {
     {
       onSuccess: () => {
         toast({
-          description: 'Form feedback download started',
+          description: t(
+            'features.adminForm.commonMutations.feedback.downloadStarted',
+          ),
         })
       },
       onError: handleError,
@@ -545,6 +593,7 @@ export const useFormFeedbackMutations = (headers: string[]) => {
 
 export const useFormIssueMutations = (headers: string[]) => {
   const toast = useToast({ status: 'success', isClosable: true })
+  const { t } = useTranslation()
 
   const handleError = useCallback(
     (error: Error) => {
@@ -563,7 +612,9 @@ export const useFormIssueMutations = (headers: string[]) => {
     {
       onSuccess: () => {
         toast({
-          description: 'Form issues download started',
+          description: t(
+            'features.adminForm.commonMutations.issues.downloadStarted',
+          ),
         })
       },
       onError: handleError,
@@ -575,6 +626,7 @@ export const useFormIssueMutations = (headers: string[]) => {
 
 export const useFormRemindersMutations = () => {
   const toast = useToast({ status: 'success', isClosable: true })
+  const { t } = useTranslation()
   const handleError = useCallback(
     (error: Error) => {
       toast.closeAll()
@@ -611,7 +663,7 @@ export const useFormRemindersMutations = () => {
     {
       onSuccess: () => {
         toast({
-          description: 'Your reminder has been sent.',
+          description: t('features.adminForm.commonMutations.reminder.sent'),
         })
       },
       onError: handleError,

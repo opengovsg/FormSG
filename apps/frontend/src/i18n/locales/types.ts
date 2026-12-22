@@ -16,6 +16,7 @@ import {
   Assistance,
   Collaborator,
   Common,
+  CommonMutations,
   EmergencyContact,
   FeatureTour,
   Feedback,
@@ -70,6 +71,7 @@ interface Translation {
         featureTour?: FeatureTour
         collaborator?: Collaborator
         assistance?: Assistance
+        commonMutations?: CommonMutations
         template?: Template
         responses?: {
           charts?: ResponsesCharts
