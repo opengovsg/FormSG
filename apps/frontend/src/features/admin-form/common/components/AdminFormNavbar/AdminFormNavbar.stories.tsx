@@ -1,22 +1,12 @@
 import { Meta, StoryFn } from '@storybook/react-vite'
 
-import { FormStatus } from 'formsg-shared/types'
 import { DateString } from 'formsg-shared/types/generic'
-
-import {
-  getAdminFormCollaborators,
-  getAdminFormSettings,
-  getAdminFormView,
-  patchAdminFormSettings,
-} from '~/mocks/msw/handlers/admin-form'
-import { getUser } from '~/mocks/msw/handlers/user'
 
 import { getMobileViewGlobals, StoryRouter } from '~utils/storybook'
 
 import { AdminFormNavbar, AdminFormNavbarProps } from './AdminFormNavbar'
 
 const MOCK_FORM = {
-  _id: 'mock-form-id',
   title: 'Storybook Test Form',
   lastModified: '2020-01-01T00:00:00.000Z' as DateString,
 } as NonNullable<AdminFormNavbarProps['formInfo']>
@@ -46,41 +36,6 @@ DefaultViewOnly.args = {
   formInfo: MOCK_FORM,
   viewOnly: true,
   previewFormLink: '/test',
-}
-
-const formStatusHandlers = (status: FormStatus) => ({
-  msw: {
-    handlers: {
-      form: [
-        getUser(),
-        getAdminFormCollaborators(),
-        getAdminFormView({ overrides: { status } }),
-        getAdminFormSettings({ overrides: { status } }),
-        patchAdminFormSettings(),
-      ],
-    },
-  },
-})
-
-export const FormStatusOpen = Template.bind({})
-FormStatusOpen.args = {
-  formInfo: { ...MOCK_FORM, status: FormStatus.Public },
-  showFormStatus: true,
-}
-FormStatusOpen.parameters = formStatusHandlers(FormStatus.Public)
-
-export const FormStatusClosed = Template.bind({})
-FormStatusClosed.args = {
-  formInfo: { ...MOCK_FORM, status: FormStatus.Private },
-  showFormStatus: true,
-}
-FormStatusClosed.parameters = formStatusHandlers(FormStatus.Private)
-
-export const FormStatusViewOnly = Template.bind({})
-FormStatusViewOnly.args = {
-  formInfo: { ...MOCK_FORM, status: FormStatus.Public },
-  showFormStatus: true,
-  viewOnly: true,
 }
 
 export const Skeleton = Template.bind({})
