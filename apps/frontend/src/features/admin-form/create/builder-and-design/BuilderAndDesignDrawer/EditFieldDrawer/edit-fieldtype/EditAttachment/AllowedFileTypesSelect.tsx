@@ -38,7 +38,7 @@ import {
 const I18N_PREFIX =
   'features.adminForm.sidebar.fields.attachment.restrictFileTypes'
 
-const MENU_MAX_HEIGHT = 'min(29rem, 45vh)'
+const MENU_MAX_HEIGHT = 'min(30rem, 60vh)'
 
 // A leading '-' marks a row that unticks All or a category.
 const ALL = 'all'
