@@ -96,6 +96,8 @@ import * as EmailSubmissionService from '../../submission/email-submission/email
 import * as EncryptSubmissionService from '../../submission/encrypt-submission/encrypt-submission.service'
 import * as SubmissionService from '../../submission/submission.service'
 import { mapRouteError as mapSubmissionError } from '../../submission/submission.utils'
+import { TABLES_REFRESH_WAIT_MS } from '../../tables/tables.constants'
+import { refreshDropdowns } from '../../tables/tables.dropdown.refresh'
 import { isTablesOnForForm } from '../../tables/tables.service'
 import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
@@ -352,13 +354,14 @@ export const handleGetAdminForm: ControllerHandler<{ formId: string }> = (
           level: PermissionLevel.Read,
         }),
       )
-      .map((form) =>
-        res.status(StatusCodes.OK).json({
+      .map(async (form) => {
+        await refreshDropdowns(form, req.growthbook, TABLES_REFRESH_WAIT_MS)
+        return res.status(StatusCodes.OK).json({
           form: isTablesOnForForm(form, req.growthbook)
             ? { ...form.toJSON(), isTablesOn: true }
             : form,
-        }),
-      )
+        })
+      })
       .mapErr((error) => {
         logger.error({
           message: 'Error retrieving single form',
@@ -451,6 +454,14 @@ export const handlePreviewAdminForm: ControllerHandler<{ formId: string }> = (
           level: PermissionLevel.Read,
         }),
       )
+      .map(async (populatedForm) => {
+        await refreshDropdowns(
+          populatedForm,
+          req.growthbook,
+          TABLES_REFRESH_WAIT_MS,
+        )
+        return populatedForm
+      })
       // Step 3: Remove private details from form for previewing.
       .map((populatedForm) => populatedForm.getPublicView())
       .map((scrubbedForm) =>

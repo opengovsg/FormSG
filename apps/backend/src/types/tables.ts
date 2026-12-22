@@ -1,3 +1,4 @@
+import { TablesDropdownProblem } from 'formsg-shared/types'
 import { Model } from 'mongoose'
 
 import { IFormSchema } from './form'
@@ -32,6 +33,46 @@ export interface ITablesPrefill {
 }
 
 export type ITablesPrefillModel = Model<ITablesPrefill>
+
+/** An option that a dropdown had until then. */
+export interface ITablesRemovedOption {
+  value: string
+  removedAt: Date
+}
+
+/**
+ * That the options of a dropdown come from Tables. The list itself is the
+ * field's own `fieldOptions`, so that everything that reads those needs to know
+ * nothing of this. Which column it is, is known only to Tables.
+ */
+export interface ITablesDropdown {
+  /** The form and the field, as a copy of a form has the same field IDs. */
+  _id: string
+  fieldId: string
+  sourceId: string
+  /**
+   * Email of the person who accepted that anyone who can open the form sees the
+   * values. It works only while this person can edit the form.
+   */
+  setUpBy: string
+  setUpAt: Date
+  /** What Tables calls the last list that it sent, and a digest of that list. */
+  version: string
+  listDigest: string
+  /** Tables is not asked again before then, also when it did not answer. */
+  checkAfter: Date
+  /** When Tables last said that the list is right. */
+  refreshedAt: Date
+  /** Why the last list is kept. */
+  problem?: TablesDropdownProblem
+  /** Accepted for a while, as someone can have the form open. */
+  removed: ITablesRemovedOption[]
+  /** Email of the person who ended it. The list is then an ordinary one. */
+  endedBy?: string
+  isTablesTold?: boolean
+}
+
+export type ITablesDropdownModel = Model<ITablesDropdown>
 
 /** The last connection that a form had, kept to show that it has ended. */
 export interface ITablesDisconnection {

@@ -87,6 +87,62 @@ export type TablesPrefillDto = {
 }
 
 /**
+ * Why a dropdown keeps the list that it has.
+ * - `empty`: the column has no values
+ * - `tooMany`, `tooLong`: it has more options, or longer ones, than allowed
+ * - `personal`: a value looks like an NRIC, an email or a phone number
+ * - `access`: the person who set it up cannot edit the form or the database
+ *   any more
+ * - `column`: the column was deleted
+ * - `missing`: Tables does not know it
+ * - `unknown`: Tables does not answer
+ */
+export type TablesDropdownProblem =
+  | 'empty'
+  | 'tooMany'
+  | 'tooLong'
+  | 'personal'
+  | 'access'
+  | 'column'
+  | 'missing'
+  | 'unknown'
+
+/** The column whose values become the options of a dropdown. */
+export type TablesDropdownChoice = {
+  tableId: string
+  columnId: string
+  /** This person was told that anyone who can open the form sees the values. */
+  acceptsPublic: true
+  /** The same, for values that look like personal data. */
+  acceptsPersonal?: true
+}
+
+/** What someone who can edit a form may know of where its options come from. */
+export type TablesDropdownDto = {
+  /** Whether this user can use Tables at all. */
+  canSetUp: boolean
+  /** Its options decide who gets the next step, so they cannot come from Tables. */
+  isUsedForRouting: boolean
+  source?: {
+    sourceId: string
+    setUpBy: string
+    setUpAt: DateString
+    refreshedAt: DateString
+    /** The list that the form has now. */
+    options: string[]
+    problem?: TablesDropdownProblem
+    /** Options that the form's logic waits for and that are not in the list. */
+    missingInLogic: string[]
+    /** Only for someone who can edit the database. */
+    details?: {
+      table: TablesTableDto
+      /** Missing once it is deleted. */
+      column?: NamedInTables
+    }
+  }
+}
+
+/**
  * Answers from Tables by the ID of the question, as the respondent would have
  * given them. A date is written as DD/MM/YYYY. They are not verified.
  */

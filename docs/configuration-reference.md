@@ -267,6 +267,8 @@ This is available only while the `tables-integration` feature flag is on for the
 
 A response that Tables did not confirm is not sent again. It is marked "Not sent to Tables" where responses are listed.
 
+The options of a dropdown can come from a column in Tables. When someone opens the form or its editor, FormSG asks Tables for the list, at most once every three minutes for each dropdown across all servers. There is no scheduled job. The list is saved as the options of the field, so the form keeps working when Tables does not answer or the flag is off. An option that was removed is still accepted for 24 hours.
+
 | Variable                  | Description                                                                                                                                                                                                                              |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TABLES_RESPONSES_URL`    | The full HTTPS address that responses are sent to. HTTP is allowed in development. The server does not start if the address is not valid. If it is not set, no form can be connected, nothing is sent and nothing about Tables is shown. |

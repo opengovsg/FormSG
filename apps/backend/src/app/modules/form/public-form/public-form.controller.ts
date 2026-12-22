@@ -58,6 +58,8 @@ import {
   generateHashedSubmitterId,
   generateLegacyHashedSubmitterId,
 } from '../../submission/submission.utils'
+import { TABLES_REFRESH_WAIT_MS } from '../../tables/tables.constants'
+import { refreshDropdowns } from '../../tables/tables.dropdown.refresh'
 import {
   canPrefill,
   prefillFromTables,
@@ -137,6 +139,7 @@ export const handleGetPublicForm: ControllerHandler<
   }
 
   const form = formResult.value
+  await refreshDropdowns(form, req.growthbook, TABLES_REFRESH_WAIT_MS)
   const publicForm = form.getPublicView() as PublicFormDto
 
   const { authType } = form

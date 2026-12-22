@@ -21,3 +21,28 @@ export const TABLES_LOOKUP_TIMEOUT_MS = 1500
 /** Lookups in a minute, on each server. After these the form opens blank. */
 export const TABLES_LOOKUPS_PER_RESPONDENT = 20
 export const TABLES_LOOKUPS_PER_FORM = 600
+
+/**
+ * How long a dropdown keeps its list before Tables is asked again. It also
+ * passes after a failure, so that one is not repeated for everyone.
+ */
+export const TABLES_REFRESH_INTERVAL_MS = 3 * 60 * 1000
+
+/**
+ * How long someone who opens a form waits for a new list. After that they get
+ * the last one, and the refresh goes on for whoever comes next.
+ */
+export const TABLES_REFRESH_WAIT_MS = 1500
+
+/** Tables reads a whole column, which takes some seconds in a large table. */
+export const TABLES_LIST_TIMEOUT_MS = 20 * 1000
+
+/** How long a removed option is accepted from someone who has the form open. */
+export const TABLES_REMOVED_ACCEPTED_MS = 24 * 60 * 60 * 1000
+
+/** What Tables sends at most. */
+export const TABLES_MAX_OPTIONS = 500
+export const TABLES_MAX_OPTION_LENGTH = 200
+
+/** Removed options that are remembered for each dropdown, the newest first. */
+export const TABLES_MAX_REMOVED = 5000
