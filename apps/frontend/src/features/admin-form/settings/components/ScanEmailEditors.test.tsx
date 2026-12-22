@@ -83,7 +83,8 @@ describe('completion email recipient edits', () => {
     workflow.formWorkflow = []
   })
   it('saves a newly typed address when the admin leaves the picker', async () => {
-    await userEvent.type(renderPicker(), 'office@example.org')
+    expect(renderPicker()).toHaveAttribute('placeholder', 'Type an email')
+    await userEvent.type(screen.getByRole('combobox'), 'office@example.org')
     await userEvent.click(document.body)
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith(
@@ -114,7 +115,10 @@ describe('completion email recipient edits', () => {
       { _id: 'one', edit: [] },
       { _id: 'two', edit: ['approver'] },
     ]
-    renderPicker()
+    expect(renderPicker()).toHaveAttribute(
+      'placeholder',
+      'Type an email or pick a field',
+    )
     await userEvent.click(
       screen.getByRole('button', { name: /Open dropdown options/ }),
     )

@@ -1,6 +1,8 @@
+import { enSG as builderDrawerContainer } from './components/builder-drawer-container'
 import { enSG as calendar } from './components/calendar'
 import { enSG as datePicker } from './components/date-picker'
 import { enSG as emailSourceInput } from './components/email-source-input'
+import { enSG as multiDropdownItem } from './components/multi-dropdown-item'
 import { enSG as pagination } from './components/pagination'
 import { enSG as secretKeyVerificationInput } from './components/secret-key-verification-input'
 import { enSG as validationConstants } from './constants/validation'
@@ -41,9 +43,11 @@ export const enSG: FallbackTranslation = {
       fieldValidation,
     },
     components: {
+      builderDrawerContainer,
       calendar,
       datePicker,
       emailSourceInput,
+      multiDropdownItem,
       pagination,
       secretKeyVerificationInput,
     },

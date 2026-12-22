@@ -7,6 +7,9 @@ export interface ResponsesIndividualResponse {
   }
   downloadAttachmentsAsZip: string
   responseLinkLabel: string
+  responseIdLabel: string
+  timestampLabel: string
+  printAriaLabel: string
   previousResponse: string
   nextResponse: string
   statusTrackingLinkLabel: string

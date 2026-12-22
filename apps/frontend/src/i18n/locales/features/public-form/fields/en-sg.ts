@@ -15,13 +15,19 @@ export const enSG: Fields = {
   attachment: {
     disabled: 'Attachment upload is disabled for you',
     fileUploaderLink: 'Choose file',
+    fileUploaderLinkMultiple: 'Choose file(s)',
     dragAndDrop: ' or drag and drop here',
-    dragActive: 'Drop the file here',
+    dragActive: 'Drop the file here...',
+    dragActiveMultiple: 'Drop the file(s) here...',
+    uploadPrompt:
+      'Click to upload file, maximum file size of {readableMaxSize}',
+    uploadPromptMultiple:
+      'Click to upload file(s), maximum file size of {readableMaxSize}',
     processing: 'Processing files…',
     attachmentSizeCounter:
       'File size: {usedSize, number, ::@##}/{readableMaxSize}',
     maxAttachmentSize:
-      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nNumber of files: {fileCount}/{maxFiles}',
+      'Total file size: {usedSize, number, ::@##}/{readableMaxSize}\nFiles attached: {fileCount}/{maxFiles}',
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',

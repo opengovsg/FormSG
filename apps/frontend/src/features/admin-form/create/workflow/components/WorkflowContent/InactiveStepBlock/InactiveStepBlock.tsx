@@ -86,7 +86,9 @@ export const InactiveStepBlock = ({
         <FieldLogicBadge
           defaults={{
             variant: 'info',
-            message: 'No fields selected',
+            message: t(
+              'features.adminForm.sidebar.workflow.inactiveStep.noFieldsSelected',
+            ),
           }}
         />
       )
@@ -99,8 +101,9 @@ export const InactiveStepBlock = ({
         <FieldLogicBadge
           defaults={{
             variant: 'error',
-            message:
-              'All fields were deleted, please select at least one field',
+            message: t(
+              'features.adminForm.sidebar.workflow.inactiveStep.allFieldsDeleted',
+            ),
           }}
         />
       )
@@ -113,12 +116,14 @@ export const InactiveStepBlock = ({
           field={idToFieldMap[fieldId]}
           defaults={{
             variant: 'info',
-            message: 'This field was deleted, please select another field',
+            message: t(
+              'features.adminForm.sidebar.workflow.inactiveStep.fieldDeleted',
+            ),
           }}
         />
       ),
     )
-  }, [idToFieldMap, step.edit, formFields])
+  }, [idToFieldMap, step.edit, formFields, t])
 
   const fieldsSection = (
     <Stack>

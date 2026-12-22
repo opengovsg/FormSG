@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Text } from '@chakra-ui/react'
 
 import { SINGPASS_PARTNER_SUPPORT_LINK } from 'formsg-shared/constants/links'
@@ -12,16 +13,19 @@ interface EsrvcHelperTextProps {
 export const EsrvcHelperText = ({
   authType,
 }: EsrvcHelperTextProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.settings.singpass.esrvcHelperText',
+  })
   switch (authType) {
     case FormAuthType.CP:
     case FormAuthType.MyInfo:
       return (
         <Text textStyle="body-2" color="secondary.400">
-          Contact{' '}
+          {t('contact')}{' '}
           <Link isExternal href={SINGPASS_PARTNER_SUPPORT_LINK}>
-            Singpass partner support
+            {t('partnerSupport')}
           </Link>{' '}
-          for your e-service ID
+          {t('forEsrvcId')}
         </Text>
       )
     default:

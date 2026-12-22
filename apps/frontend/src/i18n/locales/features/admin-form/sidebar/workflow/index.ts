@@ -31,7 +31,25 @@ export interface Workflow {
     required: string
   }
   staticRespondent: {
+    label: string
+    required: string
+    placeholder: string
+    hint: string
     invalidEmails: string
+  }
+  activeStep: {
+    saveStep: string
+  }
+  inactiveStep: {
+    noFieldsSelected: string
+    allFieldsDeleted: string
+    fieldDeleted: string
+  }
+  mutations: {
+    stepCreated: string
+    stepDeleted: string
+    workflowDeleted: string
+    stepUpdated: string
   }
   dynamicRespondent: {
     title: string

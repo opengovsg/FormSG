@@ -136,6 +136,10 @@ export interface ResponsesResponsesPage {
         toast: {
           storageFull: string
           startFailed: string
+          noResponses: string
+          partialSuccess: string
+          success: string
+          canceled: string
         }
       }
       unlockedResponses: {

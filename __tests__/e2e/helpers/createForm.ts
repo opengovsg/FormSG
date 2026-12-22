@@ -595,7 +595,7 @@ const addAdminEmails = async (
   ).toBeVisible()
 
   if (formSettings.emails) {
-    const emailInput = page.getByLabel('Notifications for new responses')
+    const emailInput = page.getByLabel('Recipients')
     await emailInput.focus()
 
     await emailInput.fill(formSettings.emails.join(', '))
@@ -702,6 +702,8 @@ const addBasicField = async (
           name: 'Maximum size of individual attachment',
         }),
         `${field.attachmentSize} MB`,
+        // Exact, or "1 MB" also matches "11 MB".
+        true,
       )
       break
     case BasicField.Checkbox:

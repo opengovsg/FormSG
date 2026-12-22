@@ -263,7 +263,9 @@ export const DesignInput = (): JSX.Element | null => {
         isInvalid={!isEmpty(errors.attachment)}
         onFocus={setToEditingHeader}
       >
-        <FormLabel>Logo</FormLabel>
+        <FormLabel>
+          {t('features.adminForm.sidebar.headerAndInstructions.logo.title')}
+        </FormLabel>
         <Radio.RadioGroup
           defaultValue={startPageData.logo.state}
           isDisabled={startPageMutation.isLoading}

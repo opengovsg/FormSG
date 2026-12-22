@@ -34,9 +34,13 @@ const DropzoneText = ({ inputProps }: { inputProps: DropzoneInputProps }) => {
       ) : (
         <>
           <Link>
-            {t(
-              'features.publicForm.components.fields.attachment.fileUploaderLink',
-            )}
+            {inputProps.multiple
+              ? t(
+                  'features.publicForm.components.fields.attachment.fileUploaderLinkMultiple',
+                )
+              : t(
+                  'features.publicForm.components.fields.attachment.fileUploaderLink',
+                )}
           </Link>
 
           {t('features.publicForm.components.fields.attachment.dragAndDrop')}
@@ -59,7 +63,13 @@ export const AttachmentDropzone = ({
   return (
     <>
       <VisuallyHidden>
-        {question} Click to upload file, maximum file size of {readableMaxSize}
+        {question}{' '}
+        {t(
+          inputProps.multiple
+            ? 'features.publicForm.components.fields.attachment.uploadPromptMultiple'
+            : 'features.publicForm.components.fields.attachment.uploadPrompt',
+          { readableMaxSize: readableMaxSize ?? '' },
+        )}
       </VisuallyHidden>
       <chakra.input {...inputProps} data-testid={inputProps.name} />
       <Icon aria-hidden as={BxsCloudUpload} __css={styles.icon} />
@@ -73,7 +83,11 @@ export const AttachmentDropzone = ({
         </Flex>
       ) : isDragActive ? (
         <Text aria-hidden color="secondary.700">
-          Drop the file here...
+          {t(
+            inputProps.multiple
+              ? 'features.publicForm.components.fields.attachment.dragActiveMultiple'
+              : 'features.publicForm.components.fields.attachment.dragActive',
+          )}
         </Text>
       ) : (
         <DropzoneText inputProps={inputProps} />
