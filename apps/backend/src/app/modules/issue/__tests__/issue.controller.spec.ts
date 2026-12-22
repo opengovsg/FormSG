@@ -61,7 +61,7 @@ describe('issue.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'Your report could not be sent because this form no longer exists. Contact the form admin directly.',
+          'Your report could not be submitted because this form no longer exists.',
       })
     })
 

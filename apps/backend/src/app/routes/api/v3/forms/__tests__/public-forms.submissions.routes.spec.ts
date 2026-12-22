@@ -702,7 +702,7 @@ describe('public-form.submissions.routes', () => {
         validation: {
           body: expect.objectContaining({
             keys: [''],
-            message: 'Your files are over the 20MB total size limit.',
+            message: 'Your files exceed the 20MB total size limit.',
             source: 'body',
           }),
         },

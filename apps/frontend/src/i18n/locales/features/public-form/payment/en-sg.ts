@@ -33,7 +33,7 @@ export const enSG: Payment = {
   },
   error: {
     header: 'Your payment could not be set up.',
-    body: 'No payment has been taken. Contact the form admin and give them the response ID below.',
+    body: 'No payment has been taken. Contact the form admin who gave you this form link and give them the response ID below.',
     responseId: 'Response ID: {submissionId}',
     ariaLabel:
       'Error preparing payment for {formTitle}. Please contact the form creator for assistance and provide them the Response ID: {submissionId}.',

@@ -126,7 +126,7 @@ describe('submission.utils', () => {
       [
         new AttachmentSizeLimitExceededError(),
         StatusCodes.BAD_REQUEST,
-        'Your files are over the total size limit.',
+        'Your files exceed the total size limit.',
         'files.totalSizeExceeded',
       ],
       [

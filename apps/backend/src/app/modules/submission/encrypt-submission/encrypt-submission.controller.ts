@@ -86,7 +86,7 @@ const Payment = getPaymentModel(mongoose)
 const paymentInvalidSettingsRouteError = {
   statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
   errorMessage:
-    'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
+    'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin who gave you this form link.',
   errorMessageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
 }
 
@@ -564,7 +564,7 @@ const _createPaymentSubmission = async ({
     // Return a 502 error here since the issue was with Stripe.
     return sendRouteError(res, {
       statusCode: StatusCodes.BAD_GATEWAY,
-      errorMessage: 'Your payment could not be set up. Please try again.',
+      errorMessage: 'Your payment could not be submitted. Please try again.',
       errorMessageKey: i18nKey(
         ErrorPrefix.Submission,
         'payment.intentCreateFailed',
@@ -618,7 +618,7 @@ const _createPaymentSubmission = async ({
     // submission so that user can try to resubmit
     return sendRouteError(res, {
       statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errorMessage: 'Your payment could not be set up. Please try again.',
+      errorMessage: 'Your payment could not be submitted. Please try again.',
       errorMessageKey: i18nKey(
         ErrorPrefix.Submission,
         'payment.documentUpdateFailed',

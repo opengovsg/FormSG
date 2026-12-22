@@ -128,10 +128,10 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'Your download could not be prepared. Please try again.',
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
-            'exports.databaseRetrieval',
+            'exports.issue.databaseRetrieval',
           ),
         }),
       )
@@ -146,7 +146,7 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'The reported issues could not be downloaded. Please try again.',
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.issue.jsonConversion',
@@ -164,7 +164,7 @@ export const handleStreamFormIssues: ControllerHandler<
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'The reported issues could not be downloaded. Please try again.',
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.issue.stream',

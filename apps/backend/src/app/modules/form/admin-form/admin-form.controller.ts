@@ -806,10 +806,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'Your download could not be prepared. Please try again.',
+            "Your form's feedback could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
-            'exports.databaseRetrieval',
+            'exports.feedback.databaseRetrieval',
           ),
         }),
       )
@@ -824,7 +824,7 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'The feedback could not be downloaded. Please try again.',
+            "Your form's feedback could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.feedback.jsonConversion',
@@ -842,7 +842,7 @@ export const handleStreamFormFeedback: ControllerHandler<{
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
           errorMessage:
-            'The feedback could not be downloaded. Please try again.',
+            "Your form's feedback could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.feedback.stream',

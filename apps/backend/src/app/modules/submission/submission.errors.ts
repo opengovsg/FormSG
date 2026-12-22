@@ -219,7 +219,7 @@ export class InvalidFieldIdError extends ApplicationError {
 }
 
 export class AttachmentSizeLimitExceededError extends ApplicationError {
-  constructor(message = `Your files are over the total size limit.`) {
+  constructor(message = `Your files exceed the total size limit.`) {
     super(
       message,
       undefined,
@@ -332,7 +332,7 @@ export class GuardDutyParseVirusScannerLambdaPayloadError extends ApplicationErr
 export class GuardDutyMaliciousFileDetectedError extends ApplicationError {
   constructor(filename?: string) {
     super(
-      `${filename ? `The file "${filename}"` : 'Your file'} did not pass our virus scan. Create a new copy of the file and upload it again.`,
+      `${filename ? `The file "${filename}"` : 'One of your files'} did not pass our virus scan. Please try again.`,
       undefined,
       ErrorCodes.SUBMISSION_GD_MALICIOUS_FILE_DETECTED,
     )

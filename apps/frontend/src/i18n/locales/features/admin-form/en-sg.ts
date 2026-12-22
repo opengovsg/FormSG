@@ -25,18 +25,21 @@ export const enSG = {
       invalidEmail: 'Please enter a valid email',
     },
     exports: {
-      databaseRetrieval:
-        'Your download could not be prepared. Please try again.',
       feedback: {
-        stream: 'The feedback could not be downloaded. Please try again.',
+        databaseRetrieval:
+          "Your form's feedback could not be downloaded. Please try again.",
+        stream:
+          "Your form's feedback could not be downloaded. Please try again.",
         jsonConversion:
-          'The feedback could not be downloaded. Please try again.',
+          "Your form's feedback could not be downloaded. Please try again.",
       },
       issue: {
+        databaseRetrieval:
+          "Your form's reported issues could not be downloaded. Please try again.",
         stream:
-          'The reported issues could not be downloaded. Please try again.',
+          "Your form's reported issues could not be downloaded. Please try again.",
         jsonConversion:
-          'The reported issues could not be downloaded. Please try again.',
+          "Your form's reported issues could not be downloaded. Please try again.",
       },
     },
     fields: {

@@ -440,7 +440,7 @@ WithStoppedWorkflow.parameters = {
           HttpResponse.json(
             {
               message:
-                'This workflow has been stopped. Contact the form admin who gave you this link.',
+                'This workflow has been stopped. Contact the form admin who gave you this form link.',
               messageKey:
                 'features.publicForm.backendErrors.submission.mrf.workflowStopped',
             },

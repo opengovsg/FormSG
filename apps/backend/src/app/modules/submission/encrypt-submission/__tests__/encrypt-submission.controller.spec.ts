@@ -857,7 +857,7 @@ describe('encrypt-submission.controller', () => {
       // Assert that response has the single submission validation failure flag
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'You have already submitted this form using this NRIC/FIN/UEN. If you need help, contact the form admin.',
+          'You have already submitted this form using this NRIC/FIN/UEN. Contact the form admin who gave you this form link.',
         errorCodes: [ErrorCode.respondentSingleSubmissionValidationFailure],
       })
 
@@ -1363,7 +1363,7 @@ describe('encrypt-submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
+          'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin who gave you this form link.',
         messageKey:
           'features.publicForm.backendErrors.submission.payment.invalidSettings',
       })

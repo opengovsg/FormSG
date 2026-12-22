@@ -11,10 +11,10 @@ export const GO_ALREADY_EXIST_ERROR_MESSAGE =
   'This short link is already in use.'
 
 export const FORM_SINGLE_SUBMISSION_VALIDATION_ERROR_MESSAGE =
-  'You have already submitted this form using this NRIC/FIN/UEN. If you need help, contact the form admin.'
+  'You have already submitted this form using this NRIC/FIN/UEN. Contact the form admin who gave you this form link.'
 
 export const FORM_RESPONDENT_NOT_WHITELISTED_ERROR_MESSAGE =
-  'You do not have access to this form. If you need help, contact the form admin.'
+  'You do not have access to this form. Contact the form admin who gave you this form link.'
 
 export const FORM_WHITELIST_SETTING_CONTAINS_DUPLICATES_ERROR_MESSAGE =
   'Your CSV contains duplicate entries.'

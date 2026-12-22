@@ -21,7 +21,7 @@ export const mapRouteError: MapRouteError = (
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
-          'Your feedback could not be sent because this form no longer exists. Contact the form admin directly.',
+          'Your feedback could not be submitted because this form no longer exists.',
       }
     case FormErrors.FormDeletedError:
       return {

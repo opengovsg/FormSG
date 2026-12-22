@@ -521,7 +521,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'This workflow has been stopped. Contact the form admin who gave you this link.',
+          'This workflow has been stopped. Contact the form admin who gave you this form link.',
         errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:

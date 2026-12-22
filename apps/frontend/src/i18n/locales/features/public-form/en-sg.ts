@@ -76,7 +76,7 @@ export const enSG: PublicForm = {
       files: {
         uploadFailed:
           'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
-        totalSizeExceeded: 'Your files are over the total size limit.',
+        totalSizeExceeded: 'Your files exceed the total size limit.',
         virusScanFailed:
           'Your files could not be checked for viruses. Please try again.',
         cleanFileDownloadFailed:
@@ -91,7 +91,7 @@ export const enSG: PublicForm = {
         invalidLink:
           'The link you used is no longer valid. Please contact the form admin that gave you this link.',
         workflowStopped:
-          'This workflow has been stopped. Contact the form admin who gave you this link.',
+          'This workflow has been stopped. Contact the form admin who gave you this form link.',
         invalidWorkflowType:
           'Invalid workflow type encountered. Please contact the form admin and try again later.',
         expectedResponseNotFound:
@@ -103,13 +103,13 @@ export const enSG: PublicForm = {
         singleSubmissionUnsupported:
           'Single submission cannot be enabled for forms that accept payments.',
         invalidSettings:
-          'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin.',
+          'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin who gave you this form link.',
         pendingSubmissionSaveFailed:
           'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
         intentCreateFailed:
-          'Your payment could not be set up. Please try again.',
+          'Your payment could not be submitted. Please try again.',
         documentUpdateFailed:
-          'Your payment could not be set up. Please try again.',
+          'Your payment could not be submitted. Please try again.',
         settingsUpdated:
           'The payment settings in this form have been updated. Please refresh and try again.',
         unavailable:
@@ -121,12 +121,13 @@ export const enSG: PublicForm = {
         'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
       exports: {
         jsonConversion:
-          'Your responses could not be downloaded. Please try again.',
+          "Your form's responses could not be downloaded. Please try again.",
         attachmentUrls:
-          'Your responses could not be downloaded. Please try again.',
+          "Your form's responses could not be downloaded. Please try again.",
         databaseRetrieval:
-          'Your download could not be prepared. Please try again.',
-        stream: 'Your responses could not be downloaded. Please try again.',
+          "Your form's responses could not be downloaded. Please try again.",
+        stream:
+          "Your form's responses could not be downloaded. Please try again.",
       },
       missingPublicKey: 'Form does not have a public key',
       formNotFound: "Oops! We can't find the form you're looking for.",
@@ -156,7 +157,7 @@ export const enSG: PublicForm = {
       title: 'Invalid form link',
       header: 'This form link is no longer valid.',
       message:
-        'This link may have already been used to submit the form. If you need help, contact the form admin.',
+        'This link may have already been used to submit the form. Contact the form admin who gave you this form link.',
     },
 
     myinfo:
