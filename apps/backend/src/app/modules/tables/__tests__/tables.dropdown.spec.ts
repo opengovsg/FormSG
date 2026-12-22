@@ -2,6 +2,7 @@ import { setupApp } from '__tests__/integration/helpers/express-setup'
 import { generateDefaultField } from '__tests__/unit/backend/helpers/generate-form-data'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import { ObjectId } from 'bson'
+import { MULTIRESPONDENT_FORM_SUBMISSION_VERSION } from 'formsg-shared/constants'
 import {
   BasicField,
   FormAuthType,
@@ -11,6 +12,7 @@ import {
 import mongoose from 'mongoose'
 import supertest from 'supertest-session'
 
+import { aws } from 'src/app/config/config'
 import getFormModel from 'src/app/models/form.server.model'
 import getTablesConnectionModel from 'src/app/models/tables_connection.server.model'
 import getTablesDropdownModel from 'src/app/models/tables_dropdown.server.model'
@@ -52,6 +54,7 @@ const EDITOR = 'editor@test.gov.sg'
 const FIELD = listRequestExample.questionId
 const OLD = savedExample.options
 const NEW = listExample.options
+const HOUR_MS = 60 * 60 * 1000
 const LAST_EDITED = new Date('2026-01-02T03:04:05.000Z')
 
 let isFlagOn = true
@@ -76,6 +79,7 @@ describe('options that come from Tables', () => {
     tables.reset()
     logs.lines.length = 0
     await dbHandler.clearDatabase()
+    jest.restoreAllMocks()
   })
   afterAll(async () => {
     logs.stop()
@@ -352,6 +356,119 @@ describe('options that come from Tables', () => {
       for (const option of [...OLD, ...NEW, 'Secret place']) {
         expect(logs.lines.join()).not.toContain(option)
       }
+    })
+  })
+
+  describe('a submission', () => {
+    const submit = ({ _id }: Form, answer: string) =>
+      supertest(app)
+        .post(`/forms/${_id}/submissions/storage`)
+        .query({ captchaResponse: 'null', captchaType: '' })
+        .field(
+          'body',
+          JSON.stringify({
+            version: 2,
+            responses: [
+              {
+                _id: FIELD,
+                question: 'Place',
+                fieldType: BasicField.Dropdown,
+                answer,
+              },
+            ],
+          }),
+        )
+    const removedAgo = (ms: number) => ({
+      removed: [{ value: 'Gone', removedAt: new Date(Date.now() - ms) }],
+    })
+
+    it('should accept an option that a refresh has just removed', async () => {
+      const form = await insertForm()
+      tables.answerWith((_req, res) =>
+        res.json({ options: ['Hall 2'], version: 'v' }),
+      )
+      expect(await open(form)).toEqual(['Hall 2'])
+
+      expect((await submit(form, 'Hall 10')).status).toBe(200)
+      expect((await submit(form, 'Hall 2')).status).toBe(200)
+      expect((await submit(form, 'Hall 11')).status).toBe(400)
+      // It is accepted, and not an option again.
+      expect((await saved(form)).field.fieldOptions).toEqual(['Hall 2'])
+    })
+
+    it('should accept it for a day', async () => {
+      const form = await insertForm({}, removedAgo(23 * HOUR_MS))
+      expect((await submit(form, 'Gone')).status).toBe(200)
+
+      await TablesDropdown.updateOne({}, removedAgo(25 * HOUR_MS))
+      expect((await submit(form, 'Gone')).status).toBe(400)
+    })
+
+    it('should accept it after Tables is off or not used any more', async () => {
+      const form = await insertForm(
+        {},
+        { ...removedAgo(HOUR_MS), endedBy: EDITOR },
+      )
+      isFlagOn = false
+      setTablesUrl('')
+
+      expect((await submit(form, 'Gone')).status).toBe(200)
+    })
+
+    it('should not accept what another question had', async () => {
+      const form = await insertForm(
+        {},
+        { ...removedAgo(HOUR_MS), _id: 'other', fieldId: 'other' },
+      )
+
+      expect((await submit(form, 'Gone')).status).toBe(400)
+    })
+
+    it('should send Tables the option that was removed', async () => {
+      const form = await insertForm({}, removedAgo(HOUR_MS))
+      await TablesConnection.create({
+        _id: form._id,
+        connectionId: 'connection',
+        database: { id: 'database', name: 'Volunteers' },
+        connectedBy: EDITOR,
+        connectedAt: new Date(),
+      } as never)
+      tables.answerWith((_req, res) => res.status(204).end())
+
+      await submit(form, 'Gone')
+
+      const { body } = await waitUntil(() => tables.received[0])
+      expect(body.questions).toEqual([
+        expect.objectContaining({
+          options: [...OLD, 'Gone'],
+          answer: 'Gone',
+        }),
+      ])
+    })
+
+    it('should do the same for a multi-respondent form', async () => {
+      jest.spyOn(aws.s3, 'send').mockResolvedValue({} as never)
+      const form = await insertForm(
+        {},
+        removedAgo(HOUR_MS),
+        'insertMultirespondentForm',
+      )
+      const submitFirst = (value: string) =>
+        supertest(app)
+          .post(`/forms/${form._id}/submissions/multirespondent`)
+          .query({ captchaResponse: 'null' })
+          .field(
+            'body',
+            JSON.stringify({
+              version: MULTIRESPONDENT_FORM_SUBMISSION_VERSION,
+              responses: {
+                [FIELD]: { fieldType: BasicField.Dropdown, answer: { value } },
+              },
+            }),
+          )
+
+      expect((await submitFirst('Gone')).status).toBe(200)
+      expect((await submitFirst('Never')).status).toBe(400)
     })
   })
 })

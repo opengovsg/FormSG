@@ -41,6 +41,7 @@ import { PermissionLevel } from '../../form/admin-form/admin-form.types'
 import { assertFormAvailable } from '../../form/admin-form/admin-form.utils'
 import { FormInvalidResponseModeError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
+import { acceptRemovedMultirespondentOptions } from '../../tables/tables.dropdown.submission'
 import { startSendingMultirespondentSubmission } from '../../tables/tables.submission'
 import * as UserService from '../../user/user.service'
 import { recordWorkflowEvent } from '../../workflow-event/workflow-event.service'
@@ -625,6 +626,7 @@ export const handleMultirespondentSubmission = [
   ensureFormSubmittable,
   MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
+  acceptRemovedMultirespondentOptions,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.verifyMyInfoHashes,
   MultirespondentSubmissionMiddleware.verifyLoginIdentityAnswers,

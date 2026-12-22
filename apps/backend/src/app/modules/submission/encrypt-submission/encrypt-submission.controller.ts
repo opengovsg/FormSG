@@ -42,6 +42,7 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import { getOidcService } from '../../spcp/spcp.oidc.service'
+import { acceptRemovedStorageOptions } from '../../tables/tables.dropdown.submission'
 import { startSendingStorageSubmission } from '../../tables/tables.submission'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
@@ -771,6 +772,7 @@ export const handleStorageSubmission = [
   EncryptSubmissionMiddleware.createFormsgAndRetrieveForm,
   ensureFormSubmittable,
   EncryptSubmissionMiddleware.scanAndRetrieveAttachments,
+  acceptRemovedStorageOptions,
   EncryptSubmissionMiddleware.validateStorageSubmission,
   EncryptSubmissionMiddleware.validatePaymentSubmission,
   EncryptSubmissionMiddleware.encryptSubmission,
