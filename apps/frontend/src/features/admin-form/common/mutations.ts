@@ -167,7 +167,7 @@ export const useMutateCollaborators = () => {
         switch (error.code) {
           case 422:
             errorMessage = requestEmail
-              ? `${requestEmail} cannot be added. Collaborators need an official government or government-linked email address.`
+              ? `${requestEmail} is not part of a whitelisted agency.`
               : `An unexpected error 422 happened`
             break
           case 400:

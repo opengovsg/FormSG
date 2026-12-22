@@ -375,7 +375,7 @@ export const getAllDecryptedSubmission = async ({
             .then((result) => {
               if (!result.isParseSuccessful || !result.isDecryptionSuccessful) {
                 throw new Error(
-                  'Some responses could not be opened. Refresh the page and try again.',
+                  'Some responses could not be loaded. Refresh the page and try again.',
                 )
               }
               const submission = {

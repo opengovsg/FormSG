@@ -105,7 +105,7 @@ export const EsrvcIdBox = ({
                   validate: {
                     noWhitespace: (value) =>
                       isValidEsrvcId(value) ||
-                      'Remove any spaces from the e-service ID.',
+                      'e-service ID must not contain any empty spaces.',
                   },
                 })}
                 isDisabled={isDisabled}

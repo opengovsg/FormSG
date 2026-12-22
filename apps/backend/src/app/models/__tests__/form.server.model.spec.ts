@@ -529,7 +529,7 @@ describe('Form Model', () => {
 
         // Assert
         await expect(invalidForm.save()).rejects.toThrow(
-          'Form validation failed: esrvcId: Remove any spaces from the e-service ID.',
+          'Form validation failed: esrvcId: e-service ID must not contain any empty spaces.',
         )
       })
     })

@@ -63,7 +63,7 @@ export const enSG = {
         'The price multiplied by the maximum quantity is over the payment limit.',
     },
     endPage: {
-      invalidUrl: 'Enter a full URL (starting with http:// or https://).',
+      invalidUrl: 'Please enter a valid URL (starting with https://).',
     },
     assets: {
       unsupportedFileType: 'Unsupported file type',

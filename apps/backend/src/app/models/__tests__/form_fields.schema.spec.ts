@@ -105,7 +105,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'Enter at least one email domain, or turn off Restrict email domains.',
+          'The list of allowed email domains is empty. Enter at least one email domain, or turn off Restrict email domains.',
         )
       })
 
@@ -157,7 +157,7 @@ describe('Form Field Schema', () => {
 
         // Assert
         await expect(createField).rejects.toThrow(
-          'Enter at least one email domain, or turn off Restrict email domains.',
+          'The list of allowed email domains is empty. Enter at least one email domain, or turn off Restrict email domains.',
         )
       })
 

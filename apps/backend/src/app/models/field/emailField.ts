@@ -84,7 +84,7 @@ const createEmailFieldSchema = (): Schema<IEmailFieldSchema> => {
             return true
           },
           message:
-            'Enter at least one email domain, or turn off Restrict email domains.',
+            'The list of allowed email domains is empty. Enter at least one email domain, or turn off Restrict email domains.',
         },
       ],
     },

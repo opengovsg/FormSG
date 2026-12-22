@@ -27,7 +27,7 @@ const compileWorkspaceModel = (db: Mongoose): IWorkspaceModel => {
           /^[a-zA-Z0-9_\-./() &`;'"]*$/,
           'Workspace title cannot contain special characters',
         ],
-        required: [true, 'Enter a folder name.'],
+        required: [true, "Folder's title cannot be empty."],
         minlength: [
           WORKSPACE_MIN_TITLE_LENGTH,
           `Folder names must be at least ${WORKSPACE_MIN_TITLE_LENGTH} characters.`,

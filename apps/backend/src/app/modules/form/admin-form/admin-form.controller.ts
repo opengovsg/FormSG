@@ -3442,7 +3442,7 @@ export const handleUpdateEndPage = [
         Joi.string()
           .uri({ scheme: ['http', 'https'] })
           .allow('')
-          .message('Enter a full URL (starting with http:// or https://).'),
+          .message('Please enter a valid URL (starting with https://).'),
         i18nKey(ErrorPrefix.AdminForm, 'endPage.invalidUrl'),
       ),
       buttonText: Joi.string().allow(''),

@@ -3242,10 +3242,10 @@ describe('admin-form.form.routes', () => {
           {
             body: {
               key: 'buttonLink',
-              message: 'Enter a full URL (starting with http:// or https://).',
+              message: 'Please enter a valid URL (starting with https://).',
             },
           },
-          { message: 'Enter a full URL (starting with http:// or https://).' },
+          { message: 'Please enter a valid URL (starting with https://).' },
         ),
         messageKey: 'features.adminForm.backendErrors.endPage.invalidUrl',
       })

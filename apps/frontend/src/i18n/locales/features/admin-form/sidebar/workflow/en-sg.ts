@@ -213,7 +213,7 @@ export const enSG: Workflow = {
     singpassOption: 'Singpass',
     corppassOption: 'Corppass',
     esrvcIdPlaceholder: 'Enter Corppass e-service ID',
-    esrvcIdWhitespace: 'Remove any spaces from the e-service ID.',
+    esrvcIdWhitespace: 'e-service ID must not contain any empty spaces.',
     closeFormToEdit: 'To change the login, close your form to new responses.',
     inactiveLabel: 'Login',
     summaries: {
