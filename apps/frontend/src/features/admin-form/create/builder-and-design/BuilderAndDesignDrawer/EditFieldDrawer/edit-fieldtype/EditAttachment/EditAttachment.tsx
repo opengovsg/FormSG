@@ -257,8 +257,9 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
                 control={control}
                 rules={allowedFileTypesValidationRule}
                 name="allowedFileTypes"
-                render={({ field: { value, onChange } }) => (
+                render={({ field: { value, onChange, ref } }) => (
                   <AllowedFileTypesSelect
+                    inputRef={ref}
                     value={value}
                     onChange={onChange}
                     isDisabled={isLoading}
