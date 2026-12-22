@@ -16,6 +16,9 @@ import {
 } from '../tables.questions'
 import { TablesQuestion } from '../tables.types'
 
+import addedExample from './examples/question-added.json'
+import deletedExample from './examples/question-deleted.json'
+import renamedExample from './examples/question-renamed.json'
 import questionsExample from './examples/questions.json'
 import responseExample from './examples/response.json'
 import step1Example from './examples/step-1.json'
@@ -193,6 +196,74 @@ describe('tables.questions', () => {
       expect(send(toAnsweredQuestions(fields, answer(responses, 2)))).toEqual(
         step2Example.questions,
       )
+    })
+
+    describe('when the form has changed since the first step', () => {
+      const current = (example: { questions: Example[] }) =>
+        toFields(
+          example.questions.filter(
+            (question) => !('deleted' in question && question.deleted),
+          ),
+        )
+      const responses = (name: string, boothSize: string) => ({
+        [organisation]: {
+          fieldType: BasicField.ShortText,
+          answer: { value: name },
+        },
+        [size]: {
+          fieldType: BasicField.Radio,
+          answer: { value: boothSize, isOthersInput: false },
+        },
+      })
+
+      it('should send the new title of the shared example', () => {
+        const answers = answer(responses('Example Florist', 'Large'), 1)
+
+        expect(
+          send(toAnsweredQuestions(current(renamedExample), answers, fields)),
+        ).toEqual(renamedExample.questions)
+      })
+
+      it('should send the new question of the shared example', () => {
+        const newFields = current(addedExample)
+        const electricity = newFields[newFields.length - 1]._id
+        const answers = getMultirespondentAnswers({
+          fields: newFields,
+          logics: [],
+          workflow: [
+            { edit: [organisation, size, electricity] },
+          ] as unknown as FormWorkflowDto,
+          submittedStepCount: 1,
+          responses: {
+            ...responses('Example Books', 'Small'),
+            [electricity]: {
+              fieldType: BasicField.Radio,
+              answer: { value: 'Needed', isOthersInput: false },
+            },
+          },
+        })
+
+        expect(
+          send(toAnsweredQuestions(newFields, answers, newFields)),
+        ).toEqual(addedExample.questions)
+      })
+
+      it('should mark the deleted question of the shared example', () => {
+        const answers = answer(
+          {
+            ...responses('Example Florist', 'Large'),
+            [decision]: {
+              fieldType: BasicField.Dropdown,
+              answer: { value: 'Approved' },
+            },
+          },
+          2,
+        )
+
+        expect(
+          send(toAnsweredQuestions(current(deletedExample), answers, fields)),
+        ).toEqual(deletedExample.questions)
+      })
     })
 
     it('should send a question left blank when the form has no steps', () => {

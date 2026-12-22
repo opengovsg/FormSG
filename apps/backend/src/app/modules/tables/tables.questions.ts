@@ -57,7 +57,7 @@ export const toQuestions = (fields: FormFieldDto[]): TablesQuestion[] =>
  * @param fields the form's fields as they are now
  * @param answers the answers to the questions that the respondent saw
  * @param answeredFields the fields that the respondent answered, which can be
- * older than `fields`. Those deleted since are added at the end.
+ * older than `fields`. Those deleted since are added at the end, marked.
  */
 export const toAnsweredQuestions = (
   fields: FormFieldDto[],
@@ -68,10 +68,13 @@ export const toAnsweredQuestions = (
   const deleted = answeredFields.filter(
     ({ _id }) => !current.has(String(_id)) && answers.has(String(_id)),
   )
-  return toQuestions([...fields, ...deleted]).map((question) => ({
-    ...question,
-    answer: answers.get(question.id),
-  }))
+  return [
+    ...toQuestions(fields),
+    ...toQuestions(deleted).map((question) => ({
+      ...question,
+      deleted: true as const,
+    })),
+  ].map((question) => ({ ...question, answer: answers.get(question.id) }))
 }
 
 const isBlank = (answer: TablesAnswer) => ![answer].flat(2).some(Boolean)

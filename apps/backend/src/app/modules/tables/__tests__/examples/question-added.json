@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "type": "response",
+  "connectionId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+  "form": {
+    "id": "6a0000000000000000000003",
+    "title": "Booth application"
+  },
+  "submission": {
+    "id": "6a0000000000000000003003",
+    "step": 0,
+    "submittedAt": "2026-12-22T03:00:00.000Z"
+  },
+  "questions": [
+    {
+      "id": "6a0000000000000000000301",
+      "title": "Organisation name",
+      "type": "textfield",
+      "answer": "Example Books"
+    },
+    {
+      "id": "6a0000000000000000000302",
+      "title": "Booth size",
+      "type": "radiobutton",
+      "options": ["Small", "Large"],
+      "answer": "Small"
+    },
+    {
+      "id": "6a0000000000000000000303",
+      "title": "Decision",
+      "type": "dropdown",
+      "options": ["Approved", "Rejected"]
+    },
+    {
+      "id": "6a0000000000000000000304",
+      "title": "Remarks",
+      "type": "textarea"
+    },
+    {
+      "id": "6a0000000000000000000305",
+      "title": "Electricity",
+      "type": "radiobutton",
+      "options": ["Needed", "Not needed"],
+      "answer": "Needed"
+    }
+  ]
+}

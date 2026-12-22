@@ -8,6 +8,8 @@ export type TablesQuestion = {
   columns?: string[]
   /** Missing when the respondent did not see the question. */
   answer?: TablesAnswer
+  /** Set on a question that is no longer in the form. */
+  deleted?: true
 }
 
 /** The answers to the questions that the respondent saw, by field ID. */

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "type": "response",
+  "connectionId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+  "form": {
+    "id": "6a0000000000000000000003",
+    "title": "Booth application"
+  },
+  "submission": {
+    "id": "6a0000000000000000003002",
+    "step": 1,
+    "submittedAt": "2026-12-22T04:00:00.000Z"
+  },
+  "questions": [
+    {
+      "id": "6a0000000000000000000301",
+      "title": "Organisation name",
+      "type": "textfield",
+      "answer": "Example Florist"
+    },
+    {
+      "id": "6a0000000000000000000303",
+      "title": "Decision",
+      "type": "dropdown",
+      "options": ["Approved", "Rejected"],
+      "answer": "Approved"
+    },
+    {
+      "id": "6a0000000000000000000304",
+      "title": "Remarks",
+      "type": "textarea",
+      "answer": ""
+    },
+    {
+      "id": "6a0000000000000000000305",
+      "title": "Electricity",
+      "type": "radiobutton",
+      "options": ["Needed", "Not needed"]
+    },
+    {
+      "id": "6a0000000000000000000302",
+      "title": "Booth size",
+      "type": "radiobutton",
+      "options": ["Small", "Large"],
+      "deleted": true,
+      "answer": "Large"
+    }
+  ]
+}
