@@ -1,30 +1,30 @@
 import mongoose from 'mongoose'
 
 import {
-  IPopulatedForm,
   ITablesConnection,
   ITablesDisconnection,
   TablesDeliveryOutcome,
   TablesDeliveryType,
 } from '../../../types'
 import { tablesConfig } from '../../config/features/tables.config'
-import { webhooksAndVerifiedContentConfig } from '../../config/features/webhook-verified-content.config'
 import { createLoggerWithLabel } from '../../config/logger'
 import getTablesDeliveryModel from '../../models/tables_delivery.server.model'
 
 import {
+  describeError,
+  ignoreBody,
+  postToTables,
+  TablesForm,
+} from './tables.client'
+import {
   TABLES_DELIVERY_TIMEOUT_MS,
-  TABLES_DELIVERY_VERSION,
   TABLES_NOTICE_TIMEOUT_MS,
 } from './tables.constants'
 import { disconnectForm, getConnectionState } from './tables.service'
-import { createTablesSignatureHeader } from './tables.signature'
 import { TablesQuestion, TablesSubmission } from './tables.types'
 
 const logger = createLoggerWithLabel(module)
 const TablesDelivery = getTablesDeliveryModel(mongoose)
-
-type TablesForm = Pick<IPopulatedForm, '_id' | 'title'>
 
 type Delivery = {
   type: TablesDeliveryType
@@ -33,60 +33,15 @@ type Delivery = {
   getQuestions: () => TablesQuestion[]
 }
 
-/**
- * An error can quote the answers in its message, its cause or the request that
- * it carries, so only its name and code are logged.
- */
-const describeError = (error: unknown) => {
-  const { name, code, cause } = (error ?? {}) as {
-    name?: string
-    code?: unknown
-    cause?: { code?: unknown }
-  }
-  return { errorName: name, errorCode: cause?.code ?? code }
-}
-
 const post = async (
-  {
-    form,
-    submission,
-    ...message
-  }: {
-    type: string
-    connectionId: string
-    form: TablesForm
-    submission?: TablesSubmission
-    [key: string]: unknown
-  },
+  message: Parameters<typeof postToTables>[1] & { connectionId: string },
   timeoutMs: number,
 ) => {
-  const formId = String(form._id)
-  const body = Buffer.from(
-    JSON.stringify({
-      version: TABLES_DELIVERY_VERSION,
-      ...message,
-      form: { id: formId, title: form.title },
-      submission,
-    }),
+  const response = await postToTables(
+    tablesConfig.responsesUrl,
+    message,
+    timeoutMs,
   )
-  const url = tablesConfig.responsesUrl
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-FormSG-Signature': createTablesSignatureHeader({
-        url,
-        submissionId: submission?.id ?? formId,
-        formId,
-        time: Date.now(),
-        body,
-        secretKey: webhooksAndVerifiedContentConfig.signingSecretKey,
-      }),
-    },
-    body,
-    redirect: 'manual',
-    signal: AbortSignal.timeout(timeoutMs),
-  })
   return {
     status: response.status,
     isOk: response.ok,
@@ -95,7 +50,7 @@ const post = async (
       response.status === 404 &&
       response.headers.get('X-Tables-Connection') === 'none',
     readJson: (): Promise<unknown> => response.json(),
-    ignoreBody: () => response.body?.cancel().catch(() => undefined),
+    ignoreBody: () => ignoreBody(response),
   }
 }
 
