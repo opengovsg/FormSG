@@ -203,7 +203,7 @@ export const mapFormAuthError: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
-          'Your login could not be started. Refresh the page and try again.',
+          'This form does not need a login. Refresh the page and try again.',
         errorMessageKey: i18nKey(
           ErrorPrefix.PublicForm,
           'auth.authTypeMismatch',

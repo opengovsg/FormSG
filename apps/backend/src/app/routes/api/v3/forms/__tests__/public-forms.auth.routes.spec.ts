@@ -186,7 +186,7 @@ describe('public-form.auth.routes', () => {
       })
       const expectedResponse = jsonParseStringify({
         message:
-          'Your login could not be started. Refresh the page and try again.',
+          'This form does not need a login. Refresh the page and try again.',
         messageKey: 'features.publicForm.backendErrors.auth.authTypeMismatch',
       })
 

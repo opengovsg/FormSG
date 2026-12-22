@@ -16,7 +16,7 @@ export const enSG: PublicForm = {
       noEsrvcId:
         'This form does not have a valid eServiceId. Please refresh and try again.',
       authTypeMismatch:
-        'Your login could not be started. Refresh the page and try again.',
+        'This form does not need a login. Refresh the page and try again.',
       unknown: 'Sorry, something went wrong. Please try again.',
     },
     verification: {

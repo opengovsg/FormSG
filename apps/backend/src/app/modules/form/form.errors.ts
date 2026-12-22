@@ -91,7 +91,7 @@ export class LogicNotFoundError extends ApplicationError {
 export class AuthTypeMismatchError extends ApplicationError {
   constructor(attemptedAuthType: FormAuthType, formAuthType?: FormAuthType) {
     super(
-      'Your login could not be started. Refresh the page and try again.',
+      'This form does not need a login. Refresh the page and try again.',
       { attemptedAuthType, formAuthType },
       ErrorCodes.FORM_AUTH_TYPE_MISMATCH,
     )

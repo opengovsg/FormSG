@@ -1454,7 +1454,7 @@ describe('public-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(400)
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'Your login could not be started. Refresh the page and try again.',
+          'This form does not need a login. Refresh the page and try again.',
         messageKey: 'features.publicForm.backendErrors.auth.authTypeMismatch',
       })
     })
