@@ -95,7 +95,7 @@ export const enSG: PublicForm = {
         invalidWorkflowType:
           'Invalid workflow type encountered. Please contact the form admin and try again later.',
         expectedResponseNotFound:
-          'Select Yes or No for the approval question and submit again.',
+          'This submission step requires a Yes/No field for approval. Contact the form admin who gave you this form link.',
         noLongerPending:
           'This workflow is no longer pending. Refresh to see its latest status.',
       },

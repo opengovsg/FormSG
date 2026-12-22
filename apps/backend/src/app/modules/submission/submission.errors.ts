@@ -332,8 +332,8 @@ export class GuardDutyParseVirusScannerLambdaPayloadError extends ApplicationErr
 export class GuardDutyMaliciousFileDetectedError extends ApplicationError {
   constructor(filename?: string) {
     super(
-      `${filename ? `The file "${filename}"` : 'One of your files'} did not pass our virus scan. Please try again.`,
-      undefined,
+      'One of your files did not pass our virus scan. Please try again.',
+      filename ? { filename } : undefined,
       ErrorCodes.SUBMISSION_GD_MALICIOUS_FILE_DETECTED,
     )
   }
@@ -366,7 +366,7 @@ export class InvalidApprovalFieldTypeError extends ApplicationError {
 
 export class ExpectedResponseNotFoundError extends ApplicationError {
   constructor(
-    message = 'Select Yes or No for the approval question and submit again.',
+    message = 'This submission step requires a Yes/No field for approval. Contact the form admin who gave you this form link.',
   ) {
     super(message, undefined, ErrorCodes.SUBMISSION_EXPECTED_RESPONSE_NOT_FOUND)
   }

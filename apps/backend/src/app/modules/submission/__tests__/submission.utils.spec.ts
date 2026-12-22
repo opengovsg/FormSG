@@ -168,7 +168,7 @@ describe('submission.utils', () => {
       [
         new ExpectedResponseNotFoundError(),
         StatusCodes.BAD_REQUEST,
-        'Select Yes or No for the approval question and submit again.',
+        'This submission step requires a Yes/No field for approval. Contact the form admin who gave you this form link.',
         'mrf.expectedResponseNotFound',
       ],
       [
