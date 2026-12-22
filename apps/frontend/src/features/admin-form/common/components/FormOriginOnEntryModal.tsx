@@ -24,6 +24,7 @@ import Radio from '~components/Radio'
 
 import { useMutateFormSettings } from '~features/admin-form/settings/mutations'
 
+import { useIsFormArchivePending } from '../archive/useIsFormArchivePending'
 import { OPENED_FROM_DASHBOARD_STATE } from '../openedFromDashboard'
 import { useAdminFormCollaborators } from '../queries'
 
@@ -47,6 +48,7 @@ export const FormOriginOnEntryModal = (): JSX.Element | null => {
   const isPaperTrackingEnabled = useFeatureIsOn(
     featureFlags.enablePaperTrackingSetUpPage,
   )
+  const isArchivePending = useIsFormArchivePending(form)
   const { mutateFormOrigins } = useMutateFormSettings()
   const [answer, setAnswer] = useState<FormOrigin>()
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false)
@@ -74,6 +76,7 @@ export const FormOriginOnEntryModal = (): JSX.Element | null => {
     isPaperTrackingEnabled &&
     isOpenedFromDashboard &&
     hasEditAccess &&
+    !isArchivePending &&
     !!form &&
     form.responseMode !== FormResponseMode.Email &&
     new Date(form.created) >= ASK_FORMS_CREATED_FROM &&
