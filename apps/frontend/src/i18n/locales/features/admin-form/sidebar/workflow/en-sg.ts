@@ -56,7 +56,7 @@ export const enSG: Workflow = {
           'Close your form before deleting this step. It has fields that depend on its login settings.',
         deletedFieldsIntro:
           'No other step has the same login settings, so these fields will be deleted from your form:',
-        failed: 'The step could not be deleted.',
+        failed: 'This step could not be deleted. Please try again.',
       },
       guidedDeleteWorkflow: {
         pickerTitle: 'Choose a login to keep',
@@ -213,7 +213,7 @@ export const enSG: Workflow = {
     singpassOption: 'Singpass',
     corppassOption: 'Corppass',
     esrvcIdPlaceholder: 'Enter Corppass e-service ID',
-    esrvcIdWhitespace: 'e-service ID must not contain whitespace',
+    esrvcIdWhitespace: 'e-service ID must not contain any empty spaces.',
     closeFormToEdit: 'To change the login, close your form to new responses.',
     inactiveLabel: 'Login',
     summaries: {
@@ -231,7 +231,7 @@ export const enSG: Workflow = {
       closeFormToEdit:
         'To change login settings, close your form to new responses.',
       saved: 'Login settings saved.',
-      saveFailed: 'Unable to save settings.',
+      saveFailed: 'Your login settings could not be saved. Please try again.',
       confirmSwitchFirst:
         'Save or cancel your changes to login settings before you leave.',
     },

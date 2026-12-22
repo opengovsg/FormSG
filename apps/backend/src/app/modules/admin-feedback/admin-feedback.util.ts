@@ -10,7 +10,7 @@ const logger = createLoggerWithLabel(module)
 
 export const mapRouteError: MapRouteError = (
   error: ApplicationError,
-  coreErrorMessage = 'Sorry, something went wrong. Please refresh and try again.',
+  coreErrorMessage = 'Your request could not be completed. Please refresh the page and try again.',
 ) => {
   switch (error.constructor) {
     case MissingAdminFeedbackError:

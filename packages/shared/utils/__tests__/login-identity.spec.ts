@@ -185,7 +185,7 @@ describe('getLoginIdentityConfigErrors', () => {
           { ...uidIdentity, myInfo: { attr: MyInfoAttribute.Name } },
         ],
       }),
-    ).toEqual(["NRIC/FIN fields can't also be MyInfo fields."])
+    ).toEqual(['NRIC/FIN fields cannot also be Myinfo fields.'])
   })
 
   it('accepts repeated identity fields, like MyInfo fields', () => {

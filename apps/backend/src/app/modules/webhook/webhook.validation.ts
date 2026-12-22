@@ -48,7 +48,9 @@ export const validateWebhookUrl = (webhookUrl: string): Promise<void> => {
   return new Promise((resolve, reject) => {
     if (!isValidHttpsUrl(webhookUrl)) {
       return reject(
-        new WebhookValidationError(`${webhookUrl} is not a valid HTTPS URL.`),
+        new WebhookValidationError(
+          'The webhook URL is not valid. Enter a full URL (starting with https://).',
+        ),
       )
     }
     const webhookUrlParsed = new URL(webhookUrl)

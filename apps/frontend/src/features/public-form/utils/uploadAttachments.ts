@@ -3,7 +3,7 @@ import {
   uploadAttachmentToQuarantine,
 } from '../PublicFormService'
 
-import { MISSING_KEY_ERROR } from './attachmentUploads'
+import { attachmentUploadError, MISSING_KEY_ERROR } from './attachmentUploads'
 
 export const uploadAttachments = async (
   formId: string,
@@ -21,12 +21,14 @@ export const uploadAttachments = async (
   await Promise.all(
     posts.map(async ({ id, presignedPostData }) => {
       const file = uploads.get(id)
-      if (!file) throw new Error('Field is not attachment')
+      if (!file) throw attachmentUploadError('Field is not attachment')
       const result = await uploadAttachmentToQuarantine(presignedPostData, file)
       if (result.status < 200 || result.status > 299)
-        throw new Error(`Attachment upload failed - ${result.statusText}`)
+        throw attachmentUploadError(
+          `Attachment upload failed - ${result.statusText}`,
+        )
       const key = presignedPostData.fields.key
-      if (!key) throw new Error(MISSING_KEY_ERROR)
+      if (!key) throw attachmentUploadError(MISSING_KEY_ERROR)
       keys.set(id, key)
     }),
   )

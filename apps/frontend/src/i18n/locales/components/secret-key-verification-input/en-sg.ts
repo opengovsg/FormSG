@@ -4,7 +4,7 @@ export const enSG: SecretKeyVerificationInput = {
   errors: {
     required: "Please enter the form's secret key",
     unexpectedFormMode: 'Unexpected form mode',
-    invalidKey: 'The secret key provided is invalid',
+    invalidKey: 'This is not the secret key for this form.',
     invalidFile: 'Selected file seems to be invalid',
   },
   dropzone: {

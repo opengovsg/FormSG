@@ -127,10 +127,11 @@ export const handleStreamFormIssues: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error retrieving from database.',
+          errorMessage:
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
-            'exports.databaseRetrieval',
+            'exports.issue.databaseRetrieval',
           ),
         }),
       )
@@ -144,7 +145,8 @@ export const handleStreamFormIssues: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error converting issue to JSON.',
+          errorMessage:
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.issue.jsonConversion',
@@ -161,7 +163,8 @@ export const handleStreamFormIssues: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
         buildErrorDto({
-          errorMessage: 'Error writing issue to HTTP stream.',
+          errorMessage:
+            "Your form's reported issues could not be downloaded. Please try again.",
           errorMessageKey: i18nKey(
             ErrorPrefix.AdminForm,
             'exports.issue.stream',

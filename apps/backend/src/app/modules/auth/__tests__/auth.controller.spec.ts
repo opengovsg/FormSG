@@ -433,7 +433,7 @@ describe('auth.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'Sign out failed',
+        message: 'You could not be logged out. Please try again.',
         messageKey: 'features.login.backendErrors.signOutFailed',
       })
       expect(mockDestroyWithErr).toHaveBeenCalledTimes(1)

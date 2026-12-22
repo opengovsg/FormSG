@@ -1,7 +1,7 @@
 import { AdminForbiddenError } from '.'
 
 export const enSG: AdminForbiddenError = {
-  title: 'Forbidden',
+  title: 'No access',
   header: 'You do not have access to this page.',
   description: 'Log in, or contact the owner of the form for more information.',
   buttons: {

@@ -46,7 +46,7 @@ export const enSG: Payments = {
   },
   beforeConnectionInstructions: {
     invalidDomain:
-      'Your Stripe account could not be connected because it was created with a non-whitelisted email domain. Try reconnecting an account that was created with a whitelisted email domain.',
+      'This Stripe account could not be connected because its email address is not from a government agency.',
     testMode:
       'You are currently in test mode. You can choose to skip connecting a Stripe account after clicking the button below.',
     setupGuide: {
@@ -68,7 +68,7 @@ export const enSG: Payments = {
   },
   afterConnectionInfo: {
     genericPaymentsError:
-      'Something went wrong when validating the connected Stripe account.',
+      'Your connected Stripe account could not be checked. Refresh the page and try again.',
     stripeAccountConnected: 'Your Stripe account is connected to this Form.',
     noPaymentCapabilities:
       'The connected account does not have the ability to process payments.',

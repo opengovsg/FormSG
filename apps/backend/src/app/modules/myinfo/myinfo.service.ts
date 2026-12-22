@@ -201,15 +201,16 @@ export class MyInfoServiceClass {
     return ResultAsync.fromPromise(
       MyInfoHash.findHashes(uinFin, formId, scope),
       (error) => {
-        const message = 'Error while fetching MyInfo hashes from database'
         logger.error({
-          message,
+          message: 'Error while fetching MyInfo hashes from database',
           meta: {
             action: 'fetchMyInfoHashes',
           },
           error,
         })
-        return new DatabaseError(message)
+        return new DatabaseError(
+          'Your Myinfo details could not be verified. Please try again.',
+        )
       },
     ).andThen((hashes) => {
       if (hashes) {

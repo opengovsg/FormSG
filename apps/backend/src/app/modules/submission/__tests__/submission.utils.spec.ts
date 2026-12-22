@@ -1,6 +1,7 @@
 import { ObjectId } from 'bson'
 import {
   BasicField,
+  FormAuthType,
   FormResponseMode,
   FormWorkflowStepDto,
   WorkflowStatus,
@@ -15,7 +16,8 @@ import {
   IMultirespondentSubmissionSchema,
   SingleAnswerFieldResponse,
 } from '../../../../types'
-import { VerifyJwtError } from '../../spcp/spcp.errors'
+import { MyInfoMissingLoginCookieError } from '../../myinfo/myinfo.errors'
+import { MissingJwtError, VerifyJwtError } from '../../spcp/spcp.errors'
 import {
   SnapshotWriteError,
   V1ContentMappingError,
@@ -112,9 +114,27 @@ describe('submission.utils', () => {
   describe('mapRouteError', () => {
     it.each([
       [
+        new VerifyJwtError(FormAuthType.SP),
+        StatusCodes.UNAUTHORIZED,
+        'Your Singpass login has expired. Please log in again to submit your form.',
+        'loginExpired.singpass',
+      ],
+      [
+        new MissingJwtError(FormAuthType.CP),
+        StatusCodes.UNAUTHORIZED,
+        'Your Corppass login has expired. Please log in again to submit your form.',
+        'loginExpired.corppass',
+      ],
+      [
+        new MyInfoMissingLoginCookieError(),
+        StatusCodes.UNAUTHORIZED,
+        'Your Singpass login has expired. Please log in again to submit your form.',
+        'loginExpired.singpass',
+      ],
+      [
         new VerifyJwtError(),
         StatusCodes.UNAUTHORIZED,
-        'Something went wrong with your login. Please try logging in and submitting again.',
+        'Your login has expired. Please log in again to submit your form.',
         'loginFailed',
       ],
       [
@@ -126,31 +146,31 @@ describe('submission.utils', () => {
       [
         new AttachmentSizeLimitExceededError(),
         StatusCodes.BAD_REQUEST,
-        'Total attachment size exceeds maximum file size limit. Please reduce your total attachment size and try again.',
+        'Your files exceed the total size limit.',
         'files.totalSizeExceeded',
       ],
       [
         new VirusScanFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Virus scan failed. Please try again.',
+        'Your files could not be checked for viruses. Please try again.',
         'files.virusScanFailed',
       ],
       [
         new GuardDutyVirusScanFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Virus scan failed. Please try again.',
+        'Your files could not be checked for viruses. Please try again.',
         'files.virusScanFailed',
       ],
       [
         new DownloadCleanFileFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Attempt to download clean file failed. Please try again.',
+        'Your files could not be processed. Please try again.',
         'files.cleanFileDownloadFailed',
       ],
       [
         new GuardDutyDownloadCleanFileFailedError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Attempt to download clean file failed. Please try again.',
+        'Your files could not be processed. Please try again.',
         'files.cleanFileDownloadFailed',
       ],
       [
@@ -168,19 +188,19 @@ describe('submission.utils', () => {
       [
         new ExpectedResponseNotFoundError(),
         StatusCodes.BAD_REQUEST,
-        'Response for the Yes/No field for this approval step is not found',
+        'This submission step requires a Yes/No field for approval. Contact the form admin who gave you this form link.',
         'mrf.expectedResponseNotFound',
       ],
       [
         new SnapshotWriteError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Failed to save submission. Please try again later.',
+        'Your form could not be submitted. Please try again.',
         'saveFailed',
       ],
       [
         new V1ContentMappingError(),
         StatusCodes.INTERNAL_SERVER_ERROR,
-        'Failed to save submission. Please try again later.',
+        'Your form could not be submitted. Please try again.',
         'saveFailed',
       ],
     ])(

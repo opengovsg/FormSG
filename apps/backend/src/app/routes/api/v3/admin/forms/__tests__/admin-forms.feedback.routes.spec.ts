@@ -203,7 +203,7 @@ describe('admin-form.feedback.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {
@@ -372,7 +372,7 @@ describe('admin-form.feedback.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {
@@ -552,7 +552,7 @@ describe('admin-form.feedback.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({ message: 'This form has been deleted.' })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {

@@ -203,7 +203,9 @@ describe('MyInfoServiceClass', () => {
         undefined,
       )
       expect(result._unsafeUnwrapErr()).toEqual(
-        new Error('Error while fetching MyInfo hashes from database'),
+        new Error(
+          'Your Myinfo details could not be verified. Please try again.',
+        ),
       )
     })
   })

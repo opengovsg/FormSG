@@ -119,7 +119,10 @@ export const transformAxiosError = (error: Error): ApiError => {
         return new HttpError(error.response.statusText, statusCode)
       }
 
-      return new HttpError(`Error: ${statusCode}`, statusCode)
+      return new HttpError(
+        `Something went wrong. Please try again.`,
+        statusCode,
+      )
     } else if (error.request) {
       // TODO: Remove this logging once Network Error sources have been identified.
       datadogLogs.logger.warn(`Unknown error: ${error.message}`, {

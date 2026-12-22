@@ -649,7 +649,7 @@ describe('admin-form.utils', () => {
       expect(mapRouteError(new PaymentChannelNotFoundError())).toEqual({
         statusCode: 403,
         errorMessage:
-          'Please ensure that you have connected your Stripe account in settings to save this field',
+          'Connect your Stripe account in Settings to save this field.',
         errorMessageKey:
           'features.adminForm.backendErrors.payments.channelNotFound',
       })

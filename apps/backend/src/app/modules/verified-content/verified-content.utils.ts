@@ -1,3 +1,4 @@
+import { FormAuthType } from 'formsg-shared/types'
 import { VerifiedKeys } from 'formsg-shared/utils/verified-content'
 import { err, ok } from 'neverthrow'
 
@@ -68,7 +69,7 @@ export const getCpVerifiedContent = (
   // Check if the newly created object is of expected shape.
   return isCpVerifiedContent(createdCpVerifiedContent)
     ? ok(createdCpVerifiedContent)
-    : err(new MalformedVerifiedContentError())
+    : err(new MalformedVerifiedContentError(FormAuthType.CP))
 }
 
 /**
@@ -96,5 +97,5 @@ export const getSpVerifiedContent = (
   // Check if the newly created object is of expected shape.
   return isSpVerifiedContent(createdSpVerifiedContent)
     ? ok(createdSpVerifiedContent)
-    : err(new MalformedVerifiedContentError())
+    : err(new MalformedVerifiedContentError(FormAuthType.SP))
 }

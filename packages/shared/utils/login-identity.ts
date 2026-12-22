@@ -255,7 +255,7 @@ export const getLoginIdentityConfigErrors = ({
       )
     }
     if (field.myInfo && field.corppass) {
-      errors.push(`${label} fields can't also be MyInfo fields.`)
+      errors.push(`${label} fields cannot also be Myinfo fields.`)
     }
 
     if (laterStepFieldIds.has(String(field._id))) {

@@ -25,15 +25,12 @@ export const enSG: Fields = {
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
     error: {
-      fileEmpty:
-        'You have uploaded an empty file, please upload a valid attachment',
-      fileTooLarge:
-        'You have exceeded the file size limit, please upload a file below {readableMaxSize}',
-      fileInvalidType:
-        "Your file's extension ending in *{fileExt} is not allowed",
+      fileEmpty: 'This file is empty.',
+      fileTooLarge: 'This file is over the {readableMaxSize} limit.',
+      fileInvalidType: 'Files ending in {fileExt} are not allowed.',
       fileTypeNotAllowed:
-        "Your file's extension ending in *{fileExt} is not allowed. Only these file types are accepted: {allowedFileTypes}",
-      tooManyFiles: 'You can only upload a single file in this input',
+        'Files ending in {fileExt} are not allowed. Upload one of these file types: {allowedFileTypes}',
+      tooManyFiles: 'You can only upload one file here.',
       tooManyAttachments: 'You can attach up to {maxFiles} files',
       duplicateFilename:
         'You have already attached a file named {fileName}. Rename it to attach it too.',
@@ -42,7 +39,7 @@ export const enSG: Fields = {
       totalSizeTooLarge:
         'You can only add up to {readableMaxSize} of attachments in total. Remove an attachment or use a smaller one.',
       zipFileInvalidType:
-        'The following file extensions in your zip file are not valid: {stringOfInvalidExtensions}',
+        'Your zip file has file types that are not allowed ({stringOfInvalidExtensions}).',
       zipLimitExceeded:
         'When unzipped, all ZIP files for this question must total {maxSize} or less and contain at most {maxEntries} files.',
       zipParsing: 'An error has occurred whilst parsing your zip file',
@@ -56,8 +53,7 @@ export const enSG: Fields = {
   },
   email: {
     validation: {
-      domainDisallowed:
-        'The entered email does not belong to an allowed email domain',
+      domainDisallowed: 'Enter an email address from an allowed domain',
     },
     respondentCopyHelperText:
       'A copy of the responses will be sent to this email address',

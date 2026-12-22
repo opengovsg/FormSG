@@ -884,8 +884,7 @@ describe('multirespondent-submision.controller', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(400)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message:
-          'The form submission could not be processed. Please try again.',
+        message: 'Your form could not be submitted. Please try again.',
       })
     })
 

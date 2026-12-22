@@ -16,15 +16,16 @@ export const enSG: PublicForm = {
       noEsrvcId:
         'This form does not have a valid eServiceId. Please refresh and try again.',
       authTypeMismatch:
-        'Please ensure that the form has authentication enabled. Please refresh and try again.',
+        'This form does not need a login. Refresh the page and try again.',
       unknown: 'Sorry, something went wrong. Please try again.',
     },
     verification: {
-      sessionExpired: 'Your session has expired, please refresh and try again.',
+      sessionExpired:
+        'Your session has expired. Refresh the page and try again.',
       otpExpired: 'Your OTP has expired, please request for a new one.',
       otpRetryExceeded:
         'You have entered too many invalid OTPs. Please request for a new OTP and try again.',
-      wrongOtp: 'Wrong OTP.',
+      wrongOtp: 'This OTP is incorrect.',
       waitForOtp:
         'You must wait for {waitForOtpSeconds} seconds between each OTP request.',
       otpRequestCountExceeded:
@@ -34,34 +35,43 @@ export const enSG: PublicForm = {
       mailSend:
         'Sorry, we were unable to send the email out at this time. Please ensure that the email entered is correct. If this problem persists, please refresh and try again later.',
       outdatedForm:
-        'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+        'This form has been updated. Refresh the page and try again.',
     },
     submission: {
-      saveFailed: 'Failed to save submission. Please try again later.',
+      saveFailed: 'Your form could not be submitted. Please try again.',
       loginFailed:
-        'Something went wrong with your login. Please try logging in and submitting again.',
+        'Your login has expired. Please log in again to submit your form.',
+      loginExpired: {
+        singpass:
+          'Your Singpass login has expired. Please log in again to submit your form.',
+        corppass:
+          'Your Corppass login has expired. Please log in again to submit your form.',
+      },
       myInfo: {
-        expired: 'MyInfo verification expired, please refresh and try again.',
-        failed: 'MyInfo verification failed.',
-        unavailable: 'MyInfo verification unavailable, please try again later.',
+        expired:
+          'Your Myinfo verification has expired. Refresh the page and submit again.',
+        failed:
+          'Your Myinfo details could not be verified. Refresh the page and submit again.',
+        unavailable:
+          'Your Myinfo details cannot be verified right now. Please try again later.',
       },
       captcha: {
         connection:
-          'Could not verify captcha. Please submit again in a few minutes.',
+          'The captcha could not be verified. Please submit again in a few minutes.',
         incorrect: 'Captcha was incorrect. Please submit again.',
         missing: 'Captcha was missing. Please refresh and submit again.',
       },
       turnstile: {
         connection:
-          'Error connecting to Turnstile server. Please submit again in a few minutes.',
+          'The captcha could not be verified. Please submit again in a few minutes.',
         incorrectParameters:
-          'Incorrect Turnstile parameters. Please refresh and submit again.',
+          'Captcha was incorrect. Please refresh and submit again.',
         missingChallenge:
-          'Missing Turnstile challenge. Please refresh and submit again.',
+          'Captcha was missing. Please refresh and submit again.',
       },
       validation: {
         invalidData:
-          'Invalid data was found. Please check your responses and submit again.',
+          'Your form could not be submitted. Check your answers and submit again.',
         submissionTooLarge:
           'Submission too large to be saved. Please reduce the size of your submission and try again.',
         invalidSubmission:
@@ -72,11 +82,11 @@ export const enSG: PublicForm = {
       files: {
         uploadFailed:
           'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
-        totalSizeExceeded:
-          'Total attachment size exceeds maximum file size limit. Please reduce your total attachment size and try again.',
-        virusScanFailed: 'Virus scan failed. Please try again.',
+        totalSizeExceeded: 'Your files exceed the total size limit.',
+        virusScanFailed:
+          'Your files could not be checked for viruses. Please try again.',
         cleanFileDownloadFailed:
-          'Attempt to download clean file failed. Please try again.',
+          'Your files could not be processed. Please try again.',
         emailSizeExceeded:
           'Please keep the size of your attachments under 7MB.',
         invalid: 'Some files were invalid. Try uploading another file.',
@@ -87,11 +97,11 @@ export const enSG: PublicForm = {
         invalidLink:
           'The link you used is no longer valid. Please contact the form admin that gave you this link.',
         workflowStopped:
-          'This workflow has been stopped. Please contact the form admin that gave you this link.',
+          'This workflow has been stopped. Contact the form admin who gave you this form link.',
         invalidWorkflowType:
           'Invalid workflow type encountered. Please contact the form admin and try again later.',
         expectedResponseNotFound:
-          'Response for the Yes/No field for this approval step is not found',
+          'This submission step requires a Yes/No field for approval. Contact the form admin who gave you this form link.',
         noLongerPending:
           'This workflow is no longer pending. Refresh to see its latest status.',
       },
@@ -99,33 +109,37 @@ export const enSG: PublicForm = {
         singleSubmissionUnsupported:
           'Single submission cannot be enabled for forms that accept payments.',
         invalidSettings:
-          "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+          'Your form could not be submitted because its payment settings are not set up correctly. Contact the form admin who gave you this form link.',
         pendingSubmissionSaveFailed:
           'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
         intentCreateFailed:
-          'There was a problem creating the payment intent. Please try again.',
+          'Your payment could not be submitted. Please try again.',
         documentUpdateFailed:
-          'There was a problem updating the payment document. Please try again.',
+          'Your payment could not be submitted. Please try again.',
         settingsUpdated:
           'The payment settings in this form have been updated. Please refresh and try again.',
         unavailable:
           'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',
       },
       generic: 'Something went wrong. Please try again.',
-      processingFailed: 'An error occurred while processing your submission',
+      processingFailed: 'Your form could not be submitted. Please try again.',
       sendFailed:
         'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
       exports: {
-        jsonConversion: 'Error converting submissions to JSON',
-        attachmentUrls: 'Error retrieving URL for attachments',
-        databaseRetrieval: 'Error retrieving from database.',
-        stream: 'Error writing submissions to HTTP stream',
+        jsonConversion:
+          "Your form's responses could not be downloaded. Please try again.",
+        attachmentUrls:
+          "Your form's responses could not be downloaded. Please try again.",
+        databaseRetrieval:
+          "Your form's responses could not be downloaded. Please try again.",
+        stream:
+          "Your form's responses could not be downloaded. Please try again.",
       },
       missingPublicKey: 'Form does not have a public key',
       formNotFound: "Oops! We can't find the form you're looking for.",
       multipart: {
-        missingHeaders: 'Required headers are missing',
-        parseFailed: 'Submission could not be parsed.',
+        missingHeaders: 'Your form could not be submitted. Please try again.',
+        parseFailed: 'Your form could not be submitted. Please try again.',
       },
       refreshAndRetry: 'Something went wrong. Please refresh and try again.',
       formTakenDown:
@@ -149,7 +163,7 @@ export const enSG: PublicForm = {
       title: 'Invalid form link',
       header: 'This form link is no longer valid.',
       message:
-        'A submission may have already been made using this link. If you require further assistance, please contact the agency that gave you the form link.',
+        'This link may have already been used to submit the form. Contact the form admin who gave you this form link.',
     },
 
     myinfo:

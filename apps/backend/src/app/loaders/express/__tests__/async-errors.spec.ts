@@ -9,8 +9,7 @@ import supertest from 'supertest'
 import { forwardAsyncRejections } from '../async-errors'
 import { genericErrorHandlerMiddleware } from '../error-handler'
 
-const GENERIC_ERROR_MESSAGE =
-  'Apologies, something odd happened. Please try again later!'
+const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again later.'
 
 const createApp = (...handlers: RequestHandler[]) => {
   const app = express()

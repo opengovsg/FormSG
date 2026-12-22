@@ -10,7 +10,7 @@ export const otpGenerationResponse = ({
       await MswDelay(0)
       return HttpResponse.json(
         isInvalid
-          ? 'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.'
+          ? 'This email address cannot be used to log in. Use your official government or government-linked email address.'
           : `OTP sent to ${body.email}`,
         { status: isInvalid ? 401 : 200 },
       )

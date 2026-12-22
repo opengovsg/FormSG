@@ -42,9 +42,10 @@ export const _handleGetBillInfo: ControllerHandler<
       },
       error: loginStatsResult.error,
     })
-    return res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ message: 'Error in retrieving billing records' })
+    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+      message:
+        'The billing details for this e-service ID could not be loaded. Please try again.',
+    })
   }
 
   // Retrieved login stats successfully.

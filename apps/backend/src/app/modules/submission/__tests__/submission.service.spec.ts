@@ -2834,7 +2834,9 @@ describe('submission.service', () => {
       expect(actualResult.isErr()).toEqual(true)
       // Should reject even if there are some passing promises.
       expect(actualResult._unsafeUnwrapErr()).toEqual(
-        new CreatePresignedPostError('Failed to create attachment URL'),
+        new CreatePresignedPostError(
+          'Your files could not be uploaded. Please try again.',
+        ),
       )
     })
   })

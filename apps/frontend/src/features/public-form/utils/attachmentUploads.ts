@@ -1,3 +1,5 @@
+import { datadogLogs } from '@datadog/browser-logs'
+
 import { BasicField, FormFieldDto } from 'formsg-shared/types'
 import {
   attachmentFileId,
@@ -7,6 +9,15 @@ import {
 import type { FormFieldValues } from '~templates/Field'
 
 export const MISSING_KEY_ERROR = 'key is not defined in presigned post data'
+
+/**
+ * Logs what went wrong with an attachment upload, then returns the error
+ * respondents see, which leaves out those details.
+ */
+export const attachmentUploadError = (detail: string): Error => {
+  datadogLogs.logger.warn(detail)
+  return new Error('Your files could not be uploaded. Please try again.')
+}
 
 export type PreviousMultiAttachments = Record<string, File[]>
 
@@ -60,7 +71,7 @@ export const prepareAttachmentUploads = (
   const answers = (keys: Map<string, string>) => {
     const keyFor = (id: string) => {
       const key = keys.get(id)
-      if (!key) throw new Error(MISSING_KEY_ERROR)
+      if (!key) throw attachmentUploadError(MISSING_KEY_ERROR)
       return key
     }
     return Array.from(fieldsWithFiles, ([fieldId, value]) => ({

@@ -1,3 +1,4 @@
+import { datadogLogs } from '@datadog/browser-logs'
 import type { AxiosResponse } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +10,7 @@ import {
 import { uploadAttachments } from './uploadAttachments'
 
 vi.mock('../PublicFormService')
+vi.spyOn(datadogLogs.logger, 'warn').mockImplementation(() => undefined)
 
 describe('uploadAttachments', () => {
   const single = new File(['bb'], 'b.pdf')
@@ -56,7 +58,10 @@ describe('uploadAttachments', () => {
     ])
     await expect(
       uploadAttachments('form', new Map([['single', single]])),
-    ).rejects.toThrow('Attachment upload failed - Forbidden')
+    ).rejects.toThrow('Your files could not be uploaded. Please try again.')
+    expect(datadogLogs.logger.warn).toHaveBeenCalledWith(
+      'Attachment upload failed - Forbidden',
+    )
   })
 
   it('fails when a presigned post has no key', async () => {
@@ -66,6 +71,9 @@ describe('uploadAttachments', () => {
     ])
     await expect(
       uploadAttachments('form', new Map([['single', single]])),
-    ).rejects.toThrow('key is not defined in presigned post data')
+    ).rejects.toThrow('Your files could not be uploaded. Please try again.')
+    expect(datadogLogs.logger.warn).toHaveBeenCalledWith(
+      'key is not defined in presigned post data',
+    )
   })
 })

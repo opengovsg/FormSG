@@ -213,13 +213,13 @@ describe('submission error translation metadata', () => {
     [
       new InitialiseMultipartReceiverError(),
       400,
-      'Required headers are missing',
+      'Your form could not be submitted. Please try again.',
       'multipart.missingHeaders',
     ],
     [
       new MultipartError(),
       422,
-      'Submission could not be parsed.',
+      'Your form could not be submitted. Please try again.',
       'multipart.parseFailed',
     ],
     [

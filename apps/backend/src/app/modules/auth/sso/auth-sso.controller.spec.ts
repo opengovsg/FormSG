@@ -65,7 +65,7 @@ describe('AuthSsoController', () => {
       )
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
-          'Generating SSO authentication url failed. Please try again later.',
+          'OGP SSO login is unavailable right now. Please try again later.',
       })
       const [clearCookieOrder] = jest.mocked(mockRes.clearCookie).mock
         .invocationCallOrder

@@ -208,7 +208,8 @@ describe('billings.routes', () => {
       expect(retrieveStatsSpy).toHaveBeenCalled()
       expect(response.status).toEqual(500)
       expect(response.body).toEqual({
-        message: 'Error in retrieving billing records',
+        message:
+          'The billing details for this e-service ID could not be loaded. Please try again.',
       })
     })
   })

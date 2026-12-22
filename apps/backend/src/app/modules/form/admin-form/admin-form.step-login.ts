@@ -34,8 +34,7 @@ import { getSavedWorkflow } from '../form.utils'
 
 export const STEP_LOGIN_NOT_AVAILABLE =
   'Login on later steps is not available for this form'
-export const STEP_ONE_LOGIN_IN_SETTINGS =
-  'Set Step 1 login in the form settings'
+export const STEP_ONE_LOGIN_IN_SETTINGS = 'Set the Step 1 login in Settings.'
 export const FIRST_STEP_LOGIN_ONLY_ON_STEP_ONE =
   'Step 1 login can only be set with Step 1'
 export const CONVERT_BEFORE_LATER_STEP_LOGIN =

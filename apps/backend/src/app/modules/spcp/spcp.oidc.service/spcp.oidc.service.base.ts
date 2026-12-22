@@ -106,7 +106,7 @@ export abstract class SpcpOidcServiceClass {
    */
   extractJwt(cookies: SpcpCookies): Result<string, MissingJwtError> {
     const cookie = cookies[this.jwtName]
-    return cookie ? ok(cookie) : err(new MissingJwtError())
+    return cookie ? ok(cookie) : err(new MissingJwtError(this.authType))
   }
 
   /**

@@ -539,7 +539,7 @@ export const DownloadButton = ({
     handleModalClose()
     toast({
       status: 'warning',
-      description: 'Responses download has been canceled.',
+      description: 'Your download was cancelled.',
     })
     setDownloadMetadata({ isCanceled: true })
   }, [handleModalClose, toast])

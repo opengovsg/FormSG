@@ -62,7 +62,7 @@ describe('limitRate', () => {
     expect(mockRes.status).toHaveBeenCalledWith(429)
     expect(mockRes.json).toHaveBeenCalledWith({
       message:
-        'We are experiencing a temporary issue. Please try again in one minute.',
+        'FormSG is temporarily unavailable. Please wait a minute and try again.',
     })
   })
 })

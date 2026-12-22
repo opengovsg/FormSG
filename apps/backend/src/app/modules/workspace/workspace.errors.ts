@@ -1,7 +1,7 @@
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
 export class WorkspaceNotFoundError extends ApplicationError {
-  constructor(message = 'Workspace not found for the given user') {
+  constructor(message = 'This folder could not be found. Refresh the page.') {
     super(message, undefined, ErrorCodes.WORKSPACE_NOT_FOUND)
   }
 }

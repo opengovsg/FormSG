@@ -662,28 +662,28 @@ MultirespondentFormSchema.pre<IMultirespondentFormSchema>(
     if ((this.workflow?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with workflow steps',
+        'Payments cannot be enabled together with workflow steps.',
       )
       return next()
     }
     if ((this.emails?.length ?? 0) > 0) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with email notifications',
+        'Payments cannot be enabled together with email notifications.',
       )
       return next()
     }
     if (this.stepOneEmailNotificationFieldId) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with a respondent email notification',
+        'Payments cannot be enabled together with email notifications.',
       )
       return next()
     }
     if (this.isSingleSubmission) {
       this.invalidate(
         'payments_field.enabled',
-        'Payments cannot be enabled on a multirespondent form with single submission enforcement',
+        'Payments cannot be enabled together with single submission per NRIC/FIN/UEN.',
       )
       return next()
     }
@@ -1006,8 +1006,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
           default: '',
           validate: {
             validator: async (v: string) => !v || validateWebhookUrl(v),
-            message:
-              'Webhook must be a valid URL over HTTPS and point to a public IP.',
+            message: 'The webhook URL is not reachable from the internet.',
           },
         },
         isRetryEnabled: {

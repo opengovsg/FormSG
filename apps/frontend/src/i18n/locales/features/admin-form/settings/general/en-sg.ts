@@ -40,7 +40,7 @@ export const enSG = {
       successRemoved: 'The submission limit on your form is removed.',
     },
     limitLessThanCurrent:
-      'Submission limit must be greater than current submission count ({currentResponseCount})',
+      'The response limit must be more than the current number of responses ({currentResponseCount})',
   },
   expiry: {
     label: 'Set a response deadline',

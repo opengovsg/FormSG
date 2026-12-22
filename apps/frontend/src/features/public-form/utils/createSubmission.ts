@@ -43,7 +43,7 @@ import { RADIO_OTHERS_INPUT_VALUE } from '~templates/Field/Radio/constants'
 
 import { FieldIdToQuarantineKeyType } from '../PublicFormService'
 
-import { attachmentPartName } from './attachmentUploads'
+import { attachmentPartName, attachmentUploadError } from './attachmentUploads'
 import { transformInputsToOutputs } from './inputTransformation'
 
 /**
@@ -191,7 +191,7 @@ export const createClearSubmissionWithVirusScanningFormData = (
           (v) => v.fieldId === response._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(
+          throw attachmentUploadError(
             `Attachment response with fieldId ${response._id} not found among attachments uploaded to quarantine bucket`,
           )
         // set response.answer as the quarantine bucket key
@@ -406,7 +406,7 @@ export const createResponsesV4 = (
           (v) => v.fieldId === ff._id,
         )
         if (!fieldIdToQuarantineKeyEntry)
-          throw new Error(
+          throw attachmentUploadError(
             `Attachment response with fieldId ${ff._id} not found among attachments uploaded to quarantine bucket`,
           )
         returnedInputs[ff._id] = toWireResponseV4(ff.fieldType, {

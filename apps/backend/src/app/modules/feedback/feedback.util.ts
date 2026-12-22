@@ -14,14 +14,14 @@ const logger = createLoggerWithLabel(module)
 
 export const mapRouteError: MapRouteError = (
   error: ApplicationError,
-  coreErrorMessage = 'Sorry, something went wrong. Please refresh and try again.',
+  coreErrorMessage = 'Your request could not be completed. Please refresh the page and try again.',
 ) => {
   switch (error.constructor) {
     case FormErrors.FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
-          'This form no longer exists, please contact the agency that gave you the form link if you wish to provide feedback.',
+          'Your feedback could not be submitted because this form no longer exists.',
       }
     case FormErrors.FormDeletedError:
       return {

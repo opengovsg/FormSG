@@ -197,7 +197,7 @@ describe('public-form.feedback.routes', () => {
 
     it('should return 500 when form could not be retrieved due to a database error', async () => {
       const MOCK_ERROR_MESSAGE =
-        'Sorry, something went wrong. Please refresh and try again.'
+        'Your request could not be completed. Please refresh the page and try again.'
       const MOCK_FEEDBACK = {
         rating: 5,
         comment: 'great mock',

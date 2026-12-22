@@ -27,14 +27,14 @@ const compileWorkspaceModel = (db: Mongoose): IWorkspaceModel => {
           /^[a-zA-Z0-9_\-./() &`;'"]*$/,
           'Workspace title cannot contain special characters',
         ],
-        required: [true, 'Workspace title cannot be blank'],
+        required: [true, "Folder's title cannot be empty."],
         minlength: [
           WORKSPACE_MIN_TITLE_LENGTH,
-          `Workspace title must be at least ${WORKSPACE_MIN_TITLE_LENGTH} characters`,
+          `Folder names must be at least ${WORKSPACE_MIN_TITLE_LENGTH} characters.`,
         ],
         maxlength: [
           WORKSPACE_MAX_TITLE_LENGTH,
-          `Workspace title can have a maximum of ${WORKSPACE_MAX_TITLE_LENGTH} characters`,
+          `Folder names can have up to ${WORKSPACE_MAX_TITLE_LENGTH} characters.`,
         ],
         trim: true,
       },

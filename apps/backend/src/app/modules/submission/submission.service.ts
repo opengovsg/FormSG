@@ -1230,7 +1230,9 @@ export const transformAttachmentMetasToSignedUrls = (
         error,
       })
 
-      return new CreatePresignedPostError('Failed to create attachment URL')
+      return new CreatePresignedPostError(
+        'Your files could not be uploaded. Please try again.',
+      )
     },
   )
 }

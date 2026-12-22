@@ -11,7 +11,7 @@ export const FAILED_RESPONSE_NAME = 'Response'
 
 const REASON_TEXT: Record<FailedDownload['reason'], string> = {
   download: 'This file could not be downloaded, even after retrying.',
-  decrypt: 'This file was downloaded but could not be decrypted.',
+  decrypt: 'This file was downloaded but could not be opened.',
   pdf: 'The PDF of this response could not be created.',
   response: 'This response could not be downloaded.',
 }

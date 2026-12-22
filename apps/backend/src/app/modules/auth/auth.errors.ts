@@ -5,7 +5,7 @@ export class InvalidDomainError extends ApplicationError {
   constructor(message?: string) {
     super(
       message ??
-        'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+        'This email address cannot be used to log in. Use your official government or government-linked email address.',
       undefined,
       ErrorCodes.AUTH_INVALID_DOMAIN,
     )

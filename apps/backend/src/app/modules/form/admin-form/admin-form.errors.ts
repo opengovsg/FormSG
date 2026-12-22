@@ -33,7 +33,7 @@ export class EditFieldError extends ApplicationError {
 export class FieldNotFoundError extends ApplicationError {
   constructor(message?: string) {
     super(
-      message ?? 'Field to modify not found',
+      message ?? 'This field is no longer in your form. Refresh the page.',
       undefined,
       ErrorCodes.ADMIN_FORM_FIELD_NOT_FOUND,
     )
@@ -54,7 +54,7 @@ export class PaymentProductAmountLimitExceededError extends InvalidPaymentAmount
   )
 
   constructor(
-    message = 'Item and Quantity exceeded limit. Either lower your quantity or lower payment amount.',
+    message = 'The price multiplied by the maximum quantity is over the payment limit.',
   ) {
     super(message)
   }
@@ -69,8 +69,7 @@ export class InvalidCollaboratorError extends ApplicationError {
 export class PaymentChannelNotFoundError extends ApplicationError {
   constructor(message?: string) {
     super(
-      message ??
-        'Please ensure that you have connected your Stripe account in settings to save this field',
+      message ?? 'Connect your Stripe account in Settings to save this field.',
       undefined,
       ErrorCodes.ADMIN_FORM_PAYMENT_CHANNEL_NOT_FOUND,
     )
@@ -168,14 +167,14 @@ export class FormChangedWhileEditingError extends ApplicationError {
 
 export class SavedViewLimitError extends ApplicationError {
   constructor(
-    message = `A form can have at most ${MAX_SAVED_VIEWS} saved views`,
+    message = `A form can have up to ${MAX_SAVED_VIEWS} saved views.`,
   ) {
     super(message, undefined, ErrorCodes.ADMIN_FORM_SAVED_VIEW_LIMIT)
   }
 }
 
 export class SavedViewNotFoundError extends ApplicationError {
-  constructor(message = 'Saved view to update not found') {
+  constructor(message = 'This saved view no longer exists. Refresh the page.') {
     super(message, undefined, ErrorCodes.ADMIN_FORM_SAVED_VIEW_NOT_FOUND)
   }
 }

@@ -528,7 +528,7 @@ describe('[GATE] payment webhook delivery', () => {
       ({ Bucket }: PutObjectCommand['input']) =>
         Bucket === aws.submissionHistoryV1S3Bucket,
       500,
-      'Failed to save submission. Please try again later.',
+      'Your form could not be submitted. Please try again.',
       'features.publicForm.backendErrors.submission.saveFailed',
     ],
     [
@@ -961,7 +961,7 @@ describe('[GATE] payment webhook delivery', () => {
     const response = await submitThroughRoute(input)
     expect(response.status).toBe(500)
     expect(response.body).toEqual({
-      message: 'Failed to save submission. Please try again later.',
+      message: 'Your form could not be submitted. Please try again.',
       messageKey: 'features.publicForm.backendErrors.submission.saveFailed',
     })
     expect(await getPendingSubmissionModel(mongoose).countDocuments()).toBe(0)

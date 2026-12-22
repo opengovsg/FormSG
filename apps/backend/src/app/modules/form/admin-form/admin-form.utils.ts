@@ -255,7 +255,7 @@ const _mapRouteError = (
     case ModelResponseInvalidSyntaxError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Something went wrong. Please try creating fields again.',
+        errorMessage: 'Your fields could not be created. Please try again.',
         errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'fields.createFailed'),
       }
     default:
@@ -285,7 +285,7 @@ export const assertFormAvailable = (
   form: IPopulatedForm,
 ): Result<true, FormDeletedError> => {
   return form.status === FormStatus.Archived
-    ? err(new FormDeletedError('Form has been archived'))
+    ? err(new FormDeletedError('This form has been deleted.'))
     : ok(true)
 }
 

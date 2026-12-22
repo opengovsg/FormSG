@@ -2,7 +2,7 @@ import { ApplicationError, ErrorCodes } from '../../../core/core.errors'
 
 export class SnapshotWriteError extends ApplicationError {
   constructor(
-    message = 'Failed to save submission. Please try again later.',
+    message = 'Your form could not be submitted. Please try again.',
     meta?: unknown,
   ) {
     super(message, meta, ErrorCodes.SUBMISSION_MRF_SNAPSHOT_WRITE)
@@ -92,7 +92,7 @@ export class V1SnapshotRequiredError extends ApplicationError {
  */
 export class V1ContentMappingError extends ApplicationError {
   constructor(
-    message = 'Failed to save submission. Please try again later.',
+    message = 'Your form could not be submitted. Please try again.',
     meta?: unknown,
   ) {
     super(message, meta, ErrorCodes.SUBMISSION_MRF_V1_CONTENT_MAPPING)

@@ -66,7 +66,7 @@ export class SpOidcServiceClass extends SpcpOidcServiceClass {
           meta: logMeta,
           error,
         })
-        return new VerifyJwtError()
+        return new VerifyJwtError(this.authType)
       },
     ).andThen((payload) => {
       if (isSingpassJwtPayload(payload)) {
@@ -83,7 +83,7 @@ export class SpOidcServiceClass extends SpcpOidcServiceClass {
           payloadKeys,
         },
       })
-      return errAsync(new InvalidJwtError())
+      return errAsync(new InvalidJwtError(this.authType))
     })
 
     return result

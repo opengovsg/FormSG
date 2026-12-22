@@ -279,7 +279,9 @@ describe('admin-form.service', () => {
       )
       expect(actualResult.isErr()).toEqual(true)
       expect(actualResult._unsafeUnwrapErr()).toEqual(
-        new CreatePresignedPostError('Error occurred whilst uploading file'),
+        new CreatePresignedPostError(
+          'Your image could not be uploaded. Please try again.',
+        ),
       )
     })
   })
@@ -360,7 +362,9 @@ describe('admin-form.service', () => {
       )
       expect(actualResult.isErr()).toEqual(true)
       expect(actualResult._unsafeUnwrapErr()).toEqual(
-        new CreatePresignedPostError('Error occurred whilst uploading file'),
+        new CreatePresignedPostError(
+          'Your image could not be uploaded. Please try again.',
+        ),
       )
     })
   })
@@ -1112,7 +1116,7 @@ describe('admin-form.service', () => {
       // Messaging should have been overridden.
       expect(actualResult._unsafeUnwrapErr()).toEqual(
         new TransferOwnershipError(
-          `${MOCK_NEW_OWNER.email} must have logged in once before being added as Owner`,
+          `${MOCK_NEW_OWNER.email} needs to log in to FormSG once before they can become the owner.`,
         ),
       )
       expect(mockValidForm.transferOwner).not.toHaveBeenCalled()

@@ -23,7 +23,7 @@ export const parseCsvFile = (
           .map((row) => row.map((cell) => cell.trim()))
           .filter((row) => !row.every((cell) => cell === ''))
         if (nonEmptyContentRows.length === 0) {
-          reject(new Error('Your CSV file body cannot be empty.'))
+          reject(new Error('Your CSV file has no rows below the header.'))
         }
         resolve(nonEmptyContentRows)
       },

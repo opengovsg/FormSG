@@ -3,13 +3,12 @@ import { Login } from '.'
 export const enSG: Login = {
   backendErrors: {
     unexpected: 'Something went wrong. Please try again.',
-    signOutFailed: 'Sign out failed',
+    signOutFailed: 'You could not be logged out. Please try again.',
     sgidAuthUrlFailed:
-      'Generating SGID authentication url failed. Please try again later.',
-    wogadUnsupported:
-      'WOG AD is not supported. Please use another authentication method.',
+      'sgID login is unavailable right now. Please try again later.',
+    wogadUnsupported: 'Logging in with WOG AD is currently not available.',
     invalidDomain:
-      'This is not a whitelisted public service email domain. Please log in with your official government or government-linked email address.',
+      'This email address cannot be used to log in. Use your official government or government-linked email address.',
     domainValidationFailed:
       'Unable to validate email domain. If this issue persists, please submit a Support Form at ({supportFormUrl})',
     invalidEmail: 'Please enter a valid email',
@@ -48,9 +47,8 @@ export const enSG: Login = {
       'It is progressively being made available to agencies. In the meantime, please log in using your email address.',
     noWorkEmailCta: 'Back to login',
     invalidWorkEmailHeader: "You don't have access to this service",
-    invalidWorkEmailBodyRestriction:
-      'It may be available only to select agencies or authorised individuals. If you believe you should have access to this service, please',
-    invalidWorkEmailBodyContact: 'contact us',
+    invalidWorkEmailBody:
+      'It may be available only to select agencies or authorised individuals. <supportLink>Contact support</supportLink> for help.',
     invalidWorkEmailCta: 'Choose another account',
   },
   components: {

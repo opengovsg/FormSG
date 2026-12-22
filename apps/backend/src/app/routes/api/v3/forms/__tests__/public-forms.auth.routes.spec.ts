@@ -186,7 +186,7 @@ describe('public-form.auth.routes', () => {
       })
       const expectedResponse = jsonParseStringify({
         message:
-          'Please ensure that the form has authentication enabled. Please refresh and try again.',
+          'This form does not need a login. Refresh the page and try again.',
         messageKey: 'features.publicForm.backendErrors.auth.authTypeMismatch',
       })
 

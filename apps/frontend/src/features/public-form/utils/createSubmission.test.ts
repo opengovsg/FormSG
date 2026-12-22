@@ -206,7 +206,7 @@ describe('createResponsesV4', () => {
     } as unknown as FormFieldValues
 
     expect(() => createResponsesV4(formFields, formInputs, [])).toThrow(
-      `Attachment response with fieldId ${ATTACHMENT_ID} not found among attachments uploaded to quarantine bucket`,
+      'Your files could not be uploaded. Please try again.',
     )
   })
 

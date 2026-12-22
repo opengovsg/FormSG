@@ -321,7 +321,7 @@ export const getResultingLoginIssues = ({
     ...identityFields
       .filter(({ field }) => field.myInfo && field.corppass)
       .map(({ attr }) => ({
-        message: `${LOGIN_IDENTITY_LABELS[attr]} fields can't also be MyInfo fields.`,
+        message: `${LOGIN_IDENTITY_LABELS[attr]} fields cannot also be Myinfo fields.`,
       })),
     ...providerErrors,
     // Fields no step can fill are reported once, above.

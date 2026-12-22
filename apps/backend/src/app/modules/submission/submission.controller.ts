@@ -387,7 +387,8 @@ export const streamEncryptedResponses: ControllerHandler<
         error,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error retrieving from database.',
+        message:
+          "Your form's responses could not be downloaded. Please try again.",
         messageKey: i18nKey(
           ErrorPrefix.Submission,
           'exports.databaseRetrieval',
@@ -411,7 +412,8 @@ export const streamEncryptedResponses: ControllerHandler<
         error,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error retrieving URL for attachments',
+        message:
+          "Your form's responses could not be downloaded. Please try again.",
         messageKey: i18nKey(ErrorPrefix.Submission, 'exports.attachmentUrls'),
       })
     })
@@ -425,7 +427,8 @@ export const streamEncryptedResponses: ControllerHandler<
         error,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error converting submissions to JSON',
+        message:
+          "Your form's responses could not be downloaded. Please try again.",
         messageKey: i18nKey(ErrorPrefix.Submission, 'exports.jsonConversion'),
       })
     })
@@ -437,7 +440,8 @@ export const streamEncryptedResponses: ControllerHandler<
         error,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error writing submissions to HTTP stream',
+        message:
+          "Your form's responses could not be downloaded. Please try again.",
         messageKey: i18nKey(ErrorPrefix.Submission, 'exports.stream'),
       })
     })
@@ -534,9 +538,9 @@ export const handleGetS3PresignedPostData = [
       .unique('id') // IDs of each array item should be unique
       .custom(validateFileSizeSum, 'Custom validation for total file size') // Custom validation to check for total file size
       .messages({
-        'size.limit': `Total file size exceeds ${fileSizeLimit(
+        'size.limit': `Your files exceed the ${fileSizeLimit(
           FormResponseMode.Encrypt,
-        )}MB`, // Custom error message for total file size
+        )}MB total size limit.`, // Custom error message for total file size
         'array.unique': 'Duplicate id(s) found', // Custom error message for duplicate IDs
       }),
   }),

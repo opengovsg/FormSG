@@ -190,7 +190,7 @@ describe('admin-form.preview.routes', () => {
       // Arrange
       expect(response.status).toEqual(410)
       expect(response.body).toEqual({
-        message: 'Form has been archived',
+        message: 'This form has been deleted.',
       })
     })
 

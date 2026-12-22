@@ -545,7 +545,7 @@ describe('Form Model', () => {
 
         // Assert
         await expect(invalidForm.save()).rejects.toThrow(
-          'Form validation failed: esrvcId: e-service ID must not contain whitespace',
+          'Form validation failed: esrvcId: e-service ID must not contain any empty spaces.',
         )
       })
     })
@@ -1151,7 +1151,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be enabled on a multirespondent form with workflow steps',
+            'Payments cannot be enabled together with workflow steps.',
           )
         })
 
@@ -1166,7 +1166,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be enabled on a multirespondent form with email notifications',
+            'Payments cannot be enabled together with email notifications.',
           )
         })
 
@@ -1181,7 +1181,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be enabled on a multirespondent form with a respondent email notification',
+            'Payments cannot be enabled together with email notifications.',
           )
         })
 
@@ -1215,7 +1215,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(invalidForm.save()).rejects.toThrow(
-            'Payments cannot be enabled on a multirespondent form with single submission enforcement',
+            'Payments cannot be enabled together with single submission per NRIC/FIN/UEN.',
           )
         })
 
@@ -1235,7 +1235,7 @@ describe('Form Model', () => {
 
           // Act + Assert
           await expect(form.save()).rejects.toThrow(
-            'Payments cannot be enabled on a multirespondent form with workflow steps',
+            'Payments cannot be enabled together with workflow steps.',
           )
         })
       })

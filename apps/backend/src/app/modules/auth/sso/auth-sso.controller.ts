@@ -53,7 +53,7 @@ export const login: ControllerHandler<
         .clearCookie(SSO_CODE_VERIFIER_COOKIE_NAME)
         .json({
           message:
-            'Generating SSO authentication url failed. Please try again later.',
+            'OGP SSO login is unavailable right now. Please try again later.',
         })
     })
 }

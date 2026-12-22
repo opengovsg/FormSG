@@ -39,7 +39,7 @@ export const limitRate = (
       })
       return res.status(StatusCodes.TOO_MANY_REQUESTS).json({
         message:
-          'We are experiencing a temporary issue. Please try again in one minute.',
+          'FormSG is temporarily unavailable. Please wait a minute and try again.',
       })
     },
   }

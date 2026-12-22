@@ -88,7 +88,7 @@ describe('error-handler.loader', () => {
             buttonLink: attachErrorI18n(
               Joi.string()
                 .uri({ scheme: ['http', 'https'] })
-                .message('Please enter a valid HTTP or HTTPS URI'),
+                .message('Please enter a valid URL (starting with https://).'),
               'features.adminForm.backendErrors.endPage.invalidUrl',
             ),
           }),
@@ -109,11 +109,11 @@ describe('error-handler.loader', () => {
 
       expect(response.status).toEqual(400)
       expect(response.body).toMatchObject({
-        message: 'Please enter a valid HTTP or HTTPS URI',
+        message: 'Please enter a valid URL (starting with https://).',
         messageKey: 'features.adminForm.backendErrors.endPage.invalidUrl',
         validation: {
           body: {
-            message: 'Please enter a valid HTTP or HTTPS URI',
+            message: 'Please enter a valid URL (starting with https://).',
           },
         },
       })

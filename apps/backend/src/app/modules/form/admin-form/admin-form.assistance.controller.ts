@@ -27,7 +27,7 @@ const handleTextPromptValidator = celebrate({
     formId: Joi.string()
       .required()
       .pattern(/^[a-fA-F0-9]{24}$/)
-      .message('Your form ID is invalid.'),
+      .message('This form link is not valid.'),
   },
   [Segments.BODY]: {
     prompt: Joi.string().required().max(MFB_TEXT_PROMPT_MAX_CHAR),
@@ -109,7 +109,7 @@ const handleVisionPromptValidator = celebrate({
     formId: Joi.string()
       .required()
       .pattern(/^[a-fA-F0-9]{24}$/)
-      .message('Your form ID is invalid.'),
+      .message('This form link is not valid.'),
   },
   [Segments.BODY]: {
     imageDataUrls: Joi.array()

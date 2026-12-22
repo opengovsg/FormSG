@@ -11,9 +11,7 @@ const DEFAULT_SALT_ROUNDS = 10
  * Error while hashing data
  */
 export class HashingError extends ApplicationError {
-  constructor(
-    message = 'Error occurred while processing OTP. Please try again.',
-  ) {
+  constructor(message = 'Your OTP could not be processed. Please try again.') {
     super(message)
   }
 }

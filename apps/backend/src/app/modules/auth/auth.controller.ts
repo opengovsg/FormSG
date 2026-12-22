@@ -283,7 +283,7 @@ export const handleSignout: ControllerHandler = async (req, res) => {
         error,
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Sign out failed',
+        message: 'You could not be logged out. Please try again.',
         messageKey: i18nKey(ErrorPrefix.Auth, 'signOutFailed'),
       })
     }

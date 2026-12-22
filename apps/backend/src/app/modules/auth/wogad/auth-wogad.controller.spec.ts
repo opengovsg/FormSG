@@ -337,7 +337,8 @@ describe('AuthWogadController', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'CSRF token mismatch',
+        message:
+          'Something went wrong with your WOG AD login. Please try again.',
       })
     })
 
@@ -360,7 +361,8 @@ describe('AuthWogadController', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'CSRF token mismatch',
+        message:
+          'Something went wrong with your WOG AD login. Please try again.',
       })
     })
 
@@ -384,7 +386,8 @@ describe('AuthWogadController', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'CSRF token mismatch',
+        message:
+          'Something went wrong with your WOG AD login. Please try again.',
       })
     })
 
@@ -441,7 +444,7 @@ describe('AuthWogadController', () => {
       // Assert
       expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN)
       expect(mockRes.json).toHaveBeenCalledWith({
-        message: 'WOG AD user is not whitelisted',
+        message: 'Your WOG AD email address cannot be used to log in.',
       })
     })
   })
