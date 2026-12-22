@@ -79,7 +79,7 @@ export const PreviewFormProvider = ({
         description:
           error instanceof Error
             ? error.message
-            : 'An error occurred whilst processing your submission. Please refresh and try again.',
+            : t('features.adminForm.preview.errorToast'),
       })
     },
     [toast],
@@ -87,7 +87,7 @@ export const PreviewFormProvider = ({
 
   useEffect(() => {
     return () => {
-      document.title = 'FormSG'
+      document.title = t('features.adminForm.preview.documentTitle')
     }
   }, [])
 
@@ -495,10 +495,12 @@ export const PreviewFormProvider = ({
       toast.close(stepToastIdRef.current)
     }
     stepToastIdRef.current = toast({
-      description: `You're previewing ${getPreviewStepLabel(
-        formWorkflow[currentWorkflowStepNumber],
-        currentWorkflowStepNumber,
-      )}.`,
+      description: t('features.adminForm.preview.previewingStep', {
+        step: getPreviewStepLabel(
+          formWorkflow[currentWorkflowStepNumber],
+          currentWorkflowStepNumber,
+        ),
+      }),
     })
   }, [
     formWorkflow,
