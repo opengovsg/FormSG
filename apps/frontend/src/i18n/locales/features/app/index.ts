@@ -7,6 +7,9 @@ export interface App {
   publicHeaderLinkLabel: {
     formGuide: string
   }
+  publicHeader: {
+    logoTitle: string
+  }
   footer: {
     appName: string
   }
