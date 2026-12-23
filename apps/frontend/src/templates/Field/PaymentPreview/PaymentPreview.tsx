@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Box } from '@chakra-ui/react'
 
 import { PAYMENT_CONTACT_FIELD_ID } from 'formsg-shared/constants'
@@ -79,16 +80,19 @@ export const PaymentPreview = ({
   paymentDetails,
   isBuilder,
 }: PaymentPreviewProps) => {
+  const { t } = useTranslation()
   const emailFieldSchema: VerifiableEmailFieldSchema = {
     ...(getFieldCreationMeta(BasicField.Email) as EmailFieldBase),
-    title: 'Email address',
+    title: t('features.publicForm.components.payment.preview.emailField.title'),
     _id: PAYMENT_CONTACT_FIELD_ID,
-    description: 'Proof of payment will be sent to this email',
+    description: t(
+      'features.publicForm.components.payment.preview.emailField.description',
+    ),
     isVerifiable: true,
   }
   const sectionColor = useSectionColor(colorTheme)
 
-  const title = 'Payment'
+  const title = t('features.publicForm.components.payment.preview.title')
   const _paymentDetails =
     isBuilder && paymentDetails.products?.length === 0
       ? {

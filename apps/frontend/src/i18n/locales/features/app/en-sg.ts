@@ -7,6 +7,9 @@ export const enSG: App = {
   publicHeaderLinkLabel: {
     formGuide: 'Help',
   },
+  publicHeader: {
+    logoTitle: 'Form Logo',
+  },
   footer: {
     appName: 'Form',
   },

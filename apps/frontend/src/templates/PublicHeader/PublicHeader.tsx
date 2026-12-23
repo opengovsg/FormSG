@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   As,
   chakra,
@@ -80,6 +81,7 @@ export const PublicHeader = ({
   ctaElement: ctaButton,
   bg,
 }: PublicHeaderProps): JSX.Element => {
+  const { t } = useTranslation()
   const BrandHortLogo = bg ? chakra(BrandHortDarkSvg) : chakra(BrandHortSvg)
   const BrandSmallLogo = bg ? chakra(BrandMarkDarkSvg) : chakra(BrandMarkSvg)
 
@@ -90,7 +92,10 @@ export const PublicHeader = ({
 
   return (
     <PublicHeader.Container bg={bg}>
-      <Link title="Form Logo" href="https://form.gov.sg/">
+      <Link
+        title={t('features.app.publicHeader.logoTitle')}
+        href="https://form.gov.sg/"
+      >
         {logoToRender}
       </Link>
       <HStack

@@ -1,6 +1,18 @@
 import { Fields } from '.'
 
 export const enSG: Fields = {
+  address: {
+    postalCodeLabel: 'Postal code',
+    postalCodePlaceholder: 'e.g. 650161',
+    findAddressButton: 'Find address',
+    blockNumberLabel: 'Block number',
+    blockNumberPlaceholder: 'e.g. 161',
+    streetNameLabel: 'Street name',
+    streetNamePlaceholder: 'e.g. Bukit Batok Street 11',
+    buildingNameLabel: 'Building name',
+    unitNumberLabel: 'Unit number',
+    levelNumberPlaceholder: 'Level number',
+  },
   yesNo: {
     yes: 'Yes',
     no: 'No',
@@ -91,6 +103,9 @@ export const enSG: Fields = {
     otp: {
       required: 'OTP is required.',
       pattern: 'Please enter a {otpLength} character OTP.',
+    },
+    resend: {
+      label: 'Resend OTP',
     },
     submit: {
       ariaLabel: 'Submit OTP for verification',

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Text } from '@chakra-ui/react'
 
 import Button, { ButtonProps } from '~components/Button'
@@ -17,6 +18,7 @@ export const ResendOtpButton = ({
   timer,
   ...buttonProps
 }: ResendOtpButtonProps): JSX.Element => {
+  const { t } = useTranslation()
   return (
     <Button
       isDisabled={isDisabled}
@@ -27,7 +29,7 @@ export const ResendOtpButton = ({
       colorScheme="primary"
       {...buttonProps}
     >
-      Resend OTP
+      {t('features.publicForm.components.fields.verification.resend.label')}
       <Text as="span" data-visual-test="transparent">
         {timer > 0 && ` in ${timer}s`}
       </Text>
