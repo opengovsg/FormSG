@@ -34,6 +34,9 @@ export const enSG = {
       acceptButton: 'Yes, keep them',
       denyButton: 'No, delete them',
     },
+    smallButton: {
+      tooltip: 'Create fields with AI',
+    },
   },
   formOrigin: {
     description: 'Help us measure how many paper forms have moved to FormSG.',

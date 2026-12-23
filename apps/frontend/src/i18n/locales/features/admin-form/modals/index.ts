@@ -31,6 +31,9 @@ export interface Modals {
       acceptButton: string
       denyButton: string
     }
+    smallButton: {
+      tooltip: string
+    }
   }
   formOrigin: {
     description: string
