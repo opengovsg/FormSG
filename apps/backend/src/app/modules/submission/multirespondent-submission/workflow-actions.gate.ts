@@ -26,7 +26,7 @@ export const checkWorkflowActionAllowed = ({
   growthbook?: GrowthBook
   flag?: string
 }) =>
-  UserService.findUserById(userId)
+  UserService.getPopulatedUserById(userId)
     .andThen((user) =>
       AuthService.getFormAfterPermissionChecks({
         user,
@@ -42,6 +42,7 @@ export const checkWorkflowActionAllowed = ({
         ...growthbook.getAttributes(),
         formId,
         adminEmail: user.email,
+        adminAgency: user.agency?.shortName,
       })
       if (!growthbook?.isOn(flag)) {
         return errAsync(new MrfWorkflowActionsUnavailableError())
