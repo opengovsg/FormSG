@@ -9,8 +9,6 @@ on:
     branches-ignore:
       - stg
       - stg-alt
-      - stg-alt2
-      - stg-alt3
       - uat
       - gh-readonly-queue/**
   merge_group:
@@ -19,8 +17,6 @@ on:
     branches-ignore:
       - stg
       - stg-alt
-      - stg-alt2
-      - stg-alt3
       - uat
 
 jobs:
