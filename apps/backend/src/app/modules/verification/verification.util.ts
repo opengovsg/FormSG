@@ -263,12 +263,14 @@ export const mapRouteError: MapRouteError = (
       return {
         errorMessage:
           'This form has been taken down, so OTPs cannot be requested',
+        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'formPrivate'),
         statusCode: StatusCodes.NOT_FOUND,
       }
     case FormDeletedError:
       return {
         errorMessage:
           'This form is no longer active, so OTPs cannot be requested',
+        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'formDeleted'),
         statusCode: StatusCodes.GONE,
       }
     case SmsLimitExceededError:
