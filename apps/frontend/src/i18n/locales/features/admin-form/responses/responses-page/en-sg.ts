@@ -69,13 +69,13 @@ export const enSG: ResponsesResponsesPage = {
           someResponsesSomeFilesFailed:
             '**{count, number}** {count, plural, =1 {response has} other {responses have}} been downloaded. Files that could not be downloaded are marked in the zip.',
           someResponsesDownloaded:
-            '**{count, number}** {count, plural, =1 {response has} other {responses have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
+            '**{count}** {count, plural, =1 {response has} other {responses have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
           someResponsesAndAttachmentsDownloaded:
-            '**{count, number}** {count, plural, =1 {response and attachment has} other {responses and attachments have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
+            '**{count}** {count, plural, =1 {response and attachment has} other {responses and attachments have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
           someResponsesFailed:
-            '**{count, number}** {count, plural, =1 {response} other {responses}} could not be downloaded.',
+            '**{count}** {count, plural, =1 {response} other {responses}} could not be downloaded.',
           someResponsesAndAttachmentsFailed:
-            '**{count, number}** {count, plural, =1 {response and attachment} other {responses and attachments}} could not be downloaded.',
+            '**{count}** {count, plural, =1 {response and attachment} other {responses and attachments}} could not be downloaded.',
           failedFilesTitle:
             '{count, plural, =1 {# file} other {# files}} could not be downloaded:',
           failedFileItem: 'RefNo {refNo} · {name}',
