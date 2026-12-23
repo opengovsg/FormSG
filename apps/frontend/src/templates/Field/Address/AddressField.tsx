@@ -59,6 +59,7 @@ export const AddressCompoundField = ({
   const { t } = useTranslation('translation', {
     keyPrefix: 'utils.fieldValidation',
   })
+  const { t: tAddress } = useTranslation()
 
   const unitNumber = watch(`${schema._id}.addressSubFields.unitNumber`)
   const levelNumber = watch(`${schema._id}.addressSubFields.levelNumber`)
@@ -155,7 +156,9 @@ export const AddressCompoundField = ({
         isInvalid={!!addressSubFieldErrors?.postalCode}
       >
         <FormLabel isRequired isHighContrast={isHighContrast}>
-          Postal code
+          {tAddress(
+            'features.publicForm.components.fields.address.postalCodeLabel',
+          )}
         </FormLabel>
         <Controller
           name={`${schema._id}.addressSubFields.postalCode`}
@@ -174,7 +177,13 @@ export const AddressCompoundField = ({
                   <Input
                     {...field}
                     aria-label={`${schema.questionNumber}. Postal Code`}
-                    placeholder={schema.disabled ? undefined : 'e.g. 650161'}
+                    placeholder={
+                      schema.disabled
+                        ? undefined
+                        : tAddress(
+                            'features.publicForm.components.fields.address.postalCodePlaceholder',
+                          )
+                    }
                     isHighContrast={isHighContrast}
                   />
                   {schema.disabled ? null : (
@@ -184,7 +193,9 @@ export const AddressCompoundField = ({
                       isLoading={isSubmitting}
                       isDisabled={isButtonDisabled}
                     >
-                      Find address
+                      {tAddress(
+                        'features.publicForm.components.fields.address.findAddressButton',
+                      )}
                     </Button>
                   )}
                 </Flex>
@@ -205,7 +216,9 @@ export const AddressCompoundField = ({
         isInvalid={!!addressSubFieldErrors?.blockNumber}
       >
         <FormLabel isRequired isHighContrast>
-          Block number
+          {tAddress(
+            'features.publicForm.components.fields.address.blockNumberLabel',
+          )}
         </FormLabel>
         <Controller
           name={`${schema._id}.addressSubFields.blockNumber`}
@@ -217,7 +230,13 @@ export const AddressCompoundField = ({
               <Input
                 {...field}
                 aria-label={`${schema.questionNumber}. Block Number`}
-                placeholder={schema.disabled ? undefined : 'e.g. 161'}
+                placeholder={
+                  schema.disabled
+                    ? undefined
+                    : tAddress(
+                        'features.publicForm.components.fields.address.blockNumberPlaceholder',
+                      )
+                }
                 isHighContrast={isHighContrast}
               />
               <FormErrorMessage>
@@ -236,7 +255,9 @@ export const AddressCompoundField = ({
         isInvalid={!!addressSubFieldErrors?.streetName}
       >
         <FormLabel isRequired isHighContrast={isHighContrast}>
-          Street name
+          {tAddress(
+            'features.publicForm.components.fields.address.streetNameLabel',
+          )}
         </FormLabel>
         <Controller
           name={`${schema._id}.addressSubFields.streetName`}
@@ -249,7 +270,11 @@ export const AddressCompoundField = ({
                 {...field}
                 aria-label={`${schema.questionNumber}. Street name`}
                 placeholder={
-                  schema.disabled ? undefined : 'e.g. Bukit Batok Street 11'
+                  schema.disabled
+                    ? undefined
+                    : tAddress(
+                        'features.publicForm.components.fields.address.streetNamePlaceholder',
+                      )
                 }
                 onInput={(e: React.FormEvent<HTMLInputElement>) => {
                   const value = e.currentTarget.value
@@ -272,7 +297,11 @@ export const AddressCompoundField = ({
         isReadOnly={isValid && isSubmitting}
         isInvalid={!!addressSubFieldErrors?.buildingName}
       >
-        <FormLabel isHighContrast={isHighContrast}>Building name</FormLabel>
+        <FormLabel isHighContrast={isHighContrast}>
+          {tAddress(
+            'features.publicForm.components.fields.address.buildingNameLabel',
+          )}
+        </FormLabel>
         <Controller
           name={`${schema._id}.addressSubFields.buildingName`}
           control={formContext.control}
@@ -293,7 +322,11 @@ export const AddressCompoundField = ({
         />
       </FormControl>
       {/** Unit Number & Level Number */}
-      <FormLabel isHighContrast={isHighContrast}>Unit number</FormLabel>
+      <FormLabel isHighContrast={isHighContrast}>
+        {tAddress(
+          'features.publicForm.components.fields.address.unitNumberLabel',
+        )}
+      </FormLabel>
       <Flex direction="row" gap={2} width="100%">
         <FormControl
           id={`${schema._id}-levelNumber`}
@@ -312,7 +345,13 @@ export const AddressCompoundField = ({
                 <Input
                   {...field}
                   aria-label={`${schema.questionNumber}. Level number`}
-                  placeholder={schema.disabled ? undefined : 'Level number'}
+                  placeholder={
+                    schema.disabled
+                      ? undefined
+                      : tAddress(
+                          'features.publicForm.components.fields.address.levelNumberPlaceholder',
+                        )
+                  }
                   isHighContrast={isHighContrast}
                 />
                 <FormErrorMessage>
@@ -339,7 +378,13 @@ export const AddressCompoundField = ({
                 <Input
                   {...field}
                   aria-label={`${schema.questionNumber}. Unit Number`}
-                  placeholder={schema.disabled ? undefined : 'Unit number'}
+                  placeholder={
+                    schema.disabled
+                      ? undefined
+                      : tAddress(
+                          'features.publicForm.components.fields.address.unitNumberLabel',
+                        )
+                  }
                   isHighContrast={isHighContrast}
                 />
                 <FormErrorMessage>

@@ -1,4 +1,16 @@
 export interface Fields {
+  address: {
+    postalCodeLabel: string
+    postalCodePlaceholder: string
+    findAddressButton: string
+    blockNumberLabel: string
+    blockNumberPlaceholder: string
+    streetNameLabel: string
+    streetNamePlaceholder: string
+    buildingNameLabel: string
+    unitNumberLabel: string
+    levelNumberPlaceholder: string
+  }
   yesNo: {
     yes: string
     no: string
@@ -69,6 +81,9 @@ export interface Fields {
     otp: {
       required: string
       pattern: string
+    }
+    resend: {
+      label: string
     }
     submit: {
       ariaLabel: string
