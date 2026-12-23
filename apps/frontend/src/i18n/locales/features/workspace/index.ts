@@ -5,6 +5,12 @@ import { SideMenu } from './side-menu'
 export * from './en-sg'
 
 export interface Workspace {
+  backendErrors: {
+    unexpected: string
+    deleteFailed: string
+    moveFormsFailed: string
+    renameFailed: string
+  }
   common: {
     createForm: string
   }

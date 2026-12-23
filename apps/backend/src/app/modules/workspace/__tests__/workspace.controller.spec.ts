@@ -58,6 +58,21 @@ describe('workspace.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({ message: mockErrorString })
     })
+
+    it('includes a translation key when returning the generic error message', async () => {
+      const mockRes = expressHandler.mockResponse()
+      MockWorkspaceService.getWorkspaces.mockReturnValueOnce(
+        errAsync(new DatabaseError()),
+      )
+
+      await WorkspaceController.getWorkspaces(MOCK_REQ, mockRes, jest.fn())
+
+      expect(mockRes.status).toHaveBeenCalledWith(500)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.workspace.backendErrors.unexpected',
+      })
+    })
   })
 
   describe('createWorkspace', () => {
