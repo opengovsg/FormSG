@@ -34,8 +34,8 @@ export const featureFlags = {
   attachmentsOneZip: 'attachments-one-zip' as const,
   attachmentsRestrictFileTypes: 'attachments-restrict-file-types' as const,
   attachmentsMultiUpload: 'attachments-multi-upload' as const,
-  attachmentsMultiUploadPlatformBypass:
-    'attachments-multi-upload-platform-bypass' as const,
+  attachmentsMultiUploadBlockedPlatforms:
+    'attachments-multi-upload-blocked-platforms' as const,
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
   attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,

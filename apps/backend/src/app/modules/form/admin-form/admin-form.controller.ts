@@ -1668,12 +1668,11 @@ export const handleUpdateFormOrigins = [
 const LOGIN_IDENTITY_FIELDS_DISABLED =
   'NRIC/FIN/UEN login fields are not enabled.'
 
-const isAdminFlagOn = (
-  flag: string,
+const setAdminFlagAttributes = (
   growthbook: GrowthBook | undefined,
   user: IPopulatedUser,
   formId: string,
-): boolean => {
+): void => {
   // Match frontend targeting for the signed-in admin, including collaborators.
   void growthbook?.setAttributes({
     ...growthbook.getAttributes(),
@@ -1681,6 +1680,15 @@ const isAdminFlagOn = (
     adminEmail: user.email,
     adminAgency: user.agency?.shortName,
   })
+}
+
+const isAdminFlagOn = (
+  flag: string,
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean => {
+  setAdminFlagAttributes(growthbook, user, formId)
   return growthbook?.isOn(flag) ?? false
 }
 
@@ -1708,16 +1716,15 @@ const checkMultipleAttachmentsAllowed = ({
   fieldId?: string
 }) => {
   const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
+  setAdminFlagAttributes(growthbook, user, String(form._id))
   // Turning it on changes the webhook shape and breaks running integrations.
-  // Named platform testers can bypass this.
-  const blockedPlatform = isAdminFlagOn(
-    featureFlags.attachmentsMultiUploadPlatformBypass,
-    growthbook,
-    user,
-    String(form._id),
+  const blockedPlatform = getMultipleAttachmentsBlockedPlatform(
+    growthbook?.getFeatureValue<Record<string, string>>(
+      featureFlags.attachmentsMultiUploadBlockedPlatforms,
+      {},
+    ) ?? {},
+    form.webhook?.url,
   )
-    ? undefined
-    : getMultipleAttachmentsBlockedPlatform(form.webhook?.url)
   const isAllowed =
     field.fieldType !== BasicField.Attachment ||
     !field.allowMultiple ||
@@ -1725,12 +1732,7 @@ const checkMultipleAttachmentsAllowed = ({
       savedField.fieldType === BasicField.Attachment &&
       savedField.allowMultiple) ||
     (!blockedPlatform &&
-      isAdminFlagOn(
-        featureFlags.attachmentsMultiUpload,
-        growthbook,
-        user,
-        String(form._id),
-      ))
+      !!growthbook?.isOn(featureFlags.attachmentsMultiUpload))
   return isAllowed
     ? okAsync(form)
     : errAsync(

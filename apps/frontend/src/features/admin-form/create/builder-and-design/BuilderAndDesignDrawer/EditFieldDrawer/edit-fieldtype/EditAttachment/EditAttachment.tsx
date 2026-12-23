@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { Controller, RegisterOptions } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Box, FormControl, Skeleton } from '@chakra-ui/react'
-import { useFeatureIsOn } from '@growthbook/growthbook-react'
+import { useFeatureIsOn, useFeatureValue } from '@growthbook/growthbook-react'
 import { extend, pick } from 'lodash'
 
 import {
@@ -130,15 +130,17 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
   const canAllowMultiple =
     isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
-  const canBypassPlatformBlock = useFeatureIsOn(
-    featureFlags.attachmentsMultiUploadPlatformBypass,
+  const blockedPlatforms = useFeatureValue<Record<string, string>>(
+    featureFlags.attachmentsMultiUploadBlockedPlatforms,
+    {},
   )
   // Turning it on changes the webhook shape and breaks running integrations.
-  // Named platform testers can bypass this.
-  const blockedPlatform =
-    wasSavedMultiple || canBypassPlatformBlock
-      ? undefined
-      : getMultipleAttachmentsBlockedPlatform(form?.webhook?.url)
+  const blockedPlatform = wasSavedMultiple
+    ? undefined
+    : getMultipleAttachmentsBlockedPlatform(
+        blockedPlatforms,
+        form?.webhook?.url,
+      )
 
   const requiredValidationRule = useMemo(
     () =>
