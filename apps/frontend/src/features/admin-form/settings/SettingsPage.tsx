@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BiCodeBlock, BiCog, BiDollar, BiKey, BiMailSend } from 'react-icons/bi'
 import { IconType } from 'react-icons/lib'
 import { useNavigate, useParams } from 'react-router'
-import { Box, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/react'
+import { Box, Flex, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/react'
 
 import { LanguageTranslation } from '~assets/icons/LanguageTranslation'
 import { ADMINFORM_RESULTS_SUBROUTE, ADMINFORM_ROUTE } from '~constants/routes'
@@ -191,49 +191,53 @@ export const SettingsPage = (): JSX.Element => {
             </TabList>
           </AdminFormSideNav>
         )}
-        <Box
-          data-testid="settings-content"
-          flex={1}
-          minW={0}
-          overflowY="auto"
-          px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
-          py={{ base: '2.5rem', lg: '3.125rem' }}
-          // Lets the Emails preview canvas size itself to the visible height.
-          sx={isEmailsTab ? { containerType: 'size' } : undefined}
-        >
+        <Flex direction="column" flex={1} minW={0} minH={0}>
           {isArchivePending ? (
-            <InlineMessage
-              variant="warning"
-              mb="2rem"
-              mx="auto"
-              maxW={isEmailsTab ? undefined : '42.5rem'}
+            // Outside the scrolling box, so the sticky Emails preview cannot
+            // slide over it.
+            <Box
+              px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
+              pt={{ base: '2.5rem', lg: '3.125rem' }}
             >
-              {t('features.adminForm.settings.archivedReadOnly')}
-            </InlineMessage>
+              <InlineMessage variant="warning" mx="auto" maxW="42.5rem">
+                {t('features.adminForm.settings.archivedReadOnly')}
+              </InlineMessage>
+            </Box>
           ) : null}
           <Box
-            as="fieldset"
-            data-testid="settings-panels"
-            disabled={isArchivePending}
-            aria-disabled={isArchivePending}
-            pointerEvents={isArchivePending ? 'none' : undefined}
-            opacity={isArchivePending ? 0.6 : undefined}
+            data-testid="settings-content"
+            flex={1}
             minW={0}
+            overflowY="auto"
+            px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
+            py={{ base: '2.5rem', lg: '3.125rem' }}
+            // Lets the Emails preview canvas size itself to the visible height.
+            sx={isEmailsTab ? { containerType: 'size' } : undefined}
           >
-            <TabPanels
-              maxW={isEmailsTab ? undefined : '42.5rem'}
-              mx="auto"
+            <Box
+              as="fieldset"
+              data-testid="settings-panels"
+              disabled={isArchivePending}
+              aria-disabled={isArchivePending}
+              pointerEvents={isArchivePending ? 'none' : undefined}
+              opacity={isArchivePending ? 0.6 : undefined}
               minW={0}
-              mt={0}
             >
-              {tabConfig.map((tab) => (
-                <TabPanel key={tab.label}>
-                  <tab.component />
-                </TabPanel>
-              ))}
-            </TabPanels>
+              <TabPanels
+                maxW={isEmailsTab ? undefined : '42.5rem'}
+                mx="auto"
+                minW={0}
+                mt={0}
+              >
+                {tabConfig.map((tab) => (
+                  <TabPanel key={tab.label}>
+                    <tab.component />
+                  </TabPanel>
+                ))}
+              </TabPanels>
+            </Box>
           </Box>
-        </Box>
+        </Flex>
       </Tabs>
     </Box>
   )
