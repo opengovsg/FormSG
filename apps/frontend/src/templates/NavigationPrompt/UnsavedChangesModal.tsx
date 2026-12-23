@@ -9,6 +9,7 @@ import {
   Stack,
   useBreakpointValue,
 } from '@chakra-ui/react'
+import { useTranslation } from 'react-i18next'
 
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
@@ -17,16 +18,13 @@ import { ModalCloseButton } from '~components/Modal'
 export interface UnsavedChangesModalProps extends Omit<ModalProps, 'children'> {
   onConfirm: () => void
   onCancel: () => void
-  /** Modal header title. Defaults to `"You have unsaved changes"` */
+  /** Modal header title. Defaults to the translated unsaved changes title. */
   title?: string
-  /**
-   * Modal body content.
-   * Defaults to `"Are you sure you want to leave? Your changes will be lost."`
-   */
+  /** Modal body content. Defaults to the translated unsaved changes description. */
   description?: string
-  /** Text to display for the confirmation button. Defaults to `"Yes, discard changes"` */
+  /** Text for the confirmation button. Defaults to the translated discard text. */
   confirmButtonText?: string
-  /** Text to display for the cancel button. Defaults to `"No, stay on page"` */
+  /** Text for the cancel button. Defaults to the translated stay-on-page text. */
   cancelButtonText?: string
 }
 
@@ -36,12 +34,21 @@ export const UnsavedChangesModal = ({
   isOpen,
   onClose,
   returnFocusOnClose = false,
-  title = 'You have unsaved changes',
-  description = 'Are you sure you want to leave? Your changes will be lost.',
-  confirmButtonText = 'Yes, discard changes',
-  cancelButtonText = 'No, stay on page',
+  title,
+  description,
+  confirmButtonText,
+  cancelButtonText,
   ...modalProps
 }: UnsavedChangesModalProps): JSX.Element => {
+  const { t } = useTranslation()
+  const defaultText = t('features.adminForm.modals.unsavedChanges', {
+    returnObjects: true,
+  }) as {
+    title: string
+    description: string
+    confirmButtonText: string
+    cancelButtonText: string
+  }
   const modalSize = useBreakpointValue({
     base: 'mobile',
     xs: 'mobile',
@@ -61,10 +68,10 @@ export const UnsavedChangesModal = ({
       <ModalContent>
         <ModalCloseButton />
         <ModalHeader color="secondary.700" pr="4rem">
-          {title}
+          {title ?? defaultText.title}
         </ModalHeader>
         <ModalBody color="secondary.500" textStyle="body-2">
-          {description}
+          {description ?? defaultText.description}
         </ModalBody>
         <ModalFooter>
           <Stack
@@ -78,7 +85,7 @@ export const UnsavedChangesModal = ({
               onClick={onConfirm}
               autoFocus
             >
-              {confirmButtonText}
+              {confirmButtonText ?? defaultText.confirmButtonText}
             </Button>
             <Button
               colorScheme="secondary"
@@ -86,7 +93,7 @@ export const UnsavedChangesModal = ({
               isFullWidth={isMobile}
               onClick={onCancel}
             >
-              {cancelButtonText}
+              {cancelButtonText ?? defaultText.cancelButtonText}
             </Button>
           </Stack>
         </ModalFooter>
