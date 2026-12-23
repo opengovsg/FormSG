@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import {
+  MOCK_TABLES,
   MOCK_TABLES_PREFILLS,
   MOCK_TABLES_QUESTIONS,
   tablesPrefillHandlers,
@@ -40,6 +41,17 @@ const withRequests = (
       },
     },
     stories.default,
+  )
+
+/** The tables of a form whose responses go to the one with this ID, if any. */
+const listTables = (connectedId?: string) =>
+  http.get(`${PATH}/options`, () =>
+    HttpResponse.json(
+      MOCK_TABLES.map(({ getsResponses: _, ...table }) => ({
+        ...table,
+        ...(table.id === connectedId && { getsResponses: true }),
+      })),
+    ),
   )
 
 const onSave = (respond: () => Response | undefined = () => undefined) => {
@@ -82,6 +94,40 @@ const read = (section: HTMLElement) =>
     .map((element) => element.textContent)
 
 describe('TablesPrefillSection', () => {
+  it('starts with the table that gets the responses, which can be changed', async () => {
+    const user = userEvent.setup()
+    const { sent, handler } = onSave()
+    const Case = withRequests('NotSetUp', handler)
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+    expect(await dialog.findByText('NRIC')).toBeInTheDocument()
+    expect(dialog.getByText(/shown to whoever logs in/)).toBeInTheDocument()
+    expect(sent).not.toHaveBeenCalled()
+
+    await choose(user, 'Table', 'Team')
+    expect(await dialog.findByText('Volunteers 2026: Team')).toBeInTheDocument()
+    // The list says which one it is.
+    await choose(user, 'Table', "This form's responses go to")
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
+  it('starts with the saved table, even if another gets the responses', async () => {
+    const user = userEvent.setup()
+    const Case = withRequests('SetUp', listTables('team'))
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user, 'Change'))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
   it('is set up by keyboard with what the names suggest', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
@@ -89,7 +135,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     expect(
       await dialog.findByText(/shown to whoever logs in with that NRIC/),
     ).toBeInTheDocument()
@@ -160,7 +205,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     const add = await dialog.findByRole('radio', { name: /^Add a new row/ })
     const update = dialog.getByRole('radio', { name: /^Update their row/ })
     expect(add).toBeChecked()
@@ -200,10 +244,10 @@ describe('TablesPrefillSection', () => {
     expect(dialog.queryByRole('radio')).toBeNull()
   })
 
-  it('asks for what is missing and goes there', async () => {
+  it('asks for a table if none gets the responses, and goes there', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
-    const Case = withRequests('NotSetUp', handler)
+    const Case = withRequests('NotSetUp', handler, listTables())
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
