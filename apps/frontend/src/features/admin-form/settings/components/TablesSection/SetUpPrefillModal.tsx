@@ -35,6 +35,7 @@ import { useSaveTablesPrefill } from '../../mutations'
 import { useTablesColumns, useTablesTables } from '../../queries'
 
 import { getMatchableColumns, suggestPrefill } from './suggestPrefill'
+import { CannotUpdateText } from './TablesLoginText'
 import { TablesLoadError } from './TablesParts'
 
 interface SetUpPrefillModalProps {
@@ -290,7 +291,7 @@ export const SetUpPrefillModal = ({
           </FormControl>
         ) : (
           <Text textStyle="body-2" color="secondary.500">
-            {tModal(canUpdateRows ? 'updateUnavailable' : 'cannotUpdate')}
+            {canUpdateRows ? tModal('updateUnavailable') : <CannotUpdateText />}
           </Text>
         )}
       </>

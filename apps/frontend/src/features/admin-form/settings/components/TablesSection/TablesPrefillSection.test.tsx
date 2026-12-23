@@ -190,14 +190,54 @@ describe('TablesPrefillSection', () => {
     expect(change.queryByRole('radio')).toBeNull()
   })
 
-  it('says why no table can be updated', async () => {
+  it.each<[keyof typeof composed, string, string?]>([
+    [
+      'TakesPayments',
+      'This form takes payments, so its responses are not sent to Tables and cannot update rows.',
+    ],
+    [
+      'OlderSingpassLogin',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose Singpass again in the Singpass settings.',
+      'Singpass settings',
+    ],
+    [
+      // Singpass looks chosen there, so choosing it again does nothing.
+      'OlderSingpassLoginInSteps',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose No login required in the Login settings. Then open those settings again and choose Singpass.',
+      'Login settings',
+    ],
+  ])('says why no table can be updated: %s', async (story, reason, link) => {
     const user = userEvent.setup()
-    render(<composed.OnlyAddsRows />)
-    const dialog = within(await openSetUp(user, 'Change'))
+    const Case = composed[story]
+    render(<Case />)
+
+    const expectReason = (part: HTMLElement) => {
+      expect(part).toHaveTextContent(reason)
+      expect(part.textContent?.match(/payments|older type/g)).toHaveLength(1)
+      const links = within(part).queryAllByRole('link')
+      expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+        link
+          ? [[link, '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass']]
+          : [],
+      )
+    }
+    const section = await findSection()
+    await within(section).findByRole('button', { name: 'Change' })
+    expectReason(section)
+    const dialog = await openSetUp(user, 'Change')
+    await within(dialog).findByRole('combobox', { name: /^Column with NRICs/ })
+    expectReason(dialog)
+    expect(within(dialog).queryByRole('radio')).toBeNull()
+  })
+
+  it('links to where Singpass login is turned on', async () => {
+    render(<composed.WithoutSingpass />)
     expect(
-      await dialog.findByText(/Rows cannot be updated by a form that takes/),
-    ).toBeInTheDocument()
-    expect(dialog.queryByRole('radio')).toBeNull()
+      await screen.findByRole('link', { name: 'Singpass settings' }),
+    ).toHaveAttribute(
+      'href',
+      '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass',
+    )
   })
 
   it('asks for what is missing and goes there', async () => {
@@ -283,11 +323,6 @@ describe('TablesPrefillSection', () => {
     [
       'CannotUpdateRows',
       /^Responses no longer update rows/,
-      ['Change', 'Remove'],
-    ],
-    [
-      'OnlyAddsRows',
-      /add new rows and cannot update any, because it takes payments/,
       ['Change', 'Remove'],
     ],
     [

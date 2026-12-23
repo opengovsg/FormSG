@@ -1,12 +1,16 @@
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 import { http, HttpResponse } from 'msw'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
+import { featureFlags } from 'formsg-shared/constants'
 import {
+  AdminFormDto,
   BasicField,
   FormAuthType,
   FormFieldDto,
   FormResponseMode,
+  FormSettings,
   TablesPrefillDto,
 } from 'formsg-shared/types'
 
@@ -61,15 +65,19 @@ const FORM_FIELDS = [
   },
 ] as FormFieldDto[]
 
-const FORM = {
+const FORM: Partial<AdminFormDto> = {
+  form_fields: FORM_FIELDS,
   authType: FormAuthType.SP,
   responseMode: FormResponseMode.Encrypt,
 }
 
-const formHandlers = (form_fields = FORM_FIELDS) => [
-  getAdminFormSettings({ overrides: FORM, delay: 0 }),
+const formHandlers = (form: Partial<AdminFormDto> = {}) => [
+  getAdminFormSettings({
+    overrides: { ...FORM, ...form } as Partial<FormSettings>,
+    delay: 0,
+  }),
   getAdminFormView({
-    overrides: { ...FORM, form_fields, isTablesOn: true },
+    overrides: { ...FORM, ...form, isTablesOn: true } as Partial<AdminFormDto>,
     delay: 0,
   }),
   ...tablesConnectionHandlers({ connection: MOCK_TABLES_CONNECTIONS.none }),
@@ -77,14 +85,11 @@ const formHandlers = (form_fields = FORM_FIELDS) => [
 
 const parameters = (
   options?: Parameters<typeof tablesPrefillHandlers>[0],
-  form_fields?: FormFieldDto[],
+  form?: Partial<AdminFormDto>,
 ) => ({
   msw: {
     handlers: {
-      default: [
-        ...formHandlers(form_fields),
-        ...tablesPrefillHandlers(options),
-      ],
+      default: [...formHandlers(form), ...tablesPrefillHandlers(options)],
     },
   },
 })
@@ -99,6 +104,13 @@ export default {
     }),
   ],
 } as Meta
+
+const stepLoginOn = new GrowthBook({
+  features: {
+    [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.isNricFieldEnabled]: { defaultValue: true },
+  },
+})
 
 const Template: StoryFn = () => <SettingsWithForm />
 
@@ -174,10 +186,29 @@ CannotUpdateRows.parameters = parameters({
   prefill: updating({ hasUpdateProblem: true }),
 })
 
-export const OnlyAddsRows = Template.bind({})
-OnlyAddsRows.parameters = parameters({
-  prefill: { ...updating(), canUpdateRows: false },
+const ONLY_ADDS_ROWS = { prefill: { ...updating(), canUpdateRows: false } }
+
+export const TakesPayments = Template.bind({})
+TakesPayments.parameters = parameters(ONLY_ADDS_ROWS, {
+  payments_field: { enabled: true },
+} as Partial<AdminFormDto>)
+
+/** A copy of an old form has several respondents, and the login it had. */
+export const OlderSingpassLogin = Template.bind({})
+OlderSingpassLogin.parameters = parameters(ONLY_ADDS_ROWS, {
+  responseMode: FormResponseMode.Multirespondent,
+  workflow: [],
 })
+
+export const OlderSingpassLoginInSteps = Template.bind({})
+OlderSingpassLoginInSteps.parameters = OlderSingpassLogin.parameters
+OlderSingpassLoginInSteps.decorators = [
+  (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={stepLoginOn}>
+      <Story />
+    </GrowthBookProvider>
+  ),
+]
 
 export const AddsRowsUntilFixed = Template.bind({})
 AddsRowsUntilFixed.parameters = parameters({
@@ -231,7 +262,7 @@ export const NoTables = Template.bind({})
 NoTables.parameters = parameters({ tables: [] })
 
 export const NoQuestions = Template.bind({})
-NoQuestions.parameters = parameters({}, FORM_FIELDS.slice(3))
+NoQuestions.parameters = parameters({}, { form_fields: FORM_FIELDS.slice(3) })
 
 export const Loading = Template.bind({})
 Loading.parameters = parameters({ delay: 'infinite' })
