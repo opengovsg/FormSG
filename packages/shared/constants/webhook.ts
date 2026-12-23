@@ -5,8 +5,8 @@ export const PLUMBER_WEBHOOK_URL_REGEX =
 export const isSendBackBlockedByWebhook = (url?: string): boolean =>
   !!url && !PLUMBER_WEBHOOK_URL_REGEX.test(url)
 
-/** Names the platform a webhook URL points to, if it blocks multiple attachments. */
-export const getMultipleAttachmentsBlockedPlatform = (
+/** Names the listed platform a webhook URL points to, by domain or subdomain. */
+export const getWebhookPlatform = (
   platformsByDomain: Record<string, string>,
   url?: string,
 ): string | undefined => {
