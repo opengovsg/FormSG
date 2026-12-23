@@ -130,10 +130,15 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
   const canAllowMultiple =
     isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
+  const canBypassPlatformBlock = useFeatureIsOn(
+    featureFlags.attachmentsMultiUploadPlatformBypass,
+  )
   // Turning it on changes the webhook shape and breaks running integrations.
-  const blockedPlatform = wasSavedMultiple
-    ? undefined
-    : getMultipleAttachmentsBlockedPlatform(form?.webhook?.url)
+  // Named platform testers can bypass this.
+  const blockedPlatform =
+    wasSavedMultiple || canBypassPlatformBlock
+      ? undefined
+      : getMultipleAttachmentsBlockedPlatform(form?.webhook?.url)
 
   const requiredValidationRule = useMemo(
     () =>
