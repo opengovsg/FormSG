@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.109.0](https://github.com/opengovsg/formsg/compare/v9.108.0...v9.109.0) (2026-12-23)
+
+
+### Features
+
+* **attachment:** block multiple attachments on forms connected to Plumber and other platforms (#10928) ([#10928](https://github.com/opengovsg/formsg/commit/07f1261dc4673217ca7593acdf0d716c90d0d5a4))
+
+
+### Bug Fixes
+
+* **attachments:** reject photos whose EXIF can't be read (#10899) ([#10899](https://github.com/opengovsg/formsg/commit/eb23f4a0581c72477af38fcb543242adbd1a1a94))
+* **attachments:** wait for file processing before submit, save draft or pay (#10875) ([#10875](https://github.com/opengovsg/formsg/commit/f124faa3f42acfdff38c80c613f055acce6db7de))
+
+
+### Tests
+
+* fix flaky backend tests and revive the virus scanner suite (#10925) ([#10925](https://github.com/opengovsg/formsg/commit/616884b09b9b0be4f347bd8781c653bf9adde0c7))
+
+
+### Builds
+
+* upgrade to TypeScript 7.1 (#10920) ([#10920](https://github.com/opengovsg/formsg/commit/47b7fd32a29a577d388d372bd843a7a7b8810d67))
+
 ## [9.108.0](https://github.com/opengovsg/formsg/compare/v9.107.0...v9.108.0) (2026-12-22)
 
 

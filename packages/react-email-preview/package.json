@@ -1,6 +1,6 @@
 {
   "name": "formsg-react-email-preview",
-  "version": "9.108.0",
+  "version": "9.109.0",
   "private": true,
   "scripts": {
     "build": "email build",
