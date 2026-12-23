@@ -45,6 +45,7 @@ import { toPrefilledAnswers } from './tables.prefill.answers'
 import { makePrefillRecord, readPrefillRecord } from './tables.prefill.record'
 import {
   fromDatabase,
+  getConnectionState,
   isTablesOnForForm,
   takesPayments,
 } from './tables.service'
@@ -274,6 +275,20 @@ const findUsable = async (form: IPopulatedForm) => {
     : undefined
 }
 
+/**
+ * Whether a response could update a row, as far as FormSG can tell. The form
+ * tells its respondent so.
+ */
+const mayUpdateRow = async (
+  form: IPopulatedForm,
+  { isUpdating }: ITablesPrefill,
+): Promise<boolean> =>
+  !!isUpdating &&
+  canUpdateRows(form) &&
+  (await getConnectionState(String(form._id))
+    .map(({ connection }) => !!connection)
+    .unwrapOr(false))
+
 const lookUp = async (
   form: IPopulatedForm,
   nric: string,
@@ -307,12 +322,11 @@ const lookUp = async (
   const prefilledAnswers =
     answer && toPrefilledAnswers(getFillableFields(form), answer.values)
   if (!prefilledAnswers) return
-  const { prefillId, isUpdating } = prefill
   return {
     prefilledAnswers,
-    ...(isUpdating && {
+    ...((await mayUpdateRow(form, prefill)) && {
       prefilledRecord: makePrefillRecord(
-        { formId, prefillId, nric },
+        { formId, prefillId: prefill.prefillId, nric },
         Object.keys(prefilledAnswers),
       ),
     }),
