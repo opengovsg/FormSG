@@ -404,7 +404,7 @@ describe('API keys that are limited to Tables', () => {
 
       await expectUse(
         "action: 'logUse'",
-        `request: '/${route.split('/').pop()}'`,
+        `route: '/${route.split('/').pop()}'`,
         `userEmail: '${EDITOR_EMAIL}'`,
         `id: '${limited.id}'`,
         `status: ${response.status}`,

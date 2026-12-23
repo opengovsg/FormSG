@@ -29,7 +29,7 @@ export const logUse: ControllerHandler<
 > = (req, res, next) => {
   const meta = {
     action: 'logUse',
-    request: req.path,
+    route: req.path,
     formId: req.params.formId,
     userEmail: req.body.userEmail,
     ip: getRequestIp(req),
