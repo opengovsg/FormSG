@@ -72,6 +72,7 @@ export const PreviewStepSelect = ({
 }: {
   isSticky?: boolean
 }): JSX.Element | null => {
+  const { t } = useTranslation()
   const workflow = usePreviewWorkflow()
   const { previewWorkflowStepNumber, onPreviewWorkflowStepChange } =
     usePublicFormContext()
@@ -79,9 +80,9 @@ export const PreviewStepSelect = ({
     () =>
       workflow?.map((workflowStep, index) => ({
         value: String(index),
-        label: getPreviewStepLabel(workflowStep, index),
+        label: getPreviewStepLabel(t, workflowStep, index),
       })) ?? [],
-    [workflow],
+    [workflow, t],
   )
 
   if (

@@ -883,7 +883,9 @@ export const PublicFormProvider = ({
         duration: null,
         status: 'warning',
         isClosable: true,
-        description: t('features.publicForm.errors.verifiedFieldExpired'),
+        description: t('features.publicForm.errors.verifiedFieldExpired', {
+          count: numVerifiable,
+        }),
       })
     }
   }, [data?.form.form_fields, toast, vfnToastIdRef, t])

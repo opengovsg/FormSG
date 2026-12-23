@@ -4,7 +4,6 @@ import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import get from 'lodash/get'
-import simplur from 'simplur'
 
 import { FormAuthType, FormResponseMode } from 'formsg-shared/types/form'
 
@@ -68,14 +67,12 @@ export const TemplateFormProvider = ({
         duration: null,
         status: 'warning',
         isClosable: true,
-        description: simplur`Your verified field[|s] ${[
-          numVerifiable,
-        ]} [has|have] expired. Please verify [the|those] ${[
-          numVerifiable,
-        ]} field[|s] again.`,
+        description: t('features.publicForm.errors.verifiedFieldExpired', {
+          count: numVerifiable,
+        }),
       })
     }
-  }, [data?.form.form_fields, toast, vfnToastIdRef])
+  }, [data?.form.form_fields, toast, vfnToastIdRef, t])
 
   useTimeout(generateVfnExpiryToast, expiryInMs)
 
