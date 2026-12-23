@@ -126,7 +126,8 @@ overrides:
   uuid@<11.1.1: ^11.1.1
   uuid@>=11.0.0 <11.1.1: ^11.1.1
   vite: ^6.4.4
-  ws@>=8.0.0 <8.23.2: ^8.23.2
+  ws@>=7.0.0 <7.5.16: ^7.5.16
+  ws@>=8.0.0 <8.23.4: ^8.23.4
   yaml@>=1.0.0 <1.10.3: ^1.10.3
   yaml@>=2.0.0 <2.8.3: ^2.8.3
   yauzl@=3.2.0: ^3.2.1
@@ -398,7 +399,7 @@ importers:
         version: 3.6.0
       openai:
         specifier: ^4.70.3
-        version: 4.104.0(encoding@0.1.13)(ws@8.23.2)(zod@4.6.7)
+        version: 4.104.0(encoding@0.1.13)(ws@8.23.4)(zod@4.6.7)
       openid-client:
         specifier: ^6.6.2
         version: 6.6.2
@@ -976,7 +977,7 @@ importers:
         version: 6.4.2(@types/node@24.0.10)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.10.5(@types/node@24.0.10)(@typescript/typescript6@6.0.2))(vite@6.4.5(@types/node@24.0.10)(lightningcss@1.32.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.64.1)(storybook@10.6.2(@types/react@18.3.12)(prettier@3.8.1)(react@18.3.1))(vitest@4.1.12)
       '@chakra-ui/cli':
         specifier: ^2.4.1
-        version: 2.5.8(encoding@0.1.13)(react@18.3.1)(ws@8.23.2)
+        version: 2.5.8(encoding@0.1.13)(react@18.3.1)(ws@8.23.4)
       '@storybook/addon-a11y':
         specifier: 10.6.2
         version: 10.6.2(storybook@10.6.2(@types/react@18.3.12)(prettier@3.8.1)(react@18.3.1))
@@ -10031,7 +10032,7 @@ packages:
   isomorphic-ws@4.0.1:
     resolution: {integrity: sha512-BhBvN2MBpWTaSHdWRb/bwdZJ1WaehQ2L1KngkCkfLUGF0mAWAT1sQUQacEmQ0jXkFw/czDXPNQSL5u2/Krsz1w==}
     peerDependencies:
-      ws: ^8.23.2
+      ws: ^7.5.16
 
   istanbul-lib-coverage@3.2.2:
     resolution: {integrity: sha512-O8dpsF+r0WV/8MNRKfnmrtCWhuKjxrq2w+jpzBL5UZKTi2LeVWnWOmWRxFlesJONmc+wLAGvKQZEOanko0LFTg==}
@@ -11754,7 +11755,7 @@ packages:
     resolution: {integrity: sha512-p99EFNsA/yX6UhVO93f5kJsDRLAg+CTA2RBqdHK4RtK8u5IJw32Hyb2dTGKbnnFmnuoBv5r7Z2CURI9sGZpSuA==}
     hasBin: true
     peerDependencies:
-      ws: ^8.23.2
+      ws: ^8.23.4
       zod: ^3.23.8
     peerDependenciesMeta:
       ws:
@@ -14612,8 +14613,8 @@ packages:
     resolution: {integrity: sha512-+QU2zd6OTD8XWIJCbffaiQeH9U73qIqafo1x6V1snCWYGJf6cVE0cDR4D8xRzcEnfI21IFrUPzPGtcPf8AC+Rw==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  ws@7.5.10:
-    resolution: {integrity: sha512-+dbF1tHwZpXcbOJdVOkzLDxZP1ailvSxM6ZweXTegylPny803bFhA+vqBYw4s31NSAk4S2Qz+AKXK9a4wkdjcQ==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -14624,8 +14625,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -16630,11 +16631,11 @@ snapshots:
       '@zag-js/focus-visible': 0.16.0
       react: 18.3.1
 
-  '@chakra-ui/cli@2.5.8(encoding@0.1.13)(react@18.3.1)(ws@8.23.2)':
+  '@chakra-ui/cli@2.5.8(encoding@0.1.13)(react@18.3.1)(ws@8.23.4)':
     dependencies:
       bundle-n-require: 1.1.2
       chokidar: 3.6.0
-      cli-welcome: 2.2.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.2)
+      cli-welcome: 2.2.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.4)
       commander: 11.1.0
       ora: 7.0.1
       prettier: 3.8.1
@@ -19383,7 +19384,7 @@ snapshots:
       fast-glob: 3.3.2
       https-proxy-agent: 5.0.1(supports-color@8.1.1)
       ignore: 5.3.2
-      isomorphic-ws: 4.0.1(ws@7.5.10)
+      isomorphic-ws: 4.0.1(ws@7.5.16)
       js-yaml: 3.15.2
       jwt-decode: 2.2.0
       minimatch: 3.1.5
@@ -19391,7 +19392,7 @@ snapshots:
       run-parallel-limit: 1.1.0
       throat: 5.0.0
       traverse: 0.6.11
-      ws: 7.5.10
+      ws: 7.5.16
     transitivePeerDependencies:
       - bufferutil
       - debug
@@ -21218,7 +21219,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 4.1.12(@types/node@24.0.10)(@vitest/browser-playwright@4.1.12)(jsdom@25.0.1)(msw@2.10.5(@types/node@24.0.10)(@typescript/typescript6@6.0.2))(vite@6.4.5(@types/node@24.0.10)(lightningcss@1.32.0)(yaml@2.8.4))
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -22464,9 +22465,9 @@ snapshots:
 
   cjs-module-lexer@2.2.0: {}
 
-  clear-any-console@1.16.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.2):
+  clear-any-console@1.16.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.4):
     dependencies:
-      langbase: 1.2.4(encoding@0.1.13)(react@18.3.1)(ws@8.23.2)
+      langbase: 1.2.4(encoding@0.1.13)(react@18.3.1)(ws@8.23.4)
     transitivePeerDependencies:
       - encoding
       - react
@@ -22520,10 +22521,10 @@ snapshots:
       slice-ansi: 5.0.0
       string-width: 7.2.0
 
-  cli-welcome@2.2.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.2):
+  cli-welcome@2.2.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.4):
     dependencies:
       chalk: 2.4.2
-      clear-any-console: 1.16.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.2)
+      clear-any-console: 1.16.3(encoding@0.1.13)(react@18.3.1)(ws@8.23.4)
     transitivePeerDependencies:
       - encoding
       - react
@@ -23518,7 +23519,7 @@ snapshots:
       cors: 2.8.5
       debug: 4.4.3(supports-color@8.1.1)
       engine.io-parser: 5.2.3
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -25601,9 +25602,9 @@ snapshots:
 
   isomorphic-timers-promises@1.0.1: {}
 
-  isomorphic-ws@4.0.1(ws@7.5.10):
+  isomorphic-ws@4.0.1(ws@7.5.16):
     dependencies:
-      ws: 7.5.10
+      ws: 7.5.16
 
   istanbul-lib-coverage@3.2.2: {}
 
@@ -26618,7 +26619,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.2
+      ws: 8.23.4
       xml-name-validator: 5.0.0
     optionalDependencies:
       canvas: 3.2.5
@@ -26648,7 +26649,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.2
+      ws: 8.23.4
       xml-name-validator: 5.0.0
     optionalDependencies:
       canvas: 3.2.5
@@ -26771,10 +26772,10 @@ snapshots:
 
   kuler@2.0.0: {}
 
-  langbase@1.2.4(encoding@0.1.13)(react@18.3.1)(ws@8.23.2):
+  langbase@1.2.4(encoding@0.1.13)(react@18.3.1)(ws@8.23.4):
     dependencies:
       dotenv: 16.4.7
-      openai: 4.104.0(encoding@0.1.13)(ws@8.23.2)(zod@3.25.34)
+      openai: 4.104.0(encoding@0.1.13)(ws@8.23.4)(zod@3.25.34)
       zod: 3.25.34
       zod-validation-error: 3.5.4(zod@3.25.34)
     optionalDependencies:
@@ -28292,7 +28293,7 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@4.104.0(encoding@0.1.13)(ws@8.23.2)(zod@3.25.34):
+  openai@4.104.0(encoding@0.1.13)(ws@8.23.4)(zod@3.25.34):
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.11
@@ -28302,12 +28303,12 @@ snapshots:
       formdata-node: 4.4.1
       node-fetch: 2.7.0(encoding@0.1.13)
     optionalDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
       zod: 3.25.34
     transitivePeerDependencies:
       - encoding
 
-  openai@4.104.0(encoding@0.1.13)(ws@8.23.2)(zod@4.6.7):
+  openai@4.104.0(encoding@0.1.13)(ws@8.23.4)(zod@4.6.7):
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.11
@@ -28317,7 +28318,7 @@ snapshots:
       formdata-node: 4.4.1
       node-fetch: 2.7.0(encoding@0.1.13)
     optionalDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
       zod: 4.6.7
     transitivePeerDependencies:
       - encoding
@@ -28980,7 +28981,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       devtools-protocol: 0.0.1475386
       typed-query-selector: 2.12.1
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bare-buffer
       - bufferutil
@@ -29960,7 +29961,7 @@ snapshots:
       type: 2.7.3
       untildify: 4.0.0
       uuid: 11.1.1
-      ws: 7.5.10
+      ws: 7.5.16
       yaml-ast-parser: 0.0.43
     transitivePeerDependencies:
       - '@types/node'
@@ -30161,7 +30162,7 @@ snapshots:
 
   socket.io-adapter@2.5.2:
     dependencies:
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -30362,7 +30363,7 @@ snapshots:
       recast: 0.23.11
       semver: 7.8.5
       use-sync-external-store: 1.6.0(react@18.3.1)
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@types/react': 18.2.33
       prettier: 3.8.1
@@ -30389,7 +30390,7 @@ snapshots:
       recast: 0.23.11
       semver: 7.8.5
       use-sync-external-store: 1.6.0(react@18.3.1)
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@types/react': 18.3.12
       prettier: 3.8.1
@@ -31929,9 +31930,9 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 4.1.0
 
-  ws@7.5.10: {}
+  ws@7.5.16: {}
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   wsl-utils@0.1.0:
     dependencies:
