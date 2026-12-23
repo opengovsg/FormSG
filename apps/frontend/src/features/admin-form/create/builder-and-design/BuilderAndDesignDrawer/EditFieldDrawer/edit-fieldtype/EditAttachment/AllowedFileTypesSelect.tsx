@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo } from 'react'
+import { Fragment, Ref, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Box,
@@ -183,12 +183,14 @@ interface AllowedFileTypesSelectProps {
   value: string[]
   onChange: (value: string[]) => void
   isDisabled?: boolean
+  inputRef?: Ref<HTMLInputElement>
 }
 
 export const AllowedFileTypesSelect = ({
   value,
   onChange,
   isDisabled,
+  inputRef,
 }: AllowedFileTypesSelectProps): JSX.Element => {
   const { t } = useTranslation()
   const field = useFormControlContext()
@@ -252,7 +254,7 @@ export const AllowedFileTypesSelect = ({
       }}
     >
       <SelectPopoverProvider>
-        <MultiSelectCombobox />
+        <MultiSelectCombobox ref={inputRef} />
         <FileTypesMenu value={value} />
       </SelectPopoverProvider>
     </MultiSelectProvider>
