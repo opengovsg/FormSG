@@ -6,7 +6,7 @@ import { extend, isEmpty, pick } from 'lodash'
 
 import { DecimalFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -73,13 +73,12 @@ export const EditDecimal = ({ field }: EditDecimalProps): JSX.Element => {
 
   const watchValidateByValue = watch('validateByValue')
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditDecimalInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditDecimalInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const customMaxValidationRule: RegisterOptions<
     EditDecimalInputs,

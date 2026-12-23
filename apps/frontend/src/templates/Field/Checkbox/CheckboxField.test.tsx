@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './CheckboxField.stories'
 import { CHECKBOX_OTHERS_INPUT_KEY } from './constants'
 
@@ -22,7 +20,7 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
   it('renders success when checkbox fields are selected when submitted (without others option)', async () => {
@@ -51,7 +49,7 @@ describe('required field', () => {
         exact: false,
       }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 
   it('submits selections in option order regardless of click order', async () => {
@@ -100,7 +98,7 @@ describe('required field', () => {
         },
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 
@@ -142,7 +140,7 @@ describe('optional field', () => {
         },
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 

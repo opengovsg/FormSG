@@ -16,7 +16,7 @@ import {
 } from 'formsg-shared/types/field'
 
 import { GUIDE_PREFILL } from '~constants/links'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -108,13 +108,12 @@ export const EditShortText = ({ field }: EditShortTextProps): JSX.Element => {
   })
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditShortTextInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditShortTextInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const watchedSelectedValidation = watch(
     'ValidationOptions.selectedValidation',

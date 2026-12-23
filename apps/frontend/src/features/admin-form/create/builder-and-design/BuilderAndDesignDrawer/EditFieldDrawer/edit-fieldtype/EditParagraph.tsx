@@ -5,7 +5,7 @@ import { extend } from 'lodash'
 
 import { StatementFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Textarea from '~components/Textarea'
@@ -41,13 +41,12 @@ export const EditParagraph = ({ field }: EditParagraphProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditParagraphInputs, 'description'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditParagraphInputs,
+    'description'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>

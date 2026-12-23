@@ -5,7 +5,7 @@ import { extend, pick } from 'lodash'
 
 import { YesNoFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -45,13 +45,12 @@ export const EditYesNo = ({ field }: EditYesNoProps): JSX.Element => {
 
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditYesNoInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditYesNoInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>

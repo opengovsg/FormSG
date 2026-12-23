@@ -17,7 +17,7 @@ import {
 import { useIsMobile } from '~hooks/useIsMobile'
 import { useIsPrint } from '~hooks/useIsPrint'
 import {
-  createBaseValidationRules,
+  useBaseValidationRules,
   useDropdownValidationRules,
 } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
@@ -58,14 +58,10 @@ const ShortTextColumnCell = ({
   colorTheme,
   isHighContrast,
 }: FieldColumnCellProps<ShortTextColumnBase>) => {
-  const rules = useMemo(
-    () =>
-      createBaseValidationRules<
-        TableFieldInputs,
-        `${string}.${number}.${string}`
-      >(schema, disableRequiredValidation),
-    [schema, disableRequiredValidation],
-  )
+  const rules = useBaseValidationRules<
+    TableFieldInputs,
+    `${string}.${number}.${string}`
+  >(schema, disableRequiredValidation)
 
   const { control } = useFormContext<TableFieldInputs>()
 

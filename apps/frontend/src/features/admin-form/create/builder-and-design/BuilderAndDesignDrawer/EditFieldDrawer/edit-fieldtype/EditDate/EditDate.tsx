@@ -27,7 +27,7 @@ import {
   loadDateFromNormalizedDate,
   normalizeDateToUtc,
 } from '~utils/date'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import Checkbox from '~components/Checkbox'
 import { DatePicker } from '~components/DatePicker'
 import { SingleSelect } from '~components/Dropdown'
@@ -206,13 +206,12 @@ export const EditDate = ({ field }: EditDateProps): JSX.Element => {
     name: 'hasInvalidDays',
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditDateInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditDateInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const customMinValidationOptions: RegisterOptions<
     EditDateInputs,

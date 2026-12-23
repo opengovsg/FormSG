@@ -5,7 +5,7 @@ import { extend, pick } from 'lodash'
 
 import { UenFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -42,9 +42,8 @@ export const EditUen = ({ field }: EditUenProps): JSX.Element => {
 
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () => createBaseValidationRules<EditUenInputs, 'title'>({ required: true }),
-    [],
+  const requiredValidationRule = useBaseValidationRules<EditUenInputs, 'title'>(
+    { required: true },
   )
 
   return (

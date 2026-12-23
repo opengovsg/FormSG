@@ -7,7 +7,7 @@ import { extend, pick } from 'lodash'
 import { EmailFieldBase } from 'formsg-shared/types/field'
 import { validateEmailDomains } from 'formsg-shared/utils/email-domain-validation'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -87,13 +87,12 @@ export const EditEmail = ({ field }: EditEmailProps): JSX.Element => {
   const watchedHasAllowedEmailDomains = watch('hasAllowedEmailDomains')
   const watchedHasAutoReply = watch('autoReplyOptions.hasAutoReply')
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditEmailInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditEmailInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const allowedEmailDomainsRegister = useMemo(
     () => register('hasAllowedEmailDomains'),

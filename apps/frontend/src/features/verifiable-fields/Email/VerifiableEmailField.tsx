@@ -75,8 +75,12 @@ export const VerifiableEmailField = ({
   ...props
 }: VerifiableEmailFieldProps) => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
   const validateInputForVfn = baseEmailValidationFn({
     schema,
+    t: tFieldValidation,
     validationErrorMessages: t(
       'features.publicForm.components.fields.email.validation',
       { allowObjects: true },
