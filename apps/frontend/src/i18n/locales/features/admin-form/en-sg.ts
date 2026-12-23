@@ -20,10 +20,12 @@ import { enSG as toasts } from './toasts'
 export const enSG = {
   backendSuccess: {
     archived: 'Form has been archived',
+    archiveRestored: 'Form has been reactivated',
     submission: 'Form submission successful.',
   },
   backendErrors: {
     unknown: 'Something went wrong. Please try again.',
+    archivePending: 'This form has been archived.',
     collaborators: {
       invalidEmail: 'Please enter a valid email',
     },

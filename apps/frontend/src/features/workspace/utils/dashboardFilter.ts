@@ -11,6 +11,12 @@ export const FILTER_OPTIONS: FilterOption[] = [
   FilterOption.LegacyForms,
 ]
 
+/** The filter options to offer; "Archived forms" only once the archive experience is on. */
+export const getFilterOptions = (includeArchived: boolean): FilterOption[] =>
+  includeArchived
+    ? [...FILTER_OPTIONS, FilterOption.ArchivedForms]
+    : FILTER_OPTIONS
+
 /**
  * Resolves the label shown for a filter option. Only the "Legacy" option is
  * translated; every other option renders its enum value as before (the value
@@ -19,7 +25,13 @@ export const FILTER_OPTIONS: FilterOption[] = [
 export const getFilterOptionLabel = (
   option: FilterOption,
   t: TFunction,
-): string =>
-  option === FilterOption.LegacyForms
-    ? t('features.workspace.search.legacyFilterLabel')
-    : option
+): string => {
+  switch (option) {
+    case FilterOption.LegacyForms:
+      return t('features.workspace.search.legacyFilterLabel')
+    case FilterOption.ArchivedForms:
+      return t('features.workspace.search.archivedFilterLabel')
+    default:
+      return option
+  }
+}

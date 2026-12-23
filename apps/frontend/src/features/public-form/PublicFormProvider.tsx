@@ -830,9 +830,10 @@ export const PublicFormProvider = ({
   }, [data])
 
   const formNotFoundMessage = useMemo(() => {
-    // Server response 404 or 410
+    // Server response 404, 410, or 423 for a form pending archive
     const isFormNotFound =
-      error instanceof HttpError && (error.code === 404 || error.code === 410)
+      error instanceof HttpError &&
+      (error.code === 404 || error.code === 410 || error.code === 423)
 
     // Non MRFs should not use the :formId/edit/:submissionId path
     const isNonMultirespondentFormWithPreviousSubmissionId =

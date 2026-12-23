@@ -119,6 +119,7 @@ export const enSG: Common = {
   formStatus: {
     closed: 'Closed',
     open: 'Open',
+    archived: 'Archived',
   },
   responseMode: {
     email: 'Email mode',

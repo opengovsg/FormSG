@@ -119,6 +119,7 @@ export interface Common {
   formStatus: {
     closed: string
     open: string
+    archived: string
   }
   responseMode: {
     email: string

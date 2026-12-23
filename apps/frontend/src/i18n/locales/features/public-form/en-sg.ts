@@ -7,6 +7,7 @@ export const enSG: PublicForm = {
   backendErrors: {
     notFound: 'Form not found',
     deleted: 'This form is no longer active',
+    archivePending: 'This form is no longer active',
     private:
       'If you require further assistance, please contact the agency that gave you the form link.',
     unknown: 'Something went wrong. Please try again.',

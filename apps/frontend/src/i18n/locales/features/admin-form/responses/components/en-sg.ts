@@ -9,4 +9,7 @@ export const enSG: ResponsesComponents = {
     secretKeyVerificationInputDescription:
       'Your Secret Key was downloaded when you created your form',
   },
+  archivedResponses: {
+    note: 'This form has been archived. Its responses can no longer be viewed or downloaded.',
+  },
 }

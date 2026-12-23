@@ -19,10 +19,11 @@ import {
 import Button from '~components/Button'
 import Menu from '~components/Menu'
 
+import { useIsInactiveFormArchiveEnabled } from '~features/admin-form/common/archive/useIsFormArchivePending'
 import { FilterOption } from '~features/workspace/types'
 import {
-  FILTER_OPTIONS,
   getFilterOptionLabel,
+  getFilterOptions,
 } from '~features/workspace/utils/dashboardFilter'
 
 export interface WorkspaceSearchbarProps {
@@ -109,7 +110,8 @@ export const WorkspaceSearchbar = forwardRef<WorkspaceSearchbarProps, 'input'>(
       onFilter,
     })
 
-    const filterOptions = FILTER_OPTIONS
+    const isArchiveEnabled = useIsInactiveFormArchiveEnabled()
+    const filterOptions = getFilterOptions(isArchiveEnabled)
 
     const filterRef = useRef<HTMLDivElement>(null)
 
