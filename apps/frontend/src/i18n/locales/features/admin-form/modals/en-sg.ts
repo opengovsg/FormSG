@@ -70,12 +70,12 @@ export const enSG = {
       tabText: 'Text',
       tabPdf: 'Pdf',
       pdfTooManyPages:
-        'Your pdf file must have less than or equal {{maxPages}} pages.',
+        'Your pdf file must have less than or equal {maxPages} pages.',
       pdfConversionFailed: 'Failed to convert PDF file to images.',
       createButton: 'Create fields',
       cancelButton: 'Cancel',
       fileConstraintsText:
-        'Files should not be more than {{maxPages}} pages long.',
+        'Files should not be more than {maxPages} pages long.',
     },
   },
   formOrigin: {
