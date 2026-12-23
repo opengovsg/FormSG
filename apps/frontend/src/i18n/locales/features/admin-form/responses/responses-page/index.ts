@@ -55,6 +55,10 @@ export interface ResponsesResponsesPage {
           backToResponses: string
           allResponsesSomeFilesFailed: string
           someResponsesSomeFilesFailed: string
+          someResponsesDownloaded: string
+          someResponsesAndAttachmentsDownloaded: string
+          someResponsesFailed: string
+          someResponsesAndAttachmentsFailed: string
           failedFilesTitle: string
           failedFileItem: string
           otherFailedFiles: string
@@ -121,6 +125,8 @@ export interface ResponsesResponsesPage {
       }
       downloadButton: {
         label: string
+        startDownload: string
+        next: string
         navigateAwayPrompt: {
           title: string
           description: string

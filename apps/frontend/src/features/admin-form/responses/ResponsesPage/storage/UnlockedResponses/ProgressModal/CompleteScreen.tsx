@@ -10,7 +10,6 @@ import {
   Text,
   UnorderedList,
 } from '@chakra-ui/react'
-import simplur from 'simplur'
 
 import { BxsCheckCircle, BxsXCircle } from '~assets/icons'
 import { useIsMobile } from '~hooks/useIsMobile'
@@ -61,15 +60,20 @@ export const CompleteScreen = ({
     // Success count is less than expected count.
     // This means some responses were not downloaded successfully.
     // Show the user the number of responses that were not downloaded.
-    // Not inlining conditional since simplur seems to not work with inlined conditionals.
     if (isWithAttachments) {
-      return simplur`**${successCount.toLocaleString()}** ${[
-        successCount,
-      ]}response[|s] and attachment[|s] ha[s|ve] been downloaded successfully, refer to the downloaded CSV file for more details.`
+      return t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesAndAttachmentsDownloaded',
+        {
+          count: successCount,
+        },
+      )
     }
-    return simplur`**${successCount.toLocaleString()}** ${[
-      successCount,
-    ]}response[|s] ha[s|ve] been downloaded successfully, refer to the downloaded CSV file for more details.`
+    return t(
+      'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesDownloaded',
+      {
+        count: successCount,
+      },
+    )
   }, [downloadMetadata, isWithAttachments, t])
 
   const failedDownloadsSummary = useMemo(
@@ -83,13 +87,22 @@ export const CompleteScreen = ({
   const attachmentErrorMessage = useMemo(() => {
     if (!downloadMetadata?.errorCount) return ''
 
-    // Not inlining conditional since simplur seems to not work with inlined conditionals.
     if (isWithAttachments) {
-      return simplur`**${downloadMetadata.errorCount}** response[|s] and attachment[|s] could not be downloaded.`
+      return t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesAndAttachmentsFailed',
+        {
+          count: downloadMetadata.errorCount,
+        },
+      )
     }
 
-    return simplur`**${downloadMetadata.errorCount}** response[|s] could not be downloaded.`
-  }, [downloadMetadata?.errorCount, isWithAttachments])
+    return t(
+      'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesFailed',
+      {
+        count: downloadMetadata.errorCount,
+      },
+    )
+  }, [downloadMetadata?.errorCount, isWithAttachments, t])
 
   return (
     <>
