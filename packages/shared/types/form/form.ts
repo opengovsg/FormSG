@@ -35,7 +35,11 @@ import {
   StrippedFormWorkflowDto,
 } from './workflow'
 import { ErrorCode } from '../errorCodes'
-import { TablesPrefilledAnswers, TablesPrefillRecord } from '../tables'
+import {
+  TablesNricUse,
+  TablesPrefilledAnswers,
+  TablesPrefillRecord,
+} from '../tables'
 
 import type { Schema } from 'mongoose'
 
@@ -490,6 +494,8 @@ export type PublicFormViewDto = {
   isIntranetUser?: boolean
   myInfoChildrenBirthRecords?: MyInfoChildData
   errorCodes?: ErrorCode[]
+  /** Only before login. Missing when Tables is not given the NRIC. */
+  tablesNricUse?: TablesNricUse
   /** Missing whenever there are none, whatever the reason. */
   prefilledAnswers?: TablesPrefilledAnswers
   /** To give back with a response that updates a row in Tables. */

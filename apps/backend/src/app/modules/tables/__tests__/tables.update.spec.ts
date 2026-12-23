@@ -346,6 +346,48 @@ describe('responses that update a row in Tables', () => {
     })
   })
 
+  describe('what a respondent is told before they log in', () => {
+    const readNricUse = async (form: { _id?: unknown }) =>
+      (await open(form, [])).body.tablesNricUse
+
+    it('should be that a response updates their row', async () => {
+      expect(await readNricUse(await insertForm())).toBe('update')
+    })
+
+    it('should be only that it fills in the form when no row is updated', async () => {
+      const form = await insertForm({}, { isUpdating: undefined })
+      expect(await readNricUse(form)).toBe('fill')
+
+      await TablesPrefill.updateOne({}, { isUpdating: true })
+      expect(await readNricUse(form)).toBe('update')
+      await TablesConnection.deleteMany({})
+      expect(await readNricUse(form)).toBe('fill')
+    })
+
+    it('should be only that it fills in a form whose responses name nobody', async () => {
+      const { form } = await dbHandler.insertMultirespondentForm({
+        mailName: 'owner',
+        formOptions: {
+          status: FormStatus.Public,
+          authType: FormAuthType.SP,
+          esrvcId: 'mockEsrvcId',
+          form_fields: FORM_FIELDS,
+          permissionList: [{ email: EDITOR, write: true }],
+        } as never,
+      })
+      await setUp(form)
+
+      expect(await readNricUse(form)).toBe('fill')
+    })
+
+    it('should be nothing when Tables only gets the responses', async () => {
+      const form = await insertForm()
+      await TablesPrefill.deleteMany({})
+
+      expect(await readNricUse(form)).toBeUndefined()
+    })
+  })
+
   describe('which answers were removed', () => {
     const ALL = [NAME, ROLE, DIET, YEARS, DAY, ABOUT]
     const BLANK = {
