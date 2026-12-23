@@ -61,6 +61,8 @@ export const enSG: Common = {
   download: 'Download',
   default: 'Default',
   errors: {
+    rateLimited:
+      'We are experiencing a temporary issue. Please try again in one minute.',
     required: 'This field is required',
     validValue: 'Please enter a valid {fieldName}',
     image: {

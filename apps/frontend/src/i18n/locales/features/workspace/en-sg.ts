@@ -4,6 +4,15 @@ import { enSG as sideMenu } from './side-menu'
 import { Workspace } from '.'
 
 export const enSG: Workspace = {
+  backendErrors: {
+    unexpected: 'Something went wrong. Please try again.',
+    deleteFailed:
+      'Sorry something went wrong, we are unable to delete the workspace',
+    moveFormsFailed:
+      'Sorry something went wrong, we are unable to move the forms to another workspace',
+    renameFailed:
+      'Sorry something went wrong, we are unable to update the workspace title',
+  },
   common: {
     createForm: 'Create form',
   },

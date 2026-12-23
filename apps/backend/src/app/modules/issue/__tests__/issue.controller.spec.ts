@@ -62,6 +62,7 @@ describe('issue.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
           'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
+        messageKey: 'features.publicForm.backendErrors.issue.notFound',
       })
     })
 

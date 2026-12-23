@@ -61,6 +61,7 @@ export interface Common {
   download: string
   default: string
   errors: {
+    rateLimited: string
     required: string
     validValue: string
     image: {

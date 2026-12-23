@@ -2,6 +2,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { MapRouteError } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ApplicationError, DatabaseError } from '../core/core.errors'
 import * as FormErrors from '../form/form.errors'
 
@@ -17,12 +18,14 @@ export const mapRouteError: MapRouteError = (
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.notFound'),
       }
     case FormErrors.FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
           'This form has been deleted, so issues reporting are no longer accepted.',
+        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.deleted'),
       }
     case FormErrors.PrivateFormError:
       return {
