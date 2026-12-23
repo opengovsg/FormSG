@@ -103,10 +103,7 @@ const DownloadSelector = ({
   setDownloadOptions: (downloadOptions: DownloadOptions) => void
   isCsvConfirmed: boolean
 }) => {
-  const { t } = useTranslation('translation', {
-    keyPrefix:
-      'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.menuItem',
-  })
+  const { t } = useTranslation()
 
   const { isDownloadCsv, isDownloadAttachments, isDownloadPdf } =
     downloadOptions
@@ -133,11 +130,15 @@ const DownloadSelector = ({
               })
             }
           >
-            {t('all')}
+            {t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.menuItem.all',
+            )}
           </Checkbox>
           <Divider />
           <DownloadSelectorCheckbox
-            optionText={t('csv')}
+            optionText={t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.menuItem.csv',
+            )}
             isChecked={isDownloadCsv}
             onChange={() =>
               setDownloadOptions({
@@ -147,7 +148,9 @@ const DownloadSelector = ({
             }
           />
           <DownloadSelectorCheckbox
-            optionText={t('attachments')}
+            optionText={t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.menuItem.attachments',
+            )}
             isChecked={isDownloadAttachments}
             onChange={() =>
               setDownloadOptions({
@@ -157,7 +160,9 @@ const DownloadSelector = ({
             }
           />
           <DownloadSelectorCheckbox
-            optionText={t('pdfs')}
+            optionText={t(
+              'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.menuItem.pdfs',
+            )}
             isChecked={isDownloadPdf}
             onChange={() =>
               setDownloadOptions({
@@ -173,7 +178,13 @@ const DownloadSelector = ({
           isDisabled={!isDownloadOptionSelected}
           onClick={onlyDownloadCsv ? onDownload : onClickNext}
         >
-          {onlyDownloadCsv ? 'Start download' : 'Next'}
+          {onlyDownloadCsv
+            ? t(
+                'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.startDownload',
+              )
+            : t(
+                'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadButton.next',
+              )}
         </Button>
       </Flex>
     </Stack>
