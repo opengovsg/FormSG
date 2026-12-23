@@ -102,6 +102,10 @@ export interface PublicForm {
     authFormMismatch: string
     private: string
     takenDown: string
+    archived: {
+      header: string
+      message: string
+    }
 
     submissionSecretKeyInvalid: {
       title: string
