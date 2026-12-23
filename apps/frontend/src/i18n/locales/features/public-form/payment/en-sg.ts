@@ -31,6 +31,13 @@ export const enSG: Payment = {
     quantity: 'Qty: {quantity}',
     change: 'Change',
   },
+  preview: {
+    title: 'Payment',
+    emailField: {
+      title: 'Email address',
+      description: 'Proof of payment will be sent to this email',
+    },
+  },
   error: {
     header: 'There was an error preparing the payment.',
     body: 'For assistance, share the response ID with the agency that gave you the form link. No payment has been taken.',
