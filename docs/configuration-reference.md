@@ -263,7 +263,7 @@ These environment variables also allow Storage mode forms to support authenticat
 
 Form admins can connect a Storage mode or Multi-respondent form to a table in Tables. The answers of each submission are then also sent there, signed with `SIGNING_SECRET_KEY`. They are sent once, as readable text over HTTPS. The encrypted copy of the submission does not change.
 
-This is available only while the `tables-integration` feature flag is on for the admin of the form. Tables connects a form through the public API with a platform key. The settings of the form link to Tables, on the origin of `TABLES_RESPONSES_URL`. They show everyone who can edit the form the name of its database and who connected it, and let them disconnect it.
+This is available only while the `tables-integration` feature flag is on for the admin of the form. Tables connects a form through the public API with an API key that is [limited to Tables](#api-keys-that-are-limited-to-tables), or with a platform key. The settings of the form link to Tables, on the origin of `TABLES_RESPONSES_URL`. They show everyone who can edit the form the name of its database and who connected it, and let them disconnect it.
 
 A response that Tables did not confirm is not sent again. It is marked "Not sent to Tables" where responses are listed.
 
@@ -273,6 +273,24 @@ The options of a dropdown can come from a column in Tables. When someone opens t
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TABLES_RESPONSES_URL`    | The full HTTPS address that responses are sent to. HTTP is allowed in development. The server does not start if the address is not valid. If it is not set, no form can be connected, nothing is sent and nothing about Tables is shown. |
 | `PLATFORM_API_RATE_LIMIT` | Per-minute, per-IP, per-instance request limit for the routes that connect forms to Tables. Defaults to 100.                                                                                                                             |
+
+###### API keys that are limited to Tables
+
+A limited API key belongs to a FormSG account and is only accepted by the routes that Tables uses. They list the forms that a user can edit, read the questions of a form, connect and disconnect it, and send a test response. Each request names the user it acts for in `userEmail`. Every other route of the public API answers 403. The key does nothing while Tables is turned off. API keys without a limit work as before.
+
+An account can have several limited keys at the same time, so that one can be replaced without a break. This script manages them, after `pnpm build:backend` and from `apps/backend`. The account must exist already.
+
+```sh
+export API_KEYS_DB_URI=mongodb://127.0.0.1:27017/formsg
+
+node dist/src/scripts/api-keys.js create platform@example.com
+node dist/src/scripts/api-keys.js list platform@example.com
+node dist/src/scripts/api-keys.js revoke platform@example.com <key ID>
+```
+
+`create` shows the key once. Only its hash is stored. A revoked key stops at the next request. `list` also shows the key of the account that has no limit, if there is one, with the ID `full`. The script only uses the database in `API_KEYS_DB_URI`, and prints its name first.
+
+Each use of a key on these routes is logged with the ID of the key, `userEmail`, the ID of the form and the status of the answer. So is each refusal of a limited key on another route.
 
 #### Tests
 
