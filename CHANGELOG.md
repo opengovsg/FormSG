@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.110.0](https://github.com/opengovsg/formsg/compare/v9.109.0...v9.110.0) (2026-12-23)
+
+
+### Features
+
+* **attachment:** mark file type and multiple attachment toggles as beta (#10924) ([#10924](https://github.com/opengovsg/formsg/commit/5aa5af28db01dedaffe053e4c22f58a6c7f7129d))
+* **builder:** keep drawer save buttons in view while scrolling (#10923) ([#10923](https://github.com/opengovsg/formsg/commit/410b1d20473bf47b5802e44f8912bd4852f0aa26))
+* **i18n:** extract text from BillCharges, replacing simplur (#10929) ([#10929](https://github.com/opengovsg/formsg/commit/166813d2a7d4f0a4fc3647da8fa9eaa5831a3317))
+* **i18n:** extract text from form preview and template providers (#10930) ([#10930](https://github.com/opengovsg/formsg/commit/98807a486e27cfd2ce009830c594630d59f27d66))
+* **i18n:** extract text from MagicFormBuilder component (#10931) ([#10931](https://github.com/opengovsg/formsg/commit/272b06e1d02b90a77d6f78721913149264268545))
+* **i18n:** extract text from response download button and completion screen, replacing simplur (#10937) ([#10937](https://github.com/opengovsg/formsg/commit/0777448d56bc94e9b105f6f3da3d1fae7895a91a))
+* **i18n:** extract text from some Templates components & fields (#10935) ([#10935](https://github.com/opengovsg/formsg/commit/77b4594c3da8375318a85592ea9873a7cb027598))
+
+
+### Bug Fixes
+
+* **attachments:** focus the file types picker when none are picked (#10926) ([#10926](https://github.com/opengovsg/formsg/commit/7473aad3619d337cfedac53d705cfb0990a0c052))
+* **auth:** stop mixed-case public api paths from crashing on express-session (#10934) ([#10934](https://github.com/opengovsg/formsg/commit/b12a6b7ee85985216ff0db8ddc494b70cb27000b))
+
+
+### Chores
+
+* retire the stg-alt2 and stg-alt3 deploy targets (#10936) ([#10936](https://github.com/opengovsg/formsg/commit/edaba7652d30aca1e86df91f9b50eb120b76947f))
+
 ## [9.109.0](https://github.com/opengovsg/formsg/compare/v9.108.0...v9.109.0) (2026-12-23)
 
 
