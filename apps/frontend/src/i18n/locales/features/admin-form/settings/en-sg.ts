@@ -6,6 +6,8 @@ import { enSG as webhooks } from './webhooks'
 
 export const enSG = {
   general,
+  archivedReadOnly:
+    "This form has been archived, so its settings can't be changed.",
   singpass: {
     title: 'Singpass',
     loginTitle: 'Login',

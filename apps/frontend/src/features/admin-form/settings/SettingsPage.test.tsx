@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   mobile: true,
   multiLang: true,
   emailNavLabel: 'Emails',
+  archived: false,
 }))
 vi.mock('@growthbook/growthbook-react', () => ({
   useFeatureIsOn: () => true,
@@ -25,7 +26,11 @@ vi.mock('~features/user/queries', () => ({
 }))
 vi.mock('../common/queries', () => ({
   useAdminFormCollaborators: () => ({ hasEditAccess: true, isLoading: false }),
-  useAdminForm: () => ({ data: undefined }),
+  useAdminForm: () => ({
+    data: state.archived
+      ? { archiveMetadata: { status: 'PENDING', lastModifiedAt: 'now' } }
+      : undefined,
+  }),
 }))
 vi.mock('./queries', () => ({
   useAdminFormSettings: () => ({ isLoading: false }),
@@ -53,21 +58,23 @@ vi.mock('react-i18next', () => ({
     t: (key: string) =>
       key === 'features.common.betaBadgeLabel'
         ? 'Beta'
-        : {
-            general: { title: 'General' },
-            singpass: { title: 'Singpass', loginTitle: 'Login' },
-            emailNotifications: { title: 'Email notifications' },
-            webhooks: { title: 'Webhooks' },
-            payments: { title: 'Payments' },
-            tabs: {
-              multiLanguage: 'Multi-language',
-              newBadge: 'New',
-              navLabels: {
-                emails: state.emailNavLabel,
-                multiLanguage: 'Multi-lang',
+        : key !== 'features.adminForm.settings'
+          ? key
+          : {
+              general: { title: 'General' },
+              singpass: { title: 'Singpass', loginTitle: 'Login' },
+              emailNotifications: { title: 'Email notifications' },
+              webhooks: { title: 'Webhooks' },
+              payments: { title: 'Payments' },
+              tabs: {
+                multiLanguage: 'Multi-language',
+                newBadge: 'New',
+                navLabels: {
+                  emails: state.emailNavLabel,
+                  multiLanguage: 'Multi-lang',
+                },
               },
             },
-          },
   }),
 }))
 
@@ -196,4 +203,27 @@ it('opens Singpass settings from the Create palette Settings link', async () => 
     'true',
   )
   expect(screen.getByText('Singpass content')).toBeInTheDocument()
+})
+
+describe('archived form', () => {
+  it('shows the read-only notice and disables every settings panel', () => {
+    state.archived = true
+    try {
+      setup()
+      expect(
+        screen.getByText('features.adminForm.settings.archivedReadOnly'),
+      ).toBeInTheDocument()
+      expect(screen.getByTestId('settings-panels')).toBeDisabled()
+    } finally {
+      state.archived = false
+    }
+  })
+
+  it('leaves settings editable for an active form', () => {
+    setup()
+    expect(
+      screen.queryByText('features.adminForm.settings.archivedReadOnly'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId('settings-panels')).not.toBeDisabled()
+  })
 })

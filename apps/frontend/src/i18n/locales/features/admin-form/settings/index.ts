@@ -151,6 +151,7 @@ export interface SettingsMutationsStrings {
 }
 
 export interface Settings {
+  archivedReadOnly: string
   general: General
   singpass: SingpassSettingsStrings
   tabs: SettingsTabsStrings
