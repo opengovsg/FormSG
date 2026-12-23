@@ -5,6 +5,7 @@ import { NotSentToTablesBadge, NotSentToTablesMessage } from './NotSentToTables'
 
 export default {
   title: 'Features/AdminForm/Responses/NotSentToTables',
+  parameters: { a11y: { test: 'error' } },
 } as Meta
 
 export const InTheList: StoryFn = () => (
