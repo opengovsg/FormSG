@@ -2,8 +2,12 @@ import { Router } from 'express'
 
 import * as AdminFeedbackController from '../../../../../modules/admin-feedback/admin-feedback.controller'
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 
 export const AdminFormsFormRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 AdminFormsFormRouter.route('/')
   /**
@@ -59,6 +63,21 @@ AdminFormsFormRouter.route('/:formId([a-fA-F0-9]{24})')
    * @returns 500 when database error occurs
    */
   .delete(AdminFormController.handleArchiveForm)
+
+/**
+ * Clears the pending-archive state of the specified form.
+ * @route DELETE /:formId/archive
+ * @security session
+ *
+ * @returns 200 with success message
+ * @returns 403 when user does not have write permissions for the form
+ * @returns 404 when form cannot be found
+ * @returns 410 when form has been deleted by its admin
+ * @returns 500 when database error occurs
+ */
+AdminFormsFormRouter.route('/:formId([a-fA-F0-9]{24})/archive').delete(
+  AdminFormController.handleRestoreArchivePendingForm,
+)
 
 /**
  * Duplicate the specified form.
@@ -135,6 +154,7 @@ AdminFormsFormRouter.post(
 
 AdminFormsFormRouter.post(
   '/:formId([a-fA-F0-9]{24})/convert-to-storage',
+  blockIfArchivePending,
   AdminFormController.handleConvertEmailToStorageMode,
 )
 
@@ -159,7 +179,7 @@ AdminFormsFormRouter.route(
    * @returns 422 when user in session cannot be retrieved from the database
    * @returns 500 when database error occurs
    */
-  .put(AdminFormController.handleUpdateFormField)
+  .put(blockIfArchivePending, AdminFormController.handleUpdateFormField)
 
   /**
    * Delete form field by fieldId of form corresponding to formId.
@@ -173,7 +193,7 @@ AdminFormsFormRouter.route(
    * @returns 422 when user in session cannot be retrieved from the database
    * @returns 500 when database error occurs during deletion
    */
-  .delete(AdminFormController.handleDeleteFormField)
+  .delete(blockIfArchivePending, AdminFormController.handleDeleteFormField)
   /**
    * Retrives the form field using the fieldId from the specified form
    * @security session
@@ -190,6 +210,7 @@ AdminFormsFormRouter.route(
 
 AdminFormsFormRouter.put(
   '/:formId([a-fA-F0-9]{24})/fields/:fieldId([a-fA-F0-9]{24})/options-to-recipients-map',
+  blockIfArchivePending,
   AdminFormController.handleUpdateOptionsToRecipientsMap,
 )
 
@@ -207,6 +228,7 @@ AdminFormsFormRouter.put(
  */
 AdminFormsFormRouter.post(
   '/:formId([a-fA-F0-9]{24})/fields/delete',
+  blockIfArchivePending,
   AdminFormController.handleDeleteFormFields,
 )
 
@@ -226,33 +248,37 @@ AdminFormsFormRouter.post(
  */
 AdminFormsFormRouter.post(
   '/:formId([a-fA-F0-9]{24})/fields/:fieldId([a-fA-F0-9]{24})/duplicate',
+  blockIfArchivePending,
   AdminFormController.handleDuplicateFormField,
 )
 
 AdminFormsFormRouter.post(
   '/:formId([a-fA-F0-9]{24})/fields/:fieldId([a-fA-F0-9]{24})/reorder',
+  blockIfArchivePending,
   AdminFormController.handleReorderFormField,
 )
 
 AdminFormsFormRouter.post(
   '/:formId([a-fA-F0-9]{24})/fields',
+  blockIfArchivePending,
   AdminFormController.handleCreateFormField,
 )
 
 AdminFormsFormRouter.route('/:formId([a-fA-F0-9]{24})/workflow')
-  .post(AdminFormController.handleCreateWorkflowStep)
+  .post(blockIfArchivePending, AdminFormController.handleCreateWorkflowStep)
   // Deleting the workflow, which is also what deleting step 1 means — a
   // workflow without its first step has no entry point.
-  .delete(AdminFormController.handleDeleteWorkflow)
+  .delete(blockIfArchivePending, AdminFormController.handleDeleteWorkflow)
 
 AdminFormsFormRouter.route(
   '/:formId([a-fA-F0-9]{24})/workflow/:stepNumber(\\d+)',
 )
-  .put(AdminFormController.handleUpdateWorkflowStep)
-  .delete(AdminFormController.handleDeleteWorkflowStep)
+  .put(blockIfArchivePending, AdminFormController.handleUpdateWorkflowStep)
+  .delete(blockIfArchivePending, AdminFormController.handleDeleteWorkflowStep)
 
 AdminFormsFormRouter.put(
   '/:formId([a-fA-F0-9]{24})/end-page',
+  blockIfArchivePending,
   AdminFormController.handleUpdateEndPage,
 )
 
@@ -270,6 +296,7 @@ AdminFormsFormRouter.put(
  */
 AdminFormsFormRouter.put(
   '/:formId([a-fA-F0-9]{24})/start-page',
+  blockIfArchivePending,
   AdminFormController.handleUpdateStartPage,
 )
 

@@ -239,6 +239,12 @@ export interface IFormSchema extends IForm, Document, PublicView<PublicForm> {
   archive(): Promise<IFormSchema>
 
   /**
+   * Removes the archive metadata so the form behaves as an active form again.
+   * @returns form with archive metadata removed
+   */
+  clearArchive(): Promise<IFormSchema>
+
+  /**
    * Transfer ownership of the form to another user.
    * @param currentOwner the current owner of the form. The owner is retrieved outside of the method to force validation to be performed correctly.
    * @param newOwner the new owner of the form. Similarly retrieved outside of method to force correct validation.

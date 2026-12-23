@@ -1,8 +1,12 @@
 import { Router } from 'express'
 
 import * as AdminFormController from '../../../../../modules/form/admin-form/admin-form.controller'
+import { ensureFormNotArchivePending } from '../../../../../modules/form/archive/form-archive.middleware'
+import { ErrorPrefix } from '../../../../../utils/i18n/prefix'
 
 export const AdminFormsSavedViewsRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(ErrorPrefix.AdminForm)
 
 /**
  * Creates a saved view.
@@ -17,6 +21,7 @@ export const AdminFormsSavedViewsRouter = Router()
  * @returns 500 when database error occurs
  */
 AdminFormsSavedViewsRouter.route('/:formId([a-fA-F0-9]{24})/saved-views').post(
+  blockIfArchivePending,
   AdminFormController.handleCreateSavedView,
 )
 
@@ -34,7 +39,7 @@ AdminFormsSavedViewsRouter.route('/:formId([a-fA-F0-9]{24})/saved-views').post(
  */
 AdminFormsSavedViewsRouter.route(
   '/:formId([a-fA-F0-9]{24})/saved-views/:savedViewId([a-fA-F0-9]{24})',
-).put(AdminFormController.handleUpdateSavedView)
+).put(blockIfArchivePending, AdminFormController.handleUpdateSavedView)
 
 /**
  * Deletes a saved view.
@@ -49,4 +54,4 @@ AdminFormsSavedViewsRouter.route(
  */
 AdminFormsSavedViewsRouter.route(
   '/:formId([a-fA-F0-9]{24})/saved-views/:savedViewId([a-fA-F0-9]{24})',
-).delete(AdminFormController.handleDeleteSavedView)
+).delete(blockIfArchivePending, AdminFormController.handleDeleteSavedView)

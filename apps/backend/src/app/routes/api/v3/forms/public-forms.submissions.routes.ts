@@ -2,16 +2,22 @@ import { Router } from 'express'
 
 import { rateLimitConfig } from '../../../../config/config'
 import { withUserAuthentication } from '../../../../modules/auth/auth.middlewares'
+import { ensureFormNotArchivePending } from '../../../../modules/form/archive/form-archive.middleware'
 import * as EncryptSubmissionController from '../../../../modules/submission/encrypt-submission/encrypt-submission.controller'
 import * as MultirespondentSubmissionController from '../../../../modules/submission/multirespondent-submission/multirespondent-submission.controller'
 import * as MrfStepAuthController from '../../../../modules/submission/multirespondent-submission/step-auth.controller'
 import * as SubmissionController from '../../../../modules/submission/submission.controller'
 import * as WogaaController from '../../../../modules/wogaa/wogaa.controller'
+import { ErrorPrefix } from '../../../../utils/i18n/prefix'
 import { limitRate } from '../../../../utils/limit-rate'
 
 import { authAndInjectFeedbackFormUrl } from './public-form.middleware'
 
 export const PublicFormsSubmissionsRouter = Router()
+
+const blockIfArchivePending = ensureFormNotArchivePending(
+  ErrorPrefix.PublicForm,
+)
 
 /**
  * Submit a form response before public key encryption, performs pre-encryption
@@ -26,6 +32,7 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/storage',
 ).post(
   limitRate({ max: rateLimitConfig.submissions }),
+  blockIfArchivePending,
   WogaaController.handleSubmit,
   EncryptSubmissionController.handleStorageSubmission,
 )
@@ -56,6 +63,7 @@ PublicFormsSubmissionsRouter.route(
 ).post(
   limitRate({ max: rateLimitConfig.submissions }),
   WogaaController.handleSubmit,
+  blockIfArchivePending,
   MultirespondentSubmissionController.handleMultirespondentSubmission,
 )
 
@@ -78,6 +86,7 @@ PublicFormsSubmissionsRouter.route(
   )
   .put(
     limitRate({ max: rateLimitConfig.submissions }),
+    blockIfArchivePending,
     MultirespondentSubmissionController.handleUpdateMultirespondentSubmission,
   )
 
@@ -136,6 +145,7 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/get-s3-presigned-post-data',
 ).post(
   limitRate({ max: rateLimitConfig.submissions }),
+  blockIfArchivePending,
   SubmissionController.handleGetS3PresignedPostData,
 )
 
@@ -153,5 +163,6 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/storage/get-s3-presigned-post-data',
 ).post(
   limitRate({ max: rateLimitConfig.submissions }),
+  blockIfArchivePending,
   SubmissionController.handleGetS3PresignedPostData,
 )
