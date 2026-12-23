@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.0.2](https://github.com/opengovsg/formsg/compare/sdk-v9.0.1...sdk-v9.0.2) (2026-12-23)
+
+
+### Builds
+
+* upgrade to TypeScript 7.1 (#10920) ([#10920](https://github.com/opengovsg/formsg/commit/47b7fd32a29a577d388d372bd843a7a7b8810d67))
+
 ## [9.0.1](https://github.com/opengovsg/formsg/compare/sdk-v9.0.0...sdk-v9.0.1) (2026-12-22)
 
 
