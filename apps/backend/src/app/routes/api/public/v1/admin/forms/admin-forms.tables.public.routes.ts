@@ -2,7 +2,7 @@ import { Router } from 'express'
 
 import { rateLimitConfig } from '../../../../../../config/config'
 import {
-  authenticateApiKey,
+  authenticateTablesApiKey,
   validatePlatformUserEmailParams,
 } from '../../../../../../modules/auth/auth.middlewares'
 import * as TablesController from '../../../../../../modules/tables/tables.controller'
@@ -12,7 +12,8 @@ import { limitRate } from '../../../../../../utils/limit-rate'
 const formPath = '/:formId([a-fA-F0-9]{24})/tables'
 
 /**
- * Lets Tables connect a form for a user who can edit it.
+ * Lets Tables connect a form for a user who can edit it. These are the only
+ * routes that accept an API key that is limited to Tables.
  * All routes answer
  * - 400 without userEmail, or when another part of the body is not valid
  * - 401 when the API key is not valid
@@ -27,7 +28,8 @@ AdminFormsTablesPublicRouter.use(
   ['/tables', formPath],
   TablesMiddleware.skipWithoutTables,
   validatePlatformUserEmailParams,
-  authenticateApiKey,
+  TablesMiddleware.logUse,
+  authenticateTablesApiKey,
   TablesMiddleware.actAsEmailUser,
   limitRate({ max: rateLimitConfig.platformApi }),
 )
@@ -52,3 +54,4 @@ AdminFormsTablesPublicRouter.post(
   `${formPath}/test`,
   TablesController.handleSendTest,
 )
+AdminFormsTablesPublicRouter.use(TablesMiddleware.removeApiKey)

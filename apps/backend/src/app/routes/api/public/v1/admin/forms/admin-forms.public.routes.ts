@@ -10,7 +10,7 @@ import { AdminFormsTablesPublicRouter } from './admin-forms.tables.public.routes
 
 export const AdminFormsPublicRouter = Router()
 
-// Has its own authentication, which only accepts platform keys.
+// Has its own authentication, which only accepts platform keys, also limited ones.
 AdminFormsPublicRouter.use(AdminFormsTablesPublicRouter)
 
 // All routes in this handler should be protected by authentication.
