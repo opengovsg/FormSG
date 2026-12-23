@@ -1709,9 +1709,15 @@ const checkMultipleAttachmentsAllowed = ({
 }) => {
   const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
   // Turning it on changes the webhook shape and breaks running integrations.
-  const blockedPlatform = getMultipleAttachmentsBlockedPlatform(
-    form.webhook?.url,
+  // Named platform testers can bypass this.
+  const blockedPlatform = isAdminFlagOn(
+    featureFlags.attachmentsMultiUploadPlatformBypass,
+    growthbook,
+    user,
+    String(form._id),
   )
+    ? undefined
+    : getMultipleAttachmentsBlockedPlatform(form.webhook?.url)
   const isAllowed =
     field.fieldType !== BasicField.Attachment ||
     !field.allowMultiple ||

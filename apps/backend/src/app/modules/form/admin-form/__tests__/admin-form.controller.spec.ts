@@ -7182,16 +7182,38 @@ describe('admin-form.controller', () => {
 
   describe('multiple attachments flag', () => {
     it.each([
-      ['creates', false, undefined, '', 403],
-      ['creates', true, undefined, '', 200],
-      ['updates', false, false, '', 403],
-      ['updates', false, true, '', 200],
-      ['creates', true, undefined, 'https://plumber.gov.sg/webhooks/a', 403],
-      ['updates', true, true, 'https://plumber.gov.sg/webhooks/a', 200],
-      ['creates', true, undefined, 'https://api.rewards.gov.sg/formsg', 403],
+      ['creates', false, undefined, '', false, 403],
+      ['creates', true, undefined, '', false, 200],
+      ['updates', false, false, '', false, 403],
+      ['updates', false, true, '', false, 200],
+      [
+        'creates',
+        true,
+        undefined,
+        'https://plumber.gov.sg/webhooks/a',
+        false,
+        403,
+      ],
+      ['updates', true, true, 'https://plumber.gov.sg/webhooks/a', false, 200],
+      [
+        'creates',
+        true,
+        undefined,
+        'https://api.rewards.gov.sg/formsg',
+        false,
+        403,
+      ],
+      [
+        'creates',
+        true,
+        undefined,
+        'https://plumber.gov.sg/webhooks/a',
+        true,
+        200,
+      ],
     ])(
-      '%s a multi-file field with flag=%s, saved multi-file=%s, webhook=%s',
-      async (action, enabled, wasMultiple, webhookUrl, status) => {
+      '%s a multi-file field with flag=%s, saved multi-file=%s, webhook=%s, bypass=%s',
+      async (action, enabled, wasMultiple, webhookUrl, bypass, status) => {
         const user = { _id: new ObjectId(), email: 'a@example.com' }
         const field = generateDefaultField(BasicField.Attachment, {
           allowMultiple: true,
@@ -7218,6 +7240,9 @@ describe('admin-form.controller', () => {
               features: {
                 [featureFlags.attachmentsMultiUpload]: {
                   defaultValue: enabled,
+                },
+                [featureFlags.attachmentsMultiUploadPlatformBypass]: {
+                  defaultValue: bypass,
                 },
               },
             }),
