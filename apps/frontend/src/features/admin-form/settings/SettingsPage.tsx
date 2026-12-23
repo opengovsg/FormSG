@@ -7,6 +7,7 @@ import { Box, TabList, TabPanel, TabPanels, Tabs } from '@chakra-ui/react'
 
 import { LanguageTranslation } from '~assets/icons/LanguageTranslation'
 import { ADMINFORM_RESULTS_SUBROUTE, ADMINFORM_ROUTE } from '~constants/routes'
+import InlineMessage from '~components/InlineMessage'
 
 import { useUsesStepLoginRules } from '~features/admin-form/create/workflow/hooks/useUsesStepLoginRules'
 import { useUser } from '~features/user/queries'
@@ -17,7 +18,8 @@ import {
   SideNavCollapseControl,
 } from '../common/AdminFormSideNav/AdminFormSideNav'
 import { useSideNavCollapse } from '../common/AdminFormSideNav/useSideNavCollapse'
-import { useAdminFormCollaborators } from '../common/queries'
+import { useIsFormArchivePending } from '../common/archive/useIsFormArchivePending'
+import { useAdminForm, useAdminFormCollaborators } from '../common/queries'
 
 import { useIntegrationsFlags } from './hooks/useIntegrationsFlags'
 import { useAdminFormSettings } from './queries'
@@ -58,6 +60,8 @@ export const SettingsPage = (): JSX.Element => {
 
   const { hasEditAccess, isLoading: isCollabLoading } =
     useAdminFormCollaborators(formId)
+  const { data: adminForm } = useAdminForm()
+  const isArchivePending = useIsFormArchivePending(adminForm)
   const navigate = useNavigate()
 
   // Redirect view-only collaborators to results screen.
@@ -197,18 +201,38 @@ export const SettingsPage = (): JSX.Element => {
           // Lets the Emails preview canvas size itself to the visible height.
           sx={isEmailsTab ? { containerType: 'size' } : undefined}
         >
-          <TabPanels
-            maxW={isEmailsTab ? undefined : '42.5rem'}
-            mx="auto"
+          {isArchivePending ? (
+            <InlineMessage
+              variant="warning"
+              mb="2rem"
+              mx="auto"
+              maxW={isEmailsTab ? undefined : '42.5rem'}
+            >
+              {t('features.adminForm.settings.archivedReadOnly')}
+            </InlineMessage>
+          ) : null}
+          <Box
+            as="fieldset"
+            data-testid="settings-panels"
+            disabled={isArchivePending}
+            aria-disabled={isArchivePending}
+            pointerEvents={isArchivePending ? 'none' : undefined}
+            opacity={isArchivePending ? 0.6 : undefined}
             minW={0}
-            mt={0}
           >
-            {tabConfig.map((tab) => (
-              <TabPanel key={tab.label}>
-                <tab.component />
-              </TabPanel>
-            ))}
-          </TabPanels>
+            <TabPanels
+              maxW={isEmailsTab ? undefined : '42.5rem'}
+              mx="auto"
+              minW={0}
+              mt={0}
+            >
+              {tabConfig.map((tab) => (
+                <TabPanel key={tab.label}>
+                  <tab.component />
+                </TabPanel>
+              ))}
+            </TabPanels>
+          </Box>
         </Box>
       </Tabs>
     </Box>
