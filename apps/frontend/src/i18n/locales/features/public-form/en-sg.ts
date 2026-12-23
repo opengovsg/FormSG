@@ -145,6 +145,11 @@ export const enSG: PublicForm = {
       'If you require further assistance, please contact the agency that gave you the form link.',
     takenDown:
       'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
+    archived: {
+      header: 'This form has been archived.',
+      message:
+        'This form is no longer accepting responses. If you require further assistance, please contact the agency that gave you the form link.',
+    },
 
     submissionSecretKeyInvalid: {
       title: 'Invalid form link',
