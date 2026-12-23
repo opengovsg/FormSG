@@ -27,6 +27,7 @@ export const FormFieldsContainer = (): JSX.Element | null => {
     previousAttachments,
     currentWorkflowStep,
     mrfStepAuthTarget,
+    tablesNricUse,
   } = usePublicFormContext()
 
   const renderFields = useMemo(() => {
@@ -58,6 +59,7 @@ export const FormFieldsContainer = (): JSX.Element | null => {
           isSubmitterIdCollectionEnabled={
             mrfStepAuthTarget ? undefined : isSubmitterIdCollected(form)
           }
+          tablesNricUse={tablesNricUse}
           hasSingleSubmissionValidationError={
             hasSingleSubmissionValidationError
           }
@@ -84,6 +86,7 @@ export const FormFieldsContainer = (): JSX.Element | null => {
     previousAttachments,
     currentWorkflowStep,
     mrfStepAuthTarget,
+    tablesNricUse,
     handleSubmitForm,
     hasSingleSubmissionValidationError,
     hasRespondentNotWhitelistedError,
