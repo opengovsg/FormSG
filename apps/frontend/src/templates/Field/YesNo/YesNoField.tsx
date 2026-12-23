@@ -1,7 +1,6 @@
 /**
  * @precondition Must have a parent `react-hook-form#FormProvider` component.
  */
-import { useMemo } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
 import { FormColorTheme } from 'formsg-shared/types'
