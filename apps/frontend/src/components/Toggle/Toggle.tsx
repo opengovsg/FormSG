@@ -77,6 +77,7 @@ const BetaBadge = () => {
       borderRadius="full"
       ml="0.5rem"
       flexShrink={0}
+      alignSelf="flex-start"
     >
       {t('features.common.betaBadgeLabel')}
     </Badge>

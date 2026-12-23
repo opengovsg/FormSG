@@ -253,6 +253,7 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
               label={t(
                 'features.adminForm.sidebar.fields.attachment.restrictFileTypes.title',
               )}
+              betaBadge
             />
           </FormControl>
           {hasAllowedFileTypes ? (
@@ -294,6 +295,7 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
             label={t(
               'features.adminForm.sidebar.fields.attachment.allowMultiple',
             )}
+            betaBadge
             isDisabled={!!blockedPlatform}
           />
           {blockedPlatform ? (
