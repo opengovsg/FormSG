@@ -302,6 +302,8 @@ describe('public-forms.verification.routes', () => {
       )
       const expectedResponse = {
         message: 'This form has been taken down, so OTPs cannot be requested',
+        messageKey:
+          'features.publicForm.backendErrors.verification.formPrivate',
       }
 
       // Act
