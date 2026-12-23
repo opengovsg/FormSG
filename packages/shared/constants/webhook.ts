@@ -1,11 +1,12 @@
 export const PLUMBER_WEBHOOK_URL_REGEX =
   /^https:\/\/(?:(?:staging|uat)\.)?plumber\.gov\.sg\/webhooks\//
 
-/** Send back is open for Plumber and for forms with no webhook. */
-export const isSendBackBlockedByWebhook = (url?: string): boolean =>
-  !!url && !PLUMBER_WEBHOOK_URL_REGEX.test(url)
+/** Used until the GrowthBook flag is created. */
+export const DEFAULT_SEND_BACK_ALLOWED_PLATFORMS: Record<string, string> = {
+  'plumber.gov.sg': 'Plumber',
+}
 
-/** Names the listed platform a webhook URL points to, by domain or subdomain. */
+/** Names the listed platform a webhook URL points to, by domain or subdomain. "*" lists every webhook. */
 export const getWebhookPlatform = (
   platformsByDomain: Record<string, string>,
   url?: string,
@@ -16,7 +17,13 @@ export const getWebhookPlatform = (
   } catch {
     return undefined
   }
-  return Object.entries(platformsByDomain).find(
+  const listed = Object.entries(platformsByDomain).find(
     ([domain]) => host === domain || host.endsWith(`.${domain}`),
-  )?.[1]
+  )
+  return listed?.[1] ?? platformsByDomain['*']
 }
+
+export const isSendBackBlockedByWebhook = (
+  allowedPlatforms: Record<string, string>,
+  url?: string,
+): boolean => !!url && !getWebhookPlatform(allowedPlatforms, url)

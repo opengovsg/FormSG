@@ -12,6 +12,8 @@ export const featureFlags = {
   workflowActionsMenu: 'workflow-actions-menu' as const,
   workflowActionsSendBack: 'workflow-actions-send-back' as const,
   workflowActionsSendBackMisc: 'workflow-actions-send-back-misc' as const,
+  workflowActionsSendBackAllowedPlatforms:
+    'workflow-actions-send-back-allowed-platforms' as const,
   workflowEmailSourceInput: 'workflow-email-source-input' as const,
   mrfChildren: 'mrf-children' as const,
   storageChildren: 'storage-children' as const,

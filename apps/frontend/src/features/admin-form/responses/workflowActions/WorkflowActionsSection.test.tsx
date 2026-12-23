@@ -41,6 +41,7 @@ vi.mock('react-router', () => ({
 vi.mock('./useWorkflowActionsGate', () => ({
   useWorkflowActionsGate: () => mockIsGateOn,
   useWorkflowActionsSendBackGate: () => mockIsSendBackOn,
+  useSendBackAllowedPlatforms: () => ({ 'plumber.gov.sg': 'Plumber' }),
   useWorkflowActionsSendBackMisc: () => ({
     canFixStep: true,
     canClearAnswers: true,

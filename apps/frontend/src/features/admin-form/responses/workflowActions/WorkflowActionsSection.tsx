@@ -34,6 +34,7 @@ import { RemindButton } from './RemindButton'
 import { SendBackModal, SendBackMode } from './SendBackModal'
 import { StopWorkflowModal } from './StopWorkflowModal'
 import {
+  useSendBackAllowedPlatforms,
   useWorkflowActionsGate,
   useWorkflowActionsSendBackGate,
   useWorkflowActionsSendBackMisc,
@@ -67,6 +68,7 @@ export const WorkflowActionsSection = ({
   const isWorkflowActionsOn = useWorkflowActionsGate()
   const isSendBackOn = useWorkflowActionsSendBackGate()
   const { canFixStep, canClearAnswers } = useWorkflowActionsSendBackMisc()
+  const allowedPlatforms = useSendBackAllowedPlatforms()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { hasEditAccess } = useAdminFormCollaborators(formId)
   const { data: form } = useAdminForm()
@@ -116,7 +118,10 @@ export const WorkflowActionsSection = ({
   const isPlumberConnected = PLUMBER_WEBHOOK_URL_REGEX.test(
     form?.webhook?.url ?? '',
   )
-  const isBlockedByWebhook = isSendBackBlockedByWebhook(form?.webhook?.url)
+  const isBlockedByWebhook = isSendBackBlockedByWebhook(
+    allowedPlatforms,
+    form?.webhook?.url,
+  )
   const canSendBack =
     isPending &&
     isSendBackOn &&

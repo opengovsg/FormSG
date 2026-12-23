@@ -294,6 +294,65 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     expect(response.status).toEqual(200)
   })
 
+  describe('allowed platforms flag', () => {
+    const setAllowedPlatforms = (
+      defaultValue: Record<string, string>,
+      rules: { condition: object; force: Record<string, string> }[] = [],
+    ) => {
+      features = {
+        [featureFlags.workflowActionsSendBackAllowedPlatforms]: {
+          defaultValue,
+          rules,
+        },
+      }
+    }
+    const sendBackWithWebhook = async (
+      url: string,
+      formId = new ObjectId(),
+    ) => {
+      const form = await createForm({ _id: formId, webhook: { url } })
+      const submission = await createSubmission(form._id)
+      return (await sendBack(form._id, submission._id)).status
+    }
+
+    it.each([
+      [200, 'https://example.com/hook'],
+      [403, 'https://plumber.gov.sg/webhooks/abc'],
+    ])(
+      'returns %s for %s when only example.com is listed',
+      async (status, url) => {
+        setAllowedPlatforms({ 'example.com': 'Example' })
+
+        expect(await sendBackWithWebhook(url)).toEqual(status)
+      },
+    )
+
+    it.each(['formId', 'adminEmail', 'adminAgency'])(
+      'lets a rule on %s open every webhook',
+      async (attribute) => {
+        const formId = new ObjectId()
+        const values: Record<string, string> = {
+          formId: String(formId),
+          adminEmail: defaultUser.email,
+          adminAgency: defaultAgency.shortName,
+        }
+        setAllowedPlatforms({}, [
+          {
+            condition: { [attribute]: values[attribute] },
+            force: { '*': 'your connected system' },
+          },
+        ])
+
+        expect(
+          await sendBackWithWebhook('https://example.com/hook', formId),
+        ).toEqual(200)
+        expect(await sendBackWithWebhook('https://example.com/hook')).toEqual(
+          attribute === 'formId' ? 403 : 200,
+        )
+      },
+    )
+  })
+
   it.each([
     [200, 'the agency', () => defaultAgency.shortName],
     [403, 'another agency', () => 'other'],
