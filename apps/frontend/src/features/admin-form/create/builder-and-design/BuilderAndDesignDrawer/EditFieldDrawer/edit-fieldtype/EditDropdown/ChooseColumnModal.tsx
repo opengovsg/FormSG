@@ -150,6 +150,13 @@ export const ChooseColumnModal = ({
   const columns = useTablesColumns(table?.id)
   const column = columns.data?.find(({ id }) => id === columnId)
 
+  // Resetting the save instead would render before the choice is stored. The
+  // dropdown then reports its choice again, without end.
+  const isErrorOfChoice =
+    save.isError &&
+    save.variables?.tableId === tableId &&
+    save.variables.columnId === columnId
+
   const handleChoose = (tableId: string, columnId: string) => {
     setTableId(tableId)
     setColumnId(columnId)
@@ -158,7 +165,6 @@ export const ChooseColumnModal = ({
     setHasPersonal(false)
     setAcceptsPersonal(false)
     setIsSubmitted(false)
-    save.reset()
   }
 
   const handleSave = () => {
@@ -331,7 +337,7 @@ export const ChooseColumnModal = ({
         </ModalBody>
         <ModalFooter>
           <Stack w="100%" spacing="1rem">
-            {save.isError && !isPersonal(save.error) && (
+            {isErrorOfChoice && !isPersonal(save.error) && (
               <InlineMessage variant="error" role="alert">
                 <Text>{tTables(`modal.${getSaveErrorKey(save.error)}`)}</Text>
               </InlineMessage>

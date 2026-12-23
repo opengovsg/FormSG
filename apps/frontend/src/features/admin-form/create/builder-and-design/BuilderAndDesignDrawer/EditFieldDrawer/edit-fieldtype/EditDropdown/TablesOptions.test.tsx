@@ -142,6 +142,30 @@ describe('TablesOptions', () => {
     ).not.toBeChecked()
   })
 
+  it('shows why a choice was not saved until another one is made', async () => {
+    const { handler } = onSave(() =>
+      HttpResponse.json({ message: 'no access' }, { status: 403 }),
+    )
+    const user = userEvent.setup()
+    const Case = withRequests('NotSetUp', handler)
+    render(<Case />)
+
+    await openChoices(user)
+    await choose(user, 'Table', 'People')
+    await choose(user, /^Column/, 'Preferred')
+    await accept(user, /values become public/)
+    await save(user)
+    await screen.findByText(/^You can't edit this form or this table/)
+
+    await choose(user, /^Column/, 'Full name')
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/^You can't edit this form or this table/),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
   it('asks once more before personal data is made public', async () => {
     const user = userEvent.setup()
     const sent = vi.fn()
