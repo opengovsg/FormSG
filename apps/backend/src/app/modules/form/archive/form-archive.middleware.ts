@@ -61,6 +61,17 @@ export const ensureFormNotArchivePending =
         formId,
       })
     ) {
+      logger.info({
+        message: 'Archive-pending form allowed through, flag off for owner',
+        meta: {
+          ...logMeta,
+          hasGrowthbook: !!req.growthbook,
+          hasOwnerEmail: !!form.admin?.email,
+          featuresLoaded: req.growthbook
+            ? Object.keys(req.growthbook.getFeatures()).length
+            : 0,
+        },
+      })
       return next()
     }
 
