@@ -28,6 +28,12 @@ export const enSG = {
     promptMaxLengthError:
       'Your description cannot be longer than {maxLength} characters. ({currentLength}/{maxLength})',
     promptRequiredError: 'Please enter a description.',
+    acceptDeny: {
+      fieldsSaved: 'The created fields have been saved.',
+      keepThem: 'Keep them?',
+      acceptButton: 'Yes, keep them',
+      denyButton: 'No, delete them',
+    },
   },
   formOrigin: {
     description: 'Help us measure how many paper forms have moved to FormSG.',

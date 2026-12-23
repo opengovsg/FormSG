@@ -25,6 +25,12 @@ export interface Modals {
   magicFormBuilder: {
     promptMaxLengthError: string
     promptRequiredError: string
+    acceptDeny: {
+      fieldsSaved: string
+      keepThem: string
+      acceptButton: string
+      denyButton: string
+    }
   }
   formOrigin: {
     description: string
