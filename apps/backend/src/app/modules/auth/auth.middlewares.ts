@@ -5,7 +5,7 @@ import { AuthedSessionData } from 'express-session'
 import { OTP_REGEX } from 'formsg-shared/constants'
 import { StatusCodes } from 'http-status-codes'
 
-import { IUserSchema } from '../../../types'
+import { ApiKeyLimit, IUserSchema } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import { attachErrorI18nByCode, buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
@@ -15,7 +15,7 @@ import { IntranetService } from '../intranet/intranet.service'
 import { UNAUTHORIZED_USER_MESSAGE } from '../user/user.constant'
 import * as UserService from '../user/user.service'
 
-import { UnauthorizedError } from './auth.errors'
+import { ApiKeyLimitError, UnauthorizedError } from './auth.errors'
 import { getUserByApiKey } from './auth.service'
 import {
   getUserIdFromSession,
@@ -175,10 +175,12 @@ const setApiRequestUser = (
   req.session = { user: { _id } } as unknown as Request['session']
 }
 
-/**
- * Middleware that only allows users with a valid bearer token to pass through to the next handler
- */
-export const authenticateApiKey: ControllerHandler = (req, res, next) => {
+const FORM_ID_IN_PATH = /\/([0-9a-f]{24})(?=\/|$)/i
+
+const authenticateWithApiKey = (
+  limit: ApiKeyLimit | undefined,
+  ...[req, res, next]: Parameters<ControllerHandler>
+) => {
   const authorizationHeader = req.headers.authorization
   if (!authorizationHeader) {
     return res
@@ -212,22 +214,48 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
       userId: apiKeyMatch.groups.userId,
     },
   })
-  return getUserByApiKey(apiKeyMatch.groups.userId, bearerMatch.groups.token)
-    .map((user) => {
-      if (!user) {
-        return res
-          .status(StatusCodes.UNAUTHORIZED)
-          .json({ message: 'Invalid API key' })
-      }
+  return getUserByApiKey(
+    apiKeyMatch.groups.userId,
+    bearerMatch.groups.token,
+    limit,
+  )
+    .map(({ user, apiKey }) => {
       setApiRequestUser(req, user._id)
+      res.locals.apiKey = apiKey
       // TODO: update apiToken lastUsedAt in DB for the user
       return next()
     })
     .mapErr((error) => {
+      if (error instanceof ApiKeyLimitError) {
+        const path = req.baseUrl + req.path
+        logger.warn({
+          message: 'API key refused because of its limit',
+          meta: {
+            action: 'authenticateApiKey',
+            apiKey: error.apiKey,
+            method: req.method,
+            path,
+            formId: FORM_ID_IN_PATH.exec(path)?.[1],
+            userEmail: (req.body as { userEmail?: string } | undefined)
+              ?.userEmail,
+          },
+        })
+      }
       const { errorMessage, statusCode } = mapRoutePublicApiError(error)
       return res.status(statusCode).json({ message: errorMessage })
     })
 }
+
+/**
+ * Middleware that only allows users with a valid bearer token to pass through to the next handler.
+ * Refuses every API key that has a limit.
+ */
+export const authenticateApiKey: ControllerHandler = (...args) =>
+  authenticateWithApiKey(undefined, ...args)
+
+/** Like `authenticateApiKey`, and also accepts API keys that are limited to Tables. */
+export const authenticateTablesApiKey: ControllerHandler = (...args) =>
+  authenticateWithApiKey(ApiKeyLimit.Tables, ...args)
 
 /**
  * Middleware that checks if user is a platform user

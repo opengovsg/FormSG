@@ -105,6 +105,11 @@ export const mapRoutePublicApiError: MapRouteError = (error) => {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage: error.message,
       }
+    case AuthErrors.ApiKeyLimitError:
+      return {
+        statusCode: StatusCodes.FORBIDDEN,
+        errorMessage: error.message,
+      }
     default:
       logger.error({
         message: 'Unknown route error observed',

@@ -59,12 +59,17 @@ describe('auth.middlewares', () => {
     const MOCK_USER_ID = new ObjectId()
     const MOCK_API_KEY = `test_v1_${MOCK_USER_ID.toHexString()}_abc123`
     const MOCK_USER = { _id: MOCK_USER_ID } as unknown as IUserSchema
+    const MOCK_KEY = {
+      id: 'full',
+      userId: MOCK_USER_ID.toHexString(),
+      isPlatform: false,
+    }
 
     it('should set the api user on a request-scoped session without touching the express session', async () => {
       // Arrange
       jest
         .spyOn(AuthService, 'getUserByApiKey')
-        .mockReturnValueOnce(okAsync(MOCK_USER))
+        .mockReturnValueOnce(okAsync({ user: MOCK_USER, apiKey: MOCK_KEY }))
       const expressSession = {
         save: jest.fn(),
         regenerate: jest.fn(),
@@ -94,7 +99,7 @@ describe('auth.middlewares', () => {
       // Arrange
       jest
         .spyOn(AuthService, 'getUserByApiKey')
-        .mockReturnValueOnce(okAsync(MOCK_USER))
+        .mockReturnValueOnce(okAsync({ user: MOCK_USER, apiKey: MOCK_KEY }))
       const mockReq = expressHandler.mockRequest({
         others: {
           session: undefined,

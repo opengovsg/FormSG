@@ -5,6 +5,8 @@ import validator from 'validator'
 
 import {
   AgencyDocument,
+  ApiKeyLimit,
+  FULL_API_KEY_ID,
   IPopulatedForm,
   ITokenSchema,
   IUserSchema,
@@ -32,11 +34,13 @@ import * as FormService from '../form/form.service'
 import { findApiUserById } from '../user/user.service'
 
 import {
+  ApiKeyLimitError,
   InvalidDomainError,
   InvalidOtpError,
   InvalidTokenError,
   MissingTokenError,
 } from './auth.errors'
+import { ApiKey } from './auth.types'
 
 const logger = createLoggerWithLabel(module)
 const TokenModel = getTokenModel(mongoose)
@@ -357,24 +361,73 @@ export const getFormIfPublic = (
   )
 }
 
+type StoredApiKey = { apiKey: ApiKey; keyHash: string }
+
+const getStoredApiKeys = ({
+  _id,
+  apiToken,
+  limitedApiKeys = [],
+}: IUserSchema): StoredApiKey[] => {
+  const userId = String(_id)
+  const limitedKeys = limitedApiKeys
+    .filter(({ keyHash }) => keyHash)
+    .map((key) => ({
+      apiKey: {
+        id: String(key._id),
+        userId,
+        isPlatform: true,
+        // Without a value it must not pass for a key that has no limit.
+        limit: key.limit ?? 'unknown',
+      },
+      keyHash: key.keyHash,
+    }))
+  if (!apiToken?.keyHash) return limitedKeys
+  const fullKey = {
+    apiKey: { id: FULL_API_KEY_ID, userId, isPlatform: !!apiToken.isPlatform },
+    keyHash: apiToken.keyHash,
+  }
+  return [fullKey, ...limitedKeys]
+}
+
 /**
  * Retrieves the user of the given API key
  *
- * @returns ok(IUserSchema) if the API key matches the hashed API key in the DB
+ * @param limit what the request is for, if keys with this limit are accepted. Keys with any other limit are refused.
+ * @returns ok({ user, apiKey }) if the API key matches a hashed API key in the DB
  * @returns err(DatabaseError) if database errors occurs whilst retrieving user
  * @returns err(MissingUserError) if user does not exist in the database
+ * @returns err(MissingTokenError) if the user has no API key
+ * @returns err(InvalidTokenError) if the API key matches none
+ * @returns err(ApiKeyLimitError) if the limit of the API key does not allow the request
  */
 export const getUserByApiKey = (
   userId: string,
   token: string,
-): ResultAsync<IUserSchema, Error> => {
+  limit?: ApiKeyLimit,
+): ResultAsync<{ user: IUserSchema; apiKey: ApiKey }, Error> => {
   return findApiUserById(userId).andThen((user) => {
-    if (!user.apiToken?.keyHash) {
+    const storedKeys = getStoredApiKeys(user)
+    if (!storedKeys.length) {
       return errAsync(new MissingTokenError())
     }
-    return compareHash(token, user.apiToken.keyHash).andThen((isHashMatch) => {
-      if (isHashMatch) return okAsync(user)
-      return errAsync(new InvalidTokenError())
-    })
+    return storedKeys
+      .reduce<ResultAsync<StoredApiKey | undefined, HashingError>>(
+        (match, storedKey) =>
+          match.andThen((found) =>
+            found
+              ? okAsync(found)
+              : compareHash(token, storedKey.keyHash).map((isHashMatch) =>
+                  isHashMatch ? storedKey : undefined,
+                ),
+          ),
+        okAsync(undefined),
+      )
+      .andThen((match) => {
+        if (!match) return errAsync(new InvalidTokenError())
+        const { apiKey } = match
+        return apiKey.limit === undefined || apiKey.limit === limit
+          ? okAsync({ user, apiKey })
+          : errAsync(new ApiKeyLimitError(apiKey))
+      })
   })
 }

@@ -1,6 +1,8 @@
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
+import { ApiKey } from './auth.types'
+
 export class InvalidDomainError extends ApplicationError {
   constructor(message?: string) {
     super(
@@ -38,6 +40,15 @@ export class InvalidTokenError extends ApplicationError {
 export class MissingTokenError extends ApplicationError {
   constructor(message = "User's API Key not found") {
     super(message, undefined, ErrorCodes.AUTH_MISSING_TOKEN)
+  }
+}
+
+export class ApiKeyLimitError extends ApplicationError {
+  constructor(
+    public readonly apiKey: ApiKey,
+    message = 'This API key cannot be used for this request',
+  ) {
+    super(message, undefined, ErrorCodes.AUTH_API_KEY_LIMIT)
   }
 }
 

@@ -377,7 +377,7 @@ export const findApiUserById = (
   userId: string,
 ): ResultAsync<IUserSchema, MissingUserError | DatabaseError> => {
   return ResultAsync.fromPromise(
-    UserModel.findById(userId).select('apiToken').exec(),
+    UserModel.findById(userId).select('apiToken limitedApiKeys').exec(),
     (error) => {
       logger.error({
         message: 'Database find user error',

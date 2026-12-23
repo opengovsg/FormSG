@@ -4,6 +4,7 @@ import validator from 'validator'
 
 import {
   AgencyDocument,
+  ApiKeyLimit,
   IUser,
   IUserModel,
   IUserSchema,
@@ -102,6 +103,21 @@ const compileUserModel = (db: Mongoose) => {
             type: Boolean,
           },
         },
+      },
+      limitedApiKeys: {
+        select: false,
+        type: [
+          {
+            keyHash: { type: String, required: true },
+            limit: {
+              type: String,
+              enum: Object.values(ApiKeyLimit),
+              required: true,
+            },
+            createdAt: { type: Date, required: true },
+          },
+        ],
+        default: undefined,
       },
     },
     {
