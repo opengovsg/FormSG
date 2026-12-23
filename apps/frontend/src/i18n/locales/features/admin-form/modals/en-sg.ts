@@ -37,5 +37,7 @@ export const enSG = {
     description:
       "This form has had no responses for over a year, so we've archived it. You can no longer edit it, collect responses, or view past responses. You can still duplicate it from your dashboard. <supportLink>Contact support</supportLink> for help.",
     cta: 'View form',
+    readOnlyBanner:
+      'This form has been archived and is read-only. Its fields, logic, workflow and pages can no longer be changed.',
   },
 }
