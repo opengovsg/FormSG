@@ -1,3 +1,5 @@
+import { TablesOnSubmit } from 'formsg-shared/types/tables'
+
 import { Fields } from './fields'
 import { Payment } from './payment'
 import { Table } from './table'
@@ -194,6 +196,9 @@ export interface PublicForm {
     }
     formFields: {
       prefillWarning: string
+      /** By what the response does to the respondent's row in Tables. */
+      prefilledFromTables: Record<TablesOnSubmit, string>
+      prefilledFromTablesAndUrl: Record<TablesOnSubmit, string>
     }
     formFieldsContainer: {
       error: string

@@ -17,6 +17,7 @@ import { FormFieldValues } from '~templates/Field'
 
 import { useFetchPrefillQuery } from '~features/public-form/hooks/useFetchPrefillQuery'
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
+import { isFilledFromTables } from '~features/public-form/utils/prefilledAnswers'
 
 import { PaymentPreview } from '../../../../templates/Field/PaymentPreview/PaymentPreview'
 import { PublicFormPaymentResumeModal } from '../FormPaymentPage/FormPaymentResumeModal'
@@ -51,8 +52,14 @@ export const FormFields = ({
 
   useFetchPrefillQuery()
 
-  const { defaultFormValues, fieldPrefillMap, form, augmentedFormFields } =
-    usePublicFormContext()
+  const {
+    defaultFormValues,
+    fieldPrefillMap,
+    form,
+    augmentedFormFields,
+    prefilledAnswers,
+    prefilledRecord,
+  } = usePublicFormContext()
 
   const {
     reset,
@@ -80,15 +87,32 @@ export const FormFields = ({
 
   const hasLockedNormalPrefills = hasLockedPrefills && hasNormalPrefills
 
+  const hasAnswersFromTables = augmentedFormFields.some((field) =>
+    isFilledFromTables(field, prefilledAnswers, defaultFormValues),
+  )
+  const onSubmitInTables = prefilledRecord ? 'update' : 'add'
+
   return (
     <form noValidate>
       {!!formFields?.length && (
         <Box bg="white" py="2.5rem" px={{ base: '1rem', md: '2.5rem' }}>
           <Stack spacing="2.25rem">
-            {isEmpty(fieldPrefillMap) ? null : hasLockedNormalPrefills ? (
+            {hasLockedNormalPrefills ? (
               // If there are both locked and non-locked prefills, show this message.
               <InlineMessage variant="warning">
-                {t('features.publicForm.components.formFields.prefillWarning')}
+                {hasAnswersFromTables
+                  ? t(
+                      `features.publicForm.components.formFields.prefilledFromTablesAndUrl.${onSubmitInTables}`,
+                    )
+                  : t(
+                      'features.publicForm.components.formFields.prefillWarning',
+                    )}
+              </InlineMessage>
+            ) : hasAnswersFromTables ? (
+              <InlineMessage>
+                {t(
+                  `features.publicForm.components.formFields.prefilledFromTables.${onSubmitInTables}`,
+                )}
               </InlineMessage>
             ) : null}
             <VisibleFormFields

@@ -18,12 +18,22 @@ import * as stories from './PublicFormPage.stories'
 import { getInitialFormValues } from './PublicFormProvider'
 import { getPublicFormView } from './PublicFormService'
 
-const { SingpassAuthorized, SingpassPrefilledFromTables } =
-  composeStories(stories)
+const {
+  SingpassAuthorized,
+  SingpassNothingInTables,
+  SingpassPrefilledFromTables,
+  SingpassPrefilledFromTablesAddsRow,
+  SingpassPrefilledFromTablesAndUrl,
+  WithPrefilledLockedAndNormalFields,
+} = composeStories(stories)
 
 // The page loads its parts when it needs them, which is slow on a busy machine.
 const PAGE_LOAD = { timeout: 15_000 }
 vi.setConfig({ testTimeout: 30_000 })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const TEXT = {
   _id: 'text',
@@ -142,6 +152,98 @@ describe('answers from Tables', () => {
       expect(isMaskedInDatadogReplay(input)).toBe(false)
     }
     expect(document.body).not.toHaveTextContent(/Tables|prefill/i)
+  })
+})
+
+describe('the message about answers from Tables', () => {
+  const ADDS =
+    'We filled in some answers from your record with this agency. Check them before you submit.'
+  const UPDATES = `${ADDS} Your answers may update that record.`
+  const ADDS_WITH_OTHERS =
+    'Some fields below have been pre-filled, including answers from your record with this agency. Check them before you submit.'
+  const UPDATES_WITH_OTHERS = `${ADDS_WITH_OTHERS} Your answers may update that record.`
+
+  /** Changes what the story's mock answers when the form opens. */
+  const changeView = (change: (view: PublicFormViewDto) => void) => {
+    const { get } = ApiService
+    vi.spyOn(ApiService, 'get').mockImplementation(async (...request) => {
+      const response = await get(...request)
+      const view = response.data as PublicFormViewDto | undefined
+      if (view?.form?.form_fields) change(view)
+      return response as never
+    })
+  }
+
+  const waitForForm = () =>
+    screen.findByRole('button', { name: /submit/i }, PAGE_LOAD)
+
+  it('says that the answers come from a record, before the first field', async () => {
+    render(<SingpassPrefilledFromTablesAddsRow />)
+
+    const message = await screen.findByText(ADDS, {}, PAGE_LOAD)
+    const name = screen.getByDisplayValue('Mei Lin Example')
+    expect(
+      message.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('also says that the response may update the record', async () => {
+    render(<SingpassPrefilledFromTables />)
+
+    expect(await screen.findByText(UPDATES, {}, PAGE_LOAD)).toBeVisible()
+  })
+
+  it('is one message with the one about answers from the address', async () => {
+    render(<SingpassPrefilledFromTablesAndUrl />)
+
+    expect(
+      await screen.findByText(UPDATES_WITH_OTHERS, {}, PAGE_LOAD),
+    ).toBeVisible()
+    expect(screen.getAllByLabelText('Info message icon')).toHaveLength(1)
+  })
+
+  it('is one message too when the response adds a row', async () => {
+    changeView((view) => delete view.prefilledRecord)
+    render(<SingpassPrefilledFromTablesAndUrl />)
+
+    expect(
+      await screen.findByText(ADDS_WITH_OTHERS, {}, PAGE_LOAD),
+    ).toBeVisible()
+  })
+
+  it('is missing when nothing was filled in', async () => {
+    render(<SingpassNothingInTables />)
+
+    await waitForForm()
+    expect(document.body).not.toHaveTextContent(/your record|filled/)
+  })
+
+  it('is missing when something else filled in the only answer', async () => {
+    changeView((view) => {
+      const filledByAddress = view.form.form_fields.find(
+        ({ title }) => title === 'Short Text With Normal Prefill',
+      )!
+      view.prefilledAnswers = { [filledByAddress._id]: 'From Tables' }
+    })
+    render(<SingpassPrefilledFromTablesAndUrl />)
+
+    await waitForForm()
+    expect(document.body).toHaveTextContent(
+      'Some fields below have been pre-filled.',
+    )
+    expect(document.body).not.toHaveTextContent('your record')
+  })
+
+  it('leaves the message about answers from the address as it was', async () => {
+    render(<WithPrefilledLockedAndNormalFields />)
+
+    expect(
+      await screen.findByText(
+        'Some fields below have been pre-filled.',
+        {},
+        PAGE_LOAD,
+      ),
+    ).toBeVisible()
   })
 })
 

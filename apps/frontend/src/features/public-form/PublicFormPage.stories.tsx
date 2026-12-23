@@ -2,7 +2,12 @@ import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { DateString, ErrorCode, Language } from 'formsg-shared/types'
+import {
+  DateString,
+  ErrorCode,
+  Language,
+  PublicFormViewDto,
+} from 'formsg-shared/types'
 import { BasicField } from 'formsg-shared/types/field'
 import {
   FormAuthType,
@@ -518,10 +523,16 @@ const ANSWERS_IN_TABLES = [
 
 const RECORD_FROM_TABLES = { record: 'signed.record', person: 'one-person' }
 
-/** The last field has no answer in Tables, or one that does not fit. */
-export const SingpassPrefilledFromTables = Template.bind({})
-SingpassPrefilledFromTables.storyName = 'Singpass/Prefilled from Tables'
-SingpassPrefilledFromTables.parameters = {
+const FILLED_FROM_TABLES = {
+  prefilledAnswers: Object.fromEntries(
+    ANSWERS_IN_TABLES.map((answer, at) => [FIELDS_IN_TABLES[at]._id, answer]),
+  ),
+}
+
+const parametersForFormInTables = (
+  view: Pick<PublicFormViewDto, 'prefilledAnswers' | 'prefilledRecord'>,
+  otherFields: ShortTextFieldSchema[] = [],
+) => ({
   msw: {
     handlers: {
       default: [
@@ -533,23 +544,47 @@ SingpassPrefilledFromTables.parameters = {
               authType: FormAuthType.SP,
               responseMode: FormResponseMode.Encrypt,
               isSaveDraftEnabled: true,
-              form_fields: FIELDS_IN_TABLES as never,
+              form_fields: [...FIELDS_IN_TABLES, ...otherFields] as never,
             },
             spcpSession: { userName: 'S1234567A' },
-            prefilledAnswers: Object.fromEntries(
-              ANSWERS_IN_TABLES.map((answer, at) => [
-                FIELDS_IN_TABLES[at]._id,
-                answer,
-              ]),
-            ),
-            prefilledRecord: RECORD_FROM_TABLES,
+            ...view,
           },
         }),
         ...DEFAULT_MSW_HANDLERS,
       ],
     },
   },
-}
+})
+
+/**
+ * The response updates the row. The last field has no answer in Tables, or one
+ * that does not fit.
+ */
+export const SingpassPrefilledFromTables = Template.bind({})
+SingpassPrefilledFromTables.storyName = 'Singpass/Prefilled from Tables'
+SingpassPrefilledFromTables.parameters = parametersForFormInTables({
+  ...FILLED_FROM_TABLES,
+  prefilledRecord: RECORD_FROM_TABLES,
+})
+
+export const SingpassPrefilledFromTablesAddsRow = Template.bind({})
+SingpassPrefilledFromTablesAddsRow.storyName =
+  'Singpass/Prefilled from Tables adds a row'
+SingpassPrefilledFromTablesAddsRow.parameters =
+  parametersForFormInTables(FILLED_FROM_TABLES)
+
+export const SingpassNothingInTables = Template.bind({})
+SingpassNothingInTables.storyName = 'Singpass/Nothing to prefill in Tables'
+SingpassNothingInTables.parameters = parametersForFormInTables({})
+
+/** The URL fills in two other fields, and locks one of them. */
+export const SingpassPrefilledFromTablesAndUrl = Template.bind({})
+SingpassPrefilledFromTablesAndUrl.storyName =
+  'Singpass/Prefilled from Tables and the URL'
+SingpassPrefilledFromTablesAndUrl.parameters = parametersForFormInTables(
+  { ...FILLED_FROM_TABLES, prefilledRecord: RECORD_FROM_TABLES },
+  [PREFILLABLE_NORMAL_SHORTTEXT_FIELD, PREFILLABLE_LOCKED_SHORTTEXT_FIELD],
+)
 
 export const SingpassPrefilledFromTablesSavesOnlyChanges = Template.bind({})
 SingpassPrefilledFromTablesSavesOnlyChanges.storyName =
