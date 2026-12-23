@@ -26,6 +26,19 @@ export const toFieldValue = (
   }
 }
 
+/** Whether the form starts with this answer from Tables, and no other. */
+export const isFilledFromTables = (
+  field: Pick<FormFieldDto, '_id' | 'fieldType'>,
+  prefilledAnswers: PublicFormViewDto['prefilledAnswers'],
+  initialValues: FormFieldValues,
+): boolean => {
+  const answer = prefilledAnswers?.[field._id]
+  return (
+    answer !== undefined &&
+    isEqual(initialValues[field._id], toFieldValue(field, answer))
+  )
+}
+
 /**
  * What to give back with the response, so that Tables can tell an answer that
  * the respondent removed from one that they never saw.
@@ -34,7 +47,7 @@ export const toFieldValue = (
  */
 export const getFilledIn = ({
   formFields,
-  prefilledAnswers = {},
+  prefilledAnswers,
   prefilledRecord,
   initialValues,
   draftResponses,
@@ -49,13 +62,9 @@ export const getFilledIn = ({
   const { record, person } = prefilledRecord
   const seenBefore = draft?.person === person ? draft.questionIds : []
   const seen = formFields.filter(
-    ({ _id, fieldType }) =>
-      (_id in prefilledAnswers &&
-        isEqual(
-          initialValues[_id],
-          toFieldValue({ fieldType }, prefilledAnswers[_id]),
-        )) ||
-      (_id in draftResponses && seenBefore.includes(_id)),
+    (field) =>
+      isFilledFromTables(field, prefilledAnswers, initialValues) ||
+      (field._id in draftResponses && seenBefore.includes(field._id)),
   )
   return { record, questionIds: seen.map(({ _id }) => _id) }
 }
