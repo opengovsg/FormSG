@@ -20,7 +20,8 @@ import * as AuthSsoErrors from './sso/auth-sso.errors'
 import * as AuthErrors from './auth.errors'
 
 const logger = createLoggerWithLabel(module)
-const UNEXPECTED_ERROR_MESSAGE = 'Something went wrong. Please try again.'
+export const UNEXPECTED_ERROR_MESSAGE =
+  'Something went wrong. Please try again.'
 
 /**
  * Handler to map ApplicationErrors to their correct status code and error

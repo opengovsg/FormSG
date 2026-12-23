@@ -77,7 +77,7 @@ jest.mock('sqs-producer', () => ({
 // too, so unused authentication clients do not retry network calls forever.
 jest.mock('axios', () => {
   const mock = jest.createMockFromModule<typeof import('axios')>('axios')
-  jest.mocked(mock.default.get).mockResolvedValue({ data: { keys: [] } })
+  jest.mocked(mock.get).mockResolvedValue({ data: { keys: [] } })
   return mock
 })
 jest.mock('openid-client-legacy', () => ({

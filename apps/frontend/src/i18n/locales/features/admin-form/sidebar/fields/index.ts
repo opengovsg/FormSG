@@ -253,6 +253,7 @@ export interface Fields {
     maximumSize: string
     maximumSizeMultiple: string
     allowMultiple: string
+    allowMultipleBlocked: string
     restrictFileTypes: {
       title: string
       inputLabel: string

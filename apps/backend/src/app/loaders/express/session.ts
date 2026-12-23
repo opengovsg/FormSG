@@ -15,7 +15,7 @@ export const PUBLIC_API_PATH_PREFIX = '/api/public'
 export const skipForPublicApi =
   (handler: RequestHandler): RequestHandler =>
   (req, res, next) =>
-    req.path.startsWith(PUBLIC_API_PATH_PREFIX)
+    req.path.toLowerCase().startsWith(PUBLIC_API_PATH_PREFIX)
       ? next()
       : handler(req, res, next)
 

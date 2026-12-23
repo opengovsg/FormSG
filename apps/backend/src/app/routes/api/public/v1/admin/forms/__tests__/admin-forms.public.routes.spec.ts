@@ -1,7 +1,7 @@
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
 import bcrypt from 'bcrypt'
 import express, { Express } from 'express'
-import { FormResponseMode } from 'formsg-shared/types'
+import { FormResponseMode, SubmissionType } from 'formsg-shared/types'
 import mongoose, { Types } from 'mongoose'
 import supertest, { Session } from 'supertest-session'
 
@@ -11,6 +11,7 @@ import sessionMiddlewares, {
   ADMIN_LOGIN_SESSION_COOKIE_NAME,
 } from 'src/app/loaders/express/session'
 import { getEncryptedFormModel } from 'src/app/models/form.server.model'
+import { getEncryptSubmissionModel } from 'src/app/models/submission.server.model'
 import { AdminFormsRouter } from 'src/app/routes/api/v3/admin/forms/admin-forms.routes'
 import { IUserSchema } from 'src/types'
 
@@ -28,8 +29,14 @@ jest.mock('nodemailer', () => ({
 jest.mock('src/app/modules/spcp/spcp.oidc.client.ts')
 
 const EncryptFormModel = getEncryptedFormModel(mongoose)
+const EncryptSubmissionModel = getEncryptSubmissionModel(mongoose)
 
 const PUBLIC_FORMS_ROUTE = '/api/public/v1/admin/forms'
+const MIXED_CASE_PUBLIC_FORMS_ROUTES = [
+  '/API/public/v1/admin/forms',
+  '/api/Public/v1/admin/forms',
+  '/Api/PUBLIC/v1/admin/forms',
+]
 const V3_FORMS_ROUTE = '/api/v3/admin/forms'
 const SESSION_PROBE_ROUTE = '/api/v3/session-probe'
 
@@ -149,6 +156,89 @@ describe('admin-forms.public.routes', () => {
       expect(response.status).toEqual(200)
       expect(response.headers['set-cookie']).toBeUndefined()
       await expect(countSessions()).resolves.toEqual(0)
+    })
+  })
+
+  describe('mixed-case public api paths', () => {
+    const createStorageForm = () =>
+      EncryptFormModel.create({
+        title: 'api user form',
+        admin: apiUser._id,
+        responseMode: FormResponseMode.Encrypt,
+        publicKey: 'vuUYOfkrC7eiyqZ1OCZhMcjAvMQ7R4Z4zzDWB+og4G4=',
+      })
+
+    const expectNoSession = async (response: supertest.Response) => {
+      expect(response.headers['set-cookie']).toBeUndefined()
+      expect(request.cookies).toHaveLength(0)
+      await expect(countSessions()).resolves.toEqual(0)
+    }
+
+    it.each(MIXED_CASE_PUBLIC_FORMS_ROUTES)(
+      'should list forms via %s without minting a session',
+      async (route) => {
+        // Act
+        const response = await request
+          .get(route)
+          .set('Authorization', `Bearer ${apiKey}`)
+
+        // Assert
+        expect(response.status).toEqual(200)
+        expect(response.body).toEqual([])
+        await expectNoSession(response)
+      },
+    )
+
+    it('should count submissions via /api/Public without minting a session', async () => {
+      // Arrange
+      const form = await createStorageForm()
+
+      // Act
+      const response = await request
+        .get(`/api/Public/v1/admin/forms/${form._id}/submissions/count`)
+        .set('Authorization', `Bearer ${apiKey}`)
+
+      // Assert
+      expect(response.status).toEqual(200)
+      expect(response.body).toEqual(0)
+      await expectNoSession(response)
+    })
+
+    it('should download zero submissions via /API/public without minting a session', async () => {
+      // Arrange
+      const form = await createStorageForm()
+
+      // Act
+      const response = await request
+        .get(`/API/public/v1/admin/forms/${form._id}/submissions/download`)
+        .set('Authorization', `Bearer ${apiKey}`)
+
+      // Assert
+      expect(response.status).toEqual(200)
+      await expectNoSession(response)
+    })
+
+    it('should download one submission via /API/public without minting a session', async () => {
+      // Arrange
+      const form = await createStorageForm()
+      const submission = await EncryptSubmissionModel.create({
+        submissionType: SubmissionType.Encrypt,
+        form: form._id,
+        authType: form.authType,
+        myInfoFields: [],
+        encryptedContent: 'encryptedContent',
+        version: 1,
+      })
+
+      // Act
+      const response = await request
+        .get(`/API/public/v1/admin/forms/${form._id}/submissions/download`)
+        .set('Authorization', `Bearer ${apiKey}`)
+
+      // Assert
+      expect(response.status).toEqual(200)
+      expect(response.text).toContain(submission._id.toHexString())
+      await expectNoSession(response)
     })
   })
 

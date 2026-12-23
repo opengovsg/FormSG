@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
+    // Use tsc6 to preserve the SDK’s ES5 output for consumers.
     "target": "es5",
     "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
     "declaration": true,
     "strict": true,
     "types": ["jest", "node"],

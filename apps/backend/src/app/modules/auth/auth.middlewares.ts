@@ -1,5 +1,5 @@
 import { celebrate, Joi, Segments } from 'celebrate'
-import { Request } from 'express'
+import { Request, Response } from 'express'
 import { ParamsDictionary } from 'express-serve-static-core'
 import { AuthedSessionData } from 'express-session'
 import { OTP_REGEX } from 'formsg-shared/constants'
@@ -24,6 +24,7 @@ import {
   isUserInSession,
   mapRouteError,
   mapRoutePublicApiError,
+  UNEXPECTED_ERROR_MESSAGE,
 } from './auth.utils'
 
 const logger = createLoggerWithLabel(module)
@@ -168,11 +169,40 @@ type apiKeyRegExpMatchArray =
       }
     })
 
+const hasLiveSession = (req: Pick<Request, 'session'>): boolean =>
+  typeof (req.session as { save?: unknown } | undefined)?.save === 'function'
+
 const setApiRequestUser = (
   req: Pick<Request, 'session'>,
   _id: IUserSchema['_id'],
-): void => {
+): boolean => {
+  if (hasLiveSession(req)) {
+    return false
+  }
   req.session = { user: { _id } } as unknown as Request['session']
+  return true
+}
+
+const rejectLiveSession = (
+  req: Request<unknown, unknown, unknown, unknown>,
+  res: Response,
+  action: string,
+) => {
+  logger.error({
+    message:
+      'Live express-session found on a public api request, refusing to set api user',
+    meta: {
+      action,
+      ...createReqMeta(req),
+      path: req.path,
+    },
+  })
+  return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+    buildErrorDto({
+      errorMessage: UNEXPECTED_ERROR_MESSAGE,
+      errorMessageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
+    }),
+  )
 }
 
 /**
@@ -219,7 +249,9 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
           .status(StatusCodes.UNAUTHORIZED)
           .json({ message: 'Invalid API key' })
       }
-      setApiRequestUser(req, user._id)
+      if (!setApiRequestUser(req, user._id)) {
+        return rejectLiveSession(req, res, 'authenticateApiKey')
+      }
       // TODO: update apiToken lastUsedAt in DB for the user
       return next()
     })
@@ -272,7 +304,9 @@ export const isPlatformApiUser: ControllerHandler<
                 userEmail,
               },
             })
-            setApiRequestUser(req, emailUser._id)
+            if (!setApiRequestUser(req, emailUser._id)) {
+              return rejectLiveSession(req, res, 'isPlatformApiUser')
+            }
             return next()
           })
           .mapErr((error) => {
