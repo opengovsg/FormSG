@@ -33,5 +33,6 @@ export interface Modals {
     title: string
     description: string
     cta: string
+    readOnlyBanner: string
   }
 }

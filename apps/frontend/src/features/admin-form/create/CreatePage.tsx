@@ -1,20 +1,22 @@
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
-import { Flex } from '@chakra-ui/react'
+import { Box, Flex } from '@chakra-ui/react'
 
 import { Language } from 'formsg-shared/types'
 
 import { FEATURE_TOUR_KEY_PREFIX } from '~constants/localStorage'
 import { ADMINFORM_RESULTS_SUBROUTE, ADMINFORM_ROUTE } from '~constants/routes'
 import { useLocalStorage } from '~hooks/useLocalStorage'
+import InlineMessage from '~components/InlineMessage'
 import { NavigationPrompt } from '~templates/NavigationPrompt'
 
 import { NavigationSaveGuard } from '~features/admin-form/common/NavigationSaveGuard'
 import { useUser } from '~features/user/queries'
 
+import { useIsFormArchivePending } from '../common/archive/useIsFormArchivePending'
 import { DirtyModal } from '../common/components/DirtyModal'
-import { useAdminFormCollaborators } from '../common/queries'
+import { useAdminForm, useAdminFormCollaborators } from '../common/queries'
 
 import {
   isDirtySelector,
@@ -36,7 +38,9 @@ export const CreatePage = (): JSX.Element => {
   const { hasEditAccess, isLoading: isCollabLoading } =
     useAdminFormCollaborators(formId)
   const navigate = useNavigate()
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const { data: adminForm } = useAdminForm()
+  const isArchivePending = useIsFormArchivePending(adminForm)
 
   // Redirect view-only collaborators to results screen.
   useEffect(() => {
@@ -58,8 +62,8 @@ export const CreatePage = (): JSX.Element => {
     useLocalStorage<boolean>(localStorageFeatureTourKey)
 
   const shouldFeatureTourRender = useMemo(() => {
-    return !isLoading && !hasAdminSeenFeatureTour
-  }, [isLoading, hasAdminSeenFeatureTour])
+    return !isLoading && !hasAdminSeenFeatureTour && !isArchivePending
+  }, [isLoading, hasAdminSeenFeatureTour, isArchivePending])
 
   const isDirty = useDirtyFieldStore(isDirtySelector)
   const isStepLoginEnabled = useUsesStepLoginRules()
@@ -76,18 +80,35 @@ export const CreatePage = (): JSX.Element => {
         <OpenFieldListTabOnArrival />
         <StageFieldOnArrival />
         <DirtyModal />
-        <Flex
-          h="100%"
-          w="100%"
-          overflow="auto !important"
-          bg="neutral.200"
-          direction="row"
-        >
-          {shouldFeatureTourRender && (
-            <FeatureTour onClose={() => setHasAdminSeenFeatureTour(true)} />
-          )}
-          <CreatePageSidebar />
-          <CreatePageContent />
+        <Flex h="100%" w="100%" direction="column" bg="neutral.200">
+          {isArchivePending ? (
+            <Box
+              px={{ base: '1.5rem', md: '1.75rem', lg: '2rem' }}
+              pt={{ base: '1.5rem', lg: '2rem' }}
+            >
+              <InlineMessage variant="warning" mx="auto" maxW="42.5rem">
+                {t('features.adminForm.modals.archivedForm.readOnlyBanner')}
+              </InlineMessage>
+            </Box>
+          ) : null}
+          <Flex
+            flex={1}
+            minH={0}
+            w="100%"
+            overflow="auto !important"
+            direction="row"
+            data-testid="create-page-body"
+            // `inert` blocks mouse and keyboard on everything inside, which is
+            // the only way to freeze a builder full of custom controls at once.
+            {...(isArchivePending ? { inert: '' } : {})}
+            opacity={isArchivePending ? 0.6 : undefined}
+          >
+            {shouldFeatureTourRender && (
+              <FeatureTour onClose={() => setHasAdminSeenFeatureTour(true)} />
+            )}
+            <CreatePageSidebar />
+            <CreatePageContent />
+          </Flex>
         </Flex>
       </CreatePageSidebarProvider>
     </>
