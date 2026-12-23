@@ -182,10 +182,17 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
         isReadOnly={isLoading || tables.isLoading || isFromTables}
         isInvalid={!!errors.fieldOptionsString}
       >
-        <FormLabel>
+        <FormLabel
+          description={
+            isFromTables
+              ? t('features.adminForm.sidebar.fields.dropdown.tables.readOnly')
+              : undefined
+          }
+        >
           {t('features.adminForm.sidebar.fields.radio.options.title')}
         </FormLabel>
         <Textarea
+          variant={isFromTables ? 'readOnly' : undefined}
           placeholder={t(
             'features.adminForm.sidebar.fields.radio.options.placeholder',
           )}

@@ -13,6 +13,7 @@ import * as stories from './TablesOptions.stories'
 const composed = composeStories(stories)
 const PATH = '/api/v3/admin/forms/:formId/tables/dropdowns/:fieldId'
 const FROM_TABLES = 'First aid\nRegistration desk\nUsher'
+const ONLY_IN_TABLES = 'You can edit these options only in Tables.'
 
 /** A story with some requests answered in another way. */
 const withRequests = (
@@ -74,6 +75,36 @@ const accept = async (user: User, name: RegExp) => {
 }
 
 describe('TablesOptions', () => {
+  it('says at the options that they can be edited only in Tables', async () => {
+    render(<composed.SetUp />)
+
+    expect(await screen.findByText(ONLY_IN_TABLES)).toBeInTheDocument()
+    const options = await findOptions()
+    expect(options).toHaveAttribute('readonly')
+    expect(options).toHaveAccessibleDescription(ONLY_IN_TABLES)
+  })
+
+  it('says why the table is not named', async () => {
+    render(<composed.SetUpInAnotherDatabase />)
+
+    expect(
+      await screen.findByText(/^You can't see which table this is/),
+    ).toBeInTheDocument()
+    expect(await findOptions()).toHaveAccessibleDescription(ONLY_IN_TABLES)
+  })
+
+  it('leaves the options of an ordinary dropdown to edit', async () => {
+    const user = userEvent.setup()
+    render(<composed.NotSetUp />)
+
+    await screen.findByRole('button', { name: 'Use options from Tables' })
+    const options = await findOptions()
+    expect(options).toHaveAccessibleDescription('')
+    expect(screen.queryByText(ONLY_IN_TABLES)).toBeNull()
+    await user.type(options, '\nOption 4')
+    expect(options).toHaveValue('Option 1\nOption 2\nOption 3\nOption 4')
+  })
+
   it('fills the options by keyboard once the warning is accepted', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
