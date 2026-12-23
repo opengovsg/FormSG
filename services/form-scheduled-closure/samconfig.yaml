@@ -34,32 +34,6 @@ stg-alt:
       confirm_changeset: true
       parameter_overrides: Environment=stg-alt SsmEnvSiteName=stg-alt
 
-stg-alt2:
-  deploy:
-    parameters:
-      stack_name: form-scheduled-closure-stg-alt2
-      s3_bucket: form-scheduled-closure-code-zip-stg-alt21-7cbc107 # Created by pulumi in formsg-infra to store AWS SAM builds.
-      region: ap-southeast-1
-      capabilities: CAPABILITY_IAM
-      s3_prefix: stg-alt2
-      image_repositories: []
-      disable_rollback: false
-      confirm_changeset: true
-      parameter_overrides: Environment=stg-alt2 SsmEnvSiteName=stg-alt21
-
-stg-alt3:
-  deploy:
-    parameters:
-      stack_name: form-scheduled-closure-stg-alt3
-      s3_bucket: form-scheduled-closure-code-zip-stg-alt3-64b2068 # Created by pulumi in formsg-infra to store AWS SAM builds.
-      region: ap-southeast-1
-      capabilities: CAPABILITY_IAM
-      s3_prefix: stg-alt3
-      image_repositories: []
-      disable_rollback: false
-      confirm_changeset: true
-      parameter_overrides: Environment=stg-alt3 SsmEnvSiteName=stg-alt3
-
 uat:
   deploy:
     parameters:
