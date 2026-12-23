@@ -41,7 +41,10 @@ vi.mock('react-router', () => ({
 vi.mock('./useWorkflowActionsGate', () => ({
   useWorkflowActionsGate: () => mockIsGateOn,
   useWorkflowActionsSendBackGate: () => mockIsSendBackOn,
-  useSendBackAllowedPlatforms: () => ({ 'plumber.gov.sg': 'Plumber' }),
+  useSendBackAllowedPlatforms: () => ({
+    'plumber.gov.sg': 'Plumber',
+    'gather.gov.sg': 'GatherSG',
+  }),
   useWorkflowActionsSendBackMisc: () => ({
     canFixStep: true,
     canClearAnswers: true,
@@ -75,10 +78,10 @@ vi.mock('./SendBackModal', () => ({
   SendBackModal: ({
     isOpen,
     onConfirm,
-    isPlumberConnected,
+    webhookWarning,
   }: {
     isOpen: boolean
-    isPlumberConnected: boolean
+    webhookWarning?: string
     onConfirm: (
       params: {
         targetStepNumber: number
@@ -90,7 +93,7 @@ vi.mock('./SendBackModal', () => ({
   }) =>
     isOpen ? (
       <>
-        {isPlumberConnected ? 'plumber warning' : null}
+        {webhookWarning}
         <button
           onClick={() =>
             onConfirm(
@@ -420,22 +423,25 @@ describe('WorkflowActionsSection', () => {
     })
 
     it.each([
-      ['https://plumber.gov.sg/webhooks/abc', true],
-      ['https://staging.plumber.gov.sg/webhooks/abc', true],
-      ['', false],
+      ['https://plumber.gov.sg/webhooks/abc', 'plumberWarning'],
+      ['https://staging.plumber.gov.sg/webhooks/abc', 'plumberWarning'],
+      ['https://api.gather.gov.sg/hook', 'webhookWarning'],
+      ['', undefined],
     ])(
-      'opens Send back for webhook "%s", with the Plumber warning: %s',
-      async (url, isWarned) => {
+      'opens Send back for webhook "%s", with warning: %s',
+      async (url, warning) => {
         mockWebhookUrl = url
         renderSection(atStepThree(), undefined, false, 2)
 
         await userEvent.click(screen.getByRole('button', { name: SEND_BACK }))
 
-        expect(!!screen.queryByText('plumber warning')).toBe(isWarned)
+        expect(
+          document.body.textContent?.match(/(plumber|webhook)Warning/)?.[0],
+        ).toBe(warning)
       },
     )
 
-    it('disables Send back with a hint for a non-Plumber webhook', async () => {
+    it('disables Send back with a hint for a webhook that is not allowed', async () => {
       mockWebhookUrl = 'https://example.com/webhooks/abc'
       renderSection(atStepThree(), undefined, false, 2)
 

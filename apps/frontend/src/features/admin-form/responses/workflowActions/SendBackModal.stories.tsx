@@ -72,8 +72,11 @@ const selectStep = async (stepNumber: number) => {
 
 export const NoStepSelected = Template.bind({})
 
-export const PlumberConnected = Template.bind({})
-PlumberConnected.args = { isPlumberConnected: true }
+export const WebhookConnected = Template.bind({})
+WebhookConnected.args = {
+  webhookWarning:
+    'This form sends GatherSG another webhook for each step completed again. Its automations may not run as expected.',
+}
 
 export const LaterStepWithAddedAssignees = Template.bind({})
 LaterStepWithAddedAssignees.play = () => selectStep(2)

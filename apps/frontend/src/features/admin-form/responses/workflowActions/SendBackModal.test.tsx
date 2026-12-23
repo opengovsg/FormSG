@@ -90,7 +90,11 @@ const showModal = (
   {
     canFixStep = false,
     canClearAnswers = false,
-    isPlumberConnected = false,
+    webhookWarning,
+  }: {
+    canFixStep?: boolean
+    canClearAnswers?: boolean
+    webhookWarning?: string
   } = {},
 ) => {
   render(
@@ -101,19 +105,19 @@ const showModal = (
       history={history}
       canFixStep={canFixStep}
       canClearAnswers={canClearAnswers}
-      isPlumberConnected={isPlumberConnected}
+      webhookWarning={webhookWarning}
     />,
   )
   return onConfirm
 }
 
 describe('SendBackModal', () => {
-  it.each([true, false])(
-    'warns about Plumber only on a form connected to it: %s',
-    (isPlumberConnected) => {
-      showModal(vi.fn(), { isPlumberConnected })
+  it.each(['webhook warning', undefined])(
+    'shows the webhook warning only when given one: %s',
+    (webhookWarning) => {
+      showModal(vi.fn(), { webhookWarning })
 
-      expect(!!screen.queryByText('plumberWarning')).toBe(isPlumberConnected)
+      expect(!!screen.queryByText('webhook warning')).toBe(!!webhookWarning)
     },
   )
 
