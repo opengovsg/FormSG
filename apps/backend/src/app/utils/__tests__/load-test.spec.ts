@@ -41,7 +41,7 @@ describe('isLoadTestRequest', () => {
     expect(isLoadTestRequest(requestWith({}))).toBe(false)
   })
 
-  it.each(['prod', 'stg', 'stg-alt3'])(
+  it.each(['prod', 'stg', 'stg-alt'])(
     'should return false on %s even when the header matches',
     (envSiteName) => {
       mockConfig.envSiteName = envSiteName
