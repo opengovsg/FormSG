@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { Controller, RegisterOptions } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Box, FormControl, Skeleton } from '@chakra-ui/react'
-import { useFeatureIsOn } from '@growthbook/growthbook-react'
+import { useFeatureIsOn, useFeatureValue } from '@growthbook/growthbook-react'
 import { extend, pick } from 'lodash'
 
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  getMultipleAttachmentsBlockedPlatform,
+} from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
 import {
   AttachmentFieldBase,
@@ -127,6 +130,17 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   const wasSavedMultiple = !!savedField && isMultiAttachmentField(savedField)
   const canAllowMultiple =
     isMultirespondent && (isMultiUploadEnabled || wasSavedMultiple)
+  const blockedPlatforms = useFeatureValue<Record<string, string>>(
+    featureFlags.attachmentsMultiUploadBlockedPlatforms,
+    {},
+  )
+  // Turning it on changes the webhook shape and breaks running integrations.
+  const blockedPlatform = wasSavedMultiple
+    ? undefined
+    : getMultipleAttachmentsBlockedPlatform(
+        blockedPlatforms,
+        form?.webhook?.url,
+      )
 
   const requiredValidationRule = useMemo(
     () =>
@@ -279,7 +293,16 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
             label={t(
               'features.adminForm.sidebar.fields.attachment.allowMultiple',
             )}
+            isDisabled={!!blockedPlatform}
           />
+          {blockedPlatform ? (
+            <InlineMessage mt="1rem" variant="warning">
+              {t(
+                'features.adminForm.sidebar.fields.attachment.allowMultipleBlocked',
+                { platform: blockedPlatform },
+              )}
+            </InlineMessage>
+          ) : null}
         </FormControl>
       ) : null}
       <FormControl

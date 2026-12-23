@@ -7182,29 +7182,60 @@ describe('admin-form.controller', () => {
 
   describe('multiple attachments flag', () => {
     it.each([
-      ['creates', false, undefined, 403],
-      ['creates', true, undefined, 200],
-      ['updates', false, false, 403],
-      ['updates', false, true, 200],
+      ['creates', false, undefined, '', '', 403],
+      ['creates', true, undefined, '', '', 200],
+      ['updates', false, false, '', '', 403],
+      ['updates', false, true, '', '', 200],
+      ['creates', true, undefined, 'https://plumber.gov.sg/a', '', 403],
+      ['updates', true, true, 'https://plumber.gov.sg/a', '', 200],
+      ['creates', true, undefined, 'https://api.plumber.gov.sg/a', '', 403],
+      ['creates', true, undefined, 'https://other.gov.sg/a', '', 200],
+      [
+        'creates',
+        true,
+        undefined,
+        'https://plumber.gov.sg/a',
+        'adminEmail',
+        200,
+      ],
+      [
+        'creates',
+        true,
+        undefined,
+        'https://plumber.gov.sg/a',
+        'adminAgency',
+        200,
+      ],
+      ['creates', true, undefined, 'https://plumber.gov.sg/a', 'formId', 200],
     ])(
-      '%s a multi-file field with flag=%s, saved multi-file=%s',
-      async (action, enabled, wasMultiple, status) => {
-        const user = { _id: new ObjectId(), email: 'a@example.com' }
+      '%s a multi-file field with flag=%s, saved multi-file=%s, webhook=%s, bypassed by=%s',
+      async (action, enabled, wasMultiple, webhookUrl, bypassedBy, status) => {
+        const user = {
+          _id: new ObjectId(),
+          email: 'a@example.com',
+          agency: { shortName: 'ogp' },
+        }
         const field = generateDefaultField(BasicField.Attachment, {
           allowMultiple: true,
         })
         const form = {
           _id: new ObjectId(),
           form_fields: [{ ...field, allowMultiple: wasMultiple }],
+          webhook: { url: webhookUrl },
         } as unknown as IPopulatedForm
         MockUserService.getPopulatedUserById.mockReturnValue(
-          okAsync(user as IPopulatedUser),
+          okAsync(user as unknown as IPopulatedUser),
         )
         MockAuthService.getFormAfterPermissionChecks.mockReturnValue(
           okAsync(form),
         )
         MockAdminFormService.createFormField.mockReturnValue(okAsync(field))
         MockAdminFormService.updateFormField.mockReturnValue(okAsync(field))
+        const bypassValues: Record<string, string> = {
+          adminEmail: user.email,
+          adminAgency: user.agency.shortName,
+          formId: String(form._id),
+        }
         const req = expressHandler.mockRequest({
           session: { user: { _id: user._id } },
           params: { formId: String(form._id), fieldId: String(field._id) },
@@ -7214,6 +7245,17 @@ describe('admin-form.controller', () => {
               features: {
                 [featureFlags.attachmentsMultiUpload]: {
                   defaultValue: enabled,
+                },
+                [featureFlags.attachmentsMultiUploadBlockedPlatforms]: {
+                  defaultValue: { 'plumber.gov.sg': 'Plumber' },
+                  rules: bypassedBy
+                    ? [
+                        {
+                          condition: { [bypassedBy]: bypassValues[bypassedBy] },
+                          force: {},
+                        },
+                      ]
+                    : [],
                 },
               },
             }),
