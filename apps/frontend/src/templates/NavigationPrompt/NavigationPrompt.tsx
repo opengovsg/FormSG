@@ -7,25 +7,28 @@ import { useNavigationPrompt } from './useNavigationPrompt'
 interface NavigationPromptProps {
   /** Whether modal should appear. */
   when: boolean
-  /** Modal header title. Defaults to `"You have unsaved changes"` */
+  /** Modal header title. Defaults to the text for the modal header for the current locale */
   title?: string
-  /**
-   * Modal body content.
-   * Defaults to `"Are you sure you want to leave? Your changes will be lost."`
-   */
+  /** Modal body content. Defaults to the text for the modal body for the current locale */
   description?: string
-  /** Text to display for the confirmation button. Defaults to `"Yes, discard changes"` */
+  /**
+   * Text to display for the confirmation button.
+   * Defaults to the text for the confirmation button for the current locale
+   */
   confirmButtonText?: string
-  /** Text to display for the cancel button. Defaults to `"No, stay on page"` */
+  /**
+   * Text to display for the cancel button.
+   * Defaults to the text for the cancel button for the current locale
+   */
   cancelButtonText?: string
 }
 export const NavigationPrompt = memo(
   ({
     when,
-    title = 'You have unsaved changes',
-    description = 'Are you sure you want to leave? Your changes will be lost.',
-    confirmButtonText = 'Yes, discard changes',
-    cancelButtonText = 'No, stay on page',
+    title,
+    description,
+    confirmButtonText,
+    cancelButtonText,
   }: NavigationPromptProps) => {
     const { t } = useTranslation()
     const { isPromptShown, onCancel, onConfirm } = useNavigationPrompt(when)
@@ -40,10 +43,10 @@ export const NavigationPrompt = memo(
         onConfirm={onConfirm}
         isOpen={isPromptShown}
         onClose={onCancel}
-        confirmButtonText={confirmButtonText}
-        cancelButtonText={cancelButtonText}
-        title={title}
-        description={description}
+        confirmButtonText={confirmButtonText ?? defaultText.confirmButtonText}
+        cancelButtonText={cancelButtonText ?? defaultText.cancelButtonText}
+        title={title ?? defaultText.title}
+        description={description ?? defaultText.description}
       />
     )
   },
