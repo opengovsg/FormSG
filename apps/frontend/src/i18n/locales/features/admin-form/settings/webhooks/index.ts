@@ -92,6 +92,7 @@ export interface Webhooks extends HasTitle {
       noTables: string
       noQuestions: string
       tablePlaceholder: string
+      tableGetsResponses: string
       matchColumnDescription: string
       matchColumnPlaceholder: string
       noTextColumns: string
