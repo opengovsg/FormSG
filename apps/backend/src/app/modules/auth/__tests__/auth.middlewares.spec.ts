@@ -60,7 +60,7 @@ describe('auth.middlewares', () => {
     const MOCK_API_KEY = `test_v1_${MOCK_USER_ID.toHexString()}_abc123`
     const MOCK_USER = { _id: MOCK_USER_ID } as unknown as IUserSchema
 
-    it('should set the api user on a request-scoped session without touching the express session', async () => {
+    it('should return 500 without writing to a live express session', async () => {
       // Arrange
       jest
         .spyOn(AuthService, 'getUserByApiKey')
@@ -78,16 +78,45 @@ describe('auth.middlewares', () => {
       const nextSpy = jest.fn()
 
       // Act
+      await expect(
+        authenticateApiKey(mockReq, mockRes, nextSpy),
+      ).resolves.not.toThrow()
+
+      // Assert
+      expect(nextSpy).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(500)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.login.backendErrors.unexpected',
+      })
+      expect(mockReq.session).toBe(expressSession)
+      expect(expressSession).not.toHaveProperty('user')
+      expect(expressSession.save).not.toHaveBeenCalled()
+      expect(expressSession.regenerate).not.toHaveBeenCalled()
+      expect(expressSession.touch).not.toHaveBeenCalled()
+    })
+
+    it('should set the api user on a request-scoped session when the session is a plain object', async () => {
+      // Arrange
+      jest
+        .spyOn(AuthService, 'getUserByApiKey')
+        .mockReturnValueOnce(okAsync(MOCK_USER))
+      const plainSession = {}
+      const mockReq = expressHandler.mockRequest({
+        session: plainSession,
+        others: { headers: { authorization: `Bearer ${MOCK_API_KEY}` } },
+      })
+      const mockRes = expressHandler.mockResponse()
+      const nextSpy = jest.fn()
+
+      // Act
       await authenticateApiKey(mockReq, mockRes, nextSpy)
 
       // Assert
       expect(nextSpy).toHaveBeenCalled()
       expect(mockReq.session).toEqual({ user: { _id: MOCK_USER_ID } })
-      expect(mockReq.session).not.toBe(expressSession)
-      expect(expressSession.save).not.toHaveBeenCalled()
-      expect(expressSession.regenerate).not.toHaveBeenCalled()
-      expect(expressSession.touch).not.toHaveBeenCalled()
-      expect(expressSession).not.toHaveProperty('user')
+      expect(mockReq.session).not.toBe(plainSession)
+      expect(plainSession).toEqual({})
     })
 
     it('should set the api user when no session middleware ran on the request', async () => {
@@ -196,6 +225,43 @@ describe('auth.middlewares', () => {
       expect(findByEmailSpy).not.toHaveBeenCalled()
       expect(mockReq.session).toBe(apiSession)
       expect(mockReq.session.user?._id).toEqual(MOCK_API_USER_ID)
+    })
+
+    it('should return 500 without writing the email user to a live express session', async () => {
+      // Arrange
+      jest.spyOn(UserService, 'getPopulatedApiUserById').mockReturnValueOnce(
+        okAsync({
+          _id: MOCK_API_USER_ID,
+          apiToken: { isPlatform: true },
+        } as unknown as IPopulatedApiUser),
+      )
+      jest
+        .spyOn(UserService, 'findUserByEmail')
+        .mockReturnValueOnce(
+          okAsync({ _id: MOCK_EMAIL_USER_ID } as unknown as IUserSchema),
+        )
+      const expressSession = {
+        user: { _id: MOCK_API_USER_ID },
+        save: jest.fn(),
+      }
+      const mockReq = expressHandler.mockRequest({
+        session: expressSession,
+        body: { userEmail: MOCK_EMAIL },
+      })
+      const mockRes = expressHandler.mockResponse()
+      const nextSpy = jest.fn()
+
+      // Act
+      await expect(
+        isPlatformApiUser(mockReq, mockRes, nextSpy),
+      ).resolves.not.toThrow()
+
+      // Assert
+      expect(nextSpy).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(500)
+      expect(mockReq.session).toBe(expressSession)
+      expect(expressSession.user).toEqual({ _id: MOCK_API_USER_ID })
+      expect(expressSession.save).not.toHaveBeenCalled()
     })
 
     it('should return 401 when no api user is on the request', async () => {
