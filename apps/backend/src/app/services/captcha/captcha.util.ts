@@ -16,18 +16,18 @@ export const mapRouteError: MapRouteError = (error) => {
     case CaptchaConnectionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'Could not verify captcha. Please submit again in a few minutes.',
       }
     case VerifyCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Captcha was incorrect. Please submit again.',
+        message: 'Captcha was incorrect. Please submit again.',
       }
     case MissingCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Captcha was missing. Please refresh and submit again.',
+        message: 'Captcha was missing. Please refresh and submit again.',
       }
     default:
       logger.error({
@@ -39,7 +39,7 @@ export const mapRouteError: MapRouteError = (error) => {
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Sorry, something went wrong. Please try again.',
+        message: 'Sorry, something went wrong. Please try again.',
       }
   }
 }

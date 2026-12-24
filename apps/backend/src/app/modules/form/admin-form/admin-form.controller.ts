@@ -77,11 +77,7 @@ import { goGovConfig } from '../../../config/features/gogov.config'
 import { smsConfig } from '../../../config/features/sms.config'
 import { createLoggerWithLabel } from '../../../config/logger'
 import * as SmsService from '../../../services/sms/sms.service'
-import {
-  attachErrorI18n,
-  attachErrorI18nByCode,
-  buildErrorDto,
-} from '../../../utils/i18n'
+import { attachErrorI18n, attachErrorI18nByCode } from '../../../utils/i18n'
 import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
@@ -319,7 +315,7 @@ export const handleListDashboardForms: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -364,7 +360,7 @@ export const handleGetAdminForm: ControllerHandler<{ formId: string }> = (
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -412,7 +408,7 @@ export const handleGetFormCollaborators: ControllerHandler<
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -462,7 +458,7 @@ export const handlePreviewAdminForm: ControllerHandler<{ formId: string }> = (
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -525,7 +521,7 @@ export const createPresignedPostUrlForImages: ControllerHandler<
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -593,7 +589,7 @@ export const createPresignedPostUrlForLogos: ControllerHandler<
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -661,7 +657,7 @@ export const countFormSubmissions: ControllerHandler<
       error: formResult.error,
     })
     const { statusCode, ...errorResponse } = mapRouteError(formResult.error)
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   // Step 3: Has permissions, continue to retrieve submission counts.
@@ -686,7 +682,7 @@ export const countFormSubmissions: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -741,7 +737,7 @@ export const handleCountFormFeedback: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -791,7 +787,7 @@ export const handleStreamFormFeedback: ControllerHandler<{
     const { statusCode, ...errorResponse } = mapRouteError(
       hasReadPermissionResult.error,
     )
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   // No errors, start stream.
@@ -804,15 +800,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error retrieving from database.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.databaseRetrieval',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error retrieving from database.',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'exports.databaseRetrieval'),
+      })
     })
     .pipe(JSONStream.stringify())
     .on('error', (error) => {
@@ -821,15 +812,13 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error converting feedback to JSON',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.feedback.jsonConversion',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error converting feedback to JSON',
+        messageKey: i18nKey(
+          ErrorPrefix.AdminForm,
+          'exports.feedback.jsonConversion',
+        ),
+      })
     })
     .pipe(res.type('json'))
     .on('error', (error) => {
@@ -838,15 +827,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error writing feedback to HTTP stream',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.feedback.stream',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error writing feedback to HTTP stream',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'exports.feedback.stream'),
+      })
     })
     .on('close', () => {
       logger.info({
@@ -898,7 +882,7 @@ export const handleGetFormFeedback: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -968,7 +952,7 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1063,7 +1047,7 @@ export const duplicateAdminForm: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1124,7 +1108,7 @@ export const handleGetTemplateForm: ControllerHandler<
             formTitle: error.formTitle,
           })
         }
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1191,17 +1175,12 @@ export const copyTemplateForm: ControllerHandler<
 
         // Specialized error response for PrivateFormError.
         if (error instanceof PrivateFormError) {
-          return res.status(statusCode).json(
-            buildErrorDto({
-              errorMessage: 'Form must be public to be copied',
-              errorMessageKey: i18nKey(
-                ErrorPrefix.AdminForm,
-                'template.mustBePublic',
-              ),
-            }),
-          )
+          return res.status(statusCode).json({
+            message: 'Form must be public to be copied',
+            messageKey: i18nKey(ErrorPrefix.AdminForm, 'template.mustBePublic'),
+          })
         }
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1251,7 +1230,7 @@ export const transferAllFormsOwnership: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1314,7 +1293,7 @@ export const transferFormOwnership: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1395,7 +1374,7 @@ export const createForm: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -1472,7 +1451,7 @@ export const handleUpdateForm: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1525,7 +1504,7 @@ export const handleDuplicateFormField: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1577,7 +1556,7 @@ export const _handleUpdateSettings: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1639,7 +1618,7 @@ export const _handleUpdateFormOrigins: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1819,7 +1798,7 @@ export const handleConvertSubmitterIdCollection: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1880,7 +1859,7 @@ export const _handleUpdateWebhookSettings: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -1960,7 +1939,7 @@ export const _handleCreateWorkflowStep: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -2022,7 +2001,7 @@ const _handleUpdateWorkflowStep: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2104,7 +2083,7 @@ export const _handleDeleteWorkflow: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2182,7 +2161,7 @@ export const _handleDeleteWorkflowStep: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2280,7 +2259,7 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
       error,
     })
     const { statusCode, ...errorResponse } = mapRouteError(error)
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   const form = formResult.value
@@ -2313,15 +2292,10 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
       message: 'Form does not have a public key',
       meta: logMeta,
     })
-    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-      buildErrorDto({
-        errorMessage: 'Form does not have a public key',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.AdminForm,
-          'whitelist.missingPublicKey',
-        ),
-      }),
-    )
+    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+      message: 'Form does not have a public key',
+      messageKey: i18nKey(ErrorPrefix.AdminForm, 'whitelist.missingPublicKey'),
+    })
   }
   const formPublicKey = form.publicKey
   const encryptedWhitelistSubmitterIdsContent = upperCaseWhitelistedSubmitterIds
@@ -2347,7 +2321,7 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2416,7 +2390,7 @@ export const _handleUpdateFormField: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -2460,7 +2434,7 @@ export const handleGetSettings: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2505,7 +2479,7 @@ export const handleGetWhitelistSetting: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2567,7 +2541,7 @@ export const _handleGetWebhookSettings: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2644,7 +2618,7 @@ export const submitEncryptPreview: ControllerHandler<
     })
     .mapErr((error) => {
       const { statusCode, ...errorResponse } = mapSubmissionError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2744,7 +2718,7 @@ const _handleUpdateOptionsToRecipientsMap: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -2835,7 +2809,7 @@ export const _handleCreateFormField: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -2892,7 +2866,7 @@ export const _handleCreateLogic: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3010,7 +2984,7 @@ export const _handleCreateSavedView: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -3062,7 +3036,7 @@ export const _handleUpdateSavedView: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -3108,7 +3082,7 @@ export const handleDeleteSavedView: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -3169,7 +3143,7 @@ export const handleDeleteLogic: ControllerHandler<{
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3257,7 +3231,7 @@ export const _handleReorderFormField: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3327,7 +3301,7 @@ export const _handleUpdateLogic: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3398,7 +3372,7 @@ export const handleDeleteFormField: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3450,7 +3424,7 @@ export const handleDeleteFormFields: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3504,7 +3478,7 @@ export const _handleUpdateEndPage: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3603,7 +3577,7 @@ export const handleGetFormField: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3659,7 +3633,7 @@ export const _handleUpdateCollaborators: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3737,7 +3711,7 @@ export const handleRemoveSelfFromCollaborators: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3792,7 +3766,7 @@ export const _handleUpdateStartPage: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3883,7 +3857,7 @@ export const handleGetGoLinkSuffix: ControllerHandler<{ formId: string }> = (
             error,
           })
         }
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3951,7 +3925,7 @@ export const handleSetGoLinkSuffix: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -3991,7 +3965,7 @@ export const handleConvertEmailToStorageMode: ControllerHandler<
     })
     .mapErr((error) => {
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -4037,7 +4011,7 @@ export const handleGetSmsCountForFormAdmin: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }

@@ -10,7 +10,6 @@ import {
   TurnstileConnectionError,
   VerifyTurnstileError,
 } from '../../../services/turnstile/turnstile.errors'
-import { buildErrorDto } from '../../../utils/i18n'
 import {
   ApplicationError,
   DatabaseError,
@@ -193,16 +192,18 @@ describe('submission error translation metadata', () => {
   ])(
     'maps $error.constructor.name without losing status or fallback',
     ({ error, statusCode, message, messageKey }) => {
-      const mapped = mapEmailError(error)
-      expect(mapped.statusCode).toBe(statusCode)
-      expect(buildErrorDto(mapped)).toEqual({ message, messageKey })
+      const { statusCode: actualStatusCode, ...mapped } = mapEmailError(error)
+      expect(actualStatusCode).toBe(statusCode)
+      expect(mapped).toEqual({ message, messageKey })
     },
   )
 
   it('preserves metadata when mapping an error array', () => {
-    const mapped = mapSubmissionError([new VerifyCaptchaError()])
-    expect(mapped.statusCode).toBe(400)
-    expect(buildErrorDto(mapped)).toEqual({
+    const { statusCode, ...mapped } = mapSubmissionError([
+      new VerifyCaptchaError(),
+    ])
+    expect(statusCode).toBe(400)
+    expect(mapped).toEqual({
       message: 'Captcha was incorrect. Please submit again.',
       messageKey:
         'features.publicForm.backendErrors.submission.captcha.incorrect',
@@ -230,10 +231,10 @@ describe('submission error translation metadata', () => {
     ],
   ] as const)(
     'serializes receiver error metadata',
-    (error, statusCode, message, suffix) => {
-      const mapped = mapReceiverError(error)
-      expect(mapped.statusCode).toBe(statusCode)
-      expect(buildErrorDto(mapped)).toEqual({
+    (error, expectedStatusCode, message, suffix) => {
+      const { statusCode, ...mapped } = mapReceiverError(error)
+      expect(statusCode).toBe(expectedStatusCode)
+      expect(mapped).toEqual({
         message,
         messageKey: `features.publicForm.backendErrors.submission.${suffix}`,
       })

@@ -21,37 +21,37 @@ export const mapRouteError: MapRouteError = (
     case FormErrors.FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage:
+        message:
           'This form no longer exists, please contact the agency that gave you the form link if you wish to provide feedback.',
-        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'feedback.notFound'),
+        messageKey: i18nKey(ErrorPrefix.PublicForm, 'feedback.notFound'),
       }
     case FormErrors.FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
-        errorMessage:
+        message:
           'This form has been deleted, so feedback submissions are no longer accepted',
-        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'feedback.deleted'),
+        messageKey: i18nKey(ErrorPrefix.PublicForm, 'feedback.deleted'),
       }
     case FormErrors.PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage:
+        message:
           'This form has been made private, so feedback submissions are no longer accepted',
       }
     case InvalidSubmissionIdError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
     case DuplicateFeedbackSubmissionError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: error.message,
+        message: error.message,
       }
     case DatabaseError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        message: coreErrorMessage ?? error.message,
       }
     default:
       logger.error({
@@ -63,7 +63,7 @@ export const mapRouteError: MapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage,
+        message: coreErrorMessage,
       }
   }
 }

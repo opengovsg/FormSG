@@ -260,8 +260,8 @@ export const getPaymentInfo: ControllerHandler<
         })
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { message, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json({ message })
     })
 }
 
@@ -366,8 +366,8 @@ export const handleConfirmPayment: ControllerHandler<
       })
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { message, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json({ message })
     })
 }
 

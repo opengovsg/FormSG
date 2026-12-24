@@ -79,9 +79,9 @@ const EncryptPendingSubmission = getEncryptPendingSubmissionModel(mongoose)
 const Payment = getPaymentModel(mongoose)
 const paymentInvalidSettingsRouteError = {
   statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-  errorMessage:
+  message:
     "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
-  errorMessageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
+  messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
 }
 
 const submitEncryptModeForm = async (
@@ -287,11 +287,8 @@ const submitEncryptModeForm = async (
 
         return sendRouteError(res, {
           statusCode: StatusCodes.BAD_REQUEST,
-          errorMessage: 'Invalid data was found. Please submit again.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.Submission,
-            'validation.invalidData',
-          ),
+          message: 'Invalid data was found. Please submit again.',
+          messageKey: i18nKey(ErrorPrefix.Submission, 'validation.invalidData'),
         })
       } else {
         // No errors, set local variable to the encrypted string.
@@ -480,9 +477,9 @@ const _createPaymentSubmission = async ({
     // Block the submission so that user can try to resubmit
     return sendRouteError(res, {
       statusCode: StatusCodes.BAD_REQUEST,
-      errorMessage:
+      message:
         'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
-      errorMessageKey: i18nKey(
+      messageKey: i18nKey(
         ErrorPrefix.Submission,
         'payment.pendingSubmissionSaveFailed',
       ),
@@ -538,12 +535,9 @@ const _createPaymentSubmission = async ({
     // Return a 502 error here since the issue was with Stripe.
     return sendRouteError(res, {
       statusCode: StatusCodes.BAD_GATEWAY,
-      errorMessage:
+      message:
         'There was a problem creating the payment intent. Please try again.',
-      errorMessageKey: i18nKey(
-        ErrorPrefix.Submission,
-        'payment.intentCreateFailed',
-      ),
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.intentCreateFailed'),
     })
   }
 
@@ -593,9 +587,9 @@ const _createPaymentSubmission = async ({
     // submission so that user can try to resubmit
     return sendRouteError(res, {
       statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-      errorMessage:
+      message:
         'There was a problem updating the payment document. Please try again.',
-      errorMessageKey: i18nKey(
+      messageKey: i18nKey(
         ErrorPrefix.Submission,
         'payment.documentUpdateFailed',
       ),

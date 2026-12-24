@@ -16,13 +16,13 @@ export const mapRouteError: MapRouteError = (
     case MissingAdminFeedbackError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
 
     case DatabaseError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        message: coreErrorMessage ?? error.message,
       }
     default:
       logger.error({
@@ -34,7 +34,7 @@ export const mapRouteError: MapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage,
+        message: coreErrorMessage,
       }
   }
 }

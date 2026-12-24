@@ -186,8 +186,8 @@ describe('public form error metadata', () => {
   ])('keys the standard message for %s', (error, statusCode, suffix) => {
     expect(mapRouteError(error)).toMatchObject({
       statusCode,
-      errorMessage: error.message,
-      errorMessageKey: `features.publicForm.backendErrors.${suffix}`,
+      message: error.message,
+      messageKey: `features.publicForm.backendErrors.${suffix}`,
     })
   })
 
@@ -198,8 +198,8 @@ describe('public form error metadata', () => {
     new DatabaseError('Custom message'),
   ])('preserves custom text without an unrelated key for %s', (error) => {
     const response = mapRouteError(error)
-    expect(response.errorMessage).toBe('Custom message')
-    expect(response.errorMessageKey).toBeUndefined()
+    expect(response.message).toBe('Custom message')
+    expect(response.messageKey).toBeUndefined()
   })
 
   it('keys a generic database override without forwarding original metadata', () => {
@@ -210,8 +210,8 @@ describe('public form error metadata', () => {
       mapRouteError(error, 'Something went wrong. Please try again.'),
     ).toEqual({
       statusCode: 500,
-      errorMessage: 'Something went wrong. Please try again.',
-      errorMessageKey: 'features.publicForm.backendErrors.unknown',
+      message: 'Something went wrong. Please try again.',
+      messageKey: 'features.publicForm.backendErrors.unknown',
     })
   })
 
@@ -220,9 +220,9 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.notFound'
     error.messageParams = { formId: '123' }
     expect(mapRouteError(error)).toMatchObject({
-      errorMessage: error.message,
-      errorMessageKey: error.messageKey,
-      errorMessageParams: error.messageParams,
+      message: error.message,
+      messageKey: error.messageKey,
+      messageParams: error.messageParams,
     })
   })
 
@@ -232,7 +232,7 @@ describe('public form error metadata', () => {
     error.messageParams = { detail: 'original' }
     expect(mapRouteError(error, 'Custom message')).toEqual({
       statusCode: 500,
-      errorMessage: 'Custom message',
+      message: 'Custom message',
     })
   })
 
@@ -241,19 +241,19 @@ describe('public form error metadata', () => {
     error.messageKey = 'test.original'
     expect(mapRouteError(error)).toEqual({
       statusCode: 500,
-      errorMessage: 'Something went wrong. Please try again.',
-      errorMessageKey: 'features.publicForm.backendErrors.unknown',
+      message: 'Something went wrong. Please try again.',
+      messageKey: 'features.publicForm.backendErrors.unknown',
     })
   })
 
   it('keys the default auth failure but leaves a custom message unkeyed', () => {
     const error = new DatabaseError('Database failure')
     expect(mapFormAuthError(error)).toMatchObject({
-      errorMessageKey: 'features.publicForm.backendErrors.auth.unknown',
+      messageKey: 'features.publicForm.backendErrors.auth.unknown',
     })
     expect(mapFormAuthError(error, 'Custom auth failure')).toMatchObject({
-      errorMessage: 'Custom auth failure',
-      errorMessageKey: undefined,
+      message: 'Custom auth failure',
+      messageKey: undefined,
     })
   })
 })

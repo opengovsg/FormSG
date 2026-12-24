@@ -15,7 +15,6 @@ import { errAsync, ok, okAsync, Result } from 'neverthrow'
 import { IMultirespondentSubmissionSchema } from '../../../types'
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto } from '../../utils/i18n'
 import { generateOtpWithHash } from '../../utils/otp'
 import { createReqMeta, getRequestIp } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
@@ -113,10 +112,8 @@ export const handleCreateVerificationTransaction: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const errorResponse = mapRouteError(error)
-      return res
-        .status(errorResponse.statusCode)
-        .json(buildErrorDto(errorResponse))
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -337,10 +334,8 @@ export const _handleGenerateOtp: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const errorResponse = mapRouteError(error)
-        return res
-          .status(errorResponse.statusCode)
-          .json(buildErrorDto(errorResponse))
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -409,10 +404,8 @@ export const _handleOtpVerification: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const errorResponse = mapRouteError(error)
-        return res
-          .status(errorResponse.statusCode)
-          .json(buildErrorDto(errorResponse))
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -474,9 +467,7 @@ export const handleResetFieldVerification: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const errorResponse = mapRouteError(error)
-      return res
-        .status(errorResponse.statusCode)
-        .json(buildErrorDto(errorResponse))
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(errorResponse)
     })
 }
