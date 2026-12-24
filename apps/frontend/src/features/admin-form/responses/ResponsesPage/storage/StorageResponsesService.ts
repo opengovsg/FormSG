@@ -1,8 +1,15 @@
+import { StatusCodes } from 'http-status-codes'
 import { isUndefined, mapValues, omitBy } from 'lodash'
 
-import { API_BASE_URL, getClientVersionHeader } from '~services/ApiService'
+import {
+  API_BASE_URL,
+  getClientVersionHeader,
+  getTranslatedBackendMessage,
+  HttpError,
+} from '~services/ApiService'
 
 import { ADMIN_FORM_ENDPOINT } from '~features/admin-form/common/AdminViewFormService'
+import { fetchWithCloudflareChallenge } from '~features/turnstile/handleCloudflareChallenge'
 
 import { ndjsonStream } from './utils/ndjsonStream'
 
@@ -31,6 +38,18 @@ const generateDownloadUrl = (
   return `${API_BASE_URL}${ADMIN_FORM_ENDPOINT}/${formId}/submissions/download?${uriEncodedParams}`
 }
 
+const toDownloadError = async (response: Response): Promise<HttpError> => {
+  const { status, statusText } = response
+  if (status === StatusCodes.TOO_MANY_REQUESTS) {
+    return new HttpError('Please try again later.', status)
+  }
+  const body: unknown = await response.json().catch(() => undefined)
+  return new HttpError(
+    getTranslatedBackendMessage(body) ?? (statusText || `Error: ${status}`),
+    status,
+  )
+}
+
 export const getEncryptedResponsesStream = async (
   formId: string,
   params: EncryptedResponsesStreamParams,
@@ -38,10 +57,10 @@ export const getEncryptedResponsesStream = async (
 ) => {
   // Unable to use axios for streams, and thus using native fetch instead.
   const url = generateDownloadUrl(formId, params)
-  return fetch(url, {
+  const response = await fetchWithCloudflareChallenge(url, {
     signal: abortController?.signal,
     headers: getClientVersionHeader(url),
   })
-    .then((res) => res.body)
-    .then(ndjsonStream)
+  if (!response.ok) throw await toDownloadError(response)
+  return ndjsonStream(response.body)
 }
