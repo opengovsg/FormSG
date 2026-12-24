@@ -3,10 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { TablesPrefillDto } from 'formsg-shared/types'
+
 import {
   MOCK_TABLES_CONNECT_URL,
   MOCK_TABLES_CONNECTIONS,
+  MOCK_TABLES_PREFILLS,
   tablesConnectionHandlers,
+  tablesPrefillHandlers,
 } from '~/mocks/msw/handlers/admin-form'
 
 import * as stories from './TablesSection.stories'
@@ -138,6 +142,102 @@ describe('TablesSection', () => {
       expect(screen.getByRole('button', { name: 'Disconnect' })).toHaveFocus(),
     )
     expect(sent).not.toHaveBeenCalled()
+  })
+
+  describe('what it says before disconnecting', () => {
+    const ALWAYS =
+      'New responses will no longer appear in Tables. Rows that are already there will stay, and all responses are still in FormSG.'
+    const { setUp } = MOCK_TABLES_PREFILLS
+    const filledIn = (
+      prefill: Partial<TablesPrefillDto['prefill']> = {},
+      form: Partial<TablesPrefillDto> = {},
+    ): TablesPrefillDto => ({
+      ...setUp,
+      ...form,
+      prefill: { ...setUp.prefill, ...prefill },
+    })
+
+    it.each<[string, TablesPrefillDto, string]>([
+      [
+        'answers are filled in',
+        filledIn(),
+        ' The form will still fill in answers from Tables.',
+      ],
+      [
+        'answers are filled in and rows are updated',
+        filledIn({ onSubmit: 'update' }),
+        ' The form will still fill in answers from Tables, but responses will no longer update rows.',
+      ],
+      [
+        'rows are not updated any more',
+        filledIn({ onSubmit: 'update', hasUpdateProblem: true }),
+        ' The form will still fill in answers from Tables.',
+      ],
+      [
+        'the form cannot update rows',
+        filledIn({ onSubmit: 'update' }, { canUpdateRows: false }),
+        ' The form will still fill in answers from Tables.',
+      ],
+      [
+        'answers are not filled in any more',
+        filledIn({ onSubmit: 'update', problem: 'access' }),
+        '',
+      ],
+      [
+        'respondents do not log in with Singpass',
+        filledIn({}, { usesSingpass: false }),
+        '',
+      ],
+      ['nothing is filled in', MOCK_TABLES_PREFILLS.none, ''],
+    ])('when %s', async (_, prefill, more) => {
+      const user = userEvent.setup()
+      const Case = connectedWith(...tablesPrefillHandlers({ prefill }))
+      render(<Case />)
+      await screen.findByRole('button', {
+        name: prefill.prefill ? 'Remove' : 'Set up',
+      })
+
+      const dialog = await openDialog(user)
+
+      expect(within(dialog).getByText(/^New responses/).textContent).toBe(
+        ALWAYS + more,
+      )
+    })
+
+    it('when it is not known yet whether answers are filled in', async () => {
+      const user = userEvent.setup()
+      const Case = connectedWith(
+        ...tablesPrefillHandlers({ prefill: filledIn(), delay: 'infinite' }),
+      )
+      render(<Case />)
+
+      const dialog = await openDialog(user)
+
+      expect(within(dialog).getByText(ALWAYS)).toBeInTheDocument()
+    })
+
+    it('when it could not be read again whether answers are filled in', async () => {
+      const user = userEvent.setup()
+      let isDown = false
+      const Case = connectedWith(
+        http.get(`${PATH}/prefill`, () =>
+          isDown
+            ? HttpResponse.json({}, { status: 404 })
+            : HttpResponse.json(filledIn()),
+        ),
+      )
+      render(<Case />)
+      await screen.findByRole('button', { name: 'Remove' })
+      isDown = true
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull(),
+      )
+
+      const dialog = await openDialog(user)
+
+      expect(within(dialog).getByText(ALWAYS)).toBeInTheDocument()
+    })
   })
 
   it('keeps the question open when disconnecting fails', async () => {
