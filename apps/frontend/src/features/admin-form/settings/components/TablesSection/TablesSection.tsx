@@ -129,6 +129,13 @@ export const TablesSection = (): JSX.Element | null => {
                 </Text>
               </InlineMessage>
             )}
+            {!connection.takesPayments && (
+              <Text textStyle="body-2" color="secondary.500">
+                {t(
+                  'features.adminForm.settings.webhooks.tables.connectedDescription',
+                )}
+              </Text>
+            )}
             <TablesDetails
               details={[
                 {

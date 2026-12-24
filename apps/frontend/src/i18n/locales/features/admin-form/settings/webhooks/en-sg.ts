@@ -42,6 +42,8 @@ export const enSG = {
     loading: 'Loading the connection to Tables',
     description:
       'Connect this form to a database in Tables. New responses will appear there as rows, and will still be saved in FormSG.',
+    connectedDescription:
+      'New responses are sent to this database, and are still saved in FormSG.',
     connect: 'Connect',
     connectAriaLabel: 'Connect to Tables (opens in a new tab)',
     cannotConnect:
