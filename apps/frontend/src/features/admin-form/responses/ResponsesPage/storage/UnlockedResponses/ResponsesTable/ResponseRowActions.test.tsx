@@ -73,6 +73,7 @@ vi.mock(
   () => ({
     useWorkflowActionsGate: () => true,
     useWorkflowActionsSendBackGate: () => true,
+    useSendBackAllowedPlatforms: () => ({}),
     useWorkflowActionsSendBackMisc: () => ({}),
   }),
 )

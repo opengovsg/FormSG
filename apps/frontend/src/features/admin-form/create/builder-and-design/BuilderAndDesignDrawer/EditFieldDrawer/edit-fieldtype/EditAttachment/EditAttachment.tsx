@@ -5,10 +5,7 @@ import { Box, FormControl, Skeleton } from '@chakra-ui/react'
 import { useFeatureIsOn, useFeatureValue } from '@growthbook/growthbook-react'
 import { extend, pick } from 'lodash'
 
-import {
-  featureFlags,
-  getMultipleAttachmentsBlockedPlatform,
-} from 'formsg-shared/constants'
+import { featureFlags, getWebhookPlatform } from 'formsg-shared/constants'
 import { FormResponseMode } from 'formsg-shared/types'
 import {
   AttachmentFieldBase,
@@ -137,10 +134,7 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
   // Turning it on changes the webhook shape and breaks running integrations.
   const blockedPlatform = wasSavedMultiple
     ? undefined
-    : getMultipleAttachmentsBlockedPlatform(
-        blockedPlatforms,
-        form?.webhook?.url,
-      )
+    : getWebhookPlatform(blockedPlatforms, form?.webhook?.url)
 
   const requiredValidationRule = useBaseValidationRules<
     EditAttachmentInputs,

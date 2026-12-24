@@ -83,6 +83,7 @@ export interface ResponsesIndividualResponse {
       stepOneEmailDescription: string
       remarksDescription: string
       plumberWarning: string
+      webhookWarning: string
       descriptionWithChoices: string
       routeLabel: string
       redoConsequence: string

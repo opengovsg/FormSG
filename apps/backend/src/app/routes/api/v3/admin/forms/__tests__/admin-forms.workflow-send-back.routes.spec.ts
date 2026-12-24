@@ -1,6 +1,7 @@
 import { createAuthedSession } from '__tests__/integration/helpers/express-auth'
 import { setupApp } from '__tests__/integration/helpers/express-setup'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
+import { GrowthBook } from '@growthbook/growthbook'
 import { ObjectId } from 'bson'
 import { Router } from 'express'
 import {
@@ -23,7 +24,7 @@ import { getMultirespondentFormModel } from 'src/app/models/form.server.model'
 import { getMultirespondentSubmissionModel } from 'src/app/models/submission.server.model'
 import * as StepToken from 'src/app/modules/submission/multirespondent-submission/step-token'
 import MailService from 'src/app/services/mail/mail.service'
-import { IUserSchema } from 'src/types'
+import { AgencyDocument, IUserSchema } from 'src/types'
 
 import { AdminFormsRouter } from '../admin-forms.routes'
 
@@ -37,18 +38,21 @@ jest.mock('src/app/modules/spcp/spcp.oidc.client.ts')
 
 let flagsOn: string[] = []
 let sendBackMisc: string = WorkflowActionsSendBackMiscValue.BOTH
+let features: ConstructorParameters<typeof GrowthBook>[0]['features'] = {}
 
 const routerWithGrowthbook = Router()
 routerWithGrowthbook.use((req, _res, next) => {
-  ;(req as unknown as { growthbook: unknown }).growthbook = {
-    isOn: (flag: string) => flagsOn.includes(flag),
-    getFeatureValue: (flag: string, fallback: string) =>
-      flag === featureFlags.workflowActionsSendBackMisc
-        ? sendBackMisc
-        : fallback,
-    getAttributes: () => ({}),
-    setAttributes: async () => undefined,
-  }
+  req.growthbook = new GrowthBook({
+    features: {
+      ...Object.fromEntries(
+        flagsOn.map((flag) => [flag, { defaultValue: true }]),
+      ),
+      [featureFlags.workflowActionsSendBackMisc]: {
+        defaultValue: sendBackMisc,
+      },
+      ...features,
+    },
+  })
   next()
 })
 routerWithGrowthbook.use(AdminFormsRouter)
@@ -71,15 +75,18 @@ const step = (email: string) => ({
 describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => {
   let request: Session
   let defaultUser: IUserSchema
+  let defaultAgency: AgencyDocument
 
   beforeAll(async () => await dbHandler.connect())
   beforeEach(async () => {
     request = supertest(app)
-    const { user } = await dbHandler.insertFormCollectionReqs()
+    const { user, agency } = await dbHandler.insertFormCollectionReqs()
     request = await createAuthedSession(user.email, request)
     defaultUser = user
+    defaultAgency = agency
     flagsOn = [featureFlags.workflowActionsSendBack]
     sendBackMisc = WorkflowActionsSendBackMiscValue.BOTH
+    features = {}
   })
   afterEach(async () => {
     await dbHandler.clearDatabase()
@@ -285,6 +292,84 @@ describe('POST /admin/forms/:formId/submissions/:submissionId/send-back', () => 
     const response = await sendBack(form._id, submission._id)
 
     expect(response.status).toEqual(200)
+  })
+
+  describe('allowed platforms flag', () => {
+    const setAllowedPlatforms = (
+      defaultValue: Record<string, string>,
+      rules: { condition: object; force: Record<string, string> }[] = [],
+    ) => {
+      features = {
+        [featureFlags.workflowActionsSendBackAllowedPlatforms]: {
+          defaultValue,
+          rules,
+        },
+      }
+    }
+    const sendBackWithWebhook = async (
+      url: string,
+      formId = new ObjectId(),
+    ) => {
+      const form = await createForm({ _id: formId, webhook: { url } })
+      const submission = await createSubmission(form._id)
+      return (await sendBack(form._id, submission._id)).status
+    }
+
+    it.each([
+      [200, 'https://example.com/hook'],
+      [403, 'https://plumber.gov.sg/webhooks/abc'],
+    ])(
+      'returns %s for %s when only example.com is listed',
+      async (status, url) => {
+        setAllowedPlatforms({ 'example.com': 'Example' })
+
+        expect(await sendBackWithWebhook(url)).toEqual(status)
+      },
+    )
+
+    it.each(['formId', 'adminEmail', 'adminAgency'])(
+      'lets a rule on %s open every webhook',
+      async (attribute) => {
+        const formId = new ObjectId()
+        const values: Record<string, string> = {
+          formId: String(formId),
+          adminEmail: defaultUser.email,
+          adminAgency: defaultAgency.shortName,
+        }
+        setAllowedPlatforms({}, [
+          {
+            condition: { [attribute]: values[attribute] },
+            force: { '*': 'your connected system' },
+          },
+        ])
+
+        expect(
+          await sendBackWithWebhook('https://example.com/hook', formId),
+        ).toEqual(200)
+        expect(await sendBackWithWebhook('https://example.com/hook')).toEqual(
+          attribute === 'formId' ? 403 : 200,
+        )
+      },
+    )
+  })
+
+  it.each([
+    [200, 'the agency', () => defaultAgency.shortName],
+    [403, 'another agency', () => 'other'],
+  ])('returns %s with send back on for %s', async (status, _label, agency) => {
+    flagsOn = []
+    features = {
+      [featureFlags.workflowActionsSendBack]: {
+        defaultValue: false,
+        rules: [{ condition: { adminAgency: agency() }, force: true }],
+      },
+    }
+    const form = await createForm()
+    const submission = await createSubmission(form._id)
+
+    const response = await sendBack(form._id, submission._id)
+
+    expect(response.status).toEqual(status)
   })
 
   it('returns 403 with only the workflow actions flag on', async () => {

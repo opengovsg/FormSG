@@ -1,5 +1,6 @@
 import { GrowthBook } from '@growthbook/growthbook'
 import {
+  DEFAULT_SEND_BACK_ALLOWED_PLATFORMS,
   featureFlags,
   isSendBackBlockedByWebhook,
   sendBackMiscAllowsClearAnswers,
@@ -26,7 +27,7 @@ export const checkWorkflowActionAllowed = ({
   growthbook?: GrowthBook
   flag?: string
 }) =>
-  UserService.findUserById(userId)
+  UserService.getPopulatedUserById(userId)
     .andThen((user) =>
       AuthService.getFormAfterPermissionChecks({
         user,
@@ -42,6 +43,7 @@ export const checkWorkflowActionAllowed = ({
         ...growthbook.getAttributes(),
         formId,
         adminEmail: user.email,
+        adminAgency: user.agency?.shortName,
       })
       if (!growthbook?.isOn(flag)) {
         return errAsync(new MrfWorkflowActionsUnavailableError())
@@ -78,8 +80,15 @@ export const checkSendBackWebhookAllowed = <
   T extends { form: { webhook?: { url?: string } } },
 >(
   allowed: T,
+  growthbook?: GrowthBook,
 ) =>
-  isSendBackBlockedByWebhook(allowed.form.webhook?.url)
+  isSendBackBlockedByWebhook(
+    growthbook?.getFeatureValue<Record<string, string>>(
+      featureFlags.workflowActionsSendBackAllowedPlatforms,
+      DEFAULT_SEND_BACK_ALLOWED_PLATFORMS,
+    ) ?? DEFAULT_SEND_BACK_ALLOWED_PLATFORMS,
+    allowed.form.webhook?.url,
+  )
     ? err(
         new MrfWorkflowActionsUnavailableError(
           'Send back is not available yet for forms with a webhook. Contact us to request it.',
