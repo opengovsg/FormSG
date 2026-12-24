@@ -45,6 +45,7 @@ export const TablesSection = (): JSX.Element | null => {
   const connectButton = connection?.connectUrl ? (
     <Button
       as="a"
+      alignSelf="flex-start"
       href={connection.connectUrl}
       target="_blank"
       rel="noopener noreferrer"
@@ -87,7 +88,7 @@ export const TablesSection = (): JSX.Element | null => {
     switch (connection.status) {
       case 'none':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             <Text textStyle="body-2" color="secondary.500">
               {t('features.adminForm.settings.webhooks.tables.description')}
             </Text>
@@ -96,7 +97,7 @@ export const TablesSection = (): JSX.Element | null => {
         )
       case 'disconnected':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             <InlineMessage>
               <Text overflowWrap="anywhere">
                 {t('features.adminForm.settings.webhooks.tables.disconnected', {
@@ -119,7 +120,7 @@ export const TablesSection = (): JSX.Element | null => {
         )
       case 'connected':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             {connection.takesPayments && (
               <InlineMessage variant="warning">
                 <Text>
@@ -153,6 +154,7 @@ export const TablesSection = (): JSX.Element | null => {
             />
             <Button
               ref={disconnectButtonRef}
+              alignSelf="flex-start"
               variant="outline"
               colorScheme="danger"
               onClick={() => {
