@@ -71,11 +71,11 @@ describe('what a respondent reads before they log in', () => {
       SingpassUnauthorizedTablesFills,
     ],
     [
-      'Your NRIC or FIN will be used to look for your record with this agency and update it with your answers.',
+      'Your NRIC or FIN will be used to look for your record with this agency. Your answers may update it.',
       SingpassUnauthorizedTablesUpdates,
     ],
     [
-      'Your NRIC or FIN may be used to look for your record with this agency and update it with your answers.',
+      'Your NRIC or FIN may be used to look for your record with this agency. Your answers may update it.',
       SingpassUnauthorizedTablesUnknown,
     ],
     [
@@ -83,11 +83,11 @@ describe('what a respondent reads before they log in', () => {
       SingpassUnauthorizedCollectedTablesFills,
     ],
     [
-      'Your NRIC or FIN will be included with your form submission. It will also be used to look for your record with this agency and update it with your answers.',
+      'Your NRIC or FIN will be included with your form submission. It will also be used to look for your record with this agency. Your answers may update it.',
       SingpassUnauthorizedCollectedTablesUpdates,
     ],
     [
-      'Your NRIC or FIN will be included with your form submission. It may also be used to look for your record with this agency and update it with your answers.',
+      'Your NRIC or FIN will be included with your form submission. It may also be used to look for your record with this agency. Your answers may update it.',
       SingpassUnauthorizedCollectedTablesUnknown,
     ],
   ])('says what Tables uses their NRIC for: %s', async (notice, Story) => {
