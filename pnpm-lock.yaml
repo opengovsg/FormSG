@@ -932,9 +932,6 @@ importers:
       rooks:
         specifier: ^5.11.0
         version: 5.11.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      simplur:
-        specifier: ^3.0.1
-        version: 3.0.1
       spark-md5:
         specifier: ^3.0.2
         version: 3.0.2
@@ -13134,9 +13131,6 @@ packages:
 
   simple-git@4.0.2:
     resolution: {integrity: sha512-l0sIsv9VrPwovKELFDBOj/lhmIcbMvxBk2B+hRhsMM4/VL3gKtuZvYnBNixVo+N/0HnqQx2cBdLvxnAbygHpqA==}
-
-  simplur@3.0.1:
-    resolution: {integrity: sha512-bBAoTn75tuKh83opmZ1VoyVoQIsvLCKzSxuasAxbnKofrT8eGyOEIaXSuNfhi/hI160+fwsR7ObcbBpOyzDvXg==}
 
   sirv@3.0.2:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
@@ -30111,8 +30105,6 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
-
-  simplur@3.0.1: {}
 
   sirv@3.0.2:
     dependencies:

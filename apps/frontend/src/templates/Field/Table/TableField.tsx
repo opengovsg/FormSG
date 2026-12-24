@@ -14,7 +14,6 @@ import {
   VisuallyHidden,
 } from '@chakra-ui/react'
 import { get } from 'lodash'
-import simplur from 'simplur'
 
 import { FormColorTheme, Language } from 'formsg-shared/types'
 
@@ -49,7 +48,7 @@ export const TableField = ({
   colorTheme = FormColorTheme.Blue,
   isHighContrast,
 }: TableFieldProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   // RATIONALE for setting isIgnoreUndefined to true:
   // Since schema.minimumRows is always defined, we should ignore undefined values.
   // This prevents unwanted update of rows for public form page while
@@ -171,18 +170,23 @@ export const TableField = ({
   )
 
   const ariaTableDescription = useMemo(() => {
-    let description = simplur`This is a table field. There [is|are] ${fields.length} row[|s], excluding the header row.`
-    if (schema.addMoreRows) {
-      description += ` You can add more rows if you'd like by clicking the "Add another row" button below`
-      if (schema.maximumRows) {
-        description += `, up to ${schema.maximumRows} rows`
-      } else {
-        description += '.'
-      }
+    const count = fields.length
+    if (!schema.addMoreRows) {
+      return t(
+        'features.publicForm.components.table.tableDescription.noAddRows',
+        { count },
+      )
     }
-
-    return description
-  }, [fields.length, schema.addMoreRows, schema.maximumRows])
+    if (schema.maximumRows) {
+      return t(
+        'features.publicForm.components.table.tableDescription.addRowsMax',
+        { count, maximumRows: schema.maximumRows },
+      )
+    }
+    return t('features.publicForm.components.table.tableDescription.addRows', {
+      count,
+    })
+  }, [fields.length, schema.addMoreRows, schema.maximumRows, t])
 
   // If a table field with >1 column is present in a form, Chrome and MS Edge sometimes truncate the form in print mode.
   // as it erroneously computes the number of pages to print.
@@ -282,7 +286,9 @@ export const TableField = ({
                         }
                         variant="clear"
                         colorScheme="danger"
-                        aria-label="Remove row"
+                        aria-label={t(
+                          'features.publicForm.components.table.removeRow',
+                        )}
                         icon={<BiTrash />}
                         onClick={() => handleRemoveRow(rowIndex)}
                       />

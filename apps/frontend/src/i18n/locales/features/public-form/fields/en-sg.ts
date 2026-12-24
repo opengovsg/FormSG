@@ -20,6 +20,11 @@ export const enSG: Fields = {
   option: {
     others: 'Others',
   },
+  rating: {
+    star: '{count, plural, =1 {# star} other {# stars}}',
+    heart: '{count, plural, =1 {# heart} other {# hearts}}',
+    number: '{count, plural, =1 {# number} other {# numbers}}',
+  },
   dropdown: {
     placeholder: 'Select an option',
     nothingFound: 'No matching results',

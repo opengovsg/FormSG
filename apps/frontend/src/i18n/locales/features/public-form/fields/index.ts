@@ -18,6 +18,11 @@ export interface Fields {
   option: {
     others: string
   }
+  rating: {
+    star: string
+    heart: string
+    number: string
+  }
   dropdown: {
     placeholder: string
     nothingFound: string
