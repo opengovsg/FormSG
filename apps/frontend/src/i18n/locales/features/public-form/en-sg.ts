@@ -240,12 +240,27 @@ export const enSG: PublicForm = {
             'Your Singpass login ID <bold>will be included</bold> with your form submission.',
           corporate:
             'Your Singpass and Corppass login ID <bold>will be included</bold> with your form submission.',
+          tables: {
+            fill: 'Your NRIC or FIN <bold>will be included</bold> with your form submission. It will also be used to look for your record with this agency and fill in answers for you.',
+            update:
+              'Your NRIC or FIN <bold>will be included</bold> with your form submission. It will also be used to look for your record with this agency. Your answers may update it.',
+            unknown:
+              'Your NRIC or FIN <bold>will be included</bold> with your form submission. It may also be used to look for your record with this agency. Your answers may update it.',
+          },
         },
         notIncluded: {
           singpass:
             'Your Singpass login ID will <bold>not be included</bold> with your form submission.',
           corporate:
             'Your Singpass and Corppass login ID will <bold>not be included</bold> with your form submission.',
+          // None says that it is not included, as Tables is given it anyway.
+          tables: {
+            fill: 'Your NRIC or FIN <bold>will be used</bold> to look for your record with this agency and fill in answers for you.',
+            update:
+              'Your NRIC or FIN <bold>will be used</bold> to look for your record with this agency. Your answers may update it.',
+            unknown:
+              'Your NRIC or FIN <bold>may be used</bold> to look for your record with this agency. Your answers may update it.',
+          },
         },
       },
     },

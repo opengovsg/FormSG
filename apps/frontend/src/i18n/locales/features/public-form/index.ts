@@ -1,3 +1,5 @@
+import { TablesNricUse } from 'formsg-shared/types/tables'
+
 import { Fields } from './fields'
 import { Payment } from './payment'
 import { Table } from './table'
@@ -185,10 +187,12 @@ export interface PublicForm {
         included: {
           singpass: string
           corporate: string
+          tables: Record<TablesNricUse, string>
         }
         notIncluded: {
           singpass: string
           corporate: string
+          tables: Record<TablesNricUse, string>
         }
       }
     }

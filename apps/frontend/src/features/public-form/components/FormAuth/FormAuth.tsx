@@ -8,6 +8,7 @@ import {
   FORM_SINGLE_SUBMISSION_VALIDATION_ERROR_MESSAGE,
 } from 'formsg-shared/constants'
 import { FormAuthType } from 'formsg-shared/types/form'
+import { TablesNricUse } from 'formsg-shared/types/tables'
 
 import InlineMessage from '~/components/InlineMessage'
 
@@ -39,6 +40,7 @@ export interface FormAuthProps {
   authType: Exclude<FormAuthType, FormAuthType.NIL>
   // Step 1 only. Undefined on a later MRF step's login, which shows no notice.
   isSubmitterIdCollectionEnabled?: boolean
+  tablesNricUse?: TablesNricUse
   hasSingleSubmissionValidationError: boolean
   hasRespondentNotWhitelistedError: boolean
 }
@@ -46,6 +48,7 @@ export interface FormAuthProps {
 export const FormAuth = ({
   authType,
   isSubmitterIdCollectionEnabled,
+  tablesNricUse,
   hasSingleSubmissionValidationError,
   hasRespondentNotWhitelistedError,
 }: FormAuthProps): JSX.Element => {
@@ -88,6 +91,7 @@ export const FormAuth = ({
         </Button>
         <FormAuthMessage
           isSubmitterIdCollectionEnabled={isSubmitterIdCollectionEnabled}
+          tablesNricUse={tablesNricUse}
           authType={authType}
         />
         {hasSingleSubmissionValidationError ? (

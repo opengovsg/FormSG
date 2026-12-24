@@ -2,7 +2,12 @@ import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { DateString, ErrorCode, Language } from 'formsg-shared/types'
+import {
+  DateString,
+  ErrorCode,
+  Language,
+  TablesNricUse,
+} from 'formsg-shared/types'
 import { BasicField } from 'formsg-shared/types/field'
 import {
   FormAuthType,
@@ -410,6 +415,71 @@ SingpassUnauthorizedSubmitterIdCollectionEnabled.parameters = {
     },
   },
 }
+
+/** What a respondent reads before login when Tables is given their NRIC. */
+const tablesNricUseParameters = (
+  tablesNricUse: TablesNricUse,
+  isSubmitterIdCollectionEnabled = false,
+) => ({
+  msw: {
+    handlers: {
+      default: [
+        ...envHandlers,
+        getPublicFormResponse({
+          overrides: {
+            form: {
+              title: 'Volunteer details',
+              authType: FormAuthType.SP,
+              responseMode: FormResponseMode.Encrypt,
+              isSubmitterIdCollectionEnabled,
+            },
+            tablesNricUse,
+          },
+        }),
+      ],
+    },
+  },
+})
+
+export const SingpassUnauthorizedTablesFills = Template.bind({})
+SingpassUnauthorizedTablesFills.storyName =
+  'Singpass/Unauthorized/Tables fills in answers'
+SingpassUnauthorizedTablesFills.parameters = tablesNricUseParameters('fill')
+
+export const SingpassUnauthorizedTablesUpdates = Template.bind({})
+SingpassUnauthorizedTablesUpdates.storyName =
+  'Singpass/Unauthorized/Tables updates their row'
+SingpassUnauthorizedTablesUpdates.parameters = tablesNricUseParameters('update')
+
+export const SingpassUnauthorizedTablesUnknown = Template.bind({})
+SingpassUnauthorizedTablesUnknown.storyName =
+  'Singpass/Unauthorized/Tables use not known'
+SingpassUnauthorizedTablesUnknown.parameters =
+  tablesNricUseParameters('unknown')
+
+export const SingpassUnauthorizedCollectedTablesFills = Template.bind({})
+SingpassUnauthorizedCollectedTablesFills.storyName =
+  'Singpass/Unauthorized/Submitter ID Collection Enabled, Tables fills in answers'
+SingpassUnauthorizedCollectedTablesFills.parameters = tablesNricUseParameters(
+  'fill',
+  true,
+)
+
+export const SingpassUnauthorizedCollectedTablesUpdates = Template.bind({})
+SingpassUnauthorizedCollectedTablesUpdates.storyName =
+  'Singpass/Unauthorized/Submitter ID Collection Enabled, Tables updates their row'
+SingpassUnauthorizedCollectedTablesUpdates.parameters = tablesNricUseParameters(
+  'update',
+  true,
+)
+
+export const SingpassUnauthorizedCollectedTablesUnknown = Template.bind({})
+SingpassUnauthorizedCollectedTablesUnknown.storyName =
+  'Singpass/Unauthorized/Submitter ID Collection Enabled, Tables use not known'
+SingpassUnauthorizedCollectedTablesUnknown.parameters = tablesNricUseParameters(
+  'unknown',
+  true,
+)
 
 export const SingpassAuthorized = Template.bind({})
 SingpassAuthorized.storyName = 'Singpass/Authorized'
