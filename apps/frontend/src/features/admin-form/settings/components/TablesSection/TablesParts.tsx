@@ -75,11 +75,16 @@ export const TablesLoadError = ({
 }) => {
   const { t } = useTranslation()
   return (
-    <Stack spacing="1rem" align="flex-start">
+    <Stack spacing="1rem">
       <InlineMessage variant="error" role="alert">
         <Text>{message}</Text>
       </InlineMessage>
-      <Button variant="outline" isLoading={isLoading} onClick={onRetry}>
+      <Button
+        alignSelf="flex-start"
+        variant="outline"
+        isLoading={isLoading}
+        onClick={onRetry}
+      >
         {t('features.adminForm.settings.webhooks.tables.tryAgain')}
       </Button>
     </Stack>

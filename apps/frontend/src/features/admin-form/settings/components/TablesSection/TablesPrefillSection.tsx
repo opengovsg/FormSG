@@ -145,7 +145,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
     }
     const { prefill } = data
     return (
-      <Stack spacing="1.5rem" align="flex-start">
+      <Stack spacing="1.5rem">
         {prefill ? (
           renderPrefill({ ...data, prefill })
         ) : (
@@ -160,7 +160,11 @@ export const TablesPrefillSection = (): JSX.Element | null => {
         )}
         {/* The first button stays in place once this is set up, so that focus
             can return to it. */}
-        <Stack direction={{ base: 'column', md: 'row' }} spacing="1rem">
+        <Stack
+          alignSelf="flex-start"
+          direction={{ base: 'column', md: 'row' }}
+          spacing="1rem"
+        >
           {canSetUp && (
             <Button
               ref={setUpButtonRef}
