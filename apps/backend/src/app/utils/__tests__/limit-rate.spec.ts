@@ -63,6 +63,7 @@ describe('limitRate', () => {
     expect(mockRes.json).toHaveBeenCalledWith({
       message:
         'We are experiencing a temporary issue. Please try again in one minute.',
+      messageKey: 'features.common.errors.rateLimited',
     })
   })
 })

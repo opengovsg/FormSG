@@ -10,6 +10,18 @@ export const enSG: PublicForm = {
     private:
       'If you require further assistance, please contact the agency that gave you the form link.',
     unknown: 'Something went wrong. Please try again.',
+    feedback: {
+      deleted:
+        'This form has been deleted, so feedback submissions are no longer accepted',
+      notFound:
+        'This form no longer exists, please contact the agency that gave you the form link if you wish to provide feedback.',
+    },
+    issue: {
+      deleted:
+        'This form has been deleted, so issues reporting are no longer accepted.',
+      notFound:
+        'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
+    },
     auth: {
       notFound:
         'Could not find the form requested. Please refresh and try again.',
@@ -35,6 +47,8 @@ export const enSG: PublicForm = {
         'Sorry, we were unable to send the email out at this time. Please ensure that the email entered is correct. If this problem persists, please refresh and try again later.',
       outdatedForm:
         'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+      formPrivate: 'This form has been taken down, so OTPs cannot be requested',
+      formDeleted: 'This form is no longer active, so OTPs cannot be requested',
     },
     submission: {
       saveFailed: 'Failed to save submission. Please try again later.',

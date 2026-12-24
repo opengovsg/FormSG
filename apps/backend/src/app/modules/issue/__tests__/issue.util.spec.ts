@@ -15,6 +15,9 @@ describe('issue.util', () => {
       const actualResult = mapRouteError(new FormErrors.FormDeletedError())
       // Assert
       expect(actualResult.statusCode).toEqual(410)
+      expect(actualResult.errorMessageKey).toEqual(
+        'features.publicForm.backendErrors.issue.deleted',
+      )
     })
     it('should return 404 for PrivateFormError', () => {
       // Act

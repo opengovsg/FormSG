@@ -903,6 +903,8 @@ describe('Verification controller', () => {
       )
       const expectedResponse = {
         message: 'This form has been taken down, so OTPs cannot be requested',
+        messageKey:
+          'features.publicForm.backendErrors.verification.formPrivate',
       }
 
       // Act
@@ -929,6 +931,8 @@ describe('Verification controller', () => {
       )
       const expectedResponse = {
         message: 'This form is no longer active, so OTPs cannot be requested',
+        messageKey:
+          'features.publicForm.backendErrors.verification.formDeleted',
       }
 
       // Act

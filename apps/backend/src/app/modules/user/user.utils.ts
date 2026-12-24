@@ -4,6 +4,8 @@ import { UserContactView } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
 import * as SmsErrors from '../../services/postman-sms/postman-sms.errors'
 import { HashingError } from '../../utils/hash'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import * as CoreErrors from '../core/core.errors'
 import { ErrorResponseData } from '../core/core.types'
 
@@ -11,6 +13,8 @@ import * as UserErrors from './user.errors'
 import { UserWithContactNumber } from './user.types'
 
 const logger = createLoggerWithLabel(module)
+const UNEXPECTED_ERROR_MESSAGE = 'Something went wrong. Please try again.'
+
 /**
  * Handler to map ApplicationErrors to their correct status code and error
  * messages.
@@ -35,11 +39,17 @@ export const mapRouteError = (
         errorMessage: error.message,
       }
     case HashingError:
-    case CoreErrors.DatabaseError:
+    case CoreErrors.DatabaseError: {
+      const errorMessage = coreErrorMessage ?? error.message
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        errorMessage,
+        errorMessageKey:
+          errorMessage === UNEXPECTED_ERROR_MESSAGE
+            ? i18nKey(ErrorPrefix.User, 'unexpected')
+            : undefined,
       }
+    }
     default:
       logger.error({
         message: 'Unknown route error observed',
@@ -51,8 +61,19 @@ export const mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: UNEXPECTED_ERROR_MESSAGE,
+        errorMessageKey: i18nKey(ErrorPrefix.User, 'unexpected'),
       }
+  }
+}
+
+export const mapContactErrorResponse = (error: CoreErrors.ApplicationError) => {
+  const mappedError = mapRouteError(error)
+  return {
+    statusCode: mappedError.statusCode,
+    body: mappedError.errorMessageKey
+      ? buildErrorDto(mappedError)
+      : mappedError.errorMessage,
   }
 }
 

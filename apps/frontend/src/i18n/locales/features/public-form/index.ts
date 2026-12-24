@@ -10,6 +10,14 @@ export interface PublicForm {
     deleted: string
     private: string
     unknown: string
+    feedback: {
+      deleted: string
+      notFound: string
+    }
+    issue: {
+      deleted: string
+      notFound: string
+    }
     auth: {
       notFound: string
       noEsrvcId: string
@@ -26,6 +34,8 @@ export interface PublicForm {
       invalidNumber: string
       mailSend: string
       outdatedForm: string
+      formPrivate: string
+      formDeleted: string
     }
     submission: {
       saveFailed: string

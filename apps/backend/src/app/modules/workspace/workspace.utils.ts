@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import {
   ApplicationError,
   DatabaseConflictError,
@@ -16,6 +17,7 @@ import {
 } from './workspace.errors'
 
 const logger = createLoggerWithLabel(module)
+const UNEXPECTED_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
 export const mapRouteError = (
   error: ApplicationError,
@@ -28,6 +30,10 @@ export const mapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage,
+        errorMessageKey:
+          errorMessage === UNEXPECTED_ERROR_MESSAGE
+            ? i18nKey(ErrorPrefix.Workspace, 'unexpected')
+            : undefined,
       }
     case DatabaseValidationError:
       return {
@@ -65,7 +71,8 @@ export const mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
+        errorMessage: UNEXPECTED_ERROR_MESSAGE,
+        errorMessageKey: i18nKey(ErrorPrefix.Workspace, 'unexpected'),
       }
   }
 }
