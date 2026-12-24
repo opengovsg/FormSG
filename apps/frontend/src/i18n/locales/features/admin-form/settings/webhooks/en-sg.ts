@@ -64,6 +64,9 @@ export const enSG = {
       title: 'Disconnect from "{database}"?',
       description:
         'New responses will no longer appear in Tables. Rows that are already there will stay, and all responses are still in FormSG.',
+      stillFillsIn: 'The form will still fill in answers from Tables.',
+      stillFillsInWithoutUpdating:
+        'The form will still fill in answers from Tables, but responses will no longer update rows.',
     },
     disconnectSuccess: 'The form has been disconnected from Tables.',
     disconnectError: "Couldn't disconnect the form. Please try again.",
@@ -153,6 +156,7 @@ export const enSG = {
       title: 'Stop filling in answers from Tables?',
       description:
         'Respondents will answer every question themselves. Your table and the responses you already have stay as they are.',
+      addsRows: 'New responses will add new rows.',
     },
     removeSuccess: 'The form no longer fills in answers from Tables.',
     removeError: "Couldn't remove this. Please try again.",

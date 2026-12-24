@@ -3,9 +3,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { TablesConnectionDto, TablesOnSubmit } from 'formsg-shared/types'
+
 import {
+  MOCK_TABLES_CONNECTIONS,
   MOCK_TABLES_PREFILLS,
   MOCK_TABLES_QUESTIONS,
+  tablesConnectionHandlers,
   tablesPrefillHandlers,
 } from '~/mocks/msw/handlers/admin-form'
 
@@ -264,6 +268,93 @@ describe('TablesPrefillSection', () => {
     ])
     const section = await findSection()
     await waitFor(() => expect(section).toHaveFocus())
+  })
+
+  describe('what it says before it is removed', () => {
+    const ALWAYS =
+      'Respondents will answer every question themselves. Your table and the responses you already have stay as they are.'
+    const ADDS_ROWS = ' New responses will add new rows.'
+    const { setUp } = MOCK_TABLES_PREFILLS
+    const { connected, disconnected, none } = MOCK_TABLES_CONNECTIONS
+    const withConnection = (
+      onSubmit: TablesOnSubmit,
+      ...connection: ReturnType<typeof http.get>[]
+    ) =>
+      withRequests(
+        'SetUp',
+        ...tablesPrefillHandlers({
+          prefill: { ...setUp, prefill: { ...setUp.prefill, onSubmit } },
+        }),
+        ...connection,
+      )
+    const readDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+      await press(user, await screen.findByRole('button', { name: 'Remove' }))
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Stop filling in answers from Tables?',
+      })
+      return within(dialog).getByText(/^Respondents will/).textContent
+    }
+
+    it.each<[string, TablesOnSubmit, TablesConnectionDto, string]>([
+      ['rows are updated', 'update', connected, ADDS_ROWS],
+      ['rows are only added', 'add', connected, ''],
+      ['the form is not connected', 'update', none, ''],
+      ['the form was disconnected', 'update', disconnected, ''],
+      [
+        'the form takes payments',
+        'update',
+        { ...connected, takesPayments: true },
+        '',
+      ],
+    ])('when %s', async (_, onSubmit, connection, more) => {
+      const user = userEvent.setup()
+      const Case = withConnection(
+        onSubmit,
+        ...tablesConnectionHandlers({ connection }),
+      )
+      render(<Case />)
+      await within(
+        await screen.findByRole('region', { name: 'Tables' }),
+      ).findByRole(connection.status === 'connected' ? 'button' : 'link')
+
+      expect(await readDialog(user)).toBe(ALWAYS + more)
+    })
+
+    it('when it is not known yet whether the form is connected', async () => {
+      const user = userEvent.setup()
+      const Case = withConnection(
+        'update',
+        ...tablesConnectionHandlers({
+          connection: connected,
+          delay: 'infinite',
+        }),
+      )
+      render(<Case />)
+
+      expect(await readDialog(user)).toBe(ALWAYS)
+    })
+
+    it('when it could not be read again whether the form is connected', async () => {
+      const user = userEvent.setup()
+      let isDown = false
+      const Case = withConnection(
+        'update',
+        http.get('/api/v3/admin/forms/:formId/tables', () =>
+          isDown
+            ? HttpResponse.json({}, { status: 404 })
+            : HttpResponse.json(connected),
+        ),
+      )
+      render(<Case />)
+      await screen.findByRole('button', { name: 'Disconnect' })
+      isDown = true
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull(),
+      )
+
+      expect(await readDialog(user)).toBe(ALWAYS)
+    })
   })
 
   it.each<[keyof typeof composed, RegExp, string[]]>([
