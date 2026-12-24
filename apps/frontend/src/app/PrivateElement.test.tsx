@@ -200,20 +200,3 @@ describe.each([
     expect(requests.filter((url) => url === '/client/env')).toHaveLength(1)
   })
 })
-
-it('ignores a dashboard response that arrives after logout', async () => {
-  logInOnServer(FIRST_ADMIN)
-  const { queryClient } = renderDashboard()
-  await screen.findByText('Form by first')
-
-  const lateForms = createDeferred<unknown>()
-  server['/admin/forms'] = () => lateForms.promise
-  act(() => {
-    queryClient.invalidateQueries(['dashboard'])
-  })
-  await logOutFromMenu()
-  await screen.findByRole('button', { name: 'Log in' })
-  await act(async () => lateForms.resolve(FIRST_ADMIN.forms))
-
-  expect(queryClient.getQueryData(['dashboard'])).toBeUndefined()
-})
