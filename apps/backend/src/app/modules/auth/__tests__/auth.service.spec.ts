@@ -17,6 +17,7 @@ import {
   PrivateFormError,
 } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
+import * as HotFormCache from '../../form/hot-form-cache'
 import { InvalidDomainError, InvalidOtpError } from '../auth.errors'
 import * as AuthService from '../auth.service'
 
@@ -335,6 +336,52 @@ describe('auth.service', () => {
   })
 
   describe('getFormIfPublic', () => {
+    afterEach(() => HotFormCache.clear())
+
+    it('should serve a hot form from the cache after the first read', async () => {
+      // Arrange
+      const mockFormId = new ObjectId()
+      const hotForm = {
+        _id: mockFormId,
+        title: 'hot form',
+        shouldCache: true,
+      } as IPopulatedForm
+      MockFormService.retrieveFullFormById.mockReturnValueOnce(okAsync(hotForm))
+      MockFormService.isFormPublic
+        .mockReturnValueOnce(ok(true))
+        .mockReturnValueOnce(ok(true))
+
+      // Act
+      await AuthService.getFormIfPublic(mockFormId.toHexString())
+      const actualResult = await AuthService.getFormIfPublic(
+        mockFormId.toHexString(),
+      )
+
+      // Assert
+      expect(actualResult._unsafeUnwrap()).toBe(hotForm)
+      expect(MockFormService.retrieveFullFormById).toHaveBeenCalledTimes(1)
+      expect(MockFormService.isFormPublic).toHaveBeenCalledTimes(2)
+    })
+
+    it('should read a form without shouldCache from the database every time', async () => {
+      // Arrange
+      const mockFormId = new ObjectId()
+      const form = { _id: mockFormId, title: 'some form' } as IPopulatedForm
+      MockFormService.retrieveFullFormById
+        .mockReturnValueOnce(okAsync(form))
+        .mockReturnValueOnce(okAsync(form))
+      MockFormService.isFormPublic
+        .mockReturnValueOnce(ok(true))
+        .mockReturnValueOnce(ok(true))
+
+      // Act
+      await AuthService.getFormIfPublic(mockFormId.toHexString())
+      await AuthService.getFormIfPublic(mockFormId.toHexString())
+
+      // Assert
+      expect(MockFormService.retrieveFullFormById).toHaveBeenCalledTimes(2)
+    })
+
     it('should return populated form when form to retrieve is public', async () => {
       // Arrange
       const mockFormId = new ObjectId()

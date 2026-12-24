@@ -1075,6 +1075,11 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         default: false,
         require: false,
       },
+
+      shouldCache: {
+        type: Boolean,
+        required: false,
+      },
     },
     formSchemaOptions,
   )
