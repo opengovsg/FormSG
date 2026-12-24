@@ -10,7 +10,6 @@ import { MB } from 'formsg-shared/constants/file'
 import { AttachmentSize } from 'formsg-shared/types/field'
 import { VALID_EXTENSIONS } from 'formsg-shared/utils/file-validation'
 
-import { REQUIRED_ERROR } from '~constants/validation'
 import fileArrayBuffer from '~utils/fileArrayBuffer'
 
 import {
@@ -64,7 +63,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(REQUIRED_ERROR)
+    const error = screen.getByText('This field is required')
     expect(error).not.toBeNull()
   })
 
@@ -92,7 +91,7 @@ describe('validation required', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*chuck/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })
@@ -141,7 +140,7 @@ describe('validation optional', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*rick/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })
@@ -582,7 +581,7 @@ describe('attachment validation', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*lyrics/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })

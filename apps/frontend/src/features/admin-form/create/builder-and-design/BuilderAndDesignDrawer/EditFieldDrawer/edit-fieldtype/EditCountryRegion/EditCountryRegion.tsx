@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormControl } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
 import { CountryRegionFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -64,13 +63,12 @@ export const EditCountryRegion = ({
 
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditCountryRegionInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditCountryRegionInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>

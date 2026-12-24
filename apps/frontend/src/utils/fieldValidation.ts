@@ -63,7 +63,6 @@ import { isUenValid } from 'formsg-shared/utils/uen-validation'
 
 import { Fields } from '~/i18n/locales/features/public-form/fields'
 
-import { INVALID_EMAIL_ERROR, REQUIRED_ERROR } from '~constants/validation'
 import {
   AddressCompoundFieldInput,
   CheckboxFieldValues,
@@ -123,8 +122,7 @@ const requiredSingleAnswerValidationFn =
   ) =>
   (value?: SingleAnswerValue) => {
     if (disableRequiredValidation || !schema.required) return true
-    // TODO: migrate REQUIRED_ERROR to point to 'required' instead of 'This field is required'
-    const errorMessage = t ? t('required') : REQUIRED_ERROR
+    const errorMessage = t ? t('required') : 'This field is required'
     return !!value?.trim() || errorMessage
   }
 
@@ -168,24 +166,8 @@ const useBaseVfnFieldValidationRules: ValidationRuleFnEmailAndMobile<
   }, [schema, disableRequiredValidation, t])
 }
 
-// TODO: remove after useBaseValidationRules is used instead. keeping this for backward compatibility. this is being used in 52 other occurences at the moment.
-export const createBaseValidationRules = <
-  TFieldValues extends FieldValues = FieldValues,
-  TFieldName extends Path<TFieldValues> = never,
->(
-  schema: Pick<FieldBase, 'required'>,
-  disableRequiredValidation?: boolean,
-): RegisterOptions<TFieldValues, TFieldName> => {
-  return {
-    validate: requiredSingleAnswerValidationFn(
-      schema,
-      disableRequiredValidation,
-    ),
-  }
-}
-
 // Hook version using i18n
-const useBaseValidationRules = <
+export const useBaseValidationRules = <
   TFieldValues extends FieldValues = FieldValues,
   TFieldName extends Path<TFieldValues> = never,
 >(
@@ -268,7 +250,7 @@ export const useAttachmentValidationRules: ValidationRuleFn<
   return {
     validate: (value?: File | File[] | null) => {
       if (disableRequiredValidation || !schema.required) return true
-      const errorMessage = t ? t('required') : REQUIRED_ERROR
+      const errorMessage = t('required')
       const hasFile = Array.isArray(value) ? value.length > 0 : !!value
       return hasFile || errorMessage
     },
@@ -909,7 +891,7 @@ export const baseEmailValidationFn =
     validationErrorMessages = { domainDisallowed: 'Domain disallowed' },
   }: {
     schema: MinimumFieldValidationProps<EmailFieldBase>
-    t?: TFunction
+    t: TFunction
     validationErrorMessages?: EmailValidationErrorMessages
   }) =>
   (inputValue?: string) => {
@@ -918,8 +900,7 @@ export const baseEmailValidationFn =
     const trimmedInputValue = inputValue.trim()
 
     // Valid email check
-    if (!validator.isEmail(trimmedInputValue))
-      return t ? t('invalidEmail') : INVALID_EMAIL_ERROR
+    if (!validator.isEmail(trimmedInputValue)) return t('invalidEmail')
 
     // Valid domain check (supports exact and wildcard patterns like @*.agency.gov.sg)
     const { allowedEmailDomains } = schema
@@ -947,30 +928,42 @@ export const baseMobileValidationFn =
     return isMobilePhoneNumber(inputValue) || (t('validMobile') as string)
   }
 
-export const createChildrenValidationRules: ValidationRuleFn<
+export const useChildrenValidationRules: ValidationRuleFn<
   ChildrenCompoundFieldBase
 > = (schema, disableRequiredValidation): RegisterOptions => {
-  return {
-    validate: {
-      required: (value: string) => {
-        if (disableRequiredValidation || !schema.required) return true
-        if (!value || !value.trim()) return REQUIRED_ERROR
+  const { t } = useTranslation('translation', {
+    keyPrefix: I18N_KEY_PREFIX,
+  })
+
+  return useMemo(() => {
+    return {
+      validate: {
+        required: (value: string) => {
+          if (disableRequiredValidation || !schema.required) return true
+          if (!value || !value.trim()) return t('required')
+        },
       },
-    },
-  }
+    }
+  }, [schema, disableRequiredValidation, t])
 }
 
-export const createSignatureValidationRules: ValidationRuleFn<
+export const useSignatureValidationRules: ValidationRuleFn<
   SignatureFieldBase
 > = (schema, disableRequiredValidation): RegisterOptions => {
-  return {
-    validate: {
-      required: (val?: SignatureFieldValues) => {
-        if (disableRequiredValidation || !schema.required) return true
-        const strokes = val?.value
-        const hasValidStroke = Array.isArray(strokes) && strokes.length > 0
-        return hasValidStroke ? true : REQUIRED_ERROR
+  const { t } = useTranslation('translation', {
+    keyPrefix: I18N_KEY_PREFIX,
+  })
+
+  return useMemo(() => {
+    return {
+      validate: {
+        required: (val?: SignatureFieldValues) => {
+          if (disableRequiredValidation || !schema.required) return true
+          const strokes = val?.value
+          const hasValidStroke = Array.isArray(strokes) && strokes.length > 0
+          return hasValidStroke ? true : t('required')
+        },
       },
-    },
-  }
+    }
+  }, [schema, disableRequiredValidation, t])
 }

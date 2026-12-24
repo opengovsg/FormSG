@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormControl } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
 import { AddressCompoundFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -44,11 +43,10 @@ export const EditAddress = ({ field }: EditAddressProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditAddressInputs, 'title'>({ required: true }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditAddressInputs,
+    'title'
+  >({ required: true })
   return (
     <CreatePageDrawerContentContainer>
       <FormControl isRequired isReadOnly={isLoading} isInvalid={!!errors.title}>

@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormControl } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
 import { RadioFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -74,13 +74,12 @@ export const EditRadio = ({ field }: EditRadioProps): JSX.Element => {
     mode: 'onBlur',
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditRadioInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditRadioInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const hasRadio = watch('othersRadioButton')
   const optionsValidation = useCallback(

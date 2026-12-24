@@ -1,12 +1,11 @@
 /**
  * @precondition Must have a parent `react-hook-form#FormProvider` component.
  */
-import { useMemo } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
 import { FormColorTheme } from 'formsg-shared/types'
 
-import { createBaseValidationRules } from '~/utils/fieldValidation'
+import { useBaseValidationRules } from '~/utils/fieldValidation'
 
 import YesNo from '~components/Field/YesNo'
 
@@ -24,13 +23,9 @@ export const YesNoField = ({
   colorTheme = FormColorTheme.Blue,
   isHighContrast,
 }: YesNoFieldProps): JSX.Element => {
-  const validationRules = useMemo(
-    () =>
-      createBaseValidationRules<YesNoFieldInput, string>(
-        schema,
-        disableRequiredValidation,
-      ),
-    [schema, disableRequiredValidation],
+  const validationRules = useBaseValidationRules<YesNoFieldInput, string>(
+    schema,
+    disableRequiredValidation,
   )
 
   const { control } = useFormContext<YesNoFieldInput>()

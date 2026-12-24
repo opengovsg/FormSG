@@ -23,7 +23,7 @@ import {
   ACCEPTED_FILETYPES_SPREADSHEET,
   GUIDE_EMAIL_RELIABILITY,
 } from '~constants/links'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import type { ComboboxItem } from '~components/Dropdown/types'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
@@ -142,13 +142,12 @@ export const EditAttachment = ({ field }: EditAttachmentProps): JSX.Element => {
         form?.webhook?.url,
       )
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditAttachmentInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditAttachmentInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const allowedFileTypesValidationRule = useMemo(
     (): RegisterOptions<EditAttachmentInputs, 'allowedFileTypes'> => ({

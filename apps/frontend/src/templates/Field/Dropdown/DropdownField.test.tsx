@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './DropdownField.stories'
 
 const { ValidationOptional, ValidationRequired } = composeStories(stories)
@@ -20,7 +18,7 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
   it('renders success when a valid option is typed', async () => {
@@ -143,6 +141,6 @@ describe('dropdown validation', () => {
     await userEvent.click(submitButton)
 
     // Assert
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 })

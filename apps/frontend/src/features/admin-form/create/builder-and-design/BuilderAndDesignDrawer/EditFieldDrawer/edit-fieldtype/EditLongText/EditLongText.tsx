@@ -9,7 +9,7 @@ import {
   TextSelectedValidation,
 } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -93,13 +93,12 @@ export const EditLongText = ({ field }: EditLongTextProps): JSX.Element => {
 
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditLongTextInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditLongTextInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const watchedSelectedValidation = watch(
     'ValidationOptions.selectedValidation',

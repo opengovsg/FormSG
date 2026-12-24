@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './UenField.stories'
 
 const { ValidationRequired, ValidationOptional } = composeStories(stories)
@@ -34,7 +32,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(REQUIRED_ERROR)
+    const error = screen.getByText('This field is required')
     expect(error).not.toBeNull()
   })
 
@@ -100,7 +98,7 @@ describe('validation optional', () => {
     // Should show success message.
     const success = screen.getByText('You have submitted: 201707903G')
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })

@@ -19,7 +19,6 @@ import isEmail from 'validator/lib/isEmail'
 import { BasicField, SubmitFormIssueBodyDto } from 'formsg-shared/types'
 
 import { ThemeColorScheme } from '~theme/foundations/colours'
-import { INVALID_EMAIL_ERROR, REQUIRED_ERROR } from '~constants/validation'
 import { useIsMobile } from '~hooks/useIsMobile'
 import { useToast } from '~hooks/useToast'
 import Button from '~components/Button'
@@ -47,6 +46,9 @@ export const FormIssueFeedbackModal = ({
   colorScheme,
 }: FormIssueFeedbackProps): JSX.Element | null => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
 
   const modalSize = useBreakpointValue({
     base: 'mobile',
@@ -137,7 +139,7 @@ export const FormIssueFeedbackModal = ({
                 </FormLabel>
                 <Textarea
                   {...register('issue', {
-                    required: REQUIRED_ERROR,
+                    required: tFieldValidation('required'),
                   })}
                 />
                 <FormErrorMessage>
@@ -155,7 +157,9 @@ export const FormIssueFeedbackModal = ({
                   {...register('email', {
                     validate: {
                       validEmail: (value) =>
-                        !value || isEmail(value) || INVALID_EMAIL_ERROR,
+                        !value ||
+                        isEmail(value) ||
+                        tFieldValidation('invalidEmail'),
                     },
                   })}
                 />

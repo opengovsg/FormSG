@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormControl } from '@chakra-ui/react'
 import { extend, pick } from 'lodash'
 
 import { SectionFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -39,13 +38,12 @@ export const EditHeader = ({ field }: EditHeaderProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditHeaderInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditHeaderInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>

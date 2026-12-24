@@ -6,8 +6,6 @@ import { vi } from 'vitest'
 import { enSG as fieldValidationTranslation } from '~/i18n/locales/utils/field-validation/en-sg'
 import { verifyAddress } from '~/services/OneMapService'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './AddressField.stories'
 
 const {
@@ -35,7 +33,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getAllByText(REQUIRED_ERROR)
+    const error = screen.getAllByText('This field is required')
     expect(error).toHaveLength(3)
   })
 

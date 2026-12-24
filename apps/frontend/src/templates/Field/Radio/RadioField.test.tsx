@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import { RADIO_OTHERS_INPUT_KEY } from './constants'
 import * as stories from './RadioField.stories'
 
@@ -22,7 +20,7 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
   it('renders success when valid radio field selected when submitted (without others option)', async () => {
@@ -43,7 +41,7 @@ describe('required field', () => {
     expect(
       screen.getByText(new RegExp(`{"value":"${radioOption}"}`, 'i')),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 
   it('renders success when valid radio field selected when submitted (with others option)', async () => {
@@ -68,7 +66,7 @@ describe('required field', () => {
         ),
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 
@@ -109,7 +107,7 @@ describe('optional field', () => {
         ),
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 

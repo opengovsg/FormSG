@@ -8,6 +8,7 @@ import {
   UseFormReturn,
   useFormState,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import {
   Box,
   Flex,
@@ -30,8 +31,7 @@ import {
 } from 'formsg-shared/types'
 import { formatMyinfoDate } from 'formsg-shared/utils/dates'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-import { createChildrenValidationRules } from '~utils/fieldValidation'
+import { useChildrenValidationRules } from '~utils/fieldValidation'
 import { DatePicker } from '~components/DatePicker'
 import { SingleSelect } from '~components/Dropdown/SingleSelect'
 import { ComboboxItem } from '~components/Dropdown/types'
@@ -188,6 +188,9 @@ const ChildrenBody = ({
   formContext,
   error,
 }: ChildrenBodyProps): JSX.Element => {
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
   const { register, setValue, watch, control } = formContext
 
   const childNamePath = useMemo(
@@ -195,9 +198,9 @@ const ChildrenBody = ({
     [schema._id, currChildBodyIdx],
   )
 
-  const childrenValidationRules = useMemo(
-    () => createChildrenValidationRules(schema, disableRequiredValidation),
-    [schema, disableRequiredValidation],
+  const childrenValidationRules = useChildrenValidationRules(
+    schema,
+    disableRequiredValidation,
   )
 
   const recordIndexPath =
@@ -313,7 +316,9 @@ const ChildrenBody = ({
                 control={control}
                 name={childNamePath}
                 rules={{
-                  required: schema.disabled ? false : REQUIRED_ERROR,
+                  required: schema.disabled
+                    ? false
+                    : tFieldValidation('required'),
                 }}
                 render={({
                   field: { value, onChange, onBlur, ref, ...rest },

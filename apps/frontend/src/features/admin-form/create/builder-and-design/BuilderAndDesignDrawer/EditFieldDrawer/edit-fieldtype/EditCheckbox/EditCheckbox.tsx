@@ -6,7 +6,7 @@ import { extend, isEmpty, pick } from 'lodash'
 
 import { CheckboxFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -99,13 +99,12 @@ export const EditCheckbox = ({ field }: EditCheckboxProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditCheckboxInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditCheckboxInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const watchedInputs = watch()
 

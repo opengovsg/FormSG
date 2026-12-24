@@ -16,7 +16,7 @@ import {
   SIGNATURE_STROKE_THINNING,
 } from 'formsg-shared/utils/signature'
 
-import { createSignatureValidationRules } from '~utils/fieldValidation'
+import { useSignatureValidationRules } from '~utils/fieldValidation'
 import Button from '~components/Button'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -343,9 +343,9 @@ export const SignatureField = ({
   const { control } = useFormContext<SignatureFieldInput>()
   const { isSubmitting, isValid, errors } = useFormState<SignatureFieldInput>()
 
-  const signatureValidationRules = useMemo(
-    () => createSignatureValidationRules(schema, disableRequiredValidation),
-    [schema, disableRequiredValidation],
+  const signatureValidationRules = useSignatureValidationRules(
+    schema,
+    disableRequiredValidation,
   )
 
   return (

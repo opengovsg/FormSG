@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useMutation } from 'react-query'
@@ -10,7 +10,7 @@ import { MB } from 'formsg-shared/constants/file'
 import { ImageFieldBase } from 'formsg-shared/types/field'
 
 import { useToast } from '~hooks/useToast'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { uploadImage } from '~services/FileHandlerService'
 import {
   getByteFileSize,
@@ -140,13 +140,12 @@ export const EditImage = ({ field }: EditImageProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditImageInputs, 'description'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditImageInputs,
+    'description'
+  >({
+    required: true,
+  })
 
   // Required to override original updateField function due to possible errors
   // from the generation of presigned urls.
