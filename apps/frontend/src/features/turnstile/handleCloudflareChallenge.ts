@@ -11,7 +11,9 @@ type ReplayableRequestConfig = AxiosRequestConfig & {
   isChallengeReplay?: boolean
 }
 
-export const checkIsCloudflareChallengeError = (response: AxiosResponse) => {
+export const checkIsCloudflareChallengeError = (
+  response: Pick<AxiosResponse, 'status' | 'headers'>,
+) => {
   return (
     response &&
     response.status === 403 &&
@@ -25,10 +27,18 @@ export const checkIsCloudflareChallengeError = (response: AxiosResponse) => {
  * Waits for the user to pass the challenge popup, which is shared by every
  * request waiting at the same time.
  *
- * @throws if the challenge is failed, closed, or cannot load
+ * @param signal stops the wait when aborted
+ * @throws if the challenge is failed, closed, cannot load, or is aborted
  */
-const waitForChallenge = () =>
+const waitForChallenge = (signal?: AbortSignal | null) =>
   new Promise<void>((resolve, reject) => {
+    const rejectAborted = () => reject(signal?.reason)
+    if (signal?.aborted) {
+      rejectAborted()
+      return
+    }
+    signal?.addEventListener('abort', rejectAborted, { once: true })
+
     TurnstileChallengeService.issueChallenge({
       onSuccess: () => resolve(),
       onError: () => reject(new Error(UNSUCCESSFUL_CHALLENGE_MESSAGE)),
@@ -65,4 +75,31 @@ export const handleCloudflareChallengeError = async (error: AxiosError) => {
     isChallengeReplay: true,
   }
   return ApiService.request(requestConfigToReplay)
+}
+
+/**
+ * Native `fetch` for responses axios cannot handle, such as streams. A
+ * challenged request is sent again once the user passes the challenge.
+ *
+ * @throws if the challenge is not passed, or the retry is challenged again
+ */
+export const fetchWithCloudflareChallenge = async (
+  url: string,
+  init: RequestInit,
+): Promise<Response> => {
+  const isChallenged = ({ status, headers }: Response) =>
+    checkIsCloudflareChallengeError({
+      status,
+      headers: Object.fromEntries(headers),
+    })
+
+  const response = await fetch(url, init)
+  if (!isChallenged(response)) return response
+
+  await waitForChallenge(init.signal)
+  const retriedResponse = await fetch(url, init)
+  if (isChallenged(retriedResponse)) {
+    throw new Error(UNSUCCESSFUL_CHALLENGE_MESSAGE)
+  }
+  return retriedResponse
 }
