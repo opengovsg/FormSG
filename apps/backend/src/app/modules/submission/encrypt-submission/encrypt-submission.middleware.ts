@@ -298,12 +298,9 @@ export const validatePaymentSubmission = async (
 
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'The payment settings in this form have been updated. Please refresh and try again.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'payment.settingsUpdated',
-        ),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'payment.settingsUpdated'),
       })
     }
     return PaymentsService.validatePaymentProducts(

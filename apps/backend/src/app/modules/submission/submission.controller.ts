@@ -19,7 +19,6 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
@@ -143,7 +142,7 @@ export const getMetadata: ControllerHandler<
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -279,7 +278,7 @@ export const handleGetEncryptedResponse: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -377,7 +376,7 @@ export const streamEncryptedResponses: ControllerHandler<
     })
 
     const { statusCode, ...errorResponse } = mapRouteError(cursorResult.error)
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   const cursor = cursorResult.value
@@ -502,7 +501,7 @@ export const getS3PresignedPostData: ControllerHandler<
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
       return res.status(statusCode).send({
-        ...buildErrorDto(errorResponse),
+        ...errorResponse,
       })
     })
 }

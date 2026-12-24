@@ -256,9 +256,9 @@ export const mapRouteError: MapRouteError = (error) => {
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
-        errorMessage:
+        message:
           'Submission too large to be saved. Please reduce the size of your submission and try again.',
-        errorMessageKey: i18nKey(
+        messageKey: i18nKey(
           ErrorPrefix.Submission,
           'validation.submissionTooLarge',
         ),
@@ -266,28 +266,21 @@ export const mapRouteError: MapRouteError = (error) => {
     case InvalidFileExtensionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Some files were invalid. Try uploading another file.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'files.invalid'),
+        message: 'Some files were invalid. Try uploading another file.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'files.invalid'),
       }
     case AttachmentTooLargeError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Please keep the size of your attachments under 7MB.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'files.emailSizeExceeded',
-        ),
+        message: 'Please keep the size of your attachments under 7MB.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'files.emailSizeExceeded'),
       }
     case DatabaseConflictError:
     case ConflictError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage:
-          'The form has been updated. Please refresh and submit again.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'validation.formUpdated',
-        ),
+        message: 'The form has been updated. Please refresh and submit again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'validation.formUpdated'),
       }
     case ProcessingError:
     case ValidateFieldError:
@@ -295,9 +288,9 @@ export const mapRouteError: MapRouteError = (error) => {
     case DatabaseValidationError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'There is something wrong with your form submission. Please check your responses and try again. If the problem persists, please refresh the page.',
-        errorMessageKey: i18nKey(
+        messageKey: i18nKey(
           ErrorPrefix.Submission,
           'validation.invalidSubmission',
         ),
@@ -306,85 +299,82 @@ export const mapRouteError: MapRouteError = (error) => {
     case SubmissionHashError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage:
+        message:
           'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
       }
     case MailGenerationError:
     case MailSendError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'sendFailed'),
       }
     case MissingUserError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: 'You must be logged in to perform this action.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginRequired'),
+        message: 'You must be logged in to perform this action.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'loginRequired'),
       }
     case ForbiddenFormError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
-        errorMessage: 'You do not have permission to perform this action.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'forbidden'),
+        message: 'You do not have permission to perform this action.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'forbidden'),
       }
     case FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: "Oops! We can't find the form you're looking for.",
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formNotFound'),
+        message: "Oops! We can't find the form you're looking for.",
+        messageKey: i18nKey(ErrorPrefix.Submission, 'formNotFound'),
       }
     case PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage:
+        message:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
       }
     case FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
-        errorMessage:
+        message:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'formTakenDown'),
       }
     case CaptchaConnectionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'Could not verify captcha. Please submit again in a few minutes.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
       }
     case VerifyCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Captcha was incorrect. Please submit again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.incorrect'),
+        message: 'Captcha was incorrect. Please submit again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'captcha.incorrect'),
       }
     case MissingCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Captcha was missing. Please refresh and submit again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.missing'),
+        message: 'Captcha was missing. Please refresh and submit again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'captcha.missing'),
       }
     case TurnstileConnectionError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage:
+        message:
           'Error connecting to Turnstile server . Please submit again in a few minutes.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'turnstile.connection',
-        ),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'turnstile.connection'),
       }
     case VerifyTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'Incorrect Turnstile parameters. Please refresh and submit again.',
-        errorMessageKey: i18nKey(
+        messageKey: i18nKey(
           ErrorPrefix.Submission,
           'turnstile.incorrectParameters',
         ),
@@ -392,9 +382,9 @@ export const mapRouteError: MapRouteError = (error) => {
     case MissingTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage:
+        message:
           'Missing Turnstile challenge. Please refresh and submit again.',
-        errorMessageKey: i18nKey(
+        messageKey: i18nKey(
           ErrorPrefix.Submission,
           'turnstile.missingChallenge',
         ),
@@ -406,29 +396,27 @@ export const mapRouteError: MapRouteError = (error) => {
     case MyInfoInvalidLoginCookieError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage:
+        message:
           'Something went wrong with your login. Please try logging in and submitting again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
+        messageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
-        errorMessage:
-          'MyInfo verification expired, please refresh and try again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
+        message: 'MyInfo verification expired, please refresh and try again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: 'MyInfo verification failed.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
+        message: 'MyInfo verification failed.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
       }
     case MyInfoHashingError:
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
-        errorMessage:
-          'MyInfo verification unavailable, please try again later.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
+        message: 'MyInfo verification unavailable, please try again later.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
       }
     default:
       logger.error({
@@ -440,8 +428,8 @@ export const mapRouteError: MapRouteError = (error) => {
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please refresh and try again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'refreshAndRetry'),
+        message: 'Something went wrong. Please refresh and try again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'refreshAndRetry'),
       }
   }
 }

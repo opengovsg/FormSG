@@ -9,7 +9,6 @@ import { WorkspaceDto } from 'formsg-shared/types/workspace'
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ControllerHandler } from '../core/core.types'
 
@@ -55,7 +54,7 @@ export const getWorkspaces: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -90,7 +89,7 @@ export const handleCreateWorkspace: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -146,7 +145,7 @@ export const handleUpdateWorkspaceTitle: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -207,7 +206,7 @@ export const deleteWorkspace: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -261,7 +260,7 @@ export const moveFormsToWorkspace: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -298,6 +297,6 @@ export const removeFormsFromWorkspaces: ControllerHandler<
       })
 
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }

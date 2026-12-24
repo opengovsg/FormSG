@@ -23,7 +23,6 @@ import { err } from 'neverthrow'
 import { IPopulatedMultirespondentForm } from '../../../../types'
 import { createLoggerWithLabel } from '../../../config/logger'
 import { isMongoError } from '../../../utils/handle-mongo-error'
-import { buildErrorDto } from '../../../utils/i18n'
 import { createReqMeta, getRequestIp } from '../../../utils/request'
 import { getFormIfPublic } from '../../auth/auth.service'
 import * as BillingService from '../../billing/billing.service'
@@ -121,7 +120,7 @@ export const handleGetPublicForm: ControllerHandler<
     // This is to maintain backwards compatibility with the middleware implementation
     if (error instanceof PrivateFormError) {
       return res.status(statusCode).json({
-        ...buildErrorDto(errorResponse),
+        ...errorResponse,
         // Flag to prevent default 404 subtext ("please check link") from
         // showing.
         isPageFound: true,
@@ -129,7 +128,7 @@ export const handleGetPublicForm: ControllerHandler<
       })
     }
 
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   const form = formResult.value
@@ -470,7 +469,7 @@ export const handleGetPublicFormSampleSubmission: ControllerHandler<
     // This is to maintain backwards compatibility with the middleware implementation
     if (error instanceof PrivateFormError) {
       return res.status(statusCode).json({
-        ...buildErrorDto(errorResponse),
+        ...errorResponse,
         // Flag to prevent default 404 subtext ("please check link") from
         // showing.
         isPageFound: true,
@@ -478,7 +477,7 @@ export const handleGetPublicFormSampleSubmission: ControllerHandler<
       })
     }
 
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   const form = formResult.value
@@ -648,7 +647,7 @@ export const _handleFormAuthRedirect: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapFormAuthError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 

@@ -186,11 +186,11 @@ describe('submission.utils', () => {
       ],
     ])(
       'should include message key for migrated submission error %#',
-      (error, statusCode, errorMessage, key) => {
+      (error, statusCode, message, key) => {
         expect(mapRouteError(error)).toEqual({
           statusCode,
-          errorMessage,
-          errorMessageKey: `features.publicForm.backendErrors.submission.${key}`,
+          message,
+          messageKey: `features.publicForm.backendErrors.submission.${key}`,
         })
       },
     )
@@ -207,9 +207,9 @@ describe('submission.utils', () => {
         mockRes as never,
         {
           statusCode: StatusCodes.BAD_REQUEST,
-          errorMessage: 'Fallback message',
-          errorMessageKey: 'features.publicForm.backendErrors.submission.test',
-          errorMessageParams: { count: 1 },
+          message: 'Fallback message',
+          messageKey: 'features.publicForm.backendErrors.submission.test',
+          messageParams: { count: 1 },
         },
         { spcpSubmissionFailure: true },
       )

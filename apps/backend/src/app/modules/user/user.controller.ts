@@ -27,7 +27,7 @@ import {
   updateUserLastSeenFlagVersion,
   verifyContactOtp,
 } from './user.service'
-import { mapContactErrorResponse, mapRouteError } from './user.utils'
+import { mapRouteError } from './user.utils'
 
 const logger = createLoggerWithLabel(module)
 
@@ -65,8 +65,10 @@ export const _handleContactSendOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const { body, statusCode } = mapContactErrorResponse(error)
-    return res.status(statusCode).json(body)
+    const { statusCode, ...errorResponse } = mapRouteError(error)
+    return res
+      .status(statusCode)
+      .json(errorResponse.messageKey ? errorResponse : errorResponse.message)
   }
 
   // Step 2: No error, send verification OTP to contact.
@@ -86,9 +88,10 @@ export const _handleContactSendOtp: ControllerHandler<
       error: sendOtpResult.error,
     })
 
-    const { body, statusCode } = mapContactErrorResponse(sendOtpResult.error)
-
-    return res.status(statusCode).json(body)
+    const { statusCode, ...errorResponse } = mapRouteError(sendOtpResult.error)
+    return res
+      .status(statusCode)
+      .json(errorResponse.messageKey ? errorResponse : errorResponse.message)
   }
 
   // No errors, successfully sent SMS, return success to client.
@@ -145,8 +148,10 @@ export const _handleContactVerifyOtp: ControllerHandler<
       error,
     })
 
-    const { body, statusCode } = mapContactErrorResponse(error)
-    return res.status(statusCode).json(body)
+    const { statusCode, ...errorResponse } = mapRouteError(error)
+    return res
+      .status(statusCode)
+      .json(errorResponse.messageKey ? errorResponse : errorResponse.message)
   }
 
   // Step 2: Contact and OTP hashes match, update user with new contact.
@@ -159,8 +164,10 @@ export const _handleContactVerifyOtp: ControllerHandler<
       error,
     })
 
-    const { body, statusCode } = mapContactErrorResponse(error)
-    return res.status(statusCode).json(body)
+    const { statusCode, ...errorResponse } = mapRouteError(error)
+    return res
+      .status(statusCode)
+      .json(errorResponse.messageKey ? errorResponse : errorResponse.message)
   }
 
   // No errors, return updated user to client.
@@ -216,8 +223,8 @@ export const handleFetchUser: ControllerHandler = async (req, res) => {
         error,
       })
 
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -256,8 +263,8 @@ export const _handleUpdateUserLastSeenFlagVersion: ControllerHandler<
         error,
       })
 
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json(errorMessage)
+      const { message, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json(message)
     })
 }
 

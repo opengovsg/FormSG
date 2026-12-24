@@ -92,11 +92,11 @@ export const mapRouteError = (
   // The error's own i18n only describes error.message, so skip it when a case
   // returned a different message (e.g. the generic default); a key set by the
   // case itself always wins
-  if (errorResponse.errorMessage !== error.message) return errorResponse
+  if (errorResponse.message !== error.message) return errorResponse
   return {
     ...errorResponse,
-    errorMessageKey: errorResponse.errorMessageKey ?? error.messageKey,
-    errorMessageParams: errorResponse.errorMessageParams ?? error.messageParams,
+    messageKey: errorResponse.messageKey ?? error.messageKey,
+    messageParams: errorResponse.messageParams ?? error.messageParams,
   }
 }
 
@@ -109,35 +109,35 @@ const _mapRouteError = (
     case SavedViewLimitError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage: error.message,
+        message: error.message,
       }
     case InvalidFileTypeError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case CreatePresignedPostError:
     case DeleteFirstWorkflowStepError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case FieldNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
     case FormNotFoundError:
     case LogicNotFoundError:
     case SavedViewNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
     case FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
-        errorMessage: error.message,
+        message: error.message,
       }
     // Conflict rather than forbidden: the admin is allowed to do this, just not
     // while the form is open. Closing it makes the same request succeed.
@@ -145,13 +145,13 @@ const _mapRouteError = (
     case FormChangedWhileEditingError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PrivateFormError:
     case ForbiddenFormError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
-        errorMessage: error.message,
+        message: error.message,
       }
     case EditFieldError:
     case DatabaseValidationError:
@@ -159,83 +159,83 @@ const _mapRouteError = (
     case InvalidCollaboratorError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: error.message,
+        message: error.message,
       }
     case TransferOwnershipError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case MalformedParametersError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case UnsupportedSettingsError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case DatabaseConflictError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage: error.message,
+        message: error.message,
       }
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
-        errorMessage: error.message,
+        message: error.message,
       }
     case DatabaseError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: coreErrorMessage ?? error.message,
+        message: coreErrorMessage ?? error.message,
       }
     case StripeAccountError:
       return {
         statusCode: StatusCodes.BAD_GATEWAY,
-        errorMessage: coreErrorMessage ?? error.message,
+        message: coreErrorMessage ?? error.message,
       }
     case AdminFormInvalidPaymentAmountError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PaymentProductAmountLimitExceededError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case InvalidPaymentAmountError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case ResponseModeError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PaymentChannelNotFoundError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
-        errorMessage: error.message,
+        message: error.message,
       }
     case GoGovAlreadyExistError:
     case GoGovValidationError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case GoGovRequestLimitError:
       return {
         statusCode: StatusCodes.TOO_MANY_REQUESTS,
-        errorMessage: error.message,
+        message: error.message,
       }
     case GoGovBadGatewayError:
       return {
         statusCode: StatusCodes.BAD_GATEWAY,
-        errorMessage: error.message,
+        message: error.message,
       }
     case GoGovError:
     case GoGovServerError:
@@ -248,15 +248,15 @@ const _mapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: error.message,
+        message: error.message,
       }
     case ModelResponseFailureError:
     case ModelResponseInvalidSchemaFormatError:
     case ModelResponseInvalidSyntaxError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Something went wrong. Please try creating fields again.',
-        errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'fields.createFailed'),
+        message: 'Something went wrong. Please try creating fields again.',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'fields.createFailed'),
       }
     default:
       logger.error({
@@ -269,8 +269,8 @@ const _mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: i18nKey(ErrorPrefix.AdminForm, 'unknown'),
+        message: 'Something went wrong. Please try again.',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'unknown'),
       }
   }
 }
