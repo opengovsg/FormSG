@@ -29,6 +29,13 @@ export interface Fields {
     canvasAriaLabel: string
     clear: string
   }
+  children: {
+    ariaDescription: string
+    childAriaLabel: string
+    childLabel: string
+    namePlaceholder: string
+    unsupportedSubfield: string
+  }
   dropdown: {
     placeholder: string
     nothingFound: string

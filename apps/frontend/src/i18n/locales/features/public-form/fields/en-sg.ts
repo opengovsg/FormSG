@@ -31,6 +31,14 @@ export const enSG: Fields = {
     canvasAriaLabel: 'Signature field {id}',
     clear: 'Clear',
   },
+  children: {
+    ariaDescription:
+      "This is a children field. There is 1 child. Each child has multiple fields to fill. You can fill the child by selecting the child's name from the child name dropdown.",
+    childAriaLabel: '{questionNumber}-{title}-child{index}',
+    childLabel: 'Child',
+    namePlaceholder: "Select your child's name",
+    unsupportedSubfield: 'Unsupported child subfield',
+  },
   dropdown: {
     placeholder: 'Select an option',
     nothingFound: 'No matching results',
