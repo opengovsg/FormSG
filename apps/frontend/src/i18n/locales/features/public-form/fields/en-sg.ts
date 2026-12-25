@@ -25,6 +25,12 @@ export const enSG: Fields = {
     heart: '{count, plural, =1 {# heart} other {# hearts}}',
     number: '{count, plural, =1 {# number} other {# numbers}}',
   },
+  signature: {
+    disabled: 'Signatures are disabled for you',
+    placeholder: 'Draw your signature here',
+    canvasAriaLabel: 'Signature field {id}',
+    clear: 'Clear',
+  },
   dropdown: {
     placeholder: 'Select an option',
     nothingFound: 'No matching results',

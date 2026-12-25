@@ -5,6 +5,7 @@ import {
   useFormContext,
   useFormState,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Box, Flex, FormControl, Stack, Text } from '@chakra-ui/react'
 import getStroke from 'perfect-freehand'
 
@@ -54,6 +55,9 @@ const SignatureCanvas = ({
   value,
   onChange,
 }: SignatureCanvasProps) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.fields.signature',
+  })
   const fieldColorScheme = useMemo(
     () => `theme-${colorTheme}` as const,
     [colorTheme],
@@ -64,10 +68,10 @@ const SignatureCanvas = ({
 
   const placeholderString = useMemo(() => {
     if (schema.disabled) {
-      return 'Signatures are disabled for you'
+      return t('disabled')
     }
-    return 'Draw your signature here'
-  }, [schema.disabled])
+    return t('placeholder')
+  }, [schema.disabled, t])
 
   // Future implementations will expand on signature types (text, cryptographic)
   const defaultType = 'draw'
@@ -294,7 +298,7 @@ const SignatureCanvas = ({
                 >
                   <canvas
                     ref={pfCanvasRef}
-                    aria-label={`Signature field ${schema._id}`}
+                    aria-label={t('canvasAriaLabel', { id: schema._id })}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -324,7 +328,7 @@ const SignatureCanvas = ({
                 variant={'clear'}
                 colorScheme={fieldColorScheme}
               >
-                Clear
+                {t('clear')}
               </Button>
             </Flex>
           )}

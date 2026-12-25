@@ -23,6 +23,12 @@ export interface Fields {
     heart: string
     number: string
   }
+  signature: {
+    disabled: string
+    placeholder: string
+    canvasAriaLabel: string
+    clear: string
+  }
   dropdown: {
     placeholder: string
     nothingFound: string
