@@ -100,6 +100,7 @@ export interface Fields {
       ariaLabel: string
       label: string
     }
+    emptyFieldError: string
     emailField: {
       verified: string
       requiresVerification: string

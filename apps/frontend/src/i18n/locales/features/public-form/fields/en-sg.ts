@@ -122,6 +122,7 @@ export const enSG: Fields = {
       ariaLabel: 'Submit OTP for verification',
       label: 'Submit',
     },
+    emptyFieldError: 'Please fill in the field before attempting verification',
     emailField: {
       verified: 'This input field has been successfully verified.',
       requiresVerification:
