@@ -1,4 +1,3 @@
-import Bluebird from 'bluebird'
 import {
   MyInfoAttribute as InternalAttr,
   MyInfoChildData,
@@ -17,6 +16,10 @@ import {
 } from '../../../types'
 import { spcpMyInfoConfig } from '../../config/features/spcp-myinfo.config'
 import { createLoggerWithLabel } from '../../config/logger'
+import {
+  resolveMapValues,
+  resolveObjectValues,
+} from '../../utils/promise-props'
 import { DatabaseError } from '../core/core.errors'
 import { ProcessedFieldResponse } from '../submission/submission.types'
 
@@ -148,7 +151,7 @@ export class MyInfoServiceClass {
       { skipUinFin: !!scope },
     )
     return ResultAsync.fromPromise(
-      Bluebird.props<IHashes>(readOnlyHashPromises),
+      resolveObjectValues<IHashes>(readOnlyHashPromises),
       (error) => {
         logger.error({
           message: 'Failed to hash MyInfo values',
@@ -244,7 +247,7 @@ export class MyInfoServiceClass {
   > {
     const comparisonPromises = compareHashedValues(responses, hashes)
     return ResultAsync.fromPromise(
-      Bluebird.props(comparisonPromises),
+      resolveMapValues(comparisonPromises),
       (error) => {
         logger.error({
           message: 'Error while comparing MyInfo hashes',
