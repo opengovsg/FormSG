@@ -50,11 +50,6 @@ export interface ChildrenCompoundFieldProps extends BaseFieldProps {
   myInfoChildrenBirthRecords?: MyInfoChildData
 }
 
-const ARIA_CHILDREN_DESCRIPTION =
-  `This is a children field. There is 1 child. ` +
-  `Each child has multiple fields to fill. ` +
-  `You can fill the child by selecting the child's name from the child name dropdown.`
-
 /**
  * Compound field for child information.
  * This is "compound" because it can contain multiple subfields.
@@ -72,6 +67,9 @@ export const ChildrenCompoundField = ({
   myInfoChildrenBirthRecords,
   ...fieldContainerProps
 }: ChildrenCompoundFieldProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.fields.children',
+  })
   const childrenInputName = useMemo(
     () => `${schema._id}` as const,
     [schema._id],
@@ -117,7 +115,7 @@ export const ChildrenCompoundField = ({
       errorKey={childrenInputName}
     >
       <VisuallyHidden id={`children-desc-${schema._id}`}>
-        {ARIA_CHILDREN_DESCRIPTION}
+        {t('ariaDescription')}
       </VisuallyHidden>
       <VStack
         spacing={6}
@@ -188,6 +186,9 @@ const ChildrenBody = ({
   formContext,
   error,
 }: ChildrenBodyProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.fields.children',
+  })
   const { t: tFieldValidation } = useTranslation('translation', {
     keyPrefix: 'utils.fieldValidation',
   })
@@ -296,14 +297,18 @@ const ChildrenBody = ({
   )
   return (
     <VStack
-      aria-label={`${schema.questionNumber}-${schema.title}-child${currChildBodyIdx}`}
+      aria-label={t('childAriaLabel', {
+        questionNumber: String(schema.questionNumber),
+        title: schema.title,
+        index: currChildBodyIdx,
+      })}
       role="list"
       spacing={4}
       align="stretch"
       key={field.id}
     >
       <VStack spacing={0} align="stretch">
-        <FormLabel gridArea="formlabel">Child</FormLabel>
+        <FormLabel gridArea="formlabel">{t('childLabel')}</FormLabel>
         <Flex align="stretch" alignItems="stretch" justify="space-between">
           <Box flexGrow={10}>
             <FormControl
@@ -320,13 +325,11 @@ const ChildrenBody = ({
                     ? false
                     : tFieldValidation('required'),
                 }}
-                render={({
-                  field: { value, onChange, onBlur, ref, ...rest },
-                }) => (
+                render={({ field: { value, onChange, name } }) => (
                   <SingleSelect
-                    {...rest}
+                    name={name}
                     placeholder={
-                      schema.disabled ? undefined : "Select your child's name"
+                      schema.disabled ? undefined : t('namePlaceholder')
                     }
                     colorScheme={`theme-${colorTheme}`}
                     items={childNameItems}
@@ -425,11 +428,10 @@ const ChildrenBody = ({
                     control={control}
                     name={fieldPath}
                     rules={childrenValidationRules}
-                    render={({
-                      field: { value, onChange, onBlur, ...rest },
-                    }) => (
+                    render={({ field: { value, onChange, name, ref } }) => (
                       <SingleSelect
-                        {...rest}
+                        ref={ref}
+                        name={name}
                         value={value as unknown as string}
                         items={
                           MYINFO_ATTRIBUTE_MAP[subField]
@@ -477,7 +479,7 @@ const ChildrenBody = ({
               )
             }
             default:
-              return <div>Unsupported child subfield</div>
+              return <div>{t('unsupportedSubfield')}</div>
           }
         })}
     </VStack>
