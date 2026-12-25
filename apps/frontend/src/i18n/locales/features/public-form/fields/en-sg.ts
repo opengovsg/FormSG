@@ -54,6 +54,8 @@ export const enSG: Fields = {
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
+    ariaLabelFileAttached: 'File attached: {name} with file size of {size}',
+    ariaLabelDownloadFile: 'Click to download file',
     error: {
       fileEmpty:
         'You have uploaded an empty file, please upload a valid attachment',

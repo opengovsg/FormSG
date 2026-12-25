@@ -54,6 +54,8 @@ export interface Fields {
     fileConstraintsText: string
     ariaLabelRemove: string
     ariaLabelReplace: string
+    ariaLabelFileAttached: string
+    ariaLabelDownloadFile: string
     error: {
       fileEmpty: string
       fileTooLarge: string
