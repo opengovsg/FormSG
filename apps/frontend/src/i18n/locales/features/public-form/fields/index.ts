@@ -10,6 +10,12 @@ export interface Fields {
     buildingNameLabel: string
     unitNumberLabel: string
     levelNumberPlaceholder: string
+    ariaLabelPostalCode: string
+    ariaLabelBlockNumber: string
+    ariaLabelStreetName: string
+    ariaLabelBuildingName: string
+    ariaLabelLevelNumber: string
+    ariaLabelUnitNumber: string
   }
   yesNo: {
     yes: string

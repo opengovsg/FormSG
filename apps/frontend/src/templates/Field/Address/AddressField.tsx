@@ -176,7 +176,10 @@ export const AddressCompoundField = ({
                 >
                   <Input
                     {...field}
-                    aria-label={`${schema.questionNumber}. Postal Code`}
+                    aria-label={tAddress(
+                      'features.publicForm.components.fields.address.ariaLabelPostalCode',
+                      { questionNumber: schema.questionNumber },
+                    )}
                     placeholder={
                       schema.disabled
                         ? undefined
@@ -229,7 +232,10 @@ export const AddressCompoundField = ({
             <Stack direction="column" gap={0.5} marginBottom="1.5rem">
               <Input
                 {...field}
-                aria-label={`${schema.questionNumber}. Block Number`}
+                aria-label={tAddress(
+                  'features.publicForm.components.fields.address.ariaLabelBlockNumber',
+                  { questionNumber: schema.questionNumber },
+                )}
                 placeholder={
                   schema.disabled
                     ? undefined
@@ -268,7 +274,10 @@ export const AddressCompoundField = ({
             <Box marginBottom="1.5rem">
               <Input
                 {...field}
-                aria-label={`${schema.questionNumber}. Street name`}
+                aria-label={tAddress(
+                  'features.publicForm.components.fields.address.ariaLabelStreetName',
+                  { questionNumber: schema.questionNumber },
+                )}
                 placeholder={
                   schema.disabled
                     ? undefined
@@ -310,7 +319,10 @@ export const AddressCompoundField = ({
             <Box marginBottom="1.5rem">
               <Input
                 {...field}
-                aria-label={`${schema.questionNumber}. Building name`}
+                aria-label={tAddress(
+                  'features.publicForm.components.fields.address.ariaLabelBuildingName',
+                  { questionNumber: schema.questionNumber },
+                )}
                 isHighContrast={isHighContrast}
                 onInput={(e: React.FormEvent<HTMLInputElement>) => {
                   const value = e.currentTarget.value
@@ -344,7 +356,10 @@ export const AddressCompoundField = ({
               <Stack direction="column" gap={0.5}>
                 <Input
                   {...field}
-                  aria-label={`${schema.questionNumber}. Level number`}
+                  aria-label={tAddress(
+                    'features.publicForm.components.fields.address.ariaLabelLevelNumber',
+                    { questionNumber: schema.questionNumber },
+                  )}
                   placeholder={
                     schema.disabled
                       ? undefined
@@ -377,7 +392,10 @@ export const AddressCompoundField = ({
               <Stack direction="column" gap={0.5}>
                 <Input
                   {...field}
-                  aria-label={`${schema.questionNumber}. Unit Number`}
+                  aria-label={tAddress(
+                    'features.publicForm.components.fields.address.ariaLabelUnitNumber',
+                    { questionNumber: schema.questionNumber },
+                  )}
                   placeholder={
                     schema.disabled
                       ? undefined

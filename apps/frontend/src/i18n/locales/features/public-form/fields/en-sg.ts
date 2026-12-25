@@ -12,6 +12,12 @@ export const enSG: Fields = {
     buildingNameLabel: 'Building name',
     unitNumberLabel: 'Unit number',
     levelNumberPlaceholder: 'Level number',
+    ariaLabelPostalCode: '{questionNumber}. Postal Code',
+    ariaLabelBlockNumber: '{questionNumber}. Block Number',
+    ariaLabelStreetName: '{questionNumber}. Street name',
+    ariaLabelBuildingName: '{questionNumber}. Building name',
+    ariaLabelLevelNumber: '{questionNumber}. Level number',
+    ariaLabelUnitNumber: '{questionNumber}. Unit Number',
   },
   yesNo: {
     yes: 'Yes',
