@@ -10,6 +10,12 @@ export interface Fields {
     buildingNameLabel: string
     unitNumberLabel: string
     levelNumberPlaceholder: string
+    ariaLabelPostalCode: string
+    ariaLabelBlockNumber: string
+    ariaLabelStreetName: string
+    ariaLabelBuildingName: string
+    ariaLabelLevelNumber: string
+    ariaLabelUnitNumber: string
   }
   yesNo: {
     yes: string
@@ -48,6 +54,8 @@ export interface Fields {
     fileConstraintsText: string
     ariaLabelRemove: string
     ariaLabelReplace: string
+    ariaLabelFileAttached: string
+    ariaLabelDownloadFile: string
     error: {
       fileEmpty: string
       fileTooLarge: string
@@ -102,6 +110,13 @@ export interface Fields {
   respondentEmail: {
     title: string
     info: string
+  }
+  image: {
+    notDisplayed: string
+  }
+  phoneNumber: {
+    countrySelector: string
+    onlyCountryNumbers: string
   }
 }
 

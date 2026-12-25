@@ -12,6 +12,12 @@ export const enSG: Fields = {
     buildingNameLabel: 'Building name',
     unitNumberLabel: 'Unit number',
     levelNumberPlaceholder: 'Level number',
+    ariaLabelPostalCode: '{questionNumber}. Postal Code',
+    ariaLabelBlockNumber: '{questionNumber}. Block Number',
+    ariaLabelStreetName: '{questionNumber}. Street name',
+    ariaLabelBuildingName: '{questionNumber}. Building name',
+    ariaLabelLevelNumber: '{questionNumber}. Level number',
+    ariaLabelUnitNumber: '{questionNumber}. Unit Number',
   },
   yesNo: {
     yes: 'Yes',
@@ -48,6 +54,8 @@ export const enSG: Fields = {
     fileConstraintsText: 'Files should not be more than 10 pages long.',
     ariaLabelRemove: 'Remove {fileName}',
     ariaLabelReplace: 'Click to replace file',
+    ariaLabelFileAttached: 'File attached: {name} with file size of {size}',
+    ariaLabelDownloadFile: 'Click to download file',
     error: {
       fileEmpty:
         'You have uploaded an empty file, please upload a valid attachment',
@@ -125,5 +133,12 @@ export const enSG: Fields = {
   respondentEmail: {
     title: 'Send the following emails a copy of my responses upon submission',
     info: 'Separate multiple email addresses with a comma',
+  },
+  image: {
+    notDisplayed: 'This image could not be displayed',
+  },
+  phoneNumber: {
+    countrySelector: 'Country selector',
+    onlyCountryNumbers: 'Only {country} numbers are allowed',
   },
 }

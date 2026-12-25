@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   forwardRef,
   Icon,
@@ -24,6 +25,7 @@ export const SingleCountryPhoneNumberInput = forwardRef<
     country,
   } = usePhoneNumberInput()
 
+  const { t } = useTranslation()
   const styles = useMultiStyleConfig('SingleCountryPhoneNumberInput', props)
 
   return (
@@ -48,7 +50,10 @@ export const SingleCountryPhoneNumberInput = forwardRef<
           // See https://chakra-ui.com/docs/media-and-icons/icon#fallback-icon.
           as={Flags[country]}
           role="img"
-          aria-label={`Only ${country} numbers are allowed`}
+          aria-label={t(
+            'features.publicForm.components.fields.phoneNumber.onlyCountryNumbers',
+            { country },
+          )}
           __css={styles.icon}
         />
       </InputRightElement>
