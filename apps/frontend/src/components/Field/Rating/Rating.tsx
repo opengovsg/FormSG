@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Flex,
   forwardRef,
@@ -89,6 +90,8 @@ export const Rating = forwardRef<RatingProps, 'input'>(
     },
     ref,
   ) => {
+    const { t } = useTranslation()
+
     /**
      * Process given value and prevents invalid numbers from being used.
      * @param val the number to process
@@ -183,7 +186,9 @@ export const Rating = forwardRef<RatingProps, 'input'>(
           </Flex>
           {currentValue && variant !== 'number' && (
             <Text color="secondary.700" textStyle="subhead-2">
-              {currentValue} selected
+              {t('features.publicForm.components.fields.rating.selected', {
+                currentValue,
+              })}
             </Text>
           )}
         </Stack>

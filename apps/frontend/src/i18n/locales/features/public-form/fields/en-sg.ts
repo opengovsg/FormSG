@@ -16,14 +16,23 @@ export const enSG: Fields = {
   yesNo: {
     yes: 'Yes',
     no: 'No',
+    optionSelected: '{title} {label} option, selected',
+    optionUnselected: '{title} {label} option, unselected',
   },
   option: {
     others: 'Others',
+    otherInvalidInputError: 'Please specify a value for the "others" option',
+    othersResponseAriaLabel: '"Other" response',
+  },
+  checkbox: {
+    iconChecked: 'Checkbox icon, checked',
+    iconUnchecked: 'Checkbox icon, unchecked',
   },
   rating: {
     star: '{count, plural, =1 {# star} other {# stars}}',
     heart: '{count, plural, =1 {# heart} other {# hearts}}',
     number: '{count, plural, =1 {# number} other {# numbers}}',
+    selected: '{currentValue} selected',
   },
   dropdown: {
     placeholder: 'Select an option',
