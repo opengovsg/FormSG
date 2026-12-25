@@ -58,7 +58,6 @@ jobs:
             apps/backend/dist
             packages/shared/dist
             packages/sdk/dist
-            services/virus-scanner/build
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-playwright-${{ github.sha }}
   test:
@@ -103,7 +102,6 @@ jobs:
             apps/backend/dist
             packages/shared/dist
             packages/sdk/dist
-            services/virus-scanner/build
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-playwright-${{ github.sha }}
           fail-on-cache-miss: true

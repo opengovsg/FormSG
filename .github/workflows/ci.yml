@@ -108,7 +108,6 @@ jobs:
             apps/backend/dist
             packages/shared/dist
             packages/sdk/dist
-            services/virus-scanner/build
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-${{ github.sha }}
 
@@ -146,7 +145,6 @@ jobs:
             apps/backend/dist
             packages/shared/dist
             packages/sdk/dist
-            services/virus-scanner/build
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-${{ github.sha }}
           fail-on-cache-miss: true
@@ -237,7 +235,6 @@ jobs:
             apps/backend/dist
             packages/shared/dist
             packages/sdk/dist
-            services/virus-scanner/build
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-${{ github.sha }}
           fail-on-cache-miss: true

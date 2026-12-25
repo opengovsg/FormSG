@@ -107,7 +107,6 @@ This command runs:
 
 - backend server
 - frontend server
-- emulated serverless ClamAV (legacy) virus scanner function
 - emulated serverless GuardDuty virus scanner function
 - emulated serverless pdf generation function
 
@@ -127,7 +126,7 @@ docker compose up
 # PDF generation function (only needed if you're using features requiring PDF generation, eg, payment invoice/auto-reply PDF)
 pnpm dev:pdf-gen
 
-# Virus scanners - run both (only needed if you're uploading attachments)
+# Virus scanner (only needed if you're uploading attachments)
 pnpm dev:virus-scanner-guardduty
 ```
 
