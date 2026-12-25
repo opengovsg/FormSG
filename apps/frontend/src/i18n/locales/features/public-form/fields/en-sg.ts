@@ -19,6 +19,8 @@ export const enSG: Fields = {
   },
   option: {
     others: 'Others',
+    otherInvalidInputError: 'Please specify a value for the "others" option',
+    othersResponseAriaLabel: '"Other" response',
   },
   rating: {
     star: '{count, plural, =1 {# star} other {# stars}}',

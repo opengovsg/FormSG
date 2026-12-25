@@ -17,6 +17,8 @@ export interface Fields {
   }
   option: {
     others: string
+    otherInvalidInputError: string
+    othersResponseAriaLabel: string
   }
   rating: {
     star: string
