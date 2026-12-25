@@ -1,4 +1,4 @@
-import { resolveMapValues, resolveObjectValues } from '../promise-props'
+import { resolveObjectValues } from '../promise-props'
 
 const resolveAfter = <T>(value: T, ms: number) =>
   new Promise<T>((resolve) => setTimeout(() => resolve(value), ms))
@@ -26,39 +26,6 @@ describe('promise-props', () => {
           ok: Promise.resolve(1),
           bad: Promise.reject(error),
         }),
-      ).rejects.toBe(error)
-    })
-  })
-
-  describe('resolveMapValues', () => {
-    it('should return a Map with the same keys in the same order', async () => {
-      const result = await resolveMapValues(
-        new Map([
-          ['slow', resolveAfter(true, 10)],
-          ['fast', Promise.resolve(false)],
-        ]),
-      )
-
-      expect(Array.from(result)).toEqual([
-        ['slow', true],
-        ['fast', false],
-      ])
-    })
-
-    it('should return an empty Map when given one', async () => {
-      await expect(resolveMapValues(new Map())).resolves.toEqual(new Map())
-    })
-
-    it('should reject with the original error when a promise rejects', async () => {
-      const error = new Error('failed')
-
-      await expect(
-        resolveMapValues(
-          new Map([
-            ['ok', Promise.resolve(1)],
-            ['bad', Promise.reject(error)],
-          ]),
-        ),
       ).rejects.toBe(error)
     })
   })

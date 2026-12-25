@@ -25,10 +25,7 @@ export type VisibleMyInfoResponse = ProcessedFieldResponse & {
   answer: string
 }
 
-export type MyInfoComparePromises = Map<
-  string | MyInfoChildKey,
-  Promise<boolean>
->
+export type MyInfoComparePromises = Record<MyInfoKey, Promise<boolean>>
 
 export type MyInfoLoginCookiePayload = {
   uinFin: string

@@ -16,10 +16,7 @@ import {
 } from '../../../types'
 import { spcpMyInfoConfig } from '../../config/features/spcp-myinfo.config'
 import { createLoggerWithLabel } from '../../config/logger'
-import {
-  resolveMapValues,
-  resolveObjectValues,
-} from '../../utils/promise-props'
+import { resolveObjectValues } from '../../utils/promise-props'
 import { DatabaseError } from '../core/core.errors'
 import { ProcessedFieldResponse } from '../submission/submission.types'
 
@@ -247,7 +244,7 @@ export class MyInfoServiceClass {
   > {
     const comparisonPromises = compareHashedValues(responses, hashes)
     return ResultAsync.fromPromise(
-      resolveMapValues(comparisonPromises),
+      resolveObjectValues<Record<MyInfoKey, boolean>>(comparisonPromises),
       (error) => {
         logger.error({
           message: 'Error while comparing MyInfo hashes',
@@ -259,10 +256,10 @@ export class MyInfoServiceClass {
         return new MyInfoHashingError()
       },
     ).andThen((comparisonResults) => {
-      const comparedFieldIds = Array.from(comparisonResults.keys())
+      const comparedFieldIds = Object.keys(comparisonResults)
       // All outcomes should be true
       const failedFieldIds = comparedFieldIds.filter(
-        (attr) => !comparisonResults.get(attr),
+        (attr) => !comparisonResults[attr],
       )
       if (failedFieldIds.length > 0) {
         logger.error({
