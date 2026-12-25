@@ -111,6 +111,9 @@ export interface Fields {
     title: string
     info: string
   }
+  image: {
+    notDisplayed: string
+  }
 }
 
 export * from './en-sg'

@@ -134,4 +134,7 @@ export const enSG: Fields = {
     title: 'Send the following emails a copy of my responses upon submission',
     info: 'Separate multiple email addresses with a comma',
   },
+  image: {
+    notDisplayed: 'This image could not be displayed',
+  },
 }

@@ -21,7 +21,7 @@ export interface ImageFieldProps extends BaseFieldProps {
  * @precondition Must have a parent `react-hook-form#FormProvider` component.
  */
 export const ImageField = ({ schema }: ImageFieldProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const [fallbackType, setFallbackType] = useState<'loading' | 'error'>(
     'loading',
   )
@@ -48,13 +48,21 @@ export const ImageField = ({ schema }: ImageFieldProps): JSX.Element => {
 
   const fallback = useMemo(() => {
     if (!schema.url) {
-      return <InvalidImage message="Image not provided" />
+      return (
+        <InvalidImage message={t('features.common.errors.image.notProvided')} />
+      )
     }
     if (fallbackType === 'error') {
-      return <InvalidImage message="This image could not be displayed" />
+      return (
+        <InvalidImage
+          message={t(
+            'features.publicForm.components.fields.image.notDisplayed',
+          )}
+        />
+      )
     }
     return <Skeleton height="10rem" />
-  }, [fallbackType, schema.url])
+  }, [fallbackType, schema.url, t])
 
   const description = getValueInSelectedLanguage({
     defaultValue: schema.description,
