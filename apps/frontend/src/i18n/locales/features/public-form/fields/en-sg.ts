@@ -117,6 +117,7 @@ export const enSG: Fields = {
     },
     resend: {
       label: 'Resend OTP',
+      countdownLabel: 'Resend OTP<countdown> in {timer}s</countdown>',
     },
     submit: {
       ariaLabel: 'Submit OTP for verification',

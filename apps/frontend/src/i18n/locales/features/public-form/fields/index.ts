@@ -95,6 +95,7 @@ export interface Fields {
     }
     resend: {
       label: string
+      countdownLabel: string
     }
     submit: {
       ariaLabel: string
