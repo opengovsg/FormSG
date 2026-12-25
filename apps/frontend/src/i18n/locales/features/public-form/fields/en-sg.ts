@@ -92,6 +92,12 @@ export const enSG: Fields = {
         verify: 'Verify',
         verified: 'Verified',
       },
+      ariaLabel: {
+        verifyEmail: 'Verify email address',
+        verifiedEmail: 'Given email address is verified',
+        verifyMobile: 'Verify mobile number',
+        verifiedMobile: 'Given mobile number is verified',
+      },
     },
     modal: {
       email: {

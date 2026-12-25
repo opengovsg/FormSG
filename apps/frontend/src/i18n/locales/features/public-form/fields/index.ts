@@ -72,6 +72,12 @@ export interface Fields {
         verify: string
         verified: string
       }
+      ariaLabel: {
+        verifyEmail: string
+        verifiedEmail: string
+        verifyMobile: string
+        verifiedMobile: string
+      }
     }
     modal: {
       email: {
