@@ -92,6 +92,12 @@ export const enSG: Fields = {
         verify: 'Verify',
         verified: 'Verified',
       },
+      ariaLabel: {
+        verifyEmail: 'Verify email address',
+        verifiedEmail: 'Given email address is verified',
+        verifyMobile: 'Verify mobile number',
+        verifiedMobile: 'Given mobile number is verified',
+      },
     },
     modal: {
       email: {
@@ -111,19 +117,27 @@ export const enSG: Fields = {
     },
     resend: {
       label: 'Resend OTP',
+      countdownLabel: 'Resend OTP<countdown> in {timer}s</countdown>',
     },
     submit: {
       ariaLabel: 'Submit OTP for verification',
       label: 'Submit',
     },
+    emptyFieldError: 'Please fill in the field before attempting verification',
     emailField: {
       verified: 'This input field has been successfully verified.',
       requiresVerification:
         'This is an input field which requires verification. After entering your email address, please click on the Verify button. You will receive a one-time password, which you can enter in the verification input field.',
     },
+    mobileField: {
+      verified: 'This input field has been successfully verified.',
+      requiresVerification:
+        'This is an input field which requires verification. After entering your mobile phone number, please click on the Verify button. You will receive a one-time password via SMS, which you can enter in the verification input field.',
+    },
   },
   respondentEmail: {
     title: 'Send the following emails a copy of my responses upon submission',
     info: 'Separate multiple email addresses with a comma',
+    maxEmails: 'Please enter a maximum of 5 emails',
   },
 }

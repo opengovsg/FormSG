@@ -72,6 +72,12 @@ export interface Fields {
         verify: string
         verified: string
       }
+      ariaLabel: {
+        verifyEmail: string
+        verifiedEmail: string
+        verifyMobile: string
+        verifiedMobile: string
+      }
     }
     modal: {
       email: {
@@ -89,12 +95,18 @@ export interface Fields {
     }
     resend: {
       label: string
+      countdownLabel: string
     }
     submit: {
       ariaLabel: string
       label: string
     }
+    emptyFieldError: string
     emailField: {
+      verified: string
+      requiresVerification: string
+    }
+    mobileField: {
       verified: string
       requiresVerification: string
     }
@@ -102,6 +114,7 @@ export interface Fields {
   respondentEmail: {
     title: string
     info: string
+    maxEmails: string
   }
 }
 

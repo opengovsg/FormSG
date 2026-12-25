@@ -4,6 +4,7 @@ import {
   useFormContext,
   useWatch,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormFieldWithId } from 'formsg-shared/types/field'
 
@@ -38,6 +39,7 @@ export const VerifiableFieldProvider = ({
   children,
   validateInputForVfn,
 }: VerifiableFieldProviderProps): JSX.Element => {
+  const { t } = useTranslation()
   const [isVfnBoxOpen, setIsVfnBoxOpen] = useState(false)
   const [otpPrefix, setOtpPrefix] = useState('')
 
@@ -119,7 +121,11 @@ export const VerifiableFieldProvider = ({
     if (!currentInputValue) {
       return setError(
         schema._id,
-        { message: 'Please fill in the field before attempting verification' },
+        {
+          message: t(
+            'features.publicForm.components.fields.verification.emptyFieldError',
+          ),
+        },
         { shouldFocus: true },
       )
     }
@@ -150,6 +156,7 @@ export const VerifiableFieldProvider = ({
     mapNumberToSignature,
     schema._id,
     setError,
+    t,
     triggerSendOtpMutation,
     validateInputForVfn,
   ])

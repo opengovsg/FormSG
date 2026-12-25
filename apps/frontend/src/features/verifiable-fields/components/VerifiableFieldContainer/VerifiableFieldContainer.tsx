@@ -46,14 +46,22 @@ export const VerifiableFieldContainer = ({
     switch (schema.fieldType) {
       case BasicField.Email:
         return hasSignature
-          ? 'Given email address is verified'
-          : 'Verify email address'
+          ? t(
+              'features.publicForm.components.fields.verification.button.ariaLabel.verifiedEmail',
+            )
+          : t(
+              'features.publicForm.components.fields.verification.button.ariaLabel.verifyEmail',
+            )
       case BasicField.Mobile:
         return hasSignature
-          ? 'Given mobile number is verified'
-          : 'Verify mobile number'
+          ? t(
+              'features.publicForm.components.fields.verification.button.ariaLabel.verifiedMobile',
+            )
+          : t(
+              'features.publicForm.components.fields.verification.button.ariaLabel.verifyMobile',
+            )
     }
-  }, [hasSignature, schema.fieldType])
+  }, [hasSignature, schema.fieldType, t])
 
   return (
     <Box>

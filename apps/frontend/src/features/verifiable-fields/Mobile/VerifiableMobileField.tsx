@@ -28,6 +28,7 @@ const InnerVerifiableMobileField = ({
   disableRequiredValidation,
   ...formContainerProps
 }: VerifiableMobileFieldProps): JSX.Element => {
+  const { t } = useTranslation()
   const { handleInputChange, handleVfnButtonClick, hasSignature } =
     useVerifiableField()
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -40,10 +41,14 @@ const InnerVerifiableMobileField = ({
 
   const a11yLabel = useMemo(() => {
     if (hasSignature) {
-      return 'This input field has been successfully verified.'
+      return t(
+        'features.publicForm.components.fields.verification.mobileField.verified',
+      )
     }
-    return 'This is an input field which requires verification. After entering your mobile phone number, please click on the Verify button. You will receive a one-time password via SMS, which you can enter in the verification input field.'
-  }, [hasSignature])
+    return t(
+      'features.publicForm.components.fields.verification.mobileField.requiresVerification',
+    )
+  }, [hasSignature, t])
 
   return (
     <VerifiableFieldContainer schema={schema} {...formContainerProps}>
