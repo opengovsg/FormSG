@@ -127,6 +127,11 @@ export const enSG: Fields = {
       requiresVerification:
         'This is an input field which requires verification. After entering your email address, please click on the Verify button. You will receive a one-time password, which you can enter in the verification input field.',
     },
+    mobileField: {
+      verified: 'This input field has been successfully verified.',
+      requiresVerification:
+        'This is an input field which requires verification. After entering your mobile phone number, please click on the Verify button. You will receive a one-time password via SMS, which you can enter in the verification input field.',
+    },
   },
   respondentEmail: {
     title: 'Send the following emails a copy of my responses upon submission',

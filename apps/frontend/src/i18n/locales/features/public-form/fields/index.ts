@@ -104,6 +104,10 @@ export interface Fields {
       verified: string
       requiresVerification: string
     }
+    mobileField: {
+      verified: string
+      requiresVerification: string
+    }
   }
   respondentEmail: {
     title: string
