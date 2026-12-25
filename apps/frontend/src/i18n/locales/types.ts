@@ -5,6 +5,7 @@ import {
   Calendar,
   DatePicker,
   EmailSourceInput,
+  FeatureBanner,
   MultiDropdownItem,
   Pagination,
   SecretKeyVerificationInput,
@@ -108,6 +109,7 @@ interface Translation {
       calendar?: Calendar
       datePicker?: DatePicker
       emailSourceInput?: EmailSourceInput
+      featureBanner?: FeatureBanner
       multiDropdownItem?: MultiDropdownItem
       pagination?: Pagination
       secretKeyVerificationInput?: SecretKeyVerificationInput
