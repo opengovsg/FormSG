@@ -137,4 +137,8 @@ export const enSG: Fields = {
   image: {
     notDisplayed: 'This image could not be displayed',
   },
+  phoneNumber: {
+    countrySelector: 'Country selector',
+    onlyCountryNumbers: 'Only {country} numbers are allowed',
+  },
 }

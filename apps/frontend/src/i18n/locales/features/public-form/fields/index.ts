@@ -114,6 +114,10 @@ export interface Fields {
   image: {
     notDisplayed: string
   }
+  phoneNumber: {
+    countrySelector: string
+    onlyCountryNumbers: string
+  }
 }
 
 export * from './en-sg'
