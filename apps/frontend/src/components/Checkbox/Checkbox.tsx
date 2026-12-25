@@ -138,7 +138,7 @@ const OthersCheckbox = forwardRef<CheckboxProps, 'input'>((props, ref) => {
     <Checkbox
       ref={mergedCheckboxRef}
       __css={styles.othersCheckbox}
-      aria-label="Others"
+      aria-label={t('features.publicForm.components.fields.option.others')}
       {...props}
       onChange={handleCheckboxChange}
     >
