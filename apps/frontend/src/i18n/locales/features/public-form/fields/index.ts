@@ -30,6 +30,7 @@ export interface Fields {
     star: string
     heart: string
     number: string
+    selected: string
   }
   dropdown: {
     placeholder: string
