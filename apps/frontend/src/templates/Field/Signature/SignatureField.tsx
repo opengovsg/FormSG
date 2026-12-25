@@ -92,9 +92,7 @@ const SignatureCanvas = ({
     }
   }, [value])
 
-  const [currentStroke, setCurrentStroke] = useState<
-    [number, number, number][]
-  >([])
+  const [, setCurrentStroke] = useState<[number, number, number][]>([])
   const [isDrawing, setIsDrawing] = useState(false)
 
   const drawAllStrokes = useCallback(() => {

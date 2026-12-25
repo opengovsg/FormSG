@@ -325,11 +325,9 @@ const ChildrenBody = ({
                     ? false
                     : tFieldValidation('required'),
                 }}
-                render={({
-                  field: { value, onChange, onBlur, ref, ...rest },
-                }) => (
+                render={({ field: { value, onChange, name } }) => (
                   <SingleSelect
-                    {...rest}
+                    name={name}
                     placeholder={
                       schema.disabled ? undefined : t('namePlaceholder')
                     }
@@ -430,11 +428,10 @@ const ChildrenBody = ({
                     control={control}
                     name={fieldPath}
                     rules={childrenValidationRules}
-                    render={({
-                      field: { value, onChange, onBlur, ...rest },
-                    }) => (
+                    render={({ field: { value, onChange, name, ref } }) => (
                       <SingleSelect
-                        {...rest}
+                        ref={ref}
+                        name={name}
                         value={value as unknown as string}
                         items={
                           MYINFO_ATTRIBUTE_MAP[subField]
