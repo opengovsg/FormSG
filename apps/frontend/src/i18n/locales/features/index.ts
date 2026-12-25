@@ -32,6 +32,7 @@ export { type LandingPayments } from './landing-payments'
 export { type Login } from './login'
 export { type NotFoundError } from './not-found-error'
 export { type PublicForm } from './public-form'
+export { type Turnstile } from './turnstile'
 export {
   type Billing,
   type EmergencyContact,
