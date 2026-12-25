@@ -14,6 +14,8 @@ export interface Fields {
   yesNo: {
     yes: string
     no: string
+    optionSelected: string
+    optionUnselected: string
   }
   option: {
     others: string

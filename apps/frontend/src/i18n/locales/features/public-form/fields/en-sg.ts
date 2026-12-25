@@ -16,6 +16,8 @@ export const enSG: Fields = {
   yesNo: {
     yes: 'Yes',
     no: 'No',
+    optionSelected: '{title} {label} option, selected',
+    optionUnselected: '{title} {label} option, unselected',
   },
   option: {
     others: 'Others',
