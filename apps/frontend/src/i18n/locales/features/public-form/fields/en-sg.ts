@@ -22,6 +22,10 @@ export const enSG: Fields = {
     otherInvalidInputError: 'Please specify a value for the "others" option',
     othersResponseAriaLabel: '"Other" response',
   },
+  checkbox: {
+    iconChecked: 'Checkbox icon, checked',
+    iconUnchecked: 'Checkbox icon, unchecked',
+  },
   rating: {
     star: '{count, plural, =1 {# star} other {# stars}}',
     heart: '{count, plural, =1 {# heart} other {# hearts}}',

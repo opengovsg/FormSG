@@ -20,6 +20,10 @@ export interface Fields {
     otherInvalidInputError: string
     othersResponseAriaLabel: string
   }
+  checkbox: {
+    iconChecked: string
+    iconUnchecked: string
+  }
   rating: {
     star: string
     heart: string

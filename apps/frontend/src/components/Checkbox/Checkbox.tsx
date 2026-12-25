@@ -51,6 +51,7 @@ const CheckboxIcon = ({
 
 export const Checkbox = forwardRef<CheckboxProps, 'input'>(
   ({ children, colorScheme = 'primary', isHighContrast, ...props }, ref) => {
+    const { t } = useTranslation()
     // Passing all props for cleanliness but the size prop is the most relevant
     const { icon: iconStyles } = useMultiStyleConfig(CHECKBOX_THEME_KEY, props)
     return (
@@ -58,7 +59,15 @@ export const Checkbox = forwardRef<CheckboxProps, 'input'>(
         icon={
           <CheckboxIcon
             __css={iconStyles}
-            aria-label={`Checkbox icon, ${props.isChecked ? '' : 'un'}checked`}
+            aria-label={
+              props.isChecked
+                ? t(
+                    'features.publicForm.components.fields.checkbox.iconChecked',
+                  )
+                : t(
+                    'features.publicForm.components.fields.checkbox.iconUnchecked',
+                  )
+            }
             // This prop needs to be passed explicitly for animations
             isChecked={props.isChecked}
           />
