@@ -64,6 +64,8 @@ const FolderNamePicker = ({
   return (
     <Box>
       <FormLabel
+        // The select looks for its label by this id
+        id="folderNameFieldId-label"
         color="secondary.700"
         isRequired={false}
         description={t('folderNameDescription')}
@@ -73,6 +75,9 @@ const FolderNamePicker = ({
       <DropdownMenuLayerProvider value="popover">
         <SingleSelect
           name="folderNameFieldId"
+          // Keeps the menu in the modal, as modals hide everything outside them
+          // from screen readers
+          portalMenu={false}
           placeholder={t('folderNamePlaceholder')}
           items={fields.map(({ _id, title, questionNumber, fieldType }) => ({
             value: _id,
