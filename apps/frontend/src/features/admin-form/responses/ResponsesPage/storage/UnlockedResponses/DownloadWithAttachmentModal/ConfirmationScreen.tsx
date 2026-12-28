@@ -16,7 +16,7 @@ import { featureFlags } from 'formsg-shared/constants'
 
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
-import { DropdownMenuLayerProvider, SingleSelect } from '~components/Dropdown'
+import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
 import { ModalCloseButton } from '~components/Modal'
@@ -72,25 +72,23 @@ const FolderNamePicker = ({
       >
         {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
-      <DropdownMenuLayerProvider value="popover">
-        <SingleSelect
-          name="folderNameFieldId"
-          // Keeps the menu in the modal, as modals hide everything outside them
-          // from screen readers
-          portalMenu={false}
-          placeholder={t('folderNamePlaceholder')}
-          items={fields.map(({ _id, title, questionNumber, fieldType }) => ({
-            value: _id,
-            label: `${questionNumber}. ${title}`,
-            icon: BASICFIELD_TO_DRAWER_META[fieldType].icon,
-          }))}
-          value={value?._id ?? ''}
-          onChange={(fieldId) => {
-            const field = fields.find(({ _id }) => _id === fieldId)
-            onChange(field && { _id: field._id, fieldType: field.fieldType })
-          }}
-        />
-      </DropdownMenuLayerProvider>
+      <SingleSelect
+        name="folderNameFieldId"
+        // Keeps the menu in the modal, as modals hide everything outside them
+        // from screen readers
+        portalMenu={false}
+        placeholder={t('folderNamePlaceholder')}
+        items={fields.map(({ _id, title, questionNumber, fieldType }) => ({
+          value: _id,
+          label: `${questionNumber}. ${title}`,
+          icon: BASICFIELD_TO_DRAWER_META[fieldType].icon,
+        }))}
+        value={value?._id ?? ''}
+        onChange={(fieldId) => {
+          const field = fields.find(({ _id }) => _id === fieldId)
+          onChange(field && { _id: field._id, fieldType: field.fieldType })
+        }}
+      />
     </Box>
   )
 }
