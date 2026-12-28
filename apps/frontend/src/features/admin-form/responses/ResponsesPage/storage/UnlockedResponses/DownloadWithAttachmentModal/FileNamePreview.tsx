@@ -1,4 +1,4 @@
-import { ReactNode, useId, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconType } from 'react-icons'
 import {
@@ -119,22 +119,25 @@ const FileRow = ({ icon, children }: RowNameProps): JSX.Element => (
 interface ExpandableRowProps {
   icon: IconType
   name: ReactNode
+  isOpen: boolean
+  onToggle: () => void
   children: ReactNode
 }
 
 const ExpandableRow = ({
   icon,
   name,
+  isOpen,
+  onToggle,
   children,
 }: ExpandableRowProps): JSX.Element => {
-  const [isOpen, setIsOpen] = useState(false)
   return (
     <>
       <TreeRow>
         <chakra.button
           type="button"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={onToggle}
           display="flex"
           alignItems="center"
           gap="0.25rem"
@@ -171,6 +174,8 @@ const ExpandableRow = ({
   )
 }
 
+type ExpandableRowId = 'zip' | 'folder1' | 'folder2'
+
 interface FileNamePreviewProps {
   downloadOptions: DownloadOptions
 }
@@ -192,8 +197,24 @@ export const FileNamePreview = ({
   })
   const labelId = useId()
 
+  const folderNameFieldId = downloadOptions.folderNameField?._id
+  const [openRows, setOpenRows] = useState<ExpandableRowId[]>([])
+  // Opens the zip when a field is picked, so admins see the folder names change.
+  // Folders stay closed, as showing everything at once was overwhelming.
+  useEffect(() => {
+    if (folderNameFieldId)
+      setOpenRows((rows) => (rows.includes('zip') ? rows : [...rows, 'zip']))
+  }, [folderNameFieldId])
+  const getToggleProps = (row: ExpandableRowId) => ({
+    isOpen: openRows.includes(row),
+    onToggle: () =>
+      setOpenRows((rows) =>
+        rows.includes(row) ? rows.filter((r) => r !== row) : [...rows, row],
+      ),
+  })
+
   const questionTitle = adminForm?.form_fields.find(
-    ({ _id }) => _id === downloadOptions.folderNameField?._id,
+    ({ _id }) => _id === folderNameFieldId,
   )?.title
   const labels: Record<string, string> = {
     formTitle: t('fileNamePreview.formTitle'),
@@ -222,10 +243,14 @@ export const FileNamePreview = ({
   )
   const moreRow = <FileRow>…</FileRow>
 
-  const responseFolder = (number: number) =>
+  const responseFolder = (number: 1 | 2) =>
     isDownloadAttachments ? (
       <TreeItem>
-        <ExpandableRow icon={BiSolidFolder} name={name(responseName(number))}>
+        <ExpandableRow
+          icon={BiSolidFolder}
+          name={name(responseName(number))}
+          {...getToggleProps(`folder${number}`)}
+        >
           {isDownloadPdf ? pdfRow(`${responseName(number)}.pdf`) : null}
           {attachmentRow}
         </ExpandableRow>
@@ -237,6 +262,7 @@ export const FileNamePreview = ({
     <ExpandableRow
       icon={MdFolderZip}
       name={name(getOneZipFileName('{formTitle}', '{formId}'))}
+      {...getToggleProps('zip')}
     >
       {isDownloadCsv ? (
         <FileRow icon={BiSolidSpreadsheet}>

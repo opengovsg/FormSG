@@ -1,3 +1,4 @@
+import { ReactNode, useState } from 'react'
 import { ChakraProvider, Modal, ModalContent } from '@chakra-ui/react'
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { render, screen, within } from '@testing-library/react'
@@ -17,10 +18,22 @@ import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
 import { ConfirmationScreen } from './ConfirmationScreen'
 
+// jsdom has no layout, so the real list renders no options
+vi.mock('react-virtuoso', () => ({
+  Virtuoso: ({
+    data = [],
+    itemContent,
+  }: {
+    data?: unknown[]
+    itemContent: (index: number, item: unknown) => ReactNode
+  }) => <>{data.map((item, index) => itemContent(index, item))}</>,
+}))
+
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminForm: () => ({
     data: {
       form_fields: [
+        { _id: 'colour', fieldType: BasicField.Radio, title: 'Colour' },
         { _id: 'name', fieldType: BasicField.ShortText, title: 'Name' },
       ],
     },
@@ -36,6 +49,24 @@ vi.mock('~features/admin-form/responses/hooks', () => ({
 
 const NAME = { _id: 'name', fieldType: BasicField.ShortText }
 
+const StatefulConfirmationScreen = ({
+  initialOptions,
+}: {
+  initialOptions: DownloadOptions
+}) => {
+  const [downloadOptions, setDownloadOptions] = useState(initialOptions)
+  return (
+    <ConfirmationScreen
+      downloadOptions={downloadOptions}
+      onDownloadOptionsChange={setDownloadOptions}
+      onCancel={vi.fn()}
+      onDownload={vi.fn()}
+      isDownloading={false}
+      responsesCount={2}
+    />
+  )
+}
+
 const renderScreen = (downloadOptions: DownloadOptions) => {
   const growthbook = new GrowthBook({
     features: {
@@ -47,13 +78,7 @@ const renderScreen = (downloadOptions: DownloadOptions) => {
       <ChakraProvider theme={theme}>
         <Modal isOpen onClose={vi.fn()}>
           <ModalContent>
-            <ConfirmationScreen
-              downloadOptions={downloadOptions}
-              onCancel={vi.fn()}
-              onDownload={vi.fn()}
-              isDownloading={false}
-              responsesCount={2}
-            />
+            <StatefulConfirmationScreen initialOptions={downloadOptions} />
           </ModalContent>
         </Modal>
       </ChakraProvider>
@@ -72,16 +97,20 @@ const getPreviewRows = () =>
 describe('ConfirmationScreen file name preview', () => {
   beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
 
-  it('starts closed, then opens to the CSV and a folder per response named by the picked question', async () => {
+  it('starts closed, then opens the zip but not its folders when a field is picked', async () => {
     renderScreen({
       isDownloadCsv: true,
       isDownloadAttachments: true,
       isDownloadPdf: true,
-      folderNameField: NAME,
     })
     expect(getPreviewRows()).toEqual(['Form title - Form ID.zip'])
 
-    await openRow(/\.zip/)
+    // By role and name, so this fails if screen readers can't reach the picker
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('combobox', { name: /^Name folders by field/ }),
+    )
+    await user.click(await screen.findByRole('option', { name: '2. Name' }))
 
     expect(getPreviewRows()).toEqual([
       'Form title - Form ID.zip',
@@ -100,8 +129,6 @@ describe('ConfirmationScreen file name preview', () => {
       isDownloadPdf: true,
       folderNameField: NAME,
     })
-    await openRow(/\.zip/)
-
     await openRow(/Response ID 1/)
     expect(getPreviewRows()).toEqual([
       'Form title - Form ID.zip',
@@ -134,15 +161,13 @@ describe('ConfirmationScreen file name preview', () => {
     ])
   })
 
-  it('shows PDFs instead of folders when attachments are not downloaded', async () => {
+  it('shows PDFs instead of folders when attachments are not downloaded', () => {
     renderScreen({
       isDownloadCsv: false,
       isDownloadAttachments: false,
       isDownloadPdf: true,
       folderNameField: NAME,
     })
-    await openRow(/\.zip/)
-
     expect(getPreviewRows()).toEqual([
       'Form title - Form ID.zip',
       'Name - RefNo Response ID 1.pdf',
