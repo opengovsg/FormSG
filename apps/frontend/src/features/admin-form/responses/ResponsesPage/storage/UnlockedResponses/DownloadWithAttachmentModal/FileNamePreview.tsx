@@ -142,8 +142,11 @@ const ExpandableRow = ({
           px="0.25rem"
           minH={ROW_HEIGHT}
           borderRadius="4px"
-          _hover={{ bg: 'neutral.100' }}
-          _focusVisible={{ boxShadow: 'outline' }}
+          _hover={{ bg: 'primary.200' }}
+          _focusVisible={{
+            outline: 'none',
+            boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
+          }}
         >
           <Icon
             as={BiChevronRight}
