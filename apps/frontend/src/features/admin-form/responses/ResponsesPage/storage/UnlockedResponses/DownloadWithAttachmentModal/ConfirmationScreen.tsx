@@ -23,6 +23,7 @@ import { ModalCloseButton } from '~components/Modal'
 import { Switch } from '~components/Toggle/Switch'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
+import { BASICFIELD_TO_DRAWER_META } from '~features/admin-form/create/constants'
 import {
   V1Icon,
   V2Icon,
@@ -31,6 +32,7 @@ import {
   useIsOneZipDownload,
   useResponsesDownloadVersion,
 } from '~features/admin-form/responses/hooks'
+import { augmentFieldWithQuestionNo } from '~features/form/utils'
 
 import { DownloadOptions, isCsvOnlyDownload } from '../../types'
 import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
@@ -55,9 +57,10 @@ const FolderNamePicker = ({
     keyPrefix:
       'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadWithAttachmentModal.confirmationScreen',
   })
-  const fields = (adminForm?.form_fields ?? []).filter(({ fieldType }) =>
-    FOLDER_NAME_FIELD_TYPES.includes(fieldType),
-  )
+  // Numbered before filtering, so the numbers match the form
+  const fields = augmentFieldWithQuestionNo(
+    adminForm?.form_fields ?? [],
+  ).filter(({ fieldType }) => FOLDER_NAME_FIELD_TYPES.includes(fieldType))
   return (
     <Box>
       <FormLabel
@@ -71,7 +74,11 @@ const FolderNamePicker = ({
         <SingleSelect
           name="folderNameFieldId"
           placeholder={t('folderNamePlaceholder')}
-          items={fields.map(({ _id, title }) => ({ value: _id, label: title }))}
+          items={fields.map(({ _id, title, questionNumber, fieldType }) => ({
+            value: _id,
+            label: `${questionNumber}. ${title}`,
+            icon: BASICFIELD_TO_DRAWER_META[fieldType].icon,
+          }))}
           value={value?._id ?? ''}
           onChange={(fieldId) => {
             const field = fields.find(({ _id }) => _id === fieldId)
