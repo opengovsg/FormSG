@@ -13,16 +13,18 @@ import {
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
+import { Language } from 'formsg-shared/types'
 
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
-import { DropdownMenuLayerProvider, SingleSelect } from '~components/Dropdown'
+import { SingleSelect } from '~components/Dropdown'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
 import { ModalCloseButton } from '~components/Modal'
 import { Switch } from '~components/Toggle/Switch'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
+import { BASICFIELD_TO_DRAWER_META } from '~features/admin-form/create/constants'
 import {
   V1Icon,
   V2Icon,
@@ -31,11 +33,18 @@ import {
   useIsOneZipDownload,
   useResponsesDownloadVersion,
 } from '~features/admin-form/responses/hooks'
+import { augmentFieldWithQuestionNo } from '~features/form/utils'
 
 import { DownloadOptions, isCsvOnlyDownload } from '../../types'
 import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
 import { FileNamePreview } from './FileNamePreview'
+
+const FOLDER_NAME_FIELD_LABELS = new Intl.ListFormat(Language.ENGLISH).format(
+  FOLDER_NAME_FIELD_TYPES.map(
+    (fieldType) => BASICFIELD_TO_DRAWER_META[fieldType].label,
+  ),
+)
 
 type FolderNameField = DownloadOptions['folderNameField']
 
@@ -55,30 +64,40 @@ const FolderNamePicker = ({
     keyPrefix:
       'features.adminForm.responses.responsesPage.storage.unlockedResponses.downloadWithAttachmentModal.confirmationScreen',
   })
-  const fields = (adminForm?.form_fields ?? []).filter(({ fieldType }) =>
-    FOLDER_NAME_FIELD_TYPES.includes(fieldType),
-  )
+  // Numbered before filtering, so the numbers match the form
+  const fields = augmentFieldWithQuestionNo(
+    adminForm?.form_fields ?? [],
+  ).filter(({ fieldType }) => FOLDER_NAME_FIELD_TYPES.includes(fieldType))
   return (
     <Box>
       <FormLabel
+        // The select looks for its label by this id
+        id="folderNameFieldId-label"
         color="secondary.700"
         isRequired={false}
-        description={t('folderNameDescription')}
+        description={t('folderNameDescription', {
+          fieldTypes: FOLDER_NAME_FIELD_LABELS,
+        })}
       >
         {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
-      <DropdownMenuLayerProvider value="popover">
-        <SingleSelect
-          name="folderNameFieldId"
-          placeholder={t('folderNamePlaceholder')}
-          items={fields.map(({ _id, title }) => ({ value: _id, label: title }))}
-          value={value?._id ?? ''}
-          onChange={(fieldId) => {
-            const field = fields.find(({ _id }) => _id === fieldId)
-            onChange(field && { _id: field._id, fieldType: field.fieldType })
-          }}
-        />
-      </DropdownMenuLayerProvider>
+      <SingleSelect
+        name="folderNameFieldId"
+        // Keeps the menu in the modal, as modals hide everything outside them
+        // from screen readers
+        portalMenu={false}
+        placeholder={t('folderNamePlaceholder')}
+        items={fields.map(({ _id, title, questionNumber, fieldType }) => ({
+          value: _id,
+          label: `${questionNumber}. ${title}`,
+          icon: BASICFIELD_TO_DRAWER_META[fieldType].icon,
+        }))}
+        value={value?._id ?? ''}
+        onChange={(fieldId) => {
+          const field = fields.find(({ _id }) => _id === fieldId)
+          onChange(field && { _id: field._id, fieldType: field.fieldType })
+        }}
+      />
     </Box>
   )
 }

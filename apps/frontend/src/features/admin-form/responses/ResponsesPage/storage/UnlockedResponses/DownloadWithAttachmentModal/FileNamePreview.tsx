@@ -1,4 +1,4 @@
-import { ReactNode, useId, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconType } from 'react-icons'
 import {
@@ -119,15 +119,21 @@ const FileRow = ({ icon, children }: RowNameProps): JSX.Element => (
 interface ExpandableRowProps {
   icon: IconType
   name: ReactNode
+  /** Opens the row whenever this changes to a new value. */
+  openOnChange?: string
   children: ReactNode
 }
 
 const ExpandableRow = ({
   icon,
   name,
+  openOnChange,
   children,
 }: ExpandableRowProps): JSX.Element => {
   const [isOpen, setIsOpen] = useState(false)
+  useEffect(() => {
+    if (openOnChange) setIsOpen(true)
+  }, [openOnChange])
   return (
     <>
       <TreeRow>
@@ -142,8 +148,11 @@ const ExpandableRow = ({
           px="0.25rem"
           minH={ROW_HEIGHT}
           borderRadius="4px"
-          _hover={{ bg: 'neutral.100' }}
-          _focusVisible={{ boxShadow: 'outline' }}
+          _hover={{ bg: 'primary.200' }}
+          _focusVisible={{
+            outline: 'none',
+            boxShadow: '0 0 0 2px var(--chakra-colors-primary-500)',
+          }}
         >
           <Icon
             as={BiChevronRight}
@@ -189,8 +198,10 @@ export const FileNamePreview = ({
   })
   const labelId = useId()
 
+  const folderNameFieldId = downloadOptions.folderNameField?._id
+
   const questionTitle = adminForm?.form_fields.find(
-    ({ _id }) => _id === downloadOptions.folderNameField?._id,
+    ({ _id }) => _id === folderNameFieldId,
   )?.title
   const labels: Record<string, string> = {
     formTitle: t('fileNamePreview.formTitle'),
@@ -234,6 +245,7 @@ export const FileNamePreview = ({
     <ExpandableRow
       icon={MdFolderZip}
       name={name(getOneZipFileName('{formTitle}', '{formId}'))}
+      openOnChange={folderNameFieldId}
     >
       {isDownloadCsv ? (
         <FileRow icon={BiSolidSpreadsheet}>

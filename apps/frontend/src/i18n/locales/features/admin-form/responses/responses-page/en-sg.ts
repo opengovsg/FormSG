@@ -40,9 +40,10 @@ export const enSG: ResponsesResponsesPage = {
           noResponsesInSelectedDateRange:
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
           startDownload: 'Start download',
-          folderNameLabel: 'Name folders by',
-          folderNameDescription: 'Blank answers use the Response ID only.',
-          folderNamePlaceholder: 'Response ID only',
+          folderNameLabel: 'Name folders by field',
+          folderNameDescription:
+            "Names will start with each person's answer to this field. You can use {fieldTypes} fields.",
+          folderNamePlaceholder: 'Select a field',
           fileNamePreview: {
             formTitle: 'Form title',
             formId: 'Form ID',
@@ -50,7 +51,7 @@ export const enSG: ResponsesResponsesPage = {
             questionNumber: 'Number',
             fileName: 'File name',
           },
-          pdfNameLabel: 'Name PDFs by',
+          pdfNameLabel: 'Name PDFs by field',
         },
         modal: {
           progressMessage:
