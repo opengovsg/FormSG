@@ -1,4 +1,4 @@
-import { ReactNode, useId, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconType } from 'react-icons'
 import {
@@ -119,17 +119,21 @@ const FileRow = ({ icon, children }: RowNameProps): JSX.Element => (
 interface ExpandableRowProps {
   icon: IconType
   name: ReactNode
-  defaultIsOpen?: boolean
+  /** Opens the row whenever this changes to a new value. */
+  openOnChange?: string
   children: ReactNode
 }
 
 const ExpandableRow = ({
   icon,
   name,
-  defaultIsOpen = false,
+  openOnChange,
   children,
 }: ExpandableRowProps): JSX.Element => {
-  const [isOpen, setIsOpen] = useState(defaultIsOpen)
+  const [isOpen, setIsOpen] = useState(false)
+  useEffect(() => {
+    if (openOnChange) setIsOpen(true)
+  }, [openOnChange])
   return (
     <>
       <TreeRow>
@@ -241,9 +245,7 @@ export const FileNamePreview = ({
     <ExpandableRow
       icon={MdFolderZip}
       name={name(getOneZipFileName('{formTitle}', '{formId}'))}
-      // Remounts when a field is picked, so the zip opens to show the new names
-      key={folderNameFieldId}
-      defaultIsOpen={!!folderNameFieldId}
+      openOnChange={folderNameFieldId}
     >
       {isDownloadCsv ? (
         <FileRow icon={BiSolidSpreadsheet}>
