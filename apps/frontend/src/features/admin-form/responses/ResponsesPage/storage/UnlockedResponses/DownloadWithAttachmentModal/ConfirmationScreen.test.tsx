@@ -10,7 +10,10 @@ import i18n from '~/i18n/i18n'
 
 import { theme } from '~theme/index'
 
+import { BASICFIELD_TO_DRAWER_META } from '~features/admin-form/create/constants'
+
 import { DownloadOptions } from '../../types'
+import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
 import { ConfirmationScreen } from './ConfirmationScreen'
 
@@ -146,6 +149,24 @@ describe('ConfirmationScreen file name preview', () => {
       'Name - RefNo Response ID 2.pdf',
       '…',
     ])
+  })
+})
+
+describe('ConfirmationScreen folder name picker', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+
+  it('lists every field type admins can use', () => {
+    renderScreen({
+      isDownloadCsv: false,
+      isDownloadAttachments: true,
+      isDownloadPdf: true,
+    })
+    const description = screen.getByText(/^Names will start with/)
+    FOLDER_NAME_FIELD_TYPES.forEach((fieldType) =>
+      expect(description).toHaveTextContent(
+        BASICFIELD_TO_DRAWER_META[fieldType].label,
+      ),
+    )
   })
 })
 
