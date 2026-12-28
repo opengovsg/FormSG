@@ -42,7 +42,7 @@ export const enSG: ResponsesResponsesPage = {
           startDownload: 'Start download',
           folderNameLabel: 'Name folders by field',
           folderNameDescription:
-            "Names will start with each person's answer to this field. You can use Short answer, Email, NRIC/FIN, Number, and Mobile number fields.",
+            "Names will start with each person's answer to this field. You can use {fieldTypes} fields.",
           folderNamePlaceholder: 'Select a field',
           fileNamePreview: {
             formTitle: 'Form title',

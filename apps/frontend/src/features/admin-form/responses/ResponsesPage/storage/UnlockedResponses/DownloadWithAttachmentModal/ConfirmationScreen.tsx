@@ -13,6 +13,7 @@ import {
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
 import { featureFlags } from 'formsg-shared/constants'
+import { Language } from 'formsg-shared/types'
 
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
@@ -38,6 +39,12 @@ import { DownloadOptions, isCsvOnlyDownload } from '../../types'
 import { FOLDER_NAME_FIELD_TYPES } from '../../utils/responseFolderName'
 
 import { FileNamePreview } from './FileNamePreview'
+
+const FOLDER_NAME_FIELD_LABELS = new Intl.ListFormat(Language.ENGLISH).format(
+  FOLDER_NAME_FIELD_TYPES.map(
+    (fieldType) => BASICFIELD_TO_DRAWER_META[fieldType].label,
+  ),
+)
 
 type FolderNameField = DownloadOptions['folderNameField']
 
@@ -68,7 +75,9 @@ const FolderNamePicker = ({
         id="folderNameFieldId-label"
         color="secondary.700"
         isRequired={false}
-        description={t('folderNameDescription')}
+        description={t('folderNameDescription', {
+          fieldTypes: FOLDER_NAME_FIELD_LABELS,
+        })}
       >
         {t(isPdfOnly ? 'pdfNameLabel' : 'folderNameLabel')}
       </FormLabel>
