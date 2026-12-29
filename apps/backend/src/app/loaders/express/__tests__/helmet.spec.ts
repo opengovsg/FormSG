@@ -26,6 +26,26 @@ describe('helmetMiddlewares', () => {
     })
   }
 
+  const expectCorePolicy = (res: express.Response) => {
+    const directives = String(res.getHeader('Content-Security-Policy'))
+      .split(';')
+      .map((part) => part.trim().split(/\s+/))
+    const sources = (name: string) =>
+      directives.find(([directive]) => directive === name)?.slice(1)
+
+    expect(sources('default-src')).toEqual(["'self'"])
+    expect(sources('object-src')).toEqual(["'none'"])
+    expect(res.locals.nonce).toBeTruthy()
+    expect(sources('script-src')).toContain(`'nonce-${res.locals.nonce}'`)
+    expect(sources('frame-ancestors')).toContain('*')
+    expect(sources('frame-src')).toContain('https://js.stripe.com/')
+    expect(sources('connect-src')).toContain(config.aws.attachmentBucketUrl)
+    expect(sources('img-src')).toContain('blob:')
+    expect(sources('worker-src')).toContain('blob:')
+    expect(sources('style-src')).toContain('https://www.gstatic.com/charts/')
+    expect(sources('font-src')).toContain('https://fonts.gstatic.com/')
+  }
+
   it('sets security headers and includes the response nonce in the script policy', async () => {
     config.isDevOrTest = false
     const res = await responseFor('https')
@@ -37,13 +57,10 @@ describe('helmetMiddlewares', () => {
     expect(res.getHeader('Referrer-Policy')).toBe(
       'strict-origin-when-cross-origin',
     )
-    const csp = res.getHeader('Content-Security-Policy')
-    expect(res.locals.nonce).toBeTruthy()
-    const scripts = String(csp)
-      .split(';')
-      .find((part) => part.trim().startsWith('script-src '))
-    expect(scripts).toContain(`'nonce-${res.locals.nonce}'`)
-    expect(csp).toContain('upgrade-insecure-requests')
+    expectCorePolicy(res)
+    expect(res.getHeader('Content-Security-Policy')).toContain(
+      'upgrade-insecure-requests',
+    )
   })
 
   it('sets 400 days of HSTS only over HTTPS', async () => {
@@ -58,6 +75,7 @@ describe('helmetMiddlewares', () => {
   it('leaves HTTP resources accessible in development', async () => {
     config.isDevOrTest = true
     const res = await responseFor('http')
+    expectCorePolicy(res)
     expect(res.getHeader('Content-Security-Policy')).not.toContain(
       'upgrade-insecure-requests',
     )
