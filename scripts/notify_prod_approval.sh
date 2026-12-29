@@ -34,6 +34,11 @@ fi
 
 release_link="<${RUN_URL}|${VERSION}>"
 
+# On iOS, run links open the GitHub app, whose run page has no approve button.
+# The app does not claim /login links, so this opens the run page in a browser.
+MOBILE_RUN_URL="$(jq -rn --arg url "${RUN_URL}" \
+  '$url | capture("^(?<host>https://[^/]+)(?<path>/.*)$") | "\(.host)/login?return_to=\(.path | @uri)"')"
+
 slack() {
   local method="$1" payload="$2" response
   response=$(curl -sS -X POST "https://slack.com/api/${method}" \
@@ -81,6 +86,7 @@ waiting_payload() {
     --arg headline "${mention}:eyes: *Approval needed!* ${release_link} is ready for production" \
     --arg status "${status}" \
     --arg url "${RUN_URL}" \
+    --arg mobile_url "${MOBILE_RUN_URL}" \
     '{
       channel: $channel,
       text: $text,
@@ -89,7 +95,9 @@ waiting_payload() {
         { type: "section", text: { type: "mrkdwn", text: ($headline + "\n" + $status) } },
         { type: "actions", elements: [
           { type: "button", style: "primary", url: $url,
-            text: { type: "plain_text", text: "Review deployment" } }
+            text: { type: "plain_text", text: "Review deployment" } },
+          { type: "button", url: $mobile_url,
+            text: { type: "plain_text", text: "Review on mobile" } }
         ] }
       ]
     }'
