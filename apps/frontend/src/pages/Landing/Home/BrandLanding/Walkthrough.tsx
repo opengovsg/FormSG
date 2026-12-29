@@ -1,10 +1,11 @@
 import './walkthrough.css'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Block } from '~features/brand/illustrations'
 
+import { type Claim, staffClaim } from './staffClaim'
 import {
   ApprovalScreen,
   BuilderScreen,
@@ -14,7 +15,6 @@ import {
 const steps = [
   {
     name: 'build',
-    Screen: BuilderScreen,
     tiles: [
       {
         icon: 'add',
@@ -32,7 +32,6 @@ const steps = [
   },
   {
     name: 'collect',
-    Screen: ResponseScreen,
     tiles: [
       {
         icon: 'person',
@@ -50,7 +49,6 @@ const steps = [
   },
   {
     name: 'approve',
-    Screen: ApprovalScreen,
     tiles: [
       {
         icon: 'check',
@@ -145,6 +143,7 @@ export const Walkthrough = () => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.brandLanding.walkthrough',
   })
+  const [claim, setClaim] = useState<Claim>(staffClaim)
   const timeline = useTimeline()
   return (
     <section
@@ -161,7 +160,7 @@ export const Walkthrough = () => {
       </header>
       <div ref={timeline} className="v6b-steps">
         <div className="v6b-track" aria-hidden="true" />
-        {steps.map(({ name, Screen, tiles }, index) => (
+        {steps.map(({ name, tiles }, index) => (
           <div key={name} className="v6b-step" data-step={name}>
             <div className="v6b-step-copy">
               <div className="v6b-step-art">
@@ -187,7 +186,13 @@ export const Walkthrough = () => {
               <p>{t(`${name}.body`)}</p>
             </div>
             <div className="v6b-walk-demo" data-magnet-protect="">
-              <Screen />
+              {name === 'build' && <BuilderScreen />}
+              {name === 'collect' && (
+                <ResponseScreen claim={claim} onSelect={setClaim} />
+              )}
+              {name === 'approve' && (
+                <ApprovalScreen key={claim.id} claim={claim} />
+              )}
             </div>
           </div>
         ))}

@@ -6,7 +6,7 @@ export const walkthrough = {
     title: 'Build your form',
     body: 'Choose the fields you need and drag them into place.',
     description:
-      'Staff claim builder with Email selected in the field list and placed between Name and Claim amount.',
+      'Choose or drag a field to preview it between Name and Claim amount.',
     fields: 'Fields',
     shortText: 'Short text',
     longText: 'Long text',
@@ -23,6 +23,7 @@ export const walkthrough = {
     body: 'View and manage all your responses in one place, directly in FormSG.',
     description:
       'Four staff claims. {name}’s claim {id} for {amount} is selected.',
+    choose: 'Select claim {id} from {name}',
     response: 'Response',
     amount: 'Amount',
     personBlock: 'Respondent',
@@ -31,8 +32,7 @@ export const walkthrough = {
   approve: {
     title: 'Route submissions for approval',
     body: 'Set up the approval steps once. FormSG sends each submission to the reviewer and emails the next person after approval.',
-    description:
-      '{firstName} submits claim {id} for {amount}. Their manager approves it and finance receives an email.',
+    description: 'Choose a stage to preview the progress of claim {id}.',
     submitted: 'Submitted',
     submission: '{firstName} submits a claim for {amount}.',
     approved: 'Approved',

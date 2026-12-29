@@ -4,22 +4,14 @@ import './layout.css'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
-import { Flex } from '@chakra-ui/react'
 
 import { AppFooter } from '~/app/AppFooter'
 import { AppPublicHeader } from '~/app/AppPublicHeader'
 
-import {
-  FORM_GUIDE,
-  GUIDE_DATA_CLASSIFICATION,
-  GUIDE_E2EE,
-  OGP_FORMSG_REPO,
-} from '~constants/links'
 import { LANDING_ROUTE } from '~constants/routes'
-import Link from '~components/Link'
 
 import Wordmark from '~features/brand/logos/formsg.svg?react'
-import { ArrangeBlocks, MagneticArea } from '~features/brand/magnets'
+import { MagneticArea } from '~features/brand/magnets'
 
 import { CallToAction } from './CallToAction'
 import { Hero } from './Hero'
@@ -79,27 +71,8 @@ const BrandLanding = () => {
           <Templates />
           <Testimonial />
           <CallToAction />
-          <details className="v6b-art-controls" data-magnet-protect="">
-            <summary>{t('artControls')}</summary>
-            <ArrangeBlocks />
-          </details>
         </MagneticArea>
       </main>
-      <Flex
-        wrap="wrap"
-        columnGap={6}
-        rowGap={3}
-        px="var(--landing-edge)"
-        mb={6}
-        justify="center"
-      >
-        <Link href={GUIDE_DATA_CLASSIFICATION}>
-          {t('closing.classification')}
-        </Link>
-        <Link href={GUIDE_E2EE}>{t('closing.encryption')}</Link>
-        <Link href={FORM_GUIDE}>{t('closing.faq')}</Link>
-        <Link href={OGP_FORMSG_REPO}>GitHub</Link>
-      </Flex>
       <AppFooter appName="FormSG" />
     </div>
   )

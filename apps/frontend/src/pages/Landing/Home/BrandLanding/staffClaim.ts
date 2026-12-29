@@ -5,3 +5,5 @@ export const staffClaim = {
   email: 'sam@example.com',
   amount: '$32.50',
 } as const
+
+export type Claim = { id: string; name: string; amount: string }

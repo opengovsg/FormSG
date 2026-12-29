@@ -7,7 +7,6 @@ export const enSG = {
   templates,
   walkthrough,
   skip: 'Skip to content',
-  artControls: 'Illustration controls',
   home: 'FormSG home',
   guideLabel: 'Read our guide',
   create: 'Create a form',
@@ -38,9 +37,6 @@ export const enSG = {
     title: 'Ready to build your first form?',
     help: 'Need help?',
     guide: 'Read the FormSG guide',
-    classification: 'Data classification',
-    encryption: 'Encryption',
-    faq: 'FAQs',
   },
 }
 export type BrandLanding = typeof enSG

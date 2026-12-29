@@ -134,14 +134,16 @@
   display: block;
   margin: 0 12px 12px;
 }
-.v6b-palette > span {
+.v6b-palette > button {
+  width: 100%;
+  cursor: grab;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
   border-top: 1px solid #e5e9f1;
 }
-.v6b-palette span span {
+.v6b-palette button span {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -323,7 +325,7 @@
   .v6b-builder {
     grid-template-columns: max(76px, 36%) minmax(0, 1fr);
   }
-  .v6b-palette > span {
+  .v6b-palette > button {
     padding: 9px 6px;
     gap: 4px;
     font-size: 0.8125rem;
@@ -342,7 +344,7 @@
   }
 }
 @container (max-width:21.25rem) {
-  .v6b-palette > span {
+  .v6b-palette > button {
     flex-direction: column;
     text-align: center;
     padding: 5px 0;
@@ -383,5 +385,65 @@
   }
   .v6b-sheet > div:first-child {
     padding-inline: 8px;
+  }
+}
+
+.v6b-sheet[data-dragging='true'] {
+  outline: 2px dashed #4a61c0;
+}
+.v6b-claim-list tbody tr {
+  position: relative;
+}
+.v6b-approval-list button {
+  text-align: left;
+  width: 100%;
+}
+.v6b-claim-list button::after,
+.v6b-approval-list button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.v6b-approval-list li::after {
+  pointer-events: none;
+}
+.v6b-approval-list li[data-pending='true']::after {
+  content: '';
+  background: white;
+  border: 2px solid #abb8cb;
+}
+.v6b-approval-list li[data-connected='false']::before {
+  background: #dde3ef;
+}
+.v6b-walk-demo button:focus-visible::after,
+.v6b-palette button:focus-visible {
+  outline: 2px solid #23489b;
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .v6b-palette button:hover,
+  .v6b-claim-list tbody tr:hover {
+    background: #eef2ff;
+  }
+  .v6b-approval-list button:hover b {
+    color: #23489b;
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .v6b-field span {
+    display: inline-block;
+    animation: v6b-place 200ms ease-out;
+  }
+  .v6b-approval-list li::after,
+  .v6b-approval-list li::before,
+  .v6b-claim-list tbody tr {
+    transition: background-color 180ms ease;
+  }
+}
+@keyframes v6b-place {
+  from {
+    transform: translateX(-6px);
+    opacity: 0;
   }
 }
