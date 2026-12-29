@@ -148,10 +148,10 @@ export const SP_OIDC_NDI_JWKS_ENDPOINT = 'spOidcNdiJwksEndpoint'
 export const SP_OIDC_RP_CLIENT_ID = 'spOidcRpClientId'
 export const SP_OIDC_RP_REDIRECT_URL = 'spOidcRpRedirectUrl'
 
-export const CP_OIDC_NDI_DISCOVERY_ENDPOINT = 'cpOidcNdiDiscoveryEndpoint'
-export const CP_OIDC_NDI_JWKS_ENDPOINT = 'cpOidcNdiJwksEndpoint'
-export const CP_OIDC_RP_CLIENT_ID = 'cpOidcRpClientId'
-export const CP_OIDC_RP_REDIRECT_URL = 'cpOidcRpRedirectUrl'
+const CP_OIDC_NDI_DISCOVERY_ENDPOINT = 'cpOidcNdiDiscoveryEndpoint'
+const CP_OIDC_NDI_JWKS_ENDPOINT = 'cpOidcNdiJwksEndpoint'
+const CP_OIDC_RP_CLIENT_ID = 'cpOidcRpClientId'
+const CP_OIDC_RP_REDIRECT_URL = 'cpOidcRpRedirectUrl'
 
 export const TEST_SP_RP_PUBLIC_JWKS: PublicJwks = JSON.parse(
   fs
@@ -169,7 +169,7 @@ export const TEST_CP_RP_PUBLIC_JWKS: PublicJwks = JSON.parse(
     .readFileSync('__tests__/setup/certs/test_cp_rp_public_jwks.json')
     .toString(),
 )
-export const TEST_CP_RP_SECRET_JWKS: SecretJwks = JSON.parse(
+const TEST_CP_RP_SECRET_JWKS: SecretJwks = JSON.parse(
   fs
     .readFileSync('__tests__/setup/certs/test_cp_rp_secret_jwks.json')
     .toString(),
