@@ -148,6 +148,16 @@ const cases = {
 }
 
 describe('response value rules', () => {
+  it.each([
+    ['  +6561234567  ', '+6561234567'],
+    ['  42  ', '42'],
+    ['  4.2  ', '4.2'],
+    ['  Option A  ', 'Option A'],
+    ['  T09LL0001B  ', 'T09LL0001B'],
+  ])('trims only surrounding whitespace in %j', (input, expected) => {
+    expect(computeSingleAnswerValue(input)).toEqual({ answer: expected })
+  })
+
   it('marks a section as a header with an empty answer', () => {
     expect(JSON.stringify(computeSectionAnswerValue())).toBe(
       '{"answer":"","isHeader":true}',
