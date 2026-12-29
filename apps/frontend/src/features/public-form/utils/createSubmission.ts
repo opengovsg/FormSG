@@ -1,4 +1,3 @@
-import { datadogLogs } from '@datadog/browser-logs'
 import {
   ADDRESS_SUBFIELD_KEYS,
   type AddressAnswerV4,
@@ -8,32 +7,18 @@ import {
   type ResponseProvenance,
   type TableAnswerV4,
 } from '@opengovsg/formsg-sdk'
-import { encode as encodeBase64 } from '@stablelib/base64'
-import { chain, forOwn, isEmpty, keyBy, omit, pick } from 'lodash'
+import { forOwn, isEmpty } from 'lodash'
 
-import { E2EE_SUBMISSION_VERSION } from 'formsg-shared/constants'
 import { ProductItem } from 'formsg-shared/types'
 import {
   BasicField,
   FormFieldDto,
   PaymentFieldsDto,
 } from 'formsg-shared/types/field'
-import {
-  EmailResponse,
-  FieldResponse,
-  MobileResponse,
-} from 'formsg-shared/types/response'
-import {
-  ResponseMetadata,
-  StorageModeSubmissionContentDto,
-  SubmissionAttachment,
-  SubmissionAttachmentsMap,
-} from 'formsg-shared/types/submission'
+import { FieldResponse } from 'formsg-shared/types/response'
+import { ResponseMetadata } from 'formsg-shared/types/submission'
 import { validateResponses } from 'formsg-shared/utils/validate-responses'
 
-import fileArrayBuffer from '~/utils/fileArrayBuffer'
-
-import formsgSdk from '~utils/formSdk'
 import {
   AttachmentFieldSchema,
   FormFieldValue,
@@ -45,54 +30,6 @@ import { FieldIdToQuarantineKeyType } from '../PublicFormService'
 
 import { attachmentPartName } from './attachmentUploads'
 import { transformInputsToOutputs } from './inputTransformation'
-
-/**
- * @returns StorageModeSubmissionContentDto
- * @throws Error if form inputs are invalid.
- */
-export const createEncryptedSubmissionData = async ({
-  formFields,
-  formInputs,
-  publicKey,
-  responseMetadata,
-  paymentReceiptEmail,
-  payments,
-  paymentProducts,
-}: {
-  formFields: FormFieldDto[]
-  formInputs: FormFieldValues
-  publicKey: string
-  responseMetadata?: ResponseMetadata
-  paymentReceiptEmail?: string
-  payments?: PaymentFieldsDto
-  paymentProducts?: Array<ProductItem>
-}): Promise<StorageModeSubmissionContentDto> => {
-  const responses = createResponsesArray(formFields, formInputs)
-  const encryptedContent = formsgSdk.crypto.encrypt(responses, publicKey)
-  // Edge case: We still send email/verifiable fields to the server in plaintext
-  // even with end-to-end encryption in order to support email autoreplies and
-  // signature verification (for when signature has expired).
-  const filteredResponses = filterSendableStorageModeResponses(
-    formFields,
-    responses,
-  )
-  const attachments = await getEncryptedAttachmentsMap(
-    formFields,
-    formInputs,
-    publicKey,
-  )
-
-  return {
-    attachments,
-    responses: filteredResponses,
-    encryptedContent,
-    paymentReceiptEmail,
-    paymentProducts,
-    payments,
-    version: E2EE_SUBMISSION_VERSION,
-    responseMetadata,
-  }
-}
 
 type CreateEmailSubmissionFormDataArgs = {
   formFields: FormFieldDto[]
@@ -460,26 +397,6 @@ export const createResponsesV4 = (
   return returnedInputs
 }
 
-const getEncryptedAttachmentsMap = async (
-  formFields: FormFieldDto[],
-  formInputs: FormFieldValues,
-  publicKey: string,
-): Promise<SubmissionAttachmentsMap> => {
-  const attachmentsMap = getAttachmentsMap(formFields, formInputs)
-
-  const attachmentPromises = Object.entries(attachmentsMap).map(
-    ([id, attachment]) => encryptAttachment(attachment, { id, publicKey }),
-  )
-
-  return Promise.all(attachmentPromises).then((encryptedAttachmentsMeta) =>
-    chain(encryptedAttachmentsMeta)
-      .keyBy('id')
-      // Remove id from object.
-      .mapValues((v) => omit(v, 'id'))
-      .value(),
-  )
-}
-
 export const getAttachmentsMap = (
   formFields: FormFieldDto[],
   formInputs: FormFieldValues,
@@ -495,84 +412,4 @@ export const getAttachmentsMap = (
   })
 
   return attachmentsMap
-}
-
-/**
- * Utility to filter out responses that should be sent to the server. This includes:
- * 1. Email fields that have an autoreply enabled.
- * 2. Verifiable fields to verify its signature on the backend.
- */
-const filterSendableStorageModeResponses = (
-  formFields: FormFieldDto[],
-  responses: FieldResponse[],
-) => {
-  const mapFieldIdToField = keyBy(formFields, '_id')
-  return responses
-    .filter((r): r is EmailResponse | MobileResponse => {
-      switch (r.fieldType) {
-        case BasicField.Email: {
-          const field = mapFieldIdToField[r._id]
-          if (!field || field.fieldType !== r.fieldType) return false
-          // Only filter out fields with auto reply set to true, or if field is verifiable.
-          return field.autoReplyOptions.hasAutoReply || field.isVerifiable
-        }
-        case BasicField.Mobile: {
-          const field = mapFieldIdToField[r._id]
-          if (!field || field.fieldType !== r.fieldType) return false
-          return field.isVerifiable
-        }
-        default:
-          return false
-      }
-    })
-    .map((r) => pick(r, ['fieldType', '_id', 'answer', 'signature']))
-}
-const encryptAttachment = async (
-  attachment: File,
-  { id, publicKey }: { id: string; publicKey: string },
-): Promise<SubmissionAttachment & { id: string }> => {
-  let label
-
-  try {
-    label = 'Read file content'
-    const buffer = await fileArrayBuffer(attachment)
-
-    const fileContentsView = new Uint8Array(buffer)
-
-    label = 'Encrypt content'
-    const encryptedAttachment = await formsgSdk.crypto.encryptFile(
-      fileContentsView,
-      publicKey,
-    )
-
-    label = 'Base64-encode encrypted content'
-    const encodedEncryptedAttachment = {
-      ...encryptedAttachment,
-      binary: encodeBase64(encryptedAttachment.binary),
-    }
-
-    return { id, encryptedFile: encodedEncryptedAttachment }
-  } catch (err) {
-    const error = err as Error
-    // TODO: remove error logging when error about arrayBuffer not being a function is resolved
-    datadogLogs.logger.error(`encryptAttachment: ${label}: ${error?.message}`, {
-      meta: {
-        error: {
-          message: error?.message,
-          stack: error?.stack,
-        },
-        attachment: {
-          id,
-          type: typeof attachment,
-          extension: attachment.name?.split('.').pop(),
-          size: attachment.size,
-          isBlob: attachment instanceof Blob,
-          isFile: attachment instanceof File,
-          arrayBuffer: typeof attachment.arrayBuffer,
-        },
-      },
-    })
-    // Rethrow to maintain behaviour
-    throw error
-  }
 }
