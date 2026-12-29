@@ -89,8 +89,8 @@ describe('helmetMiddlewares', () => {
   it('sets 400 days of HSTS only over HTTPS', async () => {
     const secure = await responseFor('https')
     const insecure = await responseFor('http')
-    expect(secure.getHeader('Strict-Transport-Security')).toMatch(
-      /^max-age=34560000(;|$)/,
+    expect(secure.getHeader('Strict-Transport-Security')).toBe(
+      'max-age=34560000; includeSubDomains',
     )
     expect(insecure.getHeader('Strict-Transport-Security')).toBeUndefined()
   })
