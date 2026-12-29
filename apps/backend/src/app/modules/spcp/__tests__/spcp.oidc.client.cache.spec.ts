@@ -708,6 +708,32 @@ describe('SpcpOidcBaseClientCache', () => {
     })
   })
   describe('refresh()', () => {
+    it('recovers when the initial batch of key retrieval attempts fails', async () => {
+      jest.useFakeTimers()
+      try {
+        const keys = createPublicKeysFromJwks(TEST_NDI_PUBLIC_JWKS)
+        const client = { metadata: { client_id: RP_CLIENT_ID } } as BaseClient
+        jest
+          .spyOn(SpcpOidcBaseClientCache.prototype, 'retrievePublicKeysFromNdi')
+          .mockRejectedValueOnce(new Error('NDI unavailable'))
+          .mockResolvedValue(keys)
+        jest
+          .spyOn(SpcpOidcBaseClientCache.prototype, 'retrieveBaseClientFromNdi')
+          .mockResolvedValue(client)
+
+        const cache = new SpcpOidcBaseClientCache(spcpOidcBaseClientCacheConfig)
+        const refreshed = cache.refresh()
+        await jest.advanceTimersByTimeAsync(10_000)
+
+        await expect(refreshed).resolves.toEqual({
+          ndiPublicKeys: keys,
+          baseClient: client,
+        })
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
     it('should call both retrievePublicKeysFromNdi and retrieveBaseClientFromNdi and return the correct values', async () => {
       // Arrange
       const retrieveKeysSpy = jest

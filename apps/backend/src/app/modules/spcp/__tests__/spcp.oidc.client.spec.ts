@@ -1436,6 +1436,12 @@ describe('SpOidcClient', () => {
 
       // Assert
 
+      expect(TEST_SP_RP_PUBLIC_JWKS.keys).toContainEqual(
+        expect.objectContaining({
+          kid: jose.decodeProtectedHeader(jwtResult).kid,
+          use: 'sig',
+        }),
+      )
       expect(decodedJwt).toMatchObject(MOCK_PAYLOAD)
     })
   })
@@ -1614,7 +1620,7 @@ describe('CpOidcClient', () => {
 
     it('should include code_verifier in the token request body when codeVerifier is provided', async () => {
       // Arrange
-      jest
+      const refresh = jest
         .spyOn(SpcpOidcBaseClientCache.prototype, 'refresh')
         .mockResolvedValueOnce('ok' as unknown as Refresh)
         .mockResolvedValueOnce('ok' as unknown as Refresh)
@@ -1638,6 +1644,7 @@ describe('CpOidcClient', () => {
       // Act
 
       const cpOidcClient = new CpOidcClient(cpOidcClientConfig)
+      refresh.mockClear()
 
       const tryExchangeAuthCode =
         cpOidcClient.exchangeAuthCodeAndDecodeVerifyToken(
@@ -1647,6 +1654,7 @@ describe('CpOidcClient', () => {
 
       // Assert
       await expect(tryExchangeAuthCode).rejects.toThrow(GetDecryptionKeyError)
+      expect(refresh).toHaveBeenCalledOnce()
       expect(axiosSpy).toHaveBeenCalledOnce()
       expect(axiosSpy).toHaveBeenCalledWith(
         'endpoint',
@@ -1730,6 +1738,12 @@ describe('CpOidcClient', () => {
 
       // Assert
 
+      expect(TEST_CP_RP_PUBLIC_JWKS.keys).toContainEqual(
+        expect.objectContaining({
+          kid: jose.decodeProtectedHeader(jwtResult).kid,
+          use: 'sig',
+        }),
+      )
       expect(decodedJwt).toMatchObject(MOCK_PAYLOAD)
     })
   })
