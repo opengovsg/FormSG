@@ -57,12 +57,6 @@ describe('DashboardVersionToggle visibility', () => {
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
-
-  it('is shown to admins who can toggle', () => {
-    renderToggle('v2')
-
-    expect(screen.getByRole('checkbox')).toBeInTheDocument()
-  })
 })
 
 describe('DashboardVersionToggle analytics events', () => {

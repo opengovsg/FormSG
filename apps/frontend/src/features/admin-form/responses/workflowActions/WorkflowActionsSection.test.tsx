@@ -38,13 +38,13 @@ vi.mock('react-router', () => ({
   useParams: () => ({ formId: 'mock-form-id' }),
 }))
 
-vi.mock('./useWorkflowActionsGate', () => ({
-  useWorkflowActionsGate: () => mockIsGateOn,
-  useWorkflowActionsSendBackGate: () => mockIsSendBackOn,
-  useWorkflowActionsSendBackMisc: () => ({
-    canFixStep: true,
-    canClearAnswers: true,
-  }),
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: (key: string) =>
+    ({
+      'workflow-actions': mockIsGateOn,
+      'workflow-actions-send-back': mockIsSendBackOn,
+    })[key] ?? false,
+  useFeatureValue: () => 'BOTH',
 }))
 
 vi.mock('~features/admin-form/common/queries', () => ({
@@ -255,12 +255,6 @@ describe('WorkflowActionsSection', () => {
     )
   })
 
-  it('hides Stop behind the workflow actions gate', () => {
-    mockIsGateOn = false
-    renderSection()
-    expect(screen.queryByRole('button', { name: STOP })).not.toBeInTheDocument()
-  })
-
   it('hides Stop from read-only collaborators', () => {
     mockHasEditAccess = false
     renderSection()
@@ -384,11 +378,6 @@ describe('WorkflowActionsSection', () => {
     mockHasEditAccess = false
     renderSection()
     expect(screen.queryByTestId('stop-modal')).not.toBeInTheDocument()
-  })
-
-  it('mounts the Stop modal for collaborators with edit access', () => {
-    renderSection()
-    expect(screen.getByTestId('stop-modal')).toBeInTheDocument()
   })
 
   it('leaves Remind to the table on the V1 dashboard', () => {

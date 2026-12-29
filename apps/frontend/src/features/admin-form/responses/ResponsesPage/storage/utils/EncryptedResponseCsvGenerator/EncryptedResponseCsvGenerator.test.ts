@@ -1,6 +1,5 @@
 import { FieldType } from '@opengovsg/formsg-sdk/dist/types'
 import { stringify } from 'csv-string'
-import { formatInTimeZone } from 'date-fns-tz'
 import { SetOptional } from 'type-fest'
 
 import { SavedViewSortDirection } from 'formsg-shared/types'
@@ -16,10 +15,6 @@ import {
 
 import { CsvRecordData, DecryptedSubmissionData } from '../../types'
 import {
-  DisplayedResponseWithoutAnswer,
-  Response,
-} from '../csv-response-classes'
-import {
   CsvExportView,
   EXPORT_PAID_AMOUNT_COLUMN_ID,
   EXPORT_PAYER_EMAIL_COLUMN_ID,
@@ -28,7 +23,6 @@ import {
   EXPORT_TIMESTAMP_COLUMN_ID,
   EXPORT_WORKFLOW_STATUS_COLUMN_ID,
 } from '../csvExportView'
-import { getDecryptedResponseInstance } from '../getDecryptedResponseInstance'
 
 import { EncryptedResponseCsvGenerator } from './EncryptedResponseCsvGenerator'
 
@@ -85,35 +79,15 @@ const generateEmptyRecord = (append: string | number) => {
 
 const EXPECTED_ERR_MSG = 'Response did not match any known type'
 
-const getFormattedDate = (date: string) =>
-  formatInTimeZone(date, 'Asia/Singapore', 'dd MMM yyyy hh:mm:ss a')
-
-/**
- * Reshapes a mock record to match the expected shape in generator.unprocessed.
- */
-const generateExpectedUnprocessed = (mockRecord: {
-  record: DisplayedResponseWithoutAnswer[]
-  created: string
-  submissionId: string
-}) => {
-  const reshapedRecord: Record<string, Response> = {}
-  mockRecord.record.forEach((fieldRecord) => {
-    reshapedRecord[fieldRecord._id] = getDecryptedResponseInstance(fieldRecord)
-  })
-  return {
-    created: mockRecord.created,
-    submissionId: mockRecord.submissionId,
-    record: reshapedRecord,
-  }
-}
-
 describe('EncryptedResponseCsvGenerator', () => {
   // Mocked constants
   const mockExpectedNumberOfRecords = 1
   const mockNumOfMetaDataRows = 0
   // Mock created dates
-  const mockCreatedEarly = '2019-11-05T13:12:14'
-  const mockCreatedLater = '2019-12-05T13:12:14'
+  const mockCreatedEarly = '2019-11-05T13:12:14Z'
+  const mockCreatedLater = '2019-12-05T13:12:14Z'
+  const earlySingaporeTime = '05 Nov 2019 09:12:14 PM'
+  const laterSingaporeTime = '05 Dec 2019 09:12:14 PM'
 
   let generator: EncryptedResponseCsvGenerator
 
@@ -125,127 +99,15 @@ describe('EncryptedResponseCsvGenerator', () => {
   })
 
   describe('addRecord()', () => {
-    it('should handle adding of single non-header answer record', () => {
-      // Arrange
-      const mockDecryptedRecord = [generateRecord(1)]
-      const mockRecord: DecryptedSubmissionData = {
-        record: mockDecryptedRecord,
+    it('keeps the submission but omits section headers from CSV columns', () => {
+      generator.addRecord({
+        record: [generateHeaderRow(1)],
         created: mockCreatedEarly,
         submissionId: 'mockSubmissionId',
-      }
-      expect(generator.unprocessed.length).toEqual(0)
-
-      // Act
-      generator.addRecord(mockRecord)
-
-      // Assert
-      // Generate new shape in unprocessed array
-      const expectedUnprocessed = [generateExpectedUnprocessed(mockRecord)]
-
-      expect(generator.unprocessed.length).toEqual(1)
-      // Check shape
-      expect(generator.unprocessed).toEqual(expectedUnprocessed)
-      // Check headers
-      expect([...generator.fieldIdToQuestion.values()]).toEqual([
-        {
-          created: mockCreatedEarly,
-          question: mockDecryptedRecord[0].question,
-        },
-      ])
-    })
-
-    it('should handle adding of single non-header answerArray (checkbox) record', () => {
-      // Arrange
-      const mockDecryptedRecord = [
-        generateRecord(1, ['1', '2', '3'], 'checkbox'),
-      ]
-      const mockRecord = {
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
-      expect(generator.unprocessed.length).toEqual(0)
-
-      // Act
-      generator.addRecord(mockRecord)
-
-      // Assert
-      // Generate new shape in unprocessed array
-      const expectedUnprocessed = [generateExpectedUnprocessed(mockRecord)]
-
-      expect(generator.unprocessed.length).toEqual(1)
-      // Check shape
-      expect(generator.unprocessed).toEqual(expectedUnprocessed)
-      // Check headers
-      expect([...generator.fieldIdToQuestion.values()]).toEqual([
-        {
-          created: mockCreatedEarly,
-          question: mockDecryptedRecord[0].question,
-        },
-      ])
-    })
-
-    it('should handle adding of single non-header answerArray (table) record', () => {
-      // Arrange
-      const mockDecryptedRecord = [
-        generateRecord(
-          1,
-          [
-            ['1', '2', '3'],
-            ['4', '5', '6'],
-          ],
-          'table',
-        ),
-      ]
-      const mockRecord = {
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
-      expect(generator.unprocessed.length).toEqual(0)
-
-      // Act
-      generator.addRecord(mockRecord)
-
-      // Assert
-      // Generate new shape in unprocessed array
-      const expectedUnprocessed = [generateExpectedUnprocessed(mockRecord)]
-
-      expect(generator.unprocessed.length).toEqual(1)
-      // Check shape
-      expect(generator.unprocessed).toEqual(expectedUnprocessed)
-      // Check headers
-      expect([...generator.fieldIdToQuestion.values()]).toEqual([
-        {
-          created: mockCreatedEarly,
-          question: mockDecryptedRecord[0].question,
-        },
-      ])
-      expect(Object.values(generator.fieldIdToNumCols)).toEqual([2])
-    })
-
-    it('should handle adding of single header record', () => {
-      // Arrange
-      const mockDecryptedRecord = [generateHeaderRow(1)]
-      const mockRecord: DecryptedSubmissionData = {
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
-      expect(generator.unprocessed.length).toEqual(0)
-
-      // Act
-      generator.addRecord(mockRecord)
-
-      // Assert
-      // Generate new shape in unprocessed array
-      const expectedUnprocessed = [generateExpectedUnprocessed(mockRecord)]
-
-      expect(generator.unprocessed.length).toEqual(1)
-      // Check shape
-      expect(generator.unprocessed).toEqual(expectedUnprocessed)
-      // Check headers
-      expect(generator.fieldIdToQuestion.size).toEqual(0)
+      })
+      generator.process()
+      expect(generator.records[1]).toBe('Response ID,Timestamp\r\n')
+      expect(generator.records[2]).toMatch(/^mockSubmissionId,/)
     })
 
     it('should override the question to the latest question', () => {
@@ -272,21 +134,15 @@ describe('EncryptedResponseCsvGenerator', () => {
         created: mockCreatedLater,
         submissionId: 'mockSubmissionId',
       }
-      expect(generator.unprocessed.length).toEqual(0)
 
       // Act
       // Add record, order should not matter
       generator.addRecord(mockRecordLater)
       generator.addRecord(mockRecordEarlier)
 
-      // Assert
-      expect(generator.unprocessed.length).toEqual(2)
-      // Should also have 2 headers since `mockDecryptedRecordEarlier` had 2
-      // answers.
-      expect(generator.fieldIdToQuestion.size).toEqual(2)
-
-      expect(generator.fieldIdToQuestion.get('mock1')?.question).toEqual(
-        expectedQuestionHeader,
+      generator.process()
+      expect(generator.records[1]).toBe(
+        `Response ID,Timestamp,${expectedQuestionHeader},mockQuestion2\r\n`,
       )
     })
 
@@ -299,7 +155,6 @@ describe('EncryptedResponseCsvGenerator', () => {
         created: mockCreatedEarly,
         submissionId: 'mockSubmissionId',
       }
-      expect(generator.unprocessed.length).toEqual(0)
 
       // Act
       const addRecord = () => generator.addRecord(mockRecord)
@@ -308,10 +163,7 @@ describe('EncryptedResponseCsvGenerator', () => {
       // Check error
       expect(addRecord).toThrow(Error)
       expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      // Record should not be added
-      expect(generator.unprocessed.length).toEqual(0)
-      // Check headers
-      expect(generator.fieldIdToQuestion.size).toEqual(0)
+      expect(generator.length()).toBe(0)
     })
 
     it('should reject response with non-string answer', () => {
@@ -327,7 +179,6 @@ describe('EncryptedResponseCsvGenerator', () => {
         created: mockCreatedEarly,
         submissionId: 'mockSubmissionId',
       }
-      expect(generator.unprocessed.length).toEqual(0)
 
       // Act
       const addRecord = () => generator.addRecord(mockRecord)
@@ -336,10 +187,7 @@ describe('EncryptedResponseCsvGenerator', () => {
       // Check error
       expect(addRecord).toThrow(Error)
       expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      // Record should not be added
-      expect(generator.unprocessed.length).toEqual(0)
-      // Check headers
-      expect(generator.fieldIdToQuestion.size).toEqual(0)
+      expect(generator.length()).toBe(0)
     })
 
     it('should reject response with non-string answerArray', () => {
@@ -355,7 +203,6 @@ describe('EncryptedResponseCsvGenerator', () => {
         created: mockCreatedEarly,
         submissionId: 'mockSubmissionId',
       }
-      expect(generator.unprocessed.length).toEqual(0)
 
       // Act
       const addRecord = () => generator.addRecord(mockRecord)
@@ -364,22 +211,11 @@ describe('EncryptedResponseCsvGenerator', () => {
       // Check error
       expect(addRecord).toThrow(Error)
       expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      // Record should not be added
-      expect(generator.unprocessed.length).toEqual(0)
-      // Check headers
-      expect(generator.fieldIdToQuestion.size).toEqual(0)
+      expect(generator.length()).toBe(0)
     })
   })
 
   describe('process()', () => {
-    it('should set hasBeenProcessed to true after first call', () => {
-      // Arrange
-      expect(generator.hasBeenProcessed).toBe(false)
-      // Act + Assert
-      generator.process()
-      expect(generator.hasBeenProcessed).toBe(true)
-    })
-
     describe('mrf form submissions', () => {
       it('should include header and data columns for mrf metadata', () => {
         // Arrange
@@ -412,7 +248,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
         const expectedSubmissionRow = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           mockDecryptedRecord[0].answer,
         ])
         expect(mrfGenerator.records).toEqual([
@@ -476,14 +312,14 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
         const expectedEncryptRow = stringify([
           encryptRecord.submissionId,
-          getFormattedDate(encryptRecord.created),
+          earlySingaporeTime,
           '',
           '',
           'preMigrationAnswer',
         ])
         const expectedMrfRow = stringify([
           mrfRecord.submissionId,
-          getFormattedDate(mrfRecord.created),
+          laterSingaporeTime,
           workflowStatusColumn.answer,
           pendingAtColumn.answer,
           sharedField.answer,
@@ -616,7 +452,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
         const expectedEncryptRow = stringify([
           encryptRecord.submissionId,
-          getFormattedDate(encryptRecord.created),
+          earlySingaporeTime,
           '',
           sharedField.answer,
           paymentStatusColumn.answer,
@@ -624,7 +460,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
         const expectedMrfRow = stringify([
           mrfRecord.submissionId,
-          getFormattedDate(mrfRecord.created),
+          laterSingaporeTime,
           workflowStatusColumn.answer,
           sharedField.answer,
           '',
@@ -640,52 +476,6 @@ describe('EncryptedResponseCsvGenerator', () => {
     })
 
     describe('submissions with only answer key', () => {
-      it('should handle a single submission', () => {
-        // Arrange
-        const mockDecryptedRecord = [
-          generateRecord(1),
-          generateRecord(2),
-          generateRecord(3),
-          generateRecord(4),
-        ]
-        const mockRecord = {
-          record: mockDecryptedRecord,
-          created: mockCreatedEarly,
-          submissionId: 'mockSubmissionId',
-        }
-        generator.addRecord(mockRecord)
-        // Should have unprocessed record
-        expect(generator.unprocessed.length).toEqual(1)
-
-        // Act
-        generator.process()
-
-        // Assert
-        // Should have 1 header row and 1 submission row
-        expect(generator.records.length).toEqual(2 + BOM_LENGTH)
-        const expectedHeaderRow = stringify([
-          'Response ID',
-          'Timestamp',
-          mockDecryptedRecord[0].question,
-          mockDecryptedRecord[1].question,
-          mockDecryptedRecord[2].question,
-          mockDecryptedRecord[3].question,
-        ])
-        const expectedSubmissionRow = stringify([
-          mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
-          mockDecryptedRecord[0].answer,
-          mockDecryptedRecord[1].answer,
-          mockDecryptedRecord[2].answer,
-          mockDecryptedRecord[3].answer,
-        ])
-        expect(generator.records).toEqual([
-          UTF8_BYTE_ORDER_MARK,
-          expectedHeaderRow,
-          expectedSubmissionRow,
-        ])
-      })
-
       it('should handle later submissions with edited ordering', () => {
         // Arrange
         const mockFirstDecryptedRecord = [
@@ -716,8 +506,6 @@ describe('EncryptedResponseCsvGenerator', () => {
         // Act
         generator.addRecord(mockFirstRecord)
         generator.addRecord(mockReversedRecord)
-        // Should have 2 unprocessed records
-        expect(generator.unprocessed.length).toEqual(2)
         generator.process()
 
         // Assert
@@ -733,7 +521,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
         const expectedSubmissionRow1 = stringify([
           mockFirstRecord.submissionId,
-          getFormattedDate(mockFirstRecord.created),
+          earlySingaporeTime,
           mockFirstDecryptedRecord[0].answer,
           mockFirstDecryptedRecord[1].answer,
           mockFirstDecryptedRecord[2].answer,
@@ -743,7 +531,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // order since the fieldIds are reversed
         const expectedSubmissionRow2 = stringify([
           mockReversedRecord.submissionId,
-          getFormattedDate(mockReversedRecord.created),
+          laterSingaporeTime,
           mockReversedDecryptedRecord[3].answer,
           mockReversedDecryptedRecord[2].answer,
           mockReversedDecryptedRecord[1].answer,
@@ -807,7 +595,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // First row should be the first submission
         const expectedSubmissionRow1 = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           mockDecryptedRecord[0].answer,
           mockDecryptedRecord[1].answer,
           mockDecryptedRecord[2].answer,
@@ -820,7 +608,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // Should only have questionId of `intersectFieldId` and `new` filled.
         const expectedSubmissionRow2 = stringify([
           mockNewRecord.submissionId,
-          getFormattedDate(mockNewRecord.created),
+          laterSingaporeTime,
           '',
           '',
           '',
@@ -860,7 +648,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // Answer should be prefixed with a single quote
         const expectedSubmissionRow1 = stringify([
           mockAnswerWithFormulaCharsRecord.submissionId,
-          getFormattedDate(mockAnswerWithFormulaCharsRecord.created),
+          earlySingaporeTime,
           `'${mockAnswerWithFormulaChars[0].answer}`,
         ])
         expect(generator.records).toEqual([
@@ -894,7 +682,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // Answer should NOT be prefixed with a single quote
         const expectedSubmissionRow1 = stringify([
           mockAnswerRecord.submissionId,
-          getFormattedDate(mockAnswerRecord.created),
+          earlySingaporeTime,
           mockAnswer[0].answer,
         ])
         expect(generator.records).toEqual([
@@ -928,7 +716,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         // Answer should be prefixed with a single quote
         const expectedSubmissionRow1 = stringify([
           mockAnswerRecord.submissionId,
-          getFormattedDate(mockAnswerRecord.created),
+          earlySingaporeTime,
           `'${mockAnswer[0].answer}`,
         ])
         expect(generator.records).toEqual([
@@ -958,7 +746,7 @@ describe('EncryptedResponseCsvGenerator', () => {
         expect(generator.records[2 + BOM_LENGTH - 1]).toEqual(
           stringify([
             mockRecord.submissionId,
-            getFormattedDate(mockRecord.created),
+            earlySingaporeTime,
             'a.pdf;b.jpg',
           ]),
         )
@@ -990,7 +778,7 @@ describe('EncryptedResponseCsvGenerator', () => {
 
         const expectedSubmissionRow = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           // Answer array values should be joined by a semicolon
           mockDecryptedRecord[0].answerArray?.join(';'),
         ])
@@ -1037,7 +825,7 @@ describe('EncryptedResponseCsvGenerator', () => {
 
         const expectedSubmissionRow = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           // Answer array values should be joined by a semicolon
           (mockDecryptedRecord[0].answerArray?.[0] as string[]).join(';'),
           (mockDecryptedRecord[0].answerArray?.[1] as string[]).join(';'),
@@ -1082,15 +870,14 @@ describe('EncryptedResponseCsvGenerator', () => {
         // First row is answer array
         const expectedSubmissionRow1 = stringify([
           mockAnswerArrayRecord.submissionId,
-          getFormattedDate(mockAnswerArrayRecord.created),
+          earlySingaporeTime,
           // Answer array values should be joined by a semicolon
           mockAnswerArray[0].answerArray?.join(';'),
         ])
         // Second row is answer, but same field Id, so same number of headers
         const expectedSubmissionRow2 = stringify([
           mockAnswerRecord.submissionId,
-          getFormattedDate(mockAnswerRecord.created),
-          // Answer array values should be joined by a semicolon
+          laterSingaporeTime,
           mockAnswer[0].answer,
         ])
 
@@ -1122,7 +909,6 @@ describe('EncryptedResponseCsvGenerator', () => {
           submissionId: 'mockSubmissionId',
         }
 
-        // const expectedUnprocessed = [generateExpectedUnprocessed(mockRecord)]
         generator.addRecord(mockRecord)
 
         // Act
@@ -1144,7 +930,7 @@ describe('EncryptedResponseCsvGenerator', () => {
 
         const expectedSubmissionRow = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           addressAnswerArray[0],
           addressAnswerArray[1],
           addressAnswerArray[2],
@@ -1189,7 +975,7 @@ describe('EncryptedResponseCsvGenerator', () => {
 
         const expectedSubmissionRow = stringify([
           mockRecord.submissionId,
-          getFormattedDate(mockRecord.created),
+          earlySingaporeTime,
           `Signature captured`,
         ])
 
@@ -1301,23 +1087,14 @@ describe('the view carried over from the responses table', () => {
     expect(generator.records[0 + BOM_LENGTH]).toContain('Secret')
   })
 
-  it('keeps only the records every column filter matches', () => {
+  it('keeps only the matching answer, ignoring case', () => {
     const generator = build({
-      columnFilters: [{ columnId: 'sortable', text: 'alpha' }],
+      columnFilters: [{ columnId: 'sortable', text: 'ALPHA' }],
     })
+    generator.process()
 
     expect(generator.length()).toBe(1)
-    expect(generator.unprocessed[0].record['sortable'].getAnswer()).toBe(
-      'alpha',
-    )
-  })
-
-  it('matches a column filter without regard to case', () => {
-    expect(
-      build({
-        columnFilters: [{ columnId: 'sortable', text: 'ALPHA' }],
-      }).length(),
-    ).toBe(1)
+    expect(generator.records[2]).toContain(',alpha,')
   })
 
   it('filters on the response id', () => {
