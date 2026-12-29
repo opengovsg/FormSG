@@ -4,13 +4,21 @@ import * as DateUtils from './date'
 
 describe('date', () => {
   describe('isDateBeforeToday', () => {
-    it('should return true when the input date is yesterday', () => {
+    it('recognises yesterday and the same date last year', () => {
       const now = new Date()
-      const result = DateUtils.isDateBeforeToday(
-        new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
+      const yesterday = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - 1,
+      )
+      const lastYear = new Date(
+        now.getFullYear() - 1,
+        now.getMonth(),
+        now.getDate(),
       )
 
-      expect(result).toBe(true)
+      expect(DateUtils.isDateBeforeToday(yesterday)).toBe(true)
+      expect(DateUtils.isDateBeforeToday(lastYear)).toBe(true)
     })
     it('should return false when the input date is within today (e.g. now)', () => {
       const result = DateUtils.isDateBeforeToday(new Date())
@@ -36,13 +44,21 @@ describe('date', () => {
   })
 
   describe('isDateAfterToday', () => {
-    it('should return true when the input date is tomorrow', () => {
+    it('recognises tomorrow and the same date next year', () => {
       const now = new Date()
-      const result = DateUtils.isDateAfterToday(
-        new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1),
+      const tomorrow = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+      )
+      const nextYear = new Date(
+        now.getFullYear() + 1,
+        now.getMonth(),
+        now.getDate(),
       )
 
-      expect(result).toBe(true)
+      expect(DateUtils.isDateAfterToday(tomorrow)).toBe(true)
+      expect(DateUtils.isDateAfterToday(nextYear)).toBe(true)
     })
     it('should return false when the input date is within today (e.g. now)', () => {
       const result = DateUtils.isDateAfterToday(new Date())

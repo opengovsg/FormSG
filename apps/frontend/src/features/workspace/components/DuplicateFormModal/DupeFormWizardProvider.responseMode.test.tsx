@@ -101,7 +101,9 @@ describe('DupeFormWizardProvider', () => {
     await act(async () => {
       await result.current.handleCreateStorageModeOrMultirespondentForm()
     })
-    const [, options] = dupeMultirespondentModeFormMutation.mutate.mock.calls[0]
+    const [submitted, options] =
+      dupeMultirespondentModeFormMutation.mutate.mock.calls[0]
+    expect(submitted.title).toBe('Source_2')
     act(() => options.onSuccess())
     expect(result.current.currentStep).toBe(CreateFormFlowStates.Landing)
 

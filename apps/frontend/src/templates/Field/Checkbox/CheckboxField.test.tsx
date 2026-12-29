@@ -23,7 +23,7 @@ describe('required field', () => {
     expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
-  it('submits selections in option order regardless of click order', async () => {
+  it('submits only the selected options in field order, regardless of click order', async () => {
     // Arrange
     const user = userEvent.setup()
     const checkboxOptions = WithoutOthersOption.args?.schema
@@ -33,16 +33,23 @@ describe('required field', () => {
     const submitButton = screen.getByRole('button', { name: /submit/i })
 
     // Act
-    for (const idx of [1, 2, 0]) {
+    for (const idx of [2, 3, 0]) {
       await user.click(screen.getByLabelText(checkboxOptions[idx]))
     }
     await user.click(submitButton)
 
     // Assert
     expect(
-      screen.getByText(JSON.stringify(checkboxOptions.slice(0, 3)), {
-        exact: false,
-      }),
+      screen.getByText(
+        JSON.stringify([
+          checkboxOptions[0],
+          checkboxOptions[2],
+          checkboxOptions[3],
+        ]),
+        {
+          exact: false,
+        },
+      ),
     ).toBeInTheDocument()
     expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })

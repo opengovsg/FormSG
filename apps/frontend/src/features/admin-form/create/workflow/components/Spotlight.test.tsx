@@ -67,6 +67,8 @@ describe('Spotlight', () => {
     renderSpotlight({ isActive: true, hasTopBorder: true })
     const active = getComputedStyle(wrapper()!)
 
+    expect(parseFloat(active.paddingTop)).toBeGreaterThan(0)
+    expect(active.paddingTop).toBe(active.paddingBottom)
     expect(active.paddingTop).toBe(inactiveBox.paddingTop)
     expect(active.paddingBottom).toBe(inactiveBox.paddingBottom)
     expect(active.borderTopWidth).toBe(inactiveBox.borderTopWidth)
@@ -91,8 +93,22 @@ describe('SpotlightGroup', () => {
     renderGroup({ activeIndex: 1 })
 
     expect(bands()).toHaveLength(3)
+    expect(
+      screen.getByRole('button', { name: 'Who fills this in' }),
+    ).toBeEnabled()
     const transforms = bands().map((b) => getComputedStyle(b).transform)
     expect(transforms).toEqual(['none', 'scale(1.02)', 'none'])
+  })
+
+  it('raises the active section above both neighbours and gives it a shadow', () => {
+    renderGroup({ activeIndex: 1 })
+
+    const [above, active, below] = bands().map((band) => getComputedStyle(band))
+    expect(active.boxShadow).not.toMatch(/^$|^none$/)
+    for (const neighbour of [above, below]) {
+      expect(Number(active.zIndex)).toBeGreaterThan(Number(neighbour.zIndex))
+      expect(neighbour.boxShadow).toMatch(/^$|^none$/)
+    }
   })
 
   it('should ring exactly one band', () => {
