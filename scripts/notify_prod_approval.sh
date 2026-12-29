@@ -36,8 +36,7 @@ release_link="<${RUN_URL}|${VERSION}>"
 
 # On iOS, run links open the GitHub app, whose run page has no approve button.
 # The app does not claim /login links, so this opens the run page in a browser.
-REVIEW_URL="$(jq -rn --arg url "${RUN_URL}" \
-  '$url | capture("^(?<host>https://[^/]+)(?<path>/.*)$") | "\(.host)/login?return_to=\(.path | @uri)"')"
+REVIEW_URL="https://github.com/login?return_to=%2F${GITHUB_REPOSITORY/\//%2F}%2Factions%2Fruns%2F${RUN_ID}"
 
 slack() {
   local method="$1" payload="$2" response
