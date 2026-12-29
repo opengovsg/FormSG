@@ -9,6 +9,7 @@ import { enSG as validationConstants } from './constants/validation'
 import { enSG as adminForbiddenError } from './features/admin-forbidden-error'
 import { enSG as adminForm } from './features/admin-form'
 import { enSG as app } from './features/app'
+import { enSG as brandLanding } from './features/brand-landing'
 import { enSG as brandMagnets } from './features/brand-magnets'
 import { enSG as common } from './features/common'
 import { enSG as landingPage } from './features/landing-page'
@@ -29,6 +30,7 @@ export const enSG: FallbackTranslation = {
       adminForm,
       adminForbiddenError,
       app,
+      brandLanding,
       brandMagnets,
       common,
       landingPage,
