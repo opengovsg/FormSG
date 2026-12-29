@@ -39,11 +39,16 @@ describe('BrandJourney', () => {
     flag.mockReset()
   })
 
-  it('restricts temporary controls to local development', () => {
+  it('restricts controls to development and the exact draft preview', () => {
     expect(isReviewHost('localhost', true)).toBe(true)
     expect(isReviewHost('127.0.0.1', true)).toBe(true)
     expect(isReviewHost('localhost', false)).toBe(false)
     expect(isReviewHost('form.gov.sg', true)).toBe(false)
+    expect(isReviewHost('formsg-pr-10988.onrender.com', false)).toBe(true)
+    expect(isReviewHost('formsg-pr-10989.onrender.com', false)).toBe(false)
+    expect(
+      isReviewHost('formsg-pr-10988.onrender.com.example.org', false),
+    ).toBe(false)
     expect(isReviewHost('other.onrender.com', false)).toBe(false)
   })
 
