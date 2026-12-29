@@ -19,6 +19,7 @@ import {
   trackAdminLogin,
   trackAdminLoginFailure,
 } from '~features/analytics/AnalyticsService'
+import { useBrandRefresh } from '~features/brand/useBrandRefresh'
 
 import { LoginForm, LoginFormInputs } from './components/LoginForm'
 import { ONE_LOGIN_URL, OneLoginButton } from './components/OneLoginButton'
@@ -61,6 +62,7 @@ export const LoginPage = (): JSX.Element => {
   const { t } = useTranslation()
   const shouldShowOneLogin = useFeatureIsOn(featureFlags.ogpSuiteSso)
 
+  const refreshed = useBrandRefresh()
   const isMobile = useIsMobile()
 
   const [, setIsAuthenticated] = useLocalStorage<boolean>(LOGGED_IN_KEY)
@@ -160,7 +162,7 @@ export const LoginPage = (): JSX.Element => {
   }
 
   return (
-    <LoginPageTemplate>
+    <LoginPageTemplate refreshed={refreshed}>
       {!email ? (
         <Stack gap="2rem" divider={<OrDivider />}>
           {isMobile

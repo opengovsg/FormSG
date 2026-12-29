@@ -14,6 +14,7 @@ export const Footer = ({
   socialMediaLinks = DEFAULT_SOCIAL_MEDIA_LINKS,
   textColorScheme = 'secondary',
   compactMonochromeLogos,
+  compactLogos,
   ...footerProps
 }: FooterProps): JSX.Element => {
   const isDesktop = useBreakpointValue({ base: false, xs: false, lg: true })
@@ -21,6 +22,7 @@ export const Footer = ({
   if (variant === 'compact' && isDesktop) {
     return (
       <CompactFooter
+        compactLogos={compactLogos}
         compactMonochromeLogos={compactMonochromeLogos}
         socialMediaLinks={socialMediaLinks}
         textColorScheme={textColorScheme}

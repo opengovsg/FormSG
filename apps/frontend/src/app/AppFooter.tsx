@@ -5,7 +5,7 @@ import Footer, { FooterProps } from '~components/Footer'
 
 type AppFooterProps = Pick<
   FooterProps,
-  'variant' | 'containerProps' | 'compactMonochromeLogos'
+  'variant' | 'containerProps' | 'compactMonochromeLogos' | 'compactLogos'
 > & { appName?: string }
 export const AppFooter = (props: AppFooterProps): JSX.Element => {
   const { t } = useTranslation()

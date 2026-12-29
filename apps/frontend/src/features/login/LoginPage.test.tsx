@@ -1,11 +1,18 @@
 import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 
+import { useBrandRefresh } from '~features/brand/useBrandRefresh'
+
 import * as stories from './LoginPage.stories'
+
+vi.mock('~features/brand/useBrandRefresh', () => ({ useBrandRefresh: vi.fn() }))
 
 const { Desktop, WithOneGovSg, FlagsLoading } = composeStories(stories)
 
-describe('LoginPage', () => {
+describe.each([false, true])('LoginPage with brand refresh %s', (refreshed) => {
+  beforeEach(() => {
+    vi.mocked(useBrandRefresh).mockReturnValue(refreshed)
+  })
   it('shows WOG AD and Singpass but not one.gov.sg when the flag is off', async () => {
     render(<Desktop />)
 

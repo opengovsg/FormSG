@@ -3,6 +3,7 @@ import { Decorator, Meta, StoryFn } from '@storybook/react-vite'
 
 import { featureFlags } from 'formsg-shared/constants'
 
+import { env } from '~/env'
 import { authHandlers, otpGenerationResponse } from '~/mocks/msw/handlers/auth'
 
 import { LOGIN_ROUTE } from '~constants/routes'
@@ -65,3 +66,13 @@ WithOneGovSg.decorators = [
 
 export const FlagsLoading = Template.bind({})
 FlagsLoading.decorators = [withGrowthBook(new GrowthBook())]
+
+export const Refreshed = Template.bind({})
+Refreshed.beforeEach = () => {
+  const original = env.brandRefresh
+  env.brandRefresh = true
+  return () => {
+    env.brandRefresh = original
+  }
+}
+Refreshed.parameters = Desktop.parameters
