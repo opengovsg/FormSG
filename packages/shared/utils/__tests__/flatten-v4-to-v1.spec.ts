@@ -111,6 +111,28 @@ describe('exhaustiveness', () => {
       'Unsupported field type: a_field_type_from_2030 for field id: 000000000000000000000001',
     )
   })
+
+  it('emits an entry for every field type except Statement and Image', () => {
+    const fieldTypes = Object.values(BasicField)
+    const entries = flattenV4ToFormFields({
+      formLogics: [],
+      v4Responses: {},
+      formFields: fieldTypes.map((fieldType) =>
+        shortTextField({
+          fieldType,
+          columns: [{ _id: 'column', title: 'Column' }],
+          childrenSubFields: [MyInfoChildAttributes.ChildName],
+        }),
+      ),
+    })
+
+    expect(entries.map((entry) => entry.fieldType)).toEqual(
+      fieldTypes.filter(
+        (fieldType) =>
+          fieldType !== BasicField.Statement && fieldType !== BasicField.Image,
+      ),
+    )
+  })
 })
 
 describe('Children fields explode like encrypt mode stores them', () => {
