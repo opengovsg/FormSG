@@ -7,6 +7,11 @@ declare global {
 }
 
 export const env: FrontendRuntimeEnv = {
+  // Read once per document so navigation through login keeps the same design.
+  brandRefresh:
+    window.__ENV__ === undefined
+      ? import.meta.env.DEV && import.meta.env.VITE_BRAND_REFRESH === 'true'
+      : window.__ENV__?.brandRefresh === true,
   appUrl: window.__ENV__?.appUrl ?? import.meta.env.VITE_APP_URL ?? '',
   apiBaseUrl:
     window.__ENV__?.apiBaseUrl ??
