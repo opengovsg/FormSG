@@ -34,6 +34,7 @@ let mockOnSuccess: (result: {
   expectedCount: number
   errorCount: number
 }) => void = () => undefined
+let mockOnError: (error: Error) => void = () => undefined
 let mockOnSettled: (result?: Record<string, unknown>) => void = () => undefined
 let mockIsDelightful = true
 let mockIsOneZip = false
@@ -65,10 +66,12 @@ vi.mock('../useDecryptionWorkers', () => ({
   }: {
     mutateProps: {
       onSuccess: typeof mockOnSuccess
+      onError: typeof mockOnError
       onSettled: typeof mockOnSettled
     }
   }) => {
     mockOnSuccess = mutateProps.onSuccess
+    mockOnError = mutateProps.onError
     mockOnSettled = mutateProps.onSettled
     return {
       handleBulkDownloadMutation: { mutate: mockMutate, isLoading: false },
@@ -351,6 +354,27 @@ describe('DownloadButton finished event', () => {
         },
       ],
     ])
+  })
+})
+
+describe('DownloadButton failed download', () => {
+  beforeAll(() => i18n.changeLanguage(Language.ENGLISH))
+
+  it('closes the download modal and shows the error', async () => {
+    renderButton()
+    await startDownload(/pdf/i)
+    expect(
+      screen.getByRole('button', { name: 'Confirm download' }),
+    ).toBeInTheDocument()
+
+    act(() => mockOnError(new Error('Example failure')))
+
+    expect(
+      screen.queryByRole('button', { name: 'Confirm download' }),
+    ).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(/failed to start download/i),
+    ).toBeInTheDocument()
   })
 })
 

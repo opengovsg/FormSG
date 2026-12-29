@@ -51,7 +51,9 @@ const isErrorDto = (data: unknown): data is ErrorDto => {
   return true
 }
 
-const getTranslatedBackendMessage = (data: unknown): string | undefined => {
+export const getTranslatedBackendMessage = (
+  data: unknown,
+): string | undefined => {
   if (!isErrorDto(data)) return undefined
 
   const { message, messageKey, messageParams } = data

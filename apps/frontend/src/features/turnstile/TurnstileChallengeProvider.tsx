@@ -1,5 +1,4 @@
-import { createContext, useEffect, useState } from 'react'
-import { AxiosRequestConfig } from 'axios'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useEnv } from '~features/env/queries'
 
@@ -7,14 +6,6 @@ import TurnstileChallengeService from './TurnstileChallengeService'
 import TurnstileOverlay, {
   TurnstileOverlayHandlingProps,
 } from './TurnstileOverlay'
-
-const TurnstileChallengeContext = createContext<{
-  isChallengeOpen: boolean
-  requestToReplay: AxiosRequestConfig | null
-}>({
-  isChallengeOpen: false,
-  requestToReplay: null,
-})
 
 export const TurnstileChallengeProvider = ({
   children,
@@ -24,73 +15,58 @@ export const TurnstileChallengeProvider = ({
   const {
     data: { turnstileSiteKey } = { turnstileSiteKey: undefined },
     isLoading: isTurnstileKeyLoading,
-    isError: isTurnstileKeyLoadingError,
   } = useEnv()
+  const isTurnstileKeyUnavailable = !turnstileSiteKey && !isTurnstileKeyLoading
 
   const [isChallengeOpen, setIsChallengeOpen] = useState(false)
-  const [requestToReplay, setRequestToReplay] =
-    useState<AxiosRequestConfig | null>(null)
-  const [turnstileOverlayHandlingProps, setTurnstileOverlayHandlingProps] =
-    useState<TurnstileOverlayHandlingProps | null>(null)
+  // Gives each popup a fresh widget, as a passed one cannot be passed again.
+  const [challengeKey, setChallengeKey] = useState(0)
+  // A ref, so that requests challenged before the next render all join the
+  // same popup.
+  const waitingRequestsRef = useRef<TurnstileOverlayHandlingProps[]>([])
 
-  const cleanup = () => {
-    setIsChallengeOpen(false)
-    setRequestToReplay(null)
-    setTurnstileOverlayHandlingProps(null)
-  }
+  const settleWaitingRequests = useCallback(
+    (settle: (waitingRequest: TurnstileOverlayHandlingProps) => void) => {
+      const waitingRequests = waitingRequestsRef.current
+      waitingRequestsRef.current = []
+      setIsChallengeOpen(false)
+      setChallengeKey((key) => key + 1)
+      waitingRequests.forEach(settle)
+    },
+    [],
+  )
 
   useEffect(() => {
-    const issueChallenge = async (
-      requestToReplay: AxiosRequestConfig | null,
-      turnstileOverlayHandlingProps: TurnstileOverlayHandlingProps,
-    ) => {
-      if (isChallengeOpen) {
-        turnstileOverlayHandlingProps.onError() // RATIONALE: Block subsequent requests if challenge is open for previous request
-        return
-      }
-      setRequestToReplay(requestToReplay)
-      setTurnstileOverlayHandlingProps(turnstileOverlayHandlingProps)
+    TurnstileChallengeService.issueChallenge = (waitingRequest) => {
+      waitingRequestsRef.current.push(waitingRequest)
       setIsChallengeOpen(true)
     }
+  }, [])
 
-    TurnstileChallengeService.issueChallenge = issueChallenge
-  }, [isChallengeOpen])
-
-  if (
-    (!turnstileSiteKey && !isTurnstileKeyLoading) ||
-    isTurnstileKeyLoadingError
-  ) {
-    turnstileOverlayHandlingProps?.onLoadingError()
-    return
-  }
+  useEffect(() => {
+    if (isChallengeOpen && isTurnstileKeyUnavailable) {
+      settleWaitingRequests(({ onLoadingError }) => onLoadingError())
+    }
+  }, [isChallengeOpen, isTurnstileKeyUnavailable, settleWaitingRequests])
 
   return (
-    <TurnstileChallengeContext.Provider
-      value={{ isChallengeOpen, requestToReplay }}
-    >
-      {turnstileOverlayHandlingProps && (
+    <>
+      {isChallengeOpen && !isTurnstileKeyUnavailable && (
         <TurnstileOverlay
+          key={challengeKey}
           turnstileSiteKey={turnstileSiteKey}
-          isOpen={isChallengeOpen}
-          onSuccess={(response) => {
-            turnstileOverlayHandlingProps.onSuccess(response)
-            cleanup()
-          }}
-          onError={() => {
-            turnstileOverlayHandlingProps.onError()
-            cleanup()
-          }}
-          onClose={() => {
-            turnstileOverlayHandlingProps.onClose()
-            cleanup()
-          }}
-          onLoadingError={() => {
-            turnstileOverlayHandlingProps.onLoadingError()
-            cleanup()
-          }}
+          isOpen
+          onSuccess={(response) =>
+            settleWaitingRequests(({ onSuccess }) => onSuccess(response))
+          }
+          onError={() => settleWaitingRequests(({ onError }) => onError())}
+          onClose={() => settleWaitingRequests(({ onClose }) => onClose())}
+          onLoadingError={() =>
+            settleWaitingRequests(({ onLoadingError }) => onLoadingError())
+          }
         />
       )}
       {children}
-    </TurnstileChallengeContext.Provider>
+    </>
   )
 }

@@ -413,6 +413,8 @@ export const DownloadButton = ({
         })
       },
       onError: (error) => {
+        // The modal would otherwise stay on its progress screen.
+        onDownloadModalClose()
         toast({
           status: 'danger',
           description: t(
