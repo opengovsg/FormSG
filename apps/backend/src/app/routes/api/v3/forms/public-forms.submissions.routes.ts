@@ -82,6 +82,7 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})',
 )
   .get(
+    limitRate({ max: rateLimitConfig.publicApi }),
     MultirespondentSubmissionController.handleGetMultirespondentSubmissionForRespondent,
   )
   .put(
