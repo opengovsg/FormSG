@@ -4,6 +4,7 @@ import { Socket } from 'net'
 
 import config from 'src/app/config/config'
 
+import { CSP_CORE_DIRECTIVES } from '../constants'
 import helmetMiddlewares from '../helmet'
 
 describe('helmetMiddlewares', () => {
@@ -44,6 +45,28 @@ describe('helmetMiddlewares', () => {
     expect(sources('worker-src')).toContain('blob:')
     expect(sources('style-src')).toContain('https://www.gstatic.com/charts/')
     expect(sources('font-src')).toContain('https://fonts.gstatic.com/')
+
+    // Fails when helmet.ts drops, loosens or adds a source or directive.
+    const coreDirectives = Object.entries(CSP_CORE_DIRECTIVES).map(
+      ([name, values]) => [
+        name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+        ...values.map((value) =>
+          typeof value === 'function' ? `'nonce-${res.locals.nonce}'` : value,
+        ),
+      ],
+    )
+    const helmetDefaults = [
+      ['default-src', "'self'"],
+      ['base-uri', "'self'"],
+      ['form-action', "'self'"],
+      ['object-src', "'none'"],
+      ['script-src-attr', "'none'"],
+    ]
+    expect(
+      directives
+        .filter(([name]) => name !== 'upgrade-insecure-requests')
+        .sort(),
+    ).toEqual([...coreDirectives, ...helmetDefaults].sort())
   }
 
   it('sets security headers and includes the response nonce in the script policy', async () => {
