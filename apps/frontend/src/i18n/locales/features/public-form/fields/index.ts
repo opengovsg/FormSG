@@ -20,14 +20,23 @@ export interface Fields {
   yesNo: {
     yes: string
     no: string
+    optionSelected: string
+    optionUnselected: string
   }
   option: {
     others: string
+    otherInvalidInputError: string
+    othersResponseAriaLabel: string
+  }
+  checkbox: {
+    iconChecked: string
+    iconUnchecked: string
   }
   rating: {
     star: string
     heart: string
     number: string
+    selected: string
   }
   signature: {
     disabled: string

@@ -31,7 +31,7 @@ export const RadioField = ({
   colorTheme = FormColorTheme.Blue,
   isHighContrast,
 }: RadioFieldProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const fieldColorScheme = useMemo(
     () => `theme-${colorTheme}` as const,
     [colorTheme],
@@ -68,11 +68,13 @@ export const RadioField = ({
           !schema.othersRadioButton ||
           !(getValues(radioInputName) === RADIO_OTHERS_INPUT_VALUE) ||
           !!value ||
-          'Please specify a value for the "others" option'
+          t(
+            'features.publicForm.components.fields.option.otherInvalidInputError',
+          )
         )
       },
     }),
-    [getValues, radioInputName, schema.othersRadioButton],
+    [getValues, radioInputName, schema.othersRadioButton, t],
   )
 
   const fieldOptions = getFieldOptionsInSelectedLanguage({
@@ -144,7 +146,9 @@ export const RadioField = ({
                   isInvalid={!!get(errors, othersInputName)}
                 >
                   <OthersInput
-                    aria-label='"Other" response'
+                    aria-label={t(
+                      'features.publicForm.components.fields.option.othersResponseAriaLabel',
+                    )}
                     {...register(othersInputName, othersValidationRules)}
                     isHighContrast={isHighContrast}
                   />

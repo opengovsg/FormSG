@@ -40,7 +40,7 @@ export const CheckboxField = ({
   colorTheme = FormColorTheme.Blue,
   isHighContrast,
 }: CheckboxFieldProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const fieldColorScheme = useMemo(
     () => `theme-${colorTheme}` as const,
     [colorTheme],
@@ -88,11 +88,13 @@ export const CheckboxField = ({
             currCheckedVals.includes(CHECKBOX_OTHERS_INPUT_VALUE)
           ) ||
           !!value ||
-          'Please specify a value for the "others" option'
+          t(
+            'features.publicForm.components.fields.option.otherInvalidInputError',
+          )
         )
       },
     }),
-    [checkboxInputName, getValues],
+    [checkboxInputName, getValues, t],
   )
   return (
     <FieldContainer
@@ -172,7 +174,9 @@ export const CheckboxField = ({
                     />
                     <Checkbox.OthersInput
                       colorScheme={fieldColorScheme}
-                      aria-label='"Other" response'
+                      aria-label={t(
+                        'features.publicForm.components.fields.option.othersResponseAriaLabel',
+                      )}
                       // Grey out the "Others" input when the user has selected
                       // option(s) that do not include "Others", to make it clear
                       // that text typed here will not be submitted.
