@@ -1596,6 +1596,23 @@ describe('CpOidcClient', () => {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     }
 
+    it('should throw ExchangeAuthTokenError if authCode is empty and NOT call refresh', async () => {
+      // Arrange
+      const refreshSpy = jest
+        .spyOn(SpcpOidcBaseClientCache.prototype, 'refresh')
+        .mockResolvedValueOnce('ok' as unknown as Refresh)
+
+      // Act
+      const cpOidcClient = new CpOidcClient(cpOidcClientConfig)
+      const tryExchangeAuthCode =
+        cpOidcClient.exchangeAuthCodeAndDecodeVerifyToken('', 'codeVerifier')
+
+      // Assert
+      await expect(tryExchangeAuthCode).rejects.toThrow(ExchangeAuthTokenError)
+      await expect(tryExchangeAuthCode).rejects.toThrow('empty authCode')
+      expect(refreshSpy).toHaveBeenCalledOnce() // On instantiation
+    })
+
     it('should omit code_verifier from the token request body when codeVerifier is not provided, for backward compatibility with pre-PKCE in-flight logins', async () => {
       // Arrange
       jest
