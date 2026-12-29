@@ -267,13 +267,18 @@ function createMagnets(
     if (speed) {
       const prev = window.scrollY
       window.scrollBy({ top: speed, behavior: 'instant' })
-      if (window.scrollY !== prev) frame = requestAnimationFrame(tick)
+      if (window.scrollY !== prev) scheduleDraw()
     }
   }
+  function scheduleDraw() {
+    if (active && !frame) frame = requestAnimationFrame(tick)
+  }
+  // Trackpad scrolling can move the page without a pointermove event.
+  window.addEventListener('scroll', scheduleDraw, { passive: true, signal })
   function move(point: Point) {
     if (!active) return
     active.current = point
-    if (!frame) frame = requestAnimationFrame(tick)
+    scheduleDraw()
   }
   function end(drop = false) {
     cancelHold()
