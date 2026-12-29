@@ -7,6 +7,7 @@ export const enSG = {
   templates,
   walkthrough,
   skip: 'Skip to content',
+  artControls: 'Illustration controls',
   home: 'FormSG home',
   guideLabel: 'Read our guide',
   create: 'Create a form',

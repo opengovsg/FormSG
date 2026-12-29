@@ -8,7 +8,6 @@ import Button from '~components/Button'
 import Link from '~components/Link'
 
 import { HeroIllustration } from '~features/brand/illustrations'
-import { ArrangeBlocks } from '~features/brand/magnets'
 
 export const Hero = () => {
   const { t } = useTranslation('translation', {
@@ -59,7 +58,6 @@ export const Hero = () => {
         textAlign="center"
       >
         <HeroIllustration description={t('hero.artwork')} />
-        <ArrangeBlocks />
       </Box>
     </section>
   )

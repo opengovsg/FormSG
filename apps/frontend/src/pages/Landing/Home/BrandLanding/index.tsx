@@ -19,7 +19,7 @@ import { LANDING_ROUTE } from '~constants/routes'
 import Link from '~components/Link'
 
 import Wordmark from '~features/brand/logos/formsg.svg?react'
-import { MagneticArea } from '~features/brand/magnets'
+import { ArrangeBlocks, MagneticArea } from '~features/brand/magnets'
 
 import { CallToAction } from './CallToAction'
 import { Hero } from './Hero'
@@ -79,6 +79,10 @@ const BrandLanding = () => {
           <Templates />
           <Testimonial />
           <CallToAction />
+          <details className="v6b-art-controls" data-magnet-protect="">
+            <summary>{t('artControls')}</summary>
+            <ArrangeBlocks />
+          </details>
         </MagneticArea>
       </main>
       <Flex
