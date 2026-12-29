@@ -764,6 +764,37 @@ describe('admin-form.assistance.service', () => {
         )
       })
 
+      // Vision imports run their own schema check, separate from text imports.
+      it.each([
+        ['title is empty', { title: '' }],
+        ['title is whitespace', { title: '   ' }],
+        ['field type is missing', { fieldType: undefined }],
+        ['required is missing', { required: undefined }],
+        ['checkbox has no fieldOptions', { fieldType: 'Checkbox' }],
+        ['radio has no fieldOptions', { fieldType: 'Radio' }],
+        ['dropdown has no fieldOptions', { fieldType: 'Dropdown' }],
+        ['statement has no description', { fieldType: 'Statement' }],
+      ])('should return error when %s', async (_, invalidProps) => {
+        const field = {
+          title: 'Cat Name',
+          fieldType: 'ShortText',
+          required: true,
+          ...invalidProps,
+        }
+        MockedAiModel.sendPromptToModel = jest
+          .fn()
+          .mockReturnValue(okAsync(JSON.stringify({ fields: [field] })))
+
+        const result = await createFormFieldsUsingVisionPrompt({
+          form: mockForm,
+          imageDataUrls: mockImageDataUrls,
+        })
+
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+          ModelResponseInvalidSchemaFormatError,
+        )
+      })
+
       it('should return error when field type is not allowed', async () => {
         const INVALID_CHILDREN_FIELD_TYPE_RESPONSE =
           '{"fields": [{"title":"Invalid Children Field","fieldType":"Children","required":true}]}'
