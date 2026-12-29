@@ -13,6 +13,14 @@ import { authAndInjectFeedbackFormUrl } from './public-form.middleware'
 
 export const PublicFormsSubmissionsRouter = Router()
 
+PublicFormsSubmissionsRouter.use(
+  '/:formId([a-fA-F0-9]{24})/submissions',
+  limitRate({
+    max: rateLimitConfig.publicSubmissionFailedRequests,
+    skipSuccessfulRequests: true,
+  }),
+)
+
 /**
  * Submit a form response before public key encryption, performs pre-encryption
  * steps (e.g. field validation, virus scanning) and stores the encrypted contents.
@@ -74,6 +82,7 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})',
 )
   .get(
+    limitRate({ max: rateLimitConfig.publicApi }),
     MultirespondentSubmissionController.handleGetMultirespondentSubmissionForRespondent,
   )
   .put(

@@ -421,6 +421,12 @@ export const optionalVarsSchema: Schema<IOptionalVarsSchema> = {
       default: 80,
       env: 'SUBMISSIONS_RATE_LIMIT',
     },
+    publicSubmissionFailedRequests: {
+      doc: 'Per-minute, per-IP, per-instance limit on 4xx and 5xx responses from public submission endpoints; successful requests are not counted',
+      format: 'int',
+      default: 30,
+      env: 'PUBLIC_SUBMISSION_FAILED_REQUESTS_RATE_LIMIT',
+    },
     sendAuthOtp: {
       doc: 'Per-minute, per-IP request limit for OTPs to log in to the admin console or mobile / email field verifications',
       format: 'int',

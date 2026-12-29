@@ -66,6 +66,7 @@ export type MailConfig = {
 export type RateLimitConfig = {
   loadTestBypassKey: string
   submissions: number
+  publicSubmissionFailedRequests: number
   sendAuthOtp: number
   publicFormIssueFeedback: number
   downloadPaymentReceipt: number
@@ -235,6 +236,7 @@ export interface IOptionalVarsSchema {
   rateLimit: {
     loadTestBypassKey: string
     submissions: number
+    publicSubmissionFailedRequests: number
     sendAuthOtp: number
     publicFormIssueFeedback: number
     downloadPaymentReceipt: number
