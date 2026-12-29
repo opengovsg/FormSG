@@ -1,0 +1,32 @@
+[data-magnetic-area] [data-magnet] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+  translate: var(--magnet-offset, 0 0);
+}
+[data-magnetic-area] [data-magnet][data-placed] {
+  z-index: 2;
+}
+[data-magnetic-area][data-dragging] {
+  user-select: none;
+  cursor: grabbing;
+}
+[data-magnetic-area] [data-magnet][data-held] {
+  z-index: 3;
+  cursor: grabbing;
+  filter: drop-shadow(0 5px 5px #132c5026);
+}
+[data-magnetic-area] [data-magnet][data-aligned] {
+  outline: 2px solid #305dcc;
+  outline-offset: 1px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-magnetic-area]:not([data-dragging]) [data-magnet] {
+    transition: transform 240ms;
+  }
+  [data-magnetic-area]:not([data-dragging]) [data-magnet]:hover {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+}
