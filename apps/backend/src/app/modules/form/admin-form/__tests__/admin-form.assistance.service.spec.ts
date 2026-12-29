@@ -617,6 +617,44 @@ describe('admin-form.assistance.service', () => {
         expect(calledNewFields).toHaveLength(20)
       })
 
+      it.each<[keyof typeof BasicField, object]>([
+        ['Radio', { fieldOptions: ['Email', 'Phone', 'SMS'] }],
+        ['Checkbox', { fieldOptions: ['Mandarin', 'Malay', 'Tamil'] }],
+        ['Dropdown', { fieldOptions: ['Siamese', 'Persian', 'Bengal'] }],
+        ['Statement', { description: 'Bring your NRIC to the appointment.' }],
+      ])(
+        'preserves the content of a vision response with a single %s field',
+        async (fieldType, content) => {
+          const field = {
+            title: 'Appointment details',
+            required: true,
+            ...content,
+          }
+          MockedAiModel.sendPromptToModel = jest
+            .fn()
+            .mockReturnValue(
+              okAsync(JSON.stringify({ fields: [{ ...field, fieldType }] })),
+            )
+
+          await createFormFieldsUsingVisionPrompt({
+            form: mockForm,
+            imageDataUrls: mockImageDataUrls,
+          })
+
+          expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
+          expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
+            form: mockForm,
+            newFields: [
+              expect.objectContaining({
+                fieldType: BasicField[fieldType],
+                ...content,
+              }),
+            ],
+            to: 0,
+          })
+        },
+      )
+
       it('should return created field ids provided by return value of AdminFormService.createFormFields', async () => {
         // Arrange
         MockedAiModel.sendPromptToModel = jest
