@@ -1110,6 +1110,73 @@ describe('mail.service', () => {
     })
   })
 
+  // Respondent copies and verification codes have their own test of a retry
+  // that succeeds.
+  describe('retries for each kind of email', () => {
+    it.each([
+      {
+        name: 'login code',
+        send: () =>
+          mailService.sendLoginOtp({
+            recipient: MOCK_VALID_EMAIL,
+            otp: 'A1B2C3D4',
+            otpPrefix: MOCK_OTP_PREFIX,
+            ipAddress: 'mock:5000',
+          }),
+      },
+      {
+        name: 'form response',
+        send: () =>
+          mailService.sendSubmissionToAdmin({
+            form: {
+              _id: 'mockFormId',
+              title: 'Test form title',
+              emails: [MOCK_VALID_EMAIL],
+            },
+            submission: { id: 'mockSubmissionId', created: new Date() },
+            formData: [],
+          }),
+      },
+      {
+        name: 'bounce notice',
+        send: () =>
+          mailService.sendBounceNotification({
+            emailRecipients: [MOCK_VALID_EMAIL],
+            bouncedRecipients: [MOCK_VALID_EMAIL_2],
+            bounceType: BounceType.Permanent,
+            formTitle: 'Test form title',
+            formId: 'mockFormId',
+          }),
+      },
+    ])(
+      'reports a $name email as sent when the second try succeeds',
+      async ({ send }) => {
+        sendMailSpy
+          .mockRejectedValueOnce({ responseCode: 454 })
+          .mockResolvedValueOnce('sent')
+
+        expect(await send()).toEqual(ok(true))
+        expect(sendMailSpy).toHaveBeenCalledTimes(2)
+      },
+    )
+
+    it('reports a verification email as failed when every try fails', async () => {
+      const originalError = { responseCode: 454 }
+      sendMailSpy.mockRejectedValue(originalError)
+
+      const result = await mailService.sendVerificationOtp(
+        MOCK_VALID_EMAIL,
+        'A1B2C3D4',
+        MOCK_OTP_PREFIX,
+      )
+
+      const error = result._unsafeUnwrapErr()
+      expect(error).toEqual(new MailSendError('Failed to send mail'))
+      expect(error.meta).toEqual({ originalError })
+      expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
+    })
+  })
+
   describe('sendPaymentConfirmationEmail', () => {
     const MOCK_INVALID_EMAIL = 'hello@world'
     const MOCK_FORM_TITLE = 'Formally Information'

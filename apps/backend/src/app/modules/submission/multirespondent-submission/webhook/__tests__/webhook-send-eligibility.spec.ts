@@ -26,6 +26,12 @@ describe('shouldSendMrfWebhook', () => {
     {
       webhookConsumerType: 'plumber',
       webhookFormat: undefined,
+      workflowStepCount: 1,
+      expected: true,
+    },
+    {
+      webhookConsumerType: 'plumber',
+      webhookFormat: undefined,
       workflowStepCount: 3,
       expected: true,
     },
