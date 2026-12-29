@@ -232,6 +232,23 @@ export const LoginPageTemplate: FCC<{ refreshed?: boolean }> = ({
             containerProps={{
               px: 0,
               bg: 'transparent',
+              sx: refreshed
+                ? {
+                    '& [data-footer-marks]': {
+                      '--footer-mark-gap': '1.5rem',
+                      width: 'calc(41.6667% - 4px)',
+                      justifyContent: 'center',
+                      '& svg :is(path,rect)': { fill: '#344361' },
+                      '& .chakra-divider': {
+                        height: '1.5rem',
+                        borderColor: '#344361',
+                      },
+                    },
+                    '& [data-footer-links]': {
+                      marginRight: 'calc(8.3333% + 1.75rem)',
+                    },
+                  }
+                : undefined,
             }}
           />
         </FooterGridArea>

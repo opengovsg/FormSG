@@ -132,7 +132,10 @@ function createMagnets(
       },
       finish(action: 'cancel' | 'drop' | Connection) {
         receiver?.removeAttribute('data-receiving')
-        const cancel = action === 'cancel'
+        // Async content can shift targets without resizing the viewport.
+        const cancel =
+          action === 'cancel' ||
+          root.getBoundingClientRect().height !== bounds.height
         if (typeof action !== 'string') snap = findSnap(layout, action)
         const commit = !cancel && (action === 'drop' || !!snap)
         if (commit) {

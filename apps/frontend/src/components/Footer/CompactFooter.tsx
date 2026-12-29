@@ -29,14 +29,8 @@ export const CompactFooter = ({
         direction="row"
         h="2.25rem"
         align="center"
-        spacing={compactLogo ? '1.5rem' : '2rem'}
-        w={compactLogo ? 'calc(41.6667% - 4px)' : undefined}
-        justify={compactLogo ? 'center' : undefined}
-        sx={
-          compactLogo
-            ? { '& svg :is(path,rect)': { fill: '#344361' } }
-            : undefined
-        }
+        data-footer-marks=""
+        spacing="var(--footer-mark-gap, 2rem)"
       >
         <Link
           colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
@@ -53,8 +47,6 @@ export const CompactFooter = ({
         </Link>
         <Divider
           orientation="vertical"
-          h={compactLogo ? '1.5rem' : undefined}
-          borderColor={compactLogo ? '#344361' : undefined}
           color={compactMonochromeLogos ? 'neutral.300' : undefined}
         />
         <Link
@@ -64,19 +56,13 @@ export const CompactFooter = ({
           href={footerIconLink.href}
         >
           <footerIconLink.Icon
-            fill={
-              compactLogo
-                ? '#344361'
-                : compactMonochromeLogos
-                  ? 'white'
-                  : undefined
-            }
+            fill={compactMonochromeLogos ? 'white' : undefined}
             height="1.5rem"
           />
         </Link>
       </Stack>
       <Wrap
-        mr={compactLogo ? 'calc(8.3333% + 1.75rem)' : undefined}
+        data-footer-links=""
         flex={1}
         shouldWrapChildren
         textStyle="body-2"
