@@ -1,4 +1,5 @@
 import { AxiosError, AxiosResponse } from 'axios'
+import i18next from 'i18next'
 
 import { ApiService } from '~services/ApiService'
 
@@ -32,32 +33,22 @@ export const handleCloudflareChallengeError = async (
                 reject(error)
               })
           } else {
-            reject(new Error('Something went wrong. Please try again.'))
+            reject(new Error(i18next.t('features.turnstile.errors.generic')))
           }
         },
         onError: () => {
-          reject(
-            new Error(
-              'Your verification was unsuccessful due to security reasons. Please try again.',
-            ),
-          )
+          reject(new Error(i18next.t('features.turnstile.errors.unsuccessful')))
         },
         onClose: () => {
-          reject(
-            new Error(
-              'You must complete the security verification to continue. Please try again.',
-            ),
-          )
+          reject(new Error(i18next.t('features.turnstile.errors.closed')))
         },
         onLoadingError: () => {
           reject(
-            new Error(
-              'The security verification failed to load. Please try again.',
-            ),
+            new Error(i18next.t('features.turnstile.errors.loadingFailed')),
           )
         },
       })
     })
   }
-  return new Error('Something went wrong. Please try again.')
+  return new Error(i18next.t('features.turnstile.errors.generic'))
 }

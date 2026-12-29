@@ -46,6 +46,7 @@ import {
   ThankYou,
   Toasts,
   TransferOwnership,
+  Turnstile,
   Workflow,
   Workspace,
 } from './features'
@@ -91,6 +92,7 @@ interface Translation {
       landingPayments?: LandingPayments
       notFoundError?: NotFoundError
       publicForm?: PublicForm
+      turnstile?: Turnstile
       login?: Login
       workspace?: Workspace
       user?: {

@@ -16,6 +16,7 @@ import { enSG as landingPayments } from './features/landing-payments'
 import { enSG as login } from './features/login'
 import { enSG as notFoundError } from './features/not-found-error'
 import { enSG as publicForm } from './features/public-form'
+import { enSG as turnstile } from './features/turnstile'
 import { enSG as user } from './features/user'
 import { enSG as workspace } from './features/workspace'
 import { enSG as fieldValidation } from './utils/field-validation'
@@ -35,6 +36,7 @@ export const enSG: FallbackTranslation = {
       notFoundError,
       login,
       publicForm,
+      turnstile,
       workspace,
       user,
     },
