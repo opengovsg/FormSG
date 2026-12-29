@@ -40,11 +40,11 @@
     transform-origin: right;
   }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   [data-magnetic-area]:not([data-dragging]) [data-magnet] {
     transition: transform 240ms;
   }
-  [data-magnetic-area]:not([data-dragging]) [data-magnet]:hover {
+  [data-magnetic-area][data-mouse]:not([data-dragging]) [data-magnet]:hover {
     transform: translateY(-3px) rotate(-5deg);
   }
 }

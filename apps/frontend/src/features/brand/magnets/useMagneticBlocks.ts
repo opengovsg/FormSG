@@ -218,6 +218,7 @@ function createMagnets(
 
   let active:
     | {
+        el: HTMLElement
         id: number
         start: Point
         current: Point
@@ -236,6 +237,7 @@ function createMagnets(
     const drag = prepare(el.dataset.magnet!, group)
     active = {
       id,
+      el,
       start,
       current: start,
       scroll: window.scrollY,
@@ -286,12 +288,26 @@ function createMagnets(
     cancelAnimationFrame(frame)
     frame = 0
     if (drop) draw()
-    const { id, drag, started } = active
+    const { id, el, drag, started } = active
     active = undefined
     drag.finish(drop && started ? 'drop' : 'cancel')
-    if (id !== -1 && root.hasPointerCapture(id)) root.releasePointerCapture(id)
+    if (id !== -1 && el.hasPointerCapture(id)) el.releasePointerCapture(id)
   }
   const cancel = () => end(false)
+  root.addEventListener(
+    'pointerover',
+    (e) => root.toggleAttribute('data-mouse', e.pointerType === 'mouse'),
+    { signal },
+  )
+  // Some trackpads report a secondary press. Only decorative blocks accept it.
+  root.addEventListener(
+    'contextmenu',
+    (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-magnet]'))
+        e.preventDefault()
+    },
+    { signal },
+  )
   root.addEventListener(
     'pointerdown',
     (e) => {
@@ -302,12 +318,12 @@ function createMagnets(
         !el ||
         active ||
         !e.isPrimary ||
-        e.button !== 0 ||
+        (e.button !== 0 && !(e.pointerType === 'mouse' && e.button === 2)) ||
         e.pointerType === 'touch'
       )
         return
       e.preventDefault()
-      root.setPointerCapture(e.pointerId)
+      el.setPointerCapture(e.pointerId)
       start(el, e.pointerId, delta(e), e.shiftKey)
     },
     { signal },
