@@ -5,6 +5,7 @@
  * application's needs.
  */
 import { ChangeEvent, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BiChevronDown } from 'react-icons/bi'
 import {
   chakra,
@@ -78,6 +79,7 @@ interface CountrySelectProps {
 
 const CountrySelect: FCC<CountrySelectProps> = (props) => {
   const { country, handleCountryChange } = usePhoneNumberInput()
+  const { t } = useTranslation()
   const styles = useMultiStyleConfig('PhoneNumberInput', props)
 
   const onCountryChange = useCallback(
@@ -114,7 +116,9 @@ const CountrySelect: FCC<CountrySelectProps> = (props) => {
         />
       </Flex>
       <chakra.select
-        aria-label="Country selector"
+        aria-label={t(
+          'features.publicForm.components.fields.phoneNumber.countrySelector',
+        )}
         sx={styles.selector}
         {...inputProps}
         disabled={inputProps.disabled || inputProps.readOnly}
