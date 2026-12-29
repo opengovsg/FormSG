@@ -153,6 +153,8 @@ describe('response value rules', () => {
     ['  42  ', '42'],
     ['  4.2  ', '4.2'],
     ['  Option A  ', 'Option A'],
+    ['  5  ', '5'],
+    ['  S1234567D  ', 'S1234567D'],
     ['  T09LL0001B  ', 'T09LL0001B'],
   ])('trims only surrounding whitespace in %j', (input, expected) => {
     expect(computeSingleAnswerValue(input)).toEqual({ answer: expected })
