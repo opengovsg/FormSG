@@ -51,6 +51,11 @@ export interface BrandLanding {
     email: string
     amount: string
     masked: string
+    explanation: string
+    decrypt: string
+    encrypt: string
+    revealed: string
+    concealed: string
   }
   walkthrough: {
     title: string
@@ -74,6 +79,7 @@ export interface BrandLanding {
       title: string
       body: string
       description: string
+      choose: string
       response: string
       amount: string
     }

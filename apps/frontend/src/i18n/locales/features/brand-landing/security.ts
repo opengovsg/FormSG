@@ -6,8 +6,14 @@ export const security = {
   sensitivity: 'Information sensitivity',
   sensitivityLimit: 'Up to Sensitive (High)',
   sample: 'Sample response',
+  explanation:
+    'This example uses fictional details to show how encryption protects a response.',
   name: 'Name',
   email: 'Email',
   amount: 'Claim amount',
+  decrypt: 'Decrypt response',
+  encrypt: 'Encrypt response',
   masked: 'Hidden',
+  revealed: 'Sample response decrypted.',
+  concealed: 'Sample response encrypted.',
 }

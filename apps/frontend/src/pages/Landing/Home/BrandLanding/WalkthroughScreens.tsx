@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ScreenFrame } from '~features/brand/illustrations/ScreenFrame'
 
-import { formatAmount, staffClaim } from './staffClaim'
+import { type Claim, formatAmount, staffClaim } from './staffClaim'
 
 const fields = [
   ['shortText', 'M5 7V5h14v2M12 5v14M9 19h6'],
@@ -19,11 +20,29 @@ const fields = [
   ],
 ] as const
 
-const responses = [
-  { id: '#213', name: 'Alex Tan', amount: 18 },
+const responses: Claim[] = [
+  {
+    id: '#213',
+    firstName: 'Alex',
+    email: 'alex@example.com',
+    name: 'Alex Tan',
+    amount: 18,
+  },
   staffClaim,
-  { id: '#211', name: 'Priya Lim', amount: 46.2 },
-  { id: '#210', name: 'Lee Wei', amount: 24 },
+  {
+    id: '#211',
+    firstName: 'Priya',
+    email: 'priya@example.com',
+    name: 'Priya Lim',
+    amount: 46.2,
+  },
+  {
+    id: '#210',
+    firstName: 'Lee',
+    email: 'lee@example.com',
+    name: 'Lee Wei',
+    amount: 24,
+  },
 ]
 
 const useWalkthroughCopy = () =>
@@ -33,25 +52,38 @@ const useWalkthroughCopy = () =>
 
 export const BuilderScreen = () => {
   const { t } = useWalkthroughCopy()
+  type Field = (typeof fields)[number][0]
+  const [field, setField] = useState<Field>('email')
+
   return (
-    <ScreenFrame heading={t('staffClaim')} description={t('build.description')}>
+    <ScreenFrame
+      heading={t('staffClaim')}
+      role="group"
+      aria-label={t('build.description')}
+    >
       <div className="v6b-builder">
         <div className="v6b-palette">
           <b>{t('build.fields')}</b>
           {fields.map(([name, path]) => (
-            <span key={name} data-selected={name === 'email'}>
+            <button
+              key={name}
+              type="button"
+              data-selected={name === field}
+              aria-pressed={name === field}
+              onClick={() => setField(name)}
+            >
               <svg viewBox="0 0 24 24">
                 <path d={path} />
               </svg>
               <span>{t(`build.${name}`)}</span>
-            </span>
+            </button>
           ))}
         </div>
         <div className="v6b-sheet">
           <div>{t('staffClaim')}</div>
           <div className="v6b-field">{t('name')}</div>
-          <div className="v6b-field" data-selected="true">
-            {t('build.email')}
+          <div className="v6b-field" data-selected="true" aria-live="polite">
+            <span key={field}>{t(`build.${field}`)}</span>
           </div>
           <div className="v6b-field">{t('build.claimAmount')}</div>
         </div>
@@ -60,14 +92,22 @@ export const BuilderScreen = () => {
   )
 }
 
-export const ResponseScreen = () => {
+export const ResponseScreen = ({
+  claim,
+  onSelect,
+}: {
+  claim: Claim
+  onSelect: (claim: Claim) => void
+}) => {
   const { t } = useWalkthroughCopy()
   return (
     <ScreenFrame
+      role="group"
       heading={t('staffClaim')}
-      description={t('collect.description', {
-        ...staffClaim,
-        amount: formatAmount(staffClaim.amount),
+      aria-label={t('collect.description', {
+        name: claim.name,
+        id: claim.id,
+        amount: formatAmount(claim.amount),
       })}
     >
       <table className="v6b-claim-list">
@@ -79,41 +119,65 @@ export const ResponseScreen = () => {
           </tr>
         </thead>
         <tbody>
-          {responses.map(({ id, name, amount }) => (
-            <tr key={id} data-selected={id === staffClaim.id}>
-              <td>{id}</td>
-              <td>{name}</td>
-              <td>{formatAmount(amount)}</td>
-            </tr>
-          ))}
+          {responses.map((response) => {
+            const { id, name, amount } = response
+            return (
+              <tr key={id} data-selected={id === claim.id}>
+                <td>
+                  <button
+                    type="button"
+                    aria-pressed={id === claim.id}
+                    aria-label={t('collect.choose', { id, name })}
+                    onClick={() => onSelect(response)}
+                  >
+                    {id}
+                  </button>
+                </td>
+                <td>{name}</td>
+                <td>{formatAmount(amount)}</td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </ScreenFrame>
   )
 }
 
-export const ApprovalScreen = () => {
+export const ApprovalScreen = ({ claim }: { claim: Claim }) => {
   const { t } = useWalkthroughCopy()
-  const { firstName, id } = staffClaim
-  const amount = formatAmount(staffClaim.amount)
+  const { firstName } = claim
+  const stages = [
+    [
+      t('approve.submitted'),
+      t('approve.submission', {
+        firstName,
+        amount: formatAmount(claim.amount),
+      }),
+    ],
+    [t('approve.approved'), t('approve.approval', { firstName })],
+    [t('approve.notified'), t('approve.notification')],
+  ]
+  const [stage, setStage] = useState(stages.length - 1)
   return (
     <ScreenFrame
-      heading={t('claimTitle', { id })}
-      description={t('approve.description', { id, amount, firstName })}
+      role="group"
+      heading={t('claimTitle', { id: claim.id })}
+      aria-label={t('approve.description', { id: claim.id })}
     >
       <ol className="v6b-approval-list">
-        <li>
-          <b>{t('approve.submitted')}</b>
-          {t('approve.submission', { firstName, amount })}
-        </li>
-        <li>
-          <b>{t('approve.approved')}</b>
-          {t('approve.approval', { firstName })}
-        </li>
-        <li>
-          <b>{t('approve.notified')}</b>
-          {t('approve.notification')}
-        </li>
+        {stages.map(([label, detail], i) => (
+          <li key={i} data-pending={i > stage} data-connected={i < stage}>
+            <button
+              type="button"
+              aria-pressed={i === stage}
+              onClick={() => setStage(i)}
+            >
+              <b>{label}</b>
+              {detail}
+            </button>
+          </li>
+        ))}
       </ol>
     </ScreenFrame>
   )

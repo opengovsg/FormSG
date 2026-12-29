@@ -115,3 +115,9 @@
     gap: 1.5rem;
   }
 }
+.v6b-security-card button {
+  white-space: normal;
+  height: auto;
+  margin-inline: var(--v6b-security-padding);
+  max-width: calc(100% - 2 * var(--v6b-security-padding));
+}

@@ -116,3 +116,12 @@
     min-height: 0;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .v6b-template:has(a[href]) [data-brand-block] {
+    transition: transform 240ms ease-out;
+  }
+  .v6b-template:has(a[href]:is(:hover, :focus-visible)) [data-brand-block] {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+}

@@ -98,3 +98,43 @@ test('refreshed phone sign-in keeps a linked wordmark without artwork', async ({
   await expect(page.locator('[data-brand-block]')).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: /log in/i })).toBeFocused()
 })
+
+test('keyboard users can reveal the sample and follow another claim with reduced motion', async ({
+  page,
+}) => {
+  await serveBrand(page, true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(ROOT_PAGE)
+  const security = page.getByRole('region', {
+    name: 'Collect sensitive information securely',
+  })
+  await security
+    .getByRole('button', { name: 'Decrypt response' })
+    .press('Enter')
+  await expect(security.getByRole('status')).toHaveText(
+    'Sample response decrypted.',
+  )
+  await expect(security.getByText('sam@example.com')).toBeVisible()
+  await security
+    .getByRole('button', { name: 'Encrypt response' })
+    .press('Space')
+  await expect(security.getByRole('status')).toHaveText(
+    'Sample response encrypted.',
+  )
+  await expect(security.getByText('sam@example.com')).toHaveCount(0)
+  const tour = page.getByRole('region', {
+    name: 'From first question to final approval',
+  })
+  const date = tour.getByRole('button', { name: 'Date' })
+  await date.press('Enter')
+  await expect(date).toHaveAttribute('aria-pressed', 'true')
+  await tour.getByRole('button', { name: /Alex Tan/ }).press('Enter')
+  const stage = tour.getByRole('button', {
+    name: /Alex submits a claim for \$18.00/,
+  })
+  await stage.press('Space')
+  await expect(stage).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    tour.getByRole('button', { name: /Finance notified/ }),
+  ).toHaveAttribute('aria-pressed', 'false')
+})
