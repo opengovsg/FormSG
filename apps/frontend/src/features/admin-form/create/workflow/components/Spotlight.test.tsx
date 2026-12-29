@@ -104,7 +104,9 @@ describe('SpotlightGroup', () => {
     renderGroup({ activeIndex: 1 })
 
     const [above, active, below] = bands().map((band) => getComputedStyle(band))
-    expect(active.boxShadow).not.toMatch(/^$|^none$/)
+    // The theme token, not a literal: every literal boxShadow in features/ is a
+    // focus ring. Tokens stay unresolved here, as there is no ChakraProvider.
+    expect(active.boxShadow).toBe('md')
     for (const neighbour of [above, below]) {
       expect(Number(active.zIndex)).toBeGreaterThan(Number(neighbour.zIndex))
       expect(neighbour.boxShadow).toMatch(/^$|^none$/)
@@ -165,6 +167,19 @@ describe('SpotlightGroup', () => {
     expect(getComputedStyle(last).borderBottomColor).toBe(
       getComputedStyle(first).borderBottomColor,
     )
+  })
+
+  // Every boundary line gets the same clearance, which is what EditStepBlock's
+  // Stack spacing already gives its sibling dividers. Halving it on the theory
+  // that two bands share one gap makes the whole card tighter than it is today.
+  it('should clear every boundary line by the same amount', () => {
+    renderGroup({ activeIndex: 1 })
+
+    bands().forEach((band) => {
+      const style = getComputedStyle(band)
+      expect(style.paddingTop).toBe('1.5rem')
+      expect(style.paddingBottom).toBe('1.5rem')
+    })
   })
 
   it('should light nothing when there is no active section', () => {
