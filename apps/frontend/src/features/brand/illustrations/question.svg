@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 420">
-  <rect x="170" y="87" width="205" height="310" fill="#2F60CE"/>
+  <rect x="170" y="87" width="205" height="310" rx="10" fill="#2F60CE"/>
   <path fill="white" d="M193 114H308L352 158V359Q352 370 341 370H193Z"/>
   <path fill="#C5D4F6" d="M308 114v34q0 10 10 10h34Z"/>
   <path stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M211 151H280M211 176H328"/>
@@ -7,10 +7,4 @@
   <rect x="208" y="293" width="129" height="53" rx="4" fill="#C5D4F6"/>
   <circle cx="230" cy="319" r="8" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   <path stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M253 319H316"/>
-  <g data-field="true">
-  <rect x="95" y="210" width="129" height="53" rx="4" fill="#8FEACE"/>
-  <rect x="110" y="228" width="17" height="17" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path stroke="#1E1E1E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M143 236H204"/>
-  <path data-pointer="true" d="M187 249l50 28-22 5-7 23Z" fill="#1E1E1E" stroke="white" stroke-linejoin="round" stroke-width="3"/>
-  </g>
 </svg>

@@ -8,5 +8,5 @@
   <circle cx="50" cy="19" r="18" transform="rotate(270 50 50)"/>
   <circle cx="50" cy="19" r="18" transform="rotate(315 50 50)"/>
   <circle cx="50" cy="50" r="34"/>
-  </g><path d="M39 39V46M61 39V46M36 58Q50 77 64 58"/>
+  </g><path d="M39 39V46M61 39V46M35 58A17 17 0 0 0 65 58"/>
 </svg>

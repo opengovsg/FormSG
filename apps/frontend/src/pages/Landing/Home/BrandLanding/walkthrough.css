@@ -431,6 +431,12 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .v6b-marker {
+    transition:
+      background-color 240ms ease-in-out,
+      border-color 240ms ease-in-out,
+      color 240ms ease-in-out;
+  }
   .v6b-field span {
     display: inline-block;
     animation: v6b-place 200ms ease-out;

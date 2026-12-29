@@ -3,12 +3,13 @@ import { Box } from '@chakra-ui/react'
 
 import { icons } from './icons'
 
+const radius = 'var(--block-radius, 0)'
 const corners = {
-  square: '0',
+  square: radius,
   circle: '50%',
-  arch: '50% 50% 0 0',
-  rightArch: '0 50% 50% 0',
-  quarter: '0 100% 0 0',
+  arch: `50% 50% ${radius} ${radius}`,
+  rightArch: `${radius} 50% 50% ${radius}`,
+  quarter: `${radius} 100% ${radius} ${radius}`,
   none: '0',
 }
 

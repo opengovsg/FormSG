@@ -30,6 +30,15 @@ describe('magnetic block placement', () => {
     expect(findSnap(base, { x: 120, y: 22 })).toBeDefined()
     expect(findSnap(base, { x: 120, y: 21 })).toBeUndefined()
   })
+  it('lets a rectangular field stack on a large hero tile from further away', () => {
+    const layout = {
+      ...base,
+      moving: [{ ...base.moving[0], width: 100, name: 'field' }],
+      targets: [{ ...base.targets[0], hero: true }],
+    }
+    expect(findSnap(layout, { x: 90, y: 10 })?.offset).toEqual({ x: 90, y: 56 })
+    expect(findSnap(layout, { x: 90, y: 0 })).toBeUndefined()
+  })
   it('rejects placement over protected content for both drag and keyboard', () => {
     const layout = {
       ...base,

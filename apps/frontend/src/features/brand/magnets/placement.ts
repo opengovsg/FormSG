@@ -1,6 +1,6 @@
 export type Point = { x: number; y: number }
 export type Box = Point & { width: number; height: number }
-export type Block = Box & { name: string }
+export type Block = Box & { name: string; hero?: boolean }
 export const sides = ['above', 'below', 'left of', 'right of'] as const
 export type Side = (typeof sides)[number]
 
@@ -11,7 +11,13 @@ export const shift = (from: Point, to: Point) => ({
 
 const gap = 4
 const attraction = 34
-const releaseDistance = 46
+const drift = 12
+
+function reach(target: Block) {
+  return target.hero
+    ? Math.min(72, Math.max(attraction, target.width * 0.65))
+    : attraction
+}
 
 function destination(source: Block, target: Block, side: Side): Point {
   const x = target.x + (target.width - source.width) / 2
@@ -67,7 +73,7 @@ export function findSnap(
   previous?: Snap,
 ) {
   let nearest: Snap | undefined
-  let best = attraction
+  let best = Infinity
   for (const source of layout.moving) {
     for (const target of layout.targets) {
       for (const side of sides) {
@@ -81,7 +87,7 @@ export function findSnap(
             continue
         } else {
           const distance = Math.hypot(offset.x - intent.x, offset.y - intent.y)
-          if (distance > best) continue
+          if (distance > best || distance > reach(target)) continue
           if (!fits(layout, offset)) continue
           best = distance
           nearest = { source: source.name, target: target.name, side, offset }
@@ -92,12 +98,15 @@ export function findSnap(
     }
   }
   // A held match tolerates drift, but a new valid edge takes priority.
+  const held =
+    previous && layout.targets.find((t) => t.name === previous.target)
   if (
     !nearest &&
+    held &&
     previous &&
     !('source' in intent) &&
     Math.hypot(previous.offset.x - intent.x, previous.offset.y - intent.y) <=
-      releaseDistance
+      reach(held) + drift
   ) {
     return previous
   }

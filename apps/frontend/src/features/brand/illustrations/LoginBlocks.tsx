@@ -33,6 +33,7 @@ export const LoginBlocks = ({ compact = false }: { compact?: boolean }) => (
   <div
     aria-hidden="true"
     style={{
+      ...{ '--block-radius': '10%' },
       width: '100%',
       position: 'relative',
       aspectRatio: compact ? '440/228' : '440/360',
@@ -46,7 +47,7 @@ export const LoginBlocks = ({ compact = false }: { compact?: boolean }) => (
         shape={shape}
         colour={colour}
         ink={icon === 'check' ? 'white' : '#191919'}
-        strokeWidth={3.6}
+        strokeWidth={400 / size}
         size={(100 * size) / 440 + '%'}
         style={{
           position: 'absolute',

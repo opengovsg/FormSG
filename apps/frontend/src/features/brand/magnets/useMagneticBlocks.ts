@@ -82,18 +82,54 @@ function createMagnets(
     const members = group ? connected(name, links) : new Set([name])
     const blocks = tiles(root).map((el) => {
       const { x, y, width, height } = el.getBoundingClientRect()
-      return { el, name: el.dataset.magnet!, x, y, width, height }
+      return {
+        el,
+        hero: !!el.closest('.v6b-hero'),
+        name: el.dataset.magnet!,
+        x,
+        y,
+        width,
+        height,
+      }
     })
+    const field = blocks.find(
+      (b) => b.name === name && b.el.hasAttribute('data-form-field'),
+    )
+    const slot = field?.el.parentElement?.querySelector('[data-slot]')
+    const slotOffset =
+      field && slot && members.size === 1
+        ? shift(field, slot.getBoundingClientRect())
+        : undefined
+    let inSlot = false
     const moving = blocks.filter((b) => members.has(b.name))
     const targets = blocks.filter((b) => !members.has(b.name))
     const bounds = root.getBoundingClientRect()
     const obstacles: Box[] = [...targets, ...protectedBoxes(root)]
-    // Reserve a moved tile's original slot so it can always return home.
+    // Hero blocks can reuse each other's vacated spaces. Elsewhere keep
+    // original positions reserved so small illustrations can return home.
     for (const block of targets) {
       const p = positions.get(block.el)
-      if (p) obstacles.push({ ...block, ...shift(p, block) })
+      if (p && !block.hero) obstacles.push({ ...block, ...shift(p, block) })
     }
-    const layout = { moving, targets, bounds, obstacles }
+    // If home is occupied, an empty drop stays at the last safe position.
+    const homeOccupied = moving.some((block) => {
+      const previous = positions.get(block.el)
+      if (!block.hero || !previous) return false
+      const { x, y } = shift(previous, block)
+      return targets.some(
+        (other) =>
+          x < other.x + other.width &&
+          x + block.width > other.x &&
+          y < other.y + other.height &&
+          y + block.height > other.y,
+      )
+    })
+    const layout = {
+      moving,
+      targets,
+      bounds,
+      obstacles,
+    }
     let snap: Snap | undefined
     let receiver: HTMLElement | undefined
     const mark = (offset: Point, duration = 0) => {
@@ -106,8 +142,15 @@ function createMagnets(
     return {
       draw(offset: Point) {
         const prev = snap
-        snap = findSnap(layout, offset, prev)
+        const wasInSlot = inSlot
+        inSlot =
+          !!slotOffset &&
+          !!field &&
+          Math.hypot(offset.x - slotOffset.x, offset.y - slotOffset.y) <=
+            Math.min(field.width * 0.4, inSlot ? 58 : 46)
+        snap = inSlot ? undefined : findSnap(layout, offset, prev)
         const changed =
+          wasInSlot !== inSlot ||
           prev?.source !== snap?.source ||
           prev?.target !== snap?.target ||
           prev?.side !== snap?.side
@@ -128,7 +171,10 @@ function createMagnets(
           receiver = targets.find(({ name }) => name === snap?.target)?.el
           if (receiver && snap) receiver.dataset.receiving = snap.side
         }
-        mark(snap?.offset ?? offset, changed ? (snap ? 210 : 110) : 0)
+        mark(
+          (inSlot && slotOffset) || snap?.offset || offset,
+          changed ? (snap ? 210 : 110) : 0,
+        )
       },
       finish(action: 'cancel' | 'drop' | Connection) {
         receiver?.removeAttribute('data-receiving')
@@ -137,7 +183,9 @@ function createMagnets(
           action === 'cancel' ||
           root.getBoundingClientRect().height !== bounds.height
         if (typeof action !== 'string') snap = findSnap(layout, action)
-        const commit = !cancel && (action === 'drop' || !!snap)
+        const commit =
+          !cancel &&
+          (!!snap || (action === 'drop' && (inSlot || !homeOccupied)))
         if (commit) {
           links = links.filter(
             (link) =>
@@ -149,10 +197,11 @@ function createMagnets(
         for (const { el } of moving) {
           el.removeAttribute('data-held')
           const prev = positions.get(el) ?? zero
+          const destination = inSlot ? slotOffset : snap?.offset
           const offset = !commit
             ? prev
-            : snap
-              ? { x: prev.x + snap.offset.x, y: prev.y + snap.offset.y }
+            : destination
+              ? { x: prev.x + destination.x, y: prev.y + destination.y }
               : zero
           if (offset.x || offset.y) positions.set(el, offset)
           else positions.delete(el)

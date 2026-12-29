@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { Block } from './Block'
+import Field from './field.svg?react'
 import Question from './question.svg?react'
 
 const tiles = [
@@ -37,6 +38,7 @@ const animateHero = (hero: HTMLDivElement) => {
     frames: Keyframe[],
     duration: number,
     delay: number,
+    easing = 'cubic-bezier(.22,.75,.3,1)',
   ) => {
     if (!element) return
     animations.push(
@@ -44,7 +46,7 @@ const animateHero = (hero: HTMLDivElement) => {
         duration,
         delay,
         fill: 'backwards',
-        easing: 'cubic-bezier(.22,.75,.3,1)',
+        easing,
       }),
     )
   }
@@ -55,7 +57,7 @@ const animateHero = (hero: HTMLDivElement) => {
       if (stopped || entry.intersectionRatio < 0.45) return
       observer.disconnect()
       // Animate the inner artwork so the outer drag target never changes size.
-      hero.querySelectorAll('[data-tile]').forEach((tile, i) => {
+      hero.querySelectorAll('span[data-tile]').forEach((tile, i) => {
         const { x } = tiles[i]
         const dx = x < 170 ? -24 : x > 300 ? 24 : 0
         play(
@@ -106,6 +108,19 @@ const animateHero = (hero: HTMLDivElement) => {
         460,
         1940,
       )
+      // Hint at magnetic pickup once, after the cursor settles.
+      play(
+        hero.querySelector('[data-icon="smile"] svg'),
+        [
+          { transform: 'none', easing: 'ease-in-out' },
+          { transform: 'translate(-14%, -5%) rotate(-6deg)', offset: 0.5 },
+          { transform: 'translateX(1.5%)', offset: 0.84 },
+          { transform: 'none' },
+        ],
+        720,
+        2830,
+        'linear',
+      )
     },
     { threshold: 0.45 },
   )
@@ -136,6 +151,22 @@ export const HeroIllustration = ({ description }: { description?: string }) => {
       style={{ position: 'relative', width: '100%', aspectRatio: '540/420' }}
     >
       <Question style={{ display: 'block', width: '100%', height: '100%' }} />
+      <div
+        data-magnet="Hero field"
+        data-form-field=""
+        style={{
+          position: 'absolute',
+          left: (95 * 100) / 540 + '%',
+          top: '50%',
+          width: (129 * 100) / 540 + '%',
+          aspectRatio: '129 / 53',
+        }}
+      >
+        <Field
+          data-tile=""
+          style={{ display: 'block', width: '100%', overflow: 'visible' }}
+        />
+      </div>
       {tiles.map(({ icon, shape, colour, x, y, size }) => (
         <Block
           key={icon ?? shape}
@@ -144,6 +175,8 @@ export const HeroIllustration = ({ description }: { description?: string }) => {
           shape={shape}
           colour={colour}
           size={(size * 100) / 540 + '%'}
+          // Match the form’s 4-unit lines even on the smaller lock.
+          strokeWidth={400 / size}
           offsetY={icon === 'lock' ? 3 : 0}
           style={{
             position: 'absolute',
