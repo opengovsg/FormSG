@@ -241,7 +241,8 @@ describe('mail.service', () => {
       },
       submission: {
         id: 'mockSubmissionId',
-        created: new Date('2025-01-01T00:00:00Z'),
+        // After noon in Singapore, so that 12-hour and 24-hour clocks differ.
+        created: new Date('2025-01-01T12:00:00Z'),
       },
       submissionAttachments: [],
       pdfAttachment: MOCK_PDF_ATTACHMENT,
@@ -254,7 +255,7 @@ describe('mail.service', () => {
       formData: [],
     }
 
-    const FORMATTED_SUBMISSION_TIME = 'Wed, 01 Jan 2025 08:00:00 AM'
+    const FORMATTED_SUBMISSION_TIME = 'Wed, 01 Jan 2025 08:00:00 PM'
 
     // Should include the metadata in the front, with the form ID first.
     const EXPECTED_JSON_DATA = [
