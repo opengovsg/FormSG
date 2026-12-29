@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.111.0](https://github.com/opengovsg/formsg/compare/v9.110.0...v9.111.0) (2026-12-29)
+
+
+### Features
+
+* **download:** make it clearer how downloaded files are named (#10984) ([#10984](https://github.com/opengovsg/formsg/commit/4bbae008e18d12d6d324fec6c17dd60a2f0715f0))
+* **i18n:** add defaults to NavigationPrompt (#10951) ([#10951](https://github.com/opengovsg/formsg/commit/41cec681e4c3a0929555d68c446f7ecba842e6a0))
+* **i18n:** extract from Rating and Table, replacing simplur (#10939) ([#10939](https://github.com/opengovsg/formsg/commit/73e59a0d713321345821482eb8965bdb8f56d8de))
+* **i18n:** extract text from shared validation errors (#10950) ([#10950](https://github.com/opengovsg/formsg/commit/8e28f3da14a305437b27ce431c4b4854e9081318))
+* **i18n:** extract text from the Required toggle in field editors (#10945) ([#10945](https://github.com/opengovsg/formsg/commit/b63a27c82812b9e2598ad884c93f61c7973961f8))
+
+
+### Dependencies
+
+* **deps:** upgrade ws for GHSA-25qv-j4h4-x525 (#10938) ([#10938](https://github.com/opengovsg/formsg/commit/5668910fa24cfbd1b4f05ad3633512b100ba2843))
+
+
+### Refactors
+
+* **i18n/misc:** translate remaining backend errors (#10946) ([#10946](https://github.com/opengovsg/formsg/commit/7ebc915e10b8690f0a3e0e49189f6c1a4f5f5e5f))
+
 ## [9.110.0](https://github.com/opengovsg/formsg/compare/v9.109.0...v9.110.0) (2026-12-23)
 
 
