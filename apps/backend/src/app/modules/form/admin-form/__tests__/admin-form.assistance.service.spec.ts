@@ -570,7 +570,7 @@ describe('admin-form.assistance.service', () => {
         mockedCreateFormFields.mockReturnValue(okAsync([] as FormFieldSchema[]))
       })
 
-      it('should successfully invoke createNewFields with correct # of fields when model response is valid', async () => {
+      it('preserves the field count, choices and statement from a valid vision response', async () => {
         // Arrange
         MockedAiModel.sendPromptToModel = jest
           .fn()
@@ -586,7 +586,30 @@ describe('admin-form.assistance.service', () => {
         expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
         expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
           form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
+          newFields: expect.arrayContaining([
+            expect.objectContaining({
+              fieldType: BasicField.Radio,
+              fieldOptions: ['Email', 'Phone', 'SMS'],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Checkbox,
+              fieldOptions: ['Yes, send me emails', 'No, thank you'],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Dropdown,
+              fieldOptions: [
+                'Siamese',
+                'Persian',
+                'Maine Coon',
+                'Bengal',
+                'Sphynx',
+              ],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Statement,
+              description: 'This information is needed to identify your pet.',
+            }),
+          ]),
           to: 0,
         })
         const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
