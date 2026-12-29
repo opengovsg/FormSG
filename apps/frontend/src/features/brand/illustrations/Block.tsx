@@ -27,6 +27,8 @@ const palette = {
 }
 
 type BlockProps = {
+  magnet?: string
+  magnetLabel?: string
   icon?: keyof typeof icons
   shape?: keyof typeof corners
   colour?: keyof typeof palette
@@ -38,6 +40,8 @@ type BlockProps = {
 }
 
 export const Block = ({
+  magnet,
+  magnetLabel,
   icon,
   shape = 'square',
   colour = 'pastelBlue',
@@ -53,6 +57,8 @@ export const Block = ({
     <Box
       as="span"
       data-brand-block=""
+      data-magnet={magnet}
+      data-magnet-label={magnetLabel}
       aria-hidden="true"
       style={{
         position: 'relative',

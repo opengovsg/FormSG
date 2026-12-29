@@ -77,9 +77,14 @@ const SampleResponse = () => {
   return (
     <div className="v6b-security-sample">
       <div className="v6b-security-blocks" aria-hidden="true">
-        <Block icon="document" size="var(--v6b-block-size)" />
+        <Block
+          icon="document"
+          magnet="sample-document"
+          size="var(--v6b-block-size)"
+        />
         <Block
           icon="lock"
+          magnet="sample-lock"
           size="var(--v6b-block-size)"
           colour="mint"
           shape="arch"
@@ -87,12 +92,14 @@ const SampleResponse = () => {
         />
         <Block
           icon="check"
+          magnet="sample-check"
           size="var(--v6b-block-size)"
           colour="blue"
           shape="circle"
         />
       </div>
       <ScreenFrame
+        data-magnet-protect=""
         heading={t('sample')}
         headingAs="h3"
         className="v6b-security-card"

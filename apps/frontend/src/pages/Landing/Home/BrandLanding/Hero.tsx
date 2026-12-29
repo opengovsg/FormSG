@@ -17,7 +17,7 @@ export const Hero = () => {
   const mobile = useIsMobile()
   return (
     <section className="v6b-hero">
-      <Box>
+      <Box data-magnet-protect="">
         <h1 data-display="hero">
           <Trans
             i18nKey="features.brandLanding.hero.title"

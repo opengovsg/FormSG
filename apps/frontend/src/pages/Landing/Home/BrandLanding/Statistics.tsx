@@ -47,6 +47,7 @@ export const Statistics = () => {
             <li key={key}>
               <Block
                 icon={icon}
+                magnet={'stats-' + icon}
                 colour={colour}
                 shape={shape}
                 size="var(--stat-icon)"
@@ -66,7 +67,7 @@ export const Statistics = () => {
           ))}
         </SimpleGrid>
       )}
-      <div>
+      <div data-magnet-protect="">
         <AgencyLogoRail
           listLabel={t('list')}
           pauseLabel={t('pause')}

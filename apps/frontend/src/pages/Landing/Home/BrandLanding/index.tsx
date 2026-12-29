@@ -11,6 +11,7 @@ import { AppPublicHeader } from '~/app/AppPublicHeader'
 import { LANDING_ROUTE } from '~constants/routes'
 
 import { BrandLogo } from '~features/brand/logos/BrandLogo'
+import { MagneticArea } from '~features/brand/magnets'
 
 import { CallToAction } from './CallToAction'
 import { Hero } from './Hero'
@@ -52,13 +53,15 @@ const BrandLanding = () => {
         }}
       />
       <main id="main" tabIndex={-1}>
-        <Hero />
-        <Statistics />
-        <Security />
-        <Walkthrough />
-        <Templates />
-        <Testimonial />
-        <CallToAction />
+        <MagneticArea>
+          <Hero />
+          <Statistics />
+          <Security />
+          <Walkthrough />
+          <Templates />
+          <Testimonial />
+          <CallToAction />
+        </MagneticArea>
       </main>
       <AppFooter appName={t('appName')} />
     </div>

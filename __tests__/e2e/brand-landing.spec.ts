@@ -138,3 +138,88 @@ test('keyboard users can reveal the sample and follow another claim with reduced
     tour.getByRole('button', { name: /Finance notified/ }),
   ).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('a secondary drag docks the field and keyboard reset restores it', async ({
+  page,
+}) => {
+  await serveBrand(page, true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(ROOT_PAGE)
+  const field = page.locator('[data-form-field]')
+  const slot = page.locator('[data-slot]')
+  await expect(field).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const home = (await field.boundingBox())!
+  // SVG stroke bounds differ across browsers. Check the visible centre.
+  const destination = (await slot.boundingBox())!
+  await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(
+    destination.x + destination.width / 2,
+    destination.y + destination.height / 2,
+  )
+  await page.mouse.up({ button: 'right' })
+  await expect
+    .poll(async () => {
+      const box = (await field.boundingBox())!
+      return box.x + box.width / 2
+    })
+    .toBeCloseTo(destination.x + destination.width / 2, 0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const arrange = page.getByRole('button', { name: 'Arrange blocks' })
+  await arrange.press('Enter')
+  await page.getByRole('button', { name: 'Reset blocks' }).press('Enter')
+  await expect(arrange).toBeFocused()
+  await expect
+    .poll(async () => (await field.boundingBox())?.x)
+    .toBeCloseTo(home.x, 0)
+})
+
+test('arranging artwork stays on the refreshed landing page', async ({
+  page,
+}) => {
+  await serveBrand(page, true)
+  await page.goto(ROOT_PAGE)
+  await page.locator('[data-magnet="hero-smile"]').click()
+  const dialog = page.getByRole('dialog', { name: 'Arrange blocks' })
+  await expect(dialog.getByRole('combobox', { name: 'Move' })).toHaveValue(
+    'hero-smile',
+  )
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await page
+    .getByRole('link', { name: /^log in$/i })
+    .first()
+    .click()
+  await expect(page.getByRole('textbox', { name: /log in/i })).toBeFocused()
+  await expect(page.locator('[data-magnet], [data-magnetic-area]')).toHaveCount(
+    0,
+  )
+})
+
+test('the field grows while receiving a block and settles after the drop', async ({
+  page,
+}) => {
+  await serveBrand(page, true)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(ROOT_PAGE)
+  const smile = page.locator('[data-magnet="hero-smile"]')
+  const field = page.locator('[data-form-field]')
+  await expect(field).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const start = (await smile.boundingBox())!
+  const target = (await field.boundingBox())!
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    target.x + target.width + 4 + start.width / 2,
+    target.y + target.height / 2,
+  )
+  const tile = field.locator('[data-tile]')
+  await expect(tile).toHaveCSS('scale', '1.1')
+  await page.mouse.up()
+  await expect(tile).toHaveCSS('scale', 'none')
+  await expect(smile).toHaveAttribute('data-placed', '')
+})

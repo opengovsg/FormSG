@@ -160,18 +160,27 @@ export const Walkthrough = () => {
             <div className="v6b-step-copy">
               <div className="v6b-step-art">
                 {tiles.map((tile) => (
-                  <Block key={tile.icon} {...tile} size="var(--tile)" />
+                  <Block
+                    magnet={name + '-' + tile.icon}
+                    key={tile.icon}
+                    {...tile}
+                    size="var(--tile)"
+                  />
                 ))}
               </div>
               <h3 data-display="step">
-                <span className="v6b-marker" aria-hidden="true">
+                <span
+                  className="v6b-marker"
+                  data-magnet-protect=""
+                  aria-hidden="true"
+                >
                   {index + 1}
                 </span>
                 {t(`${name}.title`)}
               </h3>
               <p>{t(`${name}.body`)}</p>
             </div>
-            <div className="v6b-walk-demo">
+            <div className="v6b-walk-demo" data-magnet-protect="">
               {name === 'build' && <BuilderScreen />}
               {name === 'collect' && (
                 <ResponseScreen claim={claim} onSelect={setClaim} />
