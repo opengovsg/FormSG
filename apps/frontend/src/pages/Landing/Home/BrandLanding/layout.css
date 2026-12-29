@@ -111,3 +111,36 @@
     margin-top: 1.5rem;
   }
 }
+.v6b-quote {
+  background: var(--brand-panel-peach);
+}
+.v6b-quote svg {
+  margin: 0 auto 1.75rem;
+}
+.v6b-quote blockquote {
+  max-width: 59rem;
+  text-wrap: balance;
+  margin: auto;
+  letter-spacing: -0.02em;
+}
+.v6b-quote figcaption {
+  margin-top: 1.5rem;
+  color: var(--brand-body);
+}
+.v6b-quote strong {
+  color: var(--brand-ink);
+}
+.v6b-close {
+  color: white;
+  background: var(--brand-blue);
+  margin-bottom: var(--brand-inset);
+}
+.v6b-close a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+@media (max-width: 47.99em) {
+  .v6b-quote svg {
+    width: 3.5rem;
+  }
+}

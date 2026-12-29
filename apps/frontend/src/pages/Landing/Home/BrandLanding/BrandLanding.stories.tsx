@@ -39,3 +39,10 @@ export const Loading: StoryObj<typeof meta> = {
     msw: { handlers: { default: [getLandingStats({ delay: 'infinite' })] } },
   },
 }
+
+export const Phone: StoryObj<typeof meta> = {
+  globals: { viewport: { value: 'mobile1' } },
+}
+export const Tablet: StoryObj<typeof meta> = {
+  globals: { viewport: { value: 'tablet' } },
+}

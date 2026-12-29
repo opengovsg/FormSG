@@ -58,3 +58,17 @@ test('reduced motion exposes a single static agency list', async ({ page }) => {
     page.getByRole('button', { name: 'Pause logo scrolling' }),
   ).toHaveCount(0)
 })
+
+test('keyboard walkthrough and unverified template fallback', async ({ page }) => {
+  await serveBrand(page, true)
+  await page.goto(ROOT_PAGE)
+  const tour = page.getByRole('link', { name: /See how it works/ })
+  await tour.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#how-it-works')).toBeInViewport()
+  const templates = page.getByRole('region', { name: 'Start with a template' })
+  await expect(templates.getByRole('article')).toHaveCount(3)
+  await expect(templates.getByText(/Explore examples/)).toBeVisible()
+  await expect(templates.getByRole('link')).toHaveCount(0)
+  await expect(templates.getByRole('button')).toHaveCount(0)
+})
