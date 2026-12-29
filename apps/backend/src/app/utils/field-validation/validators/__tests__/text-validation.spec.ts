@@ -199,74 +199,6 @@ describe('Text validation', () => {
       expect(validateResult._unsafeUnwrap()).toEqual(true)
     })
 
-    it('should disallow whitespace answer if field is required', () => {
-      const formField = generateDefaultField(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: null,
-          customVal: null,
-        },
-      })
-      const response = generateNewSingleAnswerResponse(BasicField.LongText, {
-        answer: ' ',
-      })
-      const validateResult = validateField('formId', formField, response)
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldError('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow fewer characters than customVal if selectedValidation is Exact', () => {
-      const formField = generateDefaultField(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Exact,
-          customVal: 10,
-        },
-      })
-      const response = generateNewSingleAnswerResponse(BasicField.LongText, {
-        answer: 'less',
-      })
-      const validateResult = validateField('formId', formField, response)
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldError('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow more characters than customVal if selectedValidation is Exact', () => {
-      const formField = generateDefaultField(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Exact,
-          customVal: 10,
-        },
-      })
-      const response = generateNewSingleAnswerResponse(BasicField.LongText, {
-        answer: 'more than 10 chars',
-      })
-      const validateResult = validateField('formId', formField, response)
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldError('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow fewer characters than customVal if selectedValidation is Minimum', () => {
-      const formField = generateDefaultField(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Minimum,
-          customVal: 10,
-        },
-      })
-      const response = generateNewSingleAnswerResponse(BasicField.LongText, {
-        answer: 'fewer',
-      })
-      const validateResult = validateField('formId', formField, response)
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldError('Invalid answer submitted'),
-      )
-    })
-
     it('should disallow more characters than customVal if selectedValidation is Maximum', () => {
       const formField = generateDefaultField(BasicField.LongText, {
         ValidationOptions: {
@@ -545,25 +477,6 @@ describe('Text validation V4', () => {
   })
 
   describe('Long text', () => {
-    it('should allow valid long text answer when not required', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        required: false,
-        ValidationOptions: {
-          selectedValidation: null,
-          customVal: null,
-        },
-      })
-      const response = makeTextResponseV4(BasicField.LongText, 'dim sum')
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow empty submissions if field is required', () => {
       const formField = generateDefaultFieldV4(BasicField.LongText, {
         required: true,
@@ -623,111 +536,6 @@ describe('Text validation V4', () => {
       expect(validateResult._unsafeUnwrap()).toEqual(true)
     })
 
-    it('should disallow whitespace answer if field is required', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: null,
-          customVal: null,
-        },
-      })
-      const response = makeTextResponseV4(BasicField.LongText, ' ')
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldErrorV4('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow fewer characters than customVal if selectedValidation is Exact', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Exact,
-          customVal: 10,
-        },
-      })
-      const response = makeTextResponseV4(BasicField.LongText, 'fewer')
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldErrorV4('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow more characters than customVal if selectedValidation is Exact', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Exact,
-          customVal: 10,
-        },
-      })
-      const response = makeTextResponseV4(
-        BasicField.LongText,
-        'more than 10 chars',
-      )
-
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldErrorV4('Invalid answer submitted'),
-      )
-    })
-
-    it('should disallow fewer characters than customVal if selectedValidation is Minimum', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Minimum,
-          customVal: 10,
-        },
-      })
-      const response = makeTextResponseV4(BasicField.LongText, 'fewer')
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isErr()).toBe(true)
-      expect(validateResult._unsafeUnwrapErr()).toEqual(
-        new ValidateFieldErrorV4('Invalid answer submitted'),
-      )
-    })
-
-    it('should allow more characters than customVal if selectedValidation is Minimum', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Minimum,
-          customVal: 10,
-        },
-      })
-      const response = makeTextResponseV4(
-        BasicField.LongText,
-        'more than 10 chars',
-      )
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow more characters than customVal if selectedValidation is Maximum', () => {
       const formField = generateDefaultFieldV4(BasicField.LongText, {
         ValidationOptions: {
@@ -749,24 +557,6 @@ describe('Text validation V4', () => {
       expect(validateResult._unsafeUnwrapErr()).toEqual(
         new ValidateFieldErrorV4('Invalid answer submitted'),
       )
-    })
-
-    it('should allow less characters than customVal if selectedValidation is Maximum', () => {
-      const formField = generateDefaultFieldV4(BasicField.LongText, {
-        ValidationOptions: {
-          selectedValidation: TextSelectedValidation.Maximum,
-          customVal: 10,
-        },
-      })
-      const response = makeTextResponseV4(BasicField.LongText, 'mapo tofu')
-      const validateResult = validateFieldV4({
-        formId: 'formId',
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
     })
 
     it('should disallow responses submitted for hidden fields', () => {

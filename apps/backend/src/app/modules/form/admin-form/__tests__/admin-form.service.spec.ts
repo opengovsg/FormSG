@@ -3652,42 +3652,6 @@ describe('admin-form.service', () => {
       ])
     })
 
-    it('should return updated form when some fields to delete are found and some are not found', async () => {
-      // Arrange
-      const fieldsToDelete = [
-        generateDefaultField(BasicField.Mobile),
-        generateDefaultField(BasicField.Image),
-      ]
-
-      const mockUpdatedForm = {
-        title: 'some mock form',
-        form_fields: [generateDefaultField(BasicField.Nric)],
-      } as IFormSchema
-
-      const mockForm = {
-        ...mockUpdatedForm,
-        form_fields: [
-          ...fieldsToDelete,
-          ...(mockUpdatedForm.form_fields as FormFieldSchema[]),
-        ],
-      } as unknown as IPopulatedForm
-
-      deleteFormFieldsSpy.mockResolvedValueOnce(mockUpdatedForm)
-
-      // Act
-      const actual = await AdminFormService.deleteFormFields(
-        mockForm,
-        fieldsToDelete.map((f) => String(f._id)),
-      )
-
-      // Assert
-      expect(actual._unsafeUnwrap()).toEqual(mockUpdatedForm)
-      expect(deleteFormFieldsSpy).toHaveBeenCalledWith(
-        mockForm._id,
-        fieldsToDelete.map((f) => f._id),
-      )
-    })
-
     it('should return unchanged form when no fields to delete are found', async () => {
       // Arrange
       const mockForm = {

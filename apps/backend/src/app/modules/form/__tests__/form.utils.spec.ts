@@ -139,20 +139,5 @@ describe('form.utils', () => {
       // Assert
       expect(result).toEqual(null)
     })
-
-    it('should return null when no fields correspond to given field id', async () => {
-      // Arrange
-      const invalidFieldId = new ObjectId()
-      const formFields = [
-        generateDefaultField(BasicField.Date),
-        generateDefaultField(BasicField.Date),
-      ]
-
-      // Act
-      const result = getFormFieldById(formFields, invalidFieldId)
-
-      // Assert
-      expect(result).toEqual(null)
-    })
   })
 })

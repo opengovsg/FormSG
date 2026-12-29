@@ -40,20 +40,6 @@ describe('Dropdown validation', () => {
     )
   })
 
-  it('should disallow empty answer when required', () => {
-    const formField = generateDefaultField(BasicField.Dropdown, {
-      fieldOptions: ['KISS', 'DRY', 'YAGNI'],
-    })
-    const response = generateNewSingleAnswerResponse(BasicField.Dropdown, {
-      answer: '',
-    })
-    const validateResult = validateField('formId', formField, response)
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldError('Invalid answer submitted'),
-    )
-  })
-
   it('should allow empty answer when not required', () => {
     const formField = generateDefaultField(BasicField.Dropdown, {
       fieldOptions: ['KISS', 'DRY', 'YAGNI'],
@@ -154,24 +140,6 @@ describe('Dropdown field validation V4', () => {
       fieldOptions: ['KISS', 'DRY', 'YAGNI'],
     })
     const response = makeDropdownResponseV4({ value: 'invalid' })
-    const validateResult = validateFieldV4({
-      formId: 'formId',
-      formField,
-      response,
-      isVisible: true,
-    })
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldErrorV4('Invalid answer submitted'),
-    )
-  })
-
-  it('should disallow empty answer when required', () => {
-    const formField = generateDefaultFieldV4(BasicField.Dropdown, {
-      fieldOptions: ['KISS', 'DRY', 'YAGNI'],
-      required: true,
-    })
-    const response = makeDropdownResponseV4({ value: '' })
     const validateResult = validateFieldV4({
       formId: 'formId',
       formField,

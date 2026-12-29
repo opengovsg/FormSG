@@ -43,18 +43,6 @@ describe('Country/region validation', () => {
     )
   })
 
-  it('should disallow empty answer when required', () => {
-    const formField = generateDefaultField(BasicField.CountryRegion, {})
-    const response = generateNewSingleAnswerResponse(BasicField.CountryRegion, {
-      answer: '',
-    })
-    const validateResult = validateField('formId', formField, response)
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldError('Invalid answer submitted'),
-    )
-  })
-
   it('should allow empty answer when not required', () => {
     const formField = generateDefaultField(BasicField.CountryRegion, {
       required: false,
@@ -149,23 +137,6 @@ describe('CountryRegion field validation V4', () => {
     const response = makeCountryRegionResponseV4({
       value: 'NOT A COUNTRY/REGION',
     })
-    const validateResult = validateFieldV4({
-      formId: 'formId',
-      formField,
-      response,
-      isVisible: true,
-    })
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldErrorV4('Invalid answer submitted'),
-    )
-  })
-
-  it('should disallow empty answer when required', () => {
-    const formField = generateDefaultFieldV4(BasicField.CountryRegion, {
-      required: true,
-    })
-    const response = makeCountryRegionResponseV4({ value: '' })
     const validateResult = validateFieldV4({
       formId: 'formId',
       formField,

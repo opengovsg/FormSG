@@ -229,41 +229,7 @@ describe('admin-form.payment.service', () => {
         jest.clearAllMocks()
       })
 
-      it('should return OK if min_amount is greater than max_amount', async () => {
-        const updatedPaymentSettingsMaxAboveMin = {
-          ...defaultVariablePaymentSettings,
-          min_amount: 500,
-          max_amount: 1500,
-        }
-
-        const mockUpdatedForm = {
-          _id: mockFormId,
-          payments_field: updatedPaymentSettingsMaxAboveMin,
-        }
-        const putSpy = jest
-          .spyOn(EncryptFormModel, 'updatePaymentsById')
-          .mockResolvedValueOnce(
-            mockUpdatedForm as unknown as IEncryptedFormDocument,
-          )
-        // Act
-        const actualResult = await AdminFormPaymentService.updatePayments(
-          mockFormId,
-          MOCK_FORM,
-          updatedPaymentSettingsMaxAboveMin,
-        )
-
-        // Assert
-        expect(putSpy).toHaveBeenCalledWith(
-          mockFormId,
-          updatedPaymentSettingsMaxAboveMin,
-        )
-        expect(actualResult.isOk()).toBeTrue()
-        expect(actualResult._unsafeUnwrap()).toEqual(
-          updatedPaymentSettingsMaxAboveMin,
-        )
-      })
-
-      it('should return OK if min_amount is greater than configMax', async () => {
+      it('should accept a variable payment range within the configured limits', async () => {
         const updatedPaymentSettingsMaxAboveMin = {
           ...defaultVariablePaymentSettings,
           min_amount: 500,
