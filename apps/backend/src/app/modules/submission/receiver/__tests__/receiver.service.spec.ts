@@ -128,6 +128,41 @@ describe('receiver.service', () => {
         })
         expect(result._unsafeUnwrap()).toEqual(MOCK_BUSBOY)
       })
+
+      it('should return error headers are missing content-type key-value', () => {
+        const result = EmailSubmissionReceiver.createMultipartReceiver(
+          omit(MOCK_HEADERS, 'content-type'),
+          FormResponseMode.Encrypt,
+        )
+
+        // Should have failed type guard and not have been called.
+        expect(MockBusboy).not.toHaveBeenCalled()
+        expect(result._unsafeUnwrapErr()).toEqual(
+          new InitialiseMultipartReceiverError(),
+        )
+      })
+
+      it('should return error when busboy constructor errors', () => {
+        MockBusboy.mockImplementationOnce(() => {
+          throw new Error()
+        })
+
+        const result = EmailSubmissionReceiver.createMultipartReceiver(
+          MOCK_HEADERS,
+          FormResponseMode.Encrypt,
+        )
+
+        expect(MockBusboy).toHaveBeenCalledWith({
+          headers: MOCK_HEADERS,
+          limits: {
+            fieldSize: 3 * MB,
+            fileSize: 20 * MB,
+          },
+        })
+        expect(result._unsafeUnwrapErr()).toEqual(
+          new InitialiseMultipartReceiverError(),
+        )
+      })
     })
   })
 
