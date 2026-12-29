@@ -52,6 +52,13 @@ describe('limitRate', () => {
     )
   })
 
+  it('should pass skipSuccessfulRequests through so only failed responses count', () => {
+    limitRate({ max: 5, skipSuccessfulRequests: true })
+    expect(MockRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({ max: 5, skipSuccessfulRequests: true }),
+    )
+  })
+
   it('should return 429 when the rate limit is exceeded', () => {
     limitRate({ max: 0 })
     const handler = MockRateLimit.mock.calls[0][0]!.handler!

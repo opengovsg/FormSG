@@ -46,6 +46,8 @@ const MockCpOidcClient = jest.mocked(CpOidcClient)
 
 jest.mock('../../../../../modules/spcp/spcp.oidc.client')
 
+jest.mock('src/app/utils/limit-rate')
+
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn().mockReturnValue({
     sendMail: jest.fn().mockResolvedValue(true),
