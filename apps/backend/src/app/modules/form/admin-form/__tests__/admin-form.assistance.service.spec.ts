@@ -769,6 +769,7 @@ describe('admin-form.assistance.service', () => {
         ['title is empty', { title: '' }],
         ['title is whitespace', { title: '   ' }],
         ['field type is missing', { fieldType: undefined }],
+        ['field type is invalid', { fieldType: 'InvalidType' }],
         ['required is missing', { required: undefined }],
         ['checkbox has no fieldOptions', { fieldType: 'Checkbox' }],
         ['radio has no fieldOptions', { fieldType: 'Radio' }],
