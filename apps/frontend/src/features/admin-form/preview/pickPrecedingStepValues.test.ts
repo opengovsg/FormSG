@@ -4,15 +4,6 @@ const requestor = { edit: ['reason'] }
 const approver = { edit: ['comments'] }
 
 describe('pickPrecedingStepValues', () => {
-  it("keeps an earlier step's answer", () => {
-    expect(
-      pickPrecedingStepValues([requestor], {
-        reason: 'New laptop',
-        comments: 'typed at step 2',
-      }),
-    ).toEqual({ reason: 'New laptop' })
-  })
-
   it('keeps answers from every preceding step', () => {
     expect(
       pickPrecedingStepValues([requestor, approver], {

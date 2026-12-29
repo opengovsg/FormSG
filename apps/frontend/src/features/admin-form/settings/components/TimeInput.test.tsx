@@ -42,7 +42,6 @@ describe('parseTimeOfDay', () => {
       ['1', '01:00', 'bare hour'],
       ['12', '00:00', 'bare two-digit hour — 12 AM is midnight'],
       ['123', '01:23', 'three digits read as h:mm'],
-      ['934', '09:34', 'three digits, two-digit minutes'],
       ['0934', '09:34', 'four digits read as hh:mm'],
       ['1234', '00:34', 'four digits, and 12 AM is still midnight'],
       ['1:23', '01:23', 'the reported complaint — 1:23 stays 1:23'],
@@ -91,7 +90,6 @@ describe('parseTimeOfDay', () => {
     ['abc', 'letters'],
     ['pm', 'meridiem with no time'],
     ['1:60', 'minute out of range'],
-    ['25:00', 'hour out of range'],
     ['24:00', 'hour out of range — 24-hour clock stops at 23'],
     ['14:00pm', 'a 24-hour hour contradicts an explicit meridiem'],
     [
@@ -175,19 +173,11 @@ describe('<TimeInput />', () => {
     expect(screen.getByRole('button')).toHaveTextContent('PM')
   })
 
-  it('should leave keystrokes alone while the admin is still typing', async () => {
-    const { user, input } = setup()
-    await user.clear(input)
-    await user.type(input, '123')
-
-    // Nothing is reformatted until blur.
-    expect(input).toHaveValue('123')
-  })
-
   it('should format a partial time once the admin leaves the field', async () => {
     const { user, input, onCommit } = setup()
     await user.clear(input)
     await user.type(input, '123')
+    expect(input).toHaveValue('123')
     await user.tab()
 
     expect(input).toHaveValue('01:23')

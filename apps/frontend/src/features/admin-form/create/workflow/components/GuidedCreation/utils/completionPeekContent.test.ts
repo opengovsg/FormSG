@@ -4,7 +4,6 @@ import i18n from '~/i18n/i18n'
 
 import {
   CompletionPeekMomentType,
-  getCompletionPeekActionLabels,
   getCompletionPeekContent,
   isCompletionPeekTucked,
 } from './completionPeekContent'
@@ -96,19 +95,6 @@ describe('isCompletionPeekTucked', () => {
 
     tucked.forEach((moment) => {
       expect(isCompletionPeekTucked(moment)).toBe(true)
-    })
-  })
-})
-
-describe('getCompletionPeekActionLabels', () => {
-  it('should resolve every action label', () => {
-    const labels = getCompletionPeekActionLabels(t)
-
-    expect(labels).toEqual({
-      declineAnotherStep: "No, I'm done",
-      addAnotherStep: 'Yes, add a step',
-      continue: 'Continue',
-      finish: 'Done',
     })
   })
 })

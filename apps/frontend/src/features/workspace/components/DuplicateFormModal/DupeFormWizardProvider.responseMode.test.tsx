@@ -42,7 +42,7 @@ const makeMockPreviewFormData = (responseMode = FormResponseMode.Encrypt) => ({
   form: { title: 'Source', form_fields: [], responseMode },
 })
 
-describe('DupeFormWizardProvider — response mode', () => {
+describe('DupeFormWizardProvider', () => {
   const dupeStorageModeFormMutation = { isLoading: false, mutate: vi.fn() }
   const dupeMultirespondentModeFormMutation = {
     isLoading: false,
@@ -80,16 +80,34 @@ describe('DupeFormWizardProvider — response mode', () => {
     } as any)
   })
 
-  it('defaults responseMode to Multirespondent regardless of source mode', () => {
-    const { result } = renderHook(() =>
+  it('updates the suggested title on refetch only until the duplicate is created', async () => {
+    const { result, rerender } = renderHook(() =>
       useDupeFormWizardContext(vi.fn(), {
         formIdToDuplicate: MOCK_FORM_ID as any,
       }),
     )
+    const refreshDashboard = (titles: string[]) => {
+      vi.mocked(useDashboard).mockReturnValue({
+        data: titles.map((title) => ({ title })),
+        isLoading: false,
+      } as any)
+      rerender()
+    }
 
-    expect(result.current.formMethods.getValues().responseMode).toBe(
-      FormResponseMode.Multirespondent,
-    )
+    expect(result.current.formMethods.getValues('title')).toBe('Source_1')
+    refreshDashboard(['Source_1'])
+    expect(result.current.formMethods.getValues('title')).toBe('Source_2')
+
+    await act(async () => {
+      await result.current.handleCreateStorageModeOrMultirespondentForm()
+    })
+    const [, options] = dupeMultirespondentModeFormMutation.mutate.mock.calls[0]
+    act(() => options.onSuccess())
+    expect(result.current.currentStep).toBe(CreateFormFlowStates.Landing)
+
+    // The secret key filename must keep the title that was submitted.
+    refreshDashboard(['Source_1', 'Source_2'])
+    expect(result.current.formMethods.getValues('title')).toBe('Source_2')
   })
 
   it('fires the multirespondent dupe mutation on default submit', async () => {

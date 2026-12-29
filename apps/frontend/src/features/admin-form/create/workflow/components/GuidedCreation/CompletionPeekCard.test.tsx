@@ -60,6 +60,7 @@ describe('CompletionPeekCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Yes, add a step' }))
     expect(onAddAnotherStep).toHaveBeenCalledTimes(1)
+    expect(onDeclineAnotherStep).toHaveBeenCalledTimes(1)
   })
 
   it('should render one action for the single-action moments', () => {

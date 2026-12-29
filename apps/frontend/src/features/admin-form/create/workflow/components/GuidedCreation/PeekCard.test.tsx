@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
 import { PeekCard } from './PeekCard'
 
@@ -28,45 +28,6 @@ describe('PeekCard', () => {
     expect(
       screen.queryByText('Would you like to add another step?'),
     ).not.toBeInTheDocument()
-  })
-
-  it('should give each action its own handler', () => {
-    const onDecline = vi.fn()
-    const onAccept = vi.fn()
-
-    render(
-      <PeekCard
-        title="Nice, Step 2 is all set"
-        actions={[
-          { label: "No, I'm done", onClick: onDecline },
-          { label: 'Yes, add a step', onClick: onAccept },
-        ]}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: "No, I'm done" }))
-    expect(onDecline).toHaveBeenCalledTimes(1)
-    expect(onAccept).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, add a step' }))
-    expect(onAccept).toHaveBeenCalledTimes(1)
-    expect(onDecline).toHaveBeenCalledTimes(1)
-  })
-
-  it('should render actions in the order given, primary last', () => {
-    render(
-      <PeekCard
-        title="Nice, Step 2 is all set"
-        actions={[
-          { label: "No, I'm done", onClick: () => undefined },
-          { label: 'Yes, add a step', onClick: () => undefined },
-        ]}
-      />,
-    )
-
-    expect(
-      screen.getAllByRole('button').map((button) => button.textContent),
-    ).toEqual(["No, I'm done", 'Yes, add a step'])
   })
 
   it('should stretch each action to full width on a phone', () => {

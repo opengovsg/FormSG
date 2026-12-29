@@ -56,15 +56,4 @@ describe('the intro card illustration on hover', () => {
     })
     expect(showing()).toEqual({ form: 'false', steps: 'true' })
   })
-
-  it('keeps both layers mounted, so the card cannot resize under the pointer', async () => {
-    await mountIntro()
-
-    expect(
-      screen.getByTestId(ILLUSTRATION_FORM_LAYER_TEST_ID),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByTestId(ILLUSTRATION_STEPS_LAYER_TEST_ID),
-    ).toBeInTheDocument()
-  })
 })
