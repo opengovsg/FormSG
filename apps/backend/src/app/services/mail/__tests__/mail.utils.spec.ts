@@ -24,11 +24,18 @@ describe('generateAutoreplyPdf', () => {
     const result = await generateAutoreplyPdf({ ...summary, responsesData: [] })
 
     expect(result._unsafeUnwrap()).toEqual(pdf)
-    const html = convert.mock.calls[0][0]
-    expect(html).toContain('Test Form')
-    expect(html).toContain('https://form.gov.sg/form-id')
-    expect(html).toContain('response-id')
-    expect(html).toContain('Wed, 01 Jan 2025 08:00:00 AM')
+    // Check each value beside its label, so that swapped values fail.
+    const html = convert.mock.calls[0][0].replace(/\s+/g, ' ')
+    expect(html).toMatch(/class="form-title"[^>]*> Test Form </)
+    expect(html).toMatch(
+      /href="https:\/\/form\.gov\.sg\/form-id"> https:\/\/form\.gov\.sg\/form-id </,
+    )
+    expect(html).toMatch(
+      /<strong>Response ID<\/strong> <\/td> <td class="value-cell"> response-id </,
+    )
+    expect(html).toMatch(
+      /<strong>Time Submitted<\/strong> <\/td> <td class="value-cell">Wed, 01 Jan 2025 08:00:00 AM</,
+    )
   })
 
   it('renders signatures as images and table answers as text in the summary PDF', async () => {

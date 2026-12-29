@@ -165,11 +165,14 @@ describe('mail.service', () => {
       expect(actualResult._unsafeUnwrap()).toEqual(true)
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
-      const html = sendMailSpy.mock.calls[0][0].html
-      expect(html).toContain(MOCK_OTP_PREFIX)
-      expect(html).toContain(MOCK_IP)
-      expect(html).toContain(MOCK_APP_URL)
-      expect(html).toContain(MOCK_APP_NAME)
+      // Check each value in its sentence, so that swapped values fail.
+      const html = sendMailSpy.mock.calls[0][0].html.replace(/\s+/g, ' ')
+      expect(html).toContain(
+        `Your OTP is ${MOCK_OTP_PREFIX}-<strong>${MOCK_OTP}</strong>`,
+      )
+      expect(html).toContain(`log in to your ${MOCK_APP_NAME} account`)
+      expect(html).toContain(`new OTP at ${MOCK_APP_URL} on the internet`)
+      expect(html).toContain(`made from the IP: ${MOCK_IP}.`)
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
     })
 
@@ -1175,7 +1178,10 @@ describe('mail.service', () => {
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledOnce()
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
-      expect(sendMailSpy.mock.calls[0][0].html).toContain(MOCK_APP_NAME)
+      // The app URL also contains the app name, so check the whole sign-off.
+      expect(sendMailSpy.mock.calls[0][0].html.replace(/\s+/g, ' ')).toContain(
+        `Regards, <br/> ${MOCK_APP_NAME}</p>`,
+      )
     })
 
     it('should return MailSendError when the provided email is invalid', async () => {
@@ -1235,8 +1241,8 @@ describe('mail.service', () => {
         },
       })
       const html = sendMailSpy.mock.calls[0][0].html
-      expect(html).toContain(MOCK_FORM_TITLE)
-      expect(html).toContain(MOCK_APP_NAME)
+      expect(html).toContain(`issues on your form: ${MOCK_FORM_TITLE}.`)
+      expect(html).toContain(`Regards,<br />${MOCK_APP_NAME} team`)
     })
 
     it('should reject with error when email is invalid', async () => {
