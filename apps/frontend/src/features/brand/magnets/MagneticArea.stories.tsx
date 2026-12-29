@@ -45,6 +45,9 @@ export const ArrangeWithoutDragging: StoryObj<typeof meta> = {
       within(dialog).getByRole('button', { name: 'Move block' }),
     )
     const reset = await canvas.findByRole('button', { name: 'Reset blocks' })
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Document moved above Lock.',
+    )
     await userEvent.click(reset)
     await expect(reset).not.toBeInTheDocument()
     await expect(

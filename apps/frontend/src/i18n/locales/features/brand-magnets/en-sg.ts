@@ -3,7 +3,7 @@ import { BrandMagnets } from '.'
 export const enSG: BrandMagnets = {
   arrange: 'Arrange blocks',
   reset: 'Reset blocks',
-  moved: '{{source}} moved {{position}} {{target}}.',
+  moved: '{source} moved {position} {target}.',
   restored: 'Blocks returned to their original positions.',
   source: 'Move',
   position: 'Position',
