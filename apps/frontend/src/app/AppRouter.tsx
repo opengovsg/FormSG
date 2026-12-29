@@ -51,6 +51,7 @@ import {
 } from '~features/admin-form/responses'
 import { ChartsPage } from '~features/admin-form/responses/ChartsPage/ChartsPage'
 import { SettingsPage } from '~features/admin-form/settings/SettingsPage'
+import { useBrandRefresh } from '~features/brand/useBrandRefresh'
 import { RbiProxyForwardingPage } from '~features/compatibility/RbiProxyForwardingPage'
 import { SelectProfilePage } from '~features/login'
 import { OneHoldingPage } from '~features/login/OneHoldingPage'
@@ -71,7 +72,10 @@ const PublicFormPage = loadable(
   () => import('~features/public-form/PublicFormPage'),
 )
 const WorkspacePage = loadable(() => import('~features/workspace'))
-const LandingPage = loadable(() => import('~pages/Landing/Home'))
+const RefreshedLanding = loadable(
+  () => import('~pages/Landing/Home/BrandLanding'),
+)
+const ExistingLanding = loadable(() => import('~pages/Landing/Home'))
 const LandingPaymentsPage = loadable(() => import('~pages/Landing/Payments'))
 const LoginPage = loadable(() => import('~features/login'))
 const TempLoginPage = loadable(() => import('~features/login/TempLoginPage'))
@@ -90,6 +94,7 @@ const WithSuspense = ({ children }: { children: React.ReactNode }) => (
 )
 
 export const AppRouter = (): JSX.Element => {
+  const LandingPage = useBrandRefresh() ? RefreshedLanding : ExistingLanding
   const growthbook = useGrowthBook()
   useEffect(() => {
     if (growthbook) {

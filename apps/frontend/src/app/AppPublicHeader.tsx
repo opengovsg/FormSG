@@ -5,14 +5,23 @@ import { BxsHelpCircle } from '~assets/icons/BxsHelpCircle'
 import { FORM_GUIDE } from '~constants/links'
 import { LOGIN_ROUTE } from '~constants/routes'
 import Button from '~components/Button'
-import { PublicHeader } from '~templates/PublicHeader'
+import { PublicHeader, PublicHeaderProps } from '~templates/PublicHeader'
 
-export const AppPublicHeader = ({ bg }: { bg?: string }): JSX.Element => {
+export const AppPublicHeader = ({
+  bg,
+  guideLabel,
+  ...overrides
+}: Pick<
+  PublicHeaderProps,
+  'bg' | 'logo' | 'homeHref' | 'containerProps' | 'wrapActions'
+> & {
+  guideLabel?: string
+}): JSX.Element => {
   const { t } = useTranslation()
 
   const publicHeaderLinks = [
     {
-      label: t('features.app.publicHeaderLinkLabel.formGuide'),
+      label: guideLabel ?? t('features.app.publicHeaderLinkLabel.formGuide'),
       href: FORM_GUIDE,
       showOnMobile: true,
       MobileIcon: BxsHelpCircle,
@@ -21,6 +30,7 @@ export const AppPublicHeader = ({ bg }: { bg?: string }): JSX.Element => {
 
   return (
     <PublicHeader
+      {...overrides}
       publicHeaderLinks={publicHeaderLinks}
       ctaElement={
         <Button

@@ -16,6 +16,7 @@ import {
   App,
   Assistance,
   Billing,
+  BrandLanding,
   Collaborator,
   Common,
   CommonMutations,
@@ -88,6 +89,7 @@ interface Translation {
       adminForbiddenError?: AdminForbiddenError
       app?: App
       common?: Common
+      brandLanding?: BrandLanding
       landingPage?: LandingPage
       landingPayments?: LandingPayments
       notFoundError?: NotFoundError
