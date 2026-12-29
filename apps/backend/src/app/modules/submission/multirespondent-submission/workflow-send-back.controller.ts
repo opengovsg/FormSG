@@ -89,7 +89,7 @@ const sendBackPendingMrfSubmission: ControllerHandler<
     growthbook: req.growthbook,
     flag: featureFlags.workflowActionsSendBack,
   })
-    .andThen(checkSendBackWebhookAllowed)
+    .andThen((allowed) => checkSendBackWebhookAllowed(allowed, req.growthbook))
     .andThen((allowed) =>
       checkSendBackMiscAllowed(allowed, {
         growthbook: req.growthbook,

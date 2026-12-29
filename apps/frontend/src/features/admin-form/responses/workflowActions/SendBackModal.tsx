@@ -46,7 +46,7 @@ export interface SendBackModalProps {
   canSendBackToStepOne?: boolean
   canFixStep?: boolean
   canClearAnswers?: boolean
-  isPlumberConnected?: boolean
+  webhookWarning?: string
 }
 
 export const SendBackModal = ({
@@ -58,7 +58,7 @@ export const SendBackModal = ({
   canSendBackToStepOne = false,
   canFixStep = false,
   canClearAnswers = false,
-  isPlumberConnected = false,
+  webhookWarning,
 }: SendBackModalProps): JSX.Element => {
   const { t } = useTranslation()
   const { submittedSteps, workflow, workflowEvents } = history
@@ -126,10 +126,8 @@ export const SendBackModal = ({
       onClose={onClose}
       title={t(`${I18N_PREFIX}.title`)}
       banner={
-        isPlumberConnected ? (
-          <InlineMessage variant="warning">
-            {t(`${I18N_PREFIX}.plumberWarning`)}
-          </InlineMessage>
+        webhookWarning ? (
+          <InlineMessage variant="warning">{webhookWarning}</InlineMessage>
         ) : null
       }
       description={t(

@@ -1,6 +1,7 @@
 import { useFeatureIsOn, useFeatureValue } from '@growthbook/growthbook-react'
 
 import {
+  DEFAULT_SEND_BACK_ALLOWED_PLATFORMS,
   featureFlags,
   sendBackMiscAllowsClearAnswers,
   sendBackMiscAllowsFixStep,
@@ -12,6 +13,12 @@ export const useWorkflowActionsGate = (): boolean =>
 
 export const useWorkflowActionsSendBackGate = (): boolean =>
   useFeatureIsOn(featureFlags.workflowActionsSendBack)
+
+export const useSendBackAllowedPlatforms = (): Record<string, string> =>
+  useFeatureValue<Record<string, string>>(
+    featureFlags.workflowActionsSendBackAllowedPlatforms,
+    DEFAULT_SEND_BACK_ALLOWED_PLATFORMS,
+  )
 
 export const useWorkflowActionsSendBackMisc = (): {
   canFixStep: boolean

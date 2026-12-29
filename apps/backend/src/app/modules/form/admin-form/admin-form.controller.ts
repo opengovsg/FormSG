@@ -7,7 +7,7 @@ import { AuthedSessionData } from 'express-session'
 import {
   featureFlags,
   FORM_ORIGIN_OTHER_DETAIL_MAX_LENGTH,
-  getMultipleAttachmentsBlockedPlatform,
+  getWebhookPlatform,
 } from 'formsg-shared/constants'
 import {
   KB,
@@ -1718,7 +1718,7 @@ const checkMultipleAttachmentsAllowed = ({
   const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
   setAdminFlagAttributes(growthbook, user, String(form._id))
   // Turning it on changes the webhook shape and breaks running integrations.
-  const blockedPlatform = getMultipleAttachmentsBlockedPlatform(
+  const blockedPlatform = getWebhookPlatform(
     growthbook?.getFeatureValue<Record<string, string>>(
       featureFlags.attachmentsMultiUploadBlockedPlatforms,
       {},

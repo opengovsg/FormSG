@@ -93,6 +93,8 @@ export const enSG: ResponsesIndividualResponse = {
       remarksDescription: 'Tell them what they need to fix.',
       plumberWarning:
         'This form sends Plumber another webhook for each step completed again. Your pipes may not run as expected.',
+      webhookWarning:
+        'This form sends {platform} another webhook for each step completed again. Its automations may not run as expected.',
       descriptionWithChoices:
         'We’ll email the people on that step a new link to amend their answers.',
       routeLabel: 'What happens after the correction?',

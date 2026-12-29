@@ -5,6 +5,7 @@ import { useParams } from 'react-router'
 import { Flex, MenuDivider, Text, useDisclosure } from '@chakra-ui/react'
 
 import {
+  getWebhookPlatform,
   isSendBackBlockedByWebhook,
   PLUMBER_WEBHOOK_URL_REGEX,
 } from 'formsg-shared/constants'
@@ -34,6 +35,7 @@ import { RemindButton } from './RemindButton'
 import { SendBackModal, SendBackMode } from './SendBackModal'
 import { StopWorkflowModal } from './StopWorkflowModal'
 import {
+  useSendBackAllowedPlatforms,
   useWorkflowActionsGate,
   useWorkflowActionsSendBackGate,
   useWorkflowActionsSendBackMisc,
@@ -67,6 +69,7 @@ export const WorkflowActionsSection = ({
   const isWorkflowActionsOn = useWorkflowActionsGate()
   const isSendBackOn = useWorkflowActionsSendBackGate()
   const { canFixStep, canClearAnswers } = useWorkflowActionsSendBackMisc()
+  const allowedPlatforms = useSendBackAllowedPlatforms()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { hasEditAccess } = useAdminFormCollaborators(formId)
   const { data: form } = useAdminForm()
@@ -113,10 +116,24 @@ export const WorkflowActionsSection = ({
   const canActOnWorkflow = isPending && isWorkflowActionsOn && hasEditAccess
   const canReassign = canActOnWorkflow && !isFixing && pendingStepNumber > 1
   const canSendBackToStepOne = form?.authType === FormAuthType.NIL
-  const isPlumberConnected = PLUMBER_WEBHOOK_URL_REGEX.test(
-    form?.webhook?.url ?? '',
+  const isBlockedByWebhook = isSendBackBlockedByWebhook(
+    allowedPlatforms,
+    form?.webhook?.url,
   )
-  const isBlockedByWebhook = isSendBackBlockedByWebhook(form?.webhook?.url)
+  const webhookPlatform = getWebhookPlatform(
+    allowedPlatforms,
+    form?.webhook?.url,
+  )
+  const webhookWarning = webhookPlatform
+    ? t(
+        `${WORKFLOW_ACTIONS_I18N}.sendBackModal.${
+          PLUMBER_WEBHOOK_URL_REGEX.test(form?.webhook?.url ?? '')
+            ? 'plumberWarning'
+            : 'webhookWarning'
+        }`,
+        { platform: webhookPlatform },
+      )
+    : undefined
   const canSendBack =
     isPending &&
     isSendBackOn &&
@@ -275,7 +292,7 @@ export const WorkflowActionsSection = ({
         canSendBackToStepOne={canSendBackToStepOne}
         canFixStep={canFixStep}
         canClearAnswers={canClearAnswers}
-        isPlumberConnected={isPlumberConnected}
+        webhookWarning={webhookWarning}
       />
       {canActOnWorkflow && (
         <StopWorkflowModal
