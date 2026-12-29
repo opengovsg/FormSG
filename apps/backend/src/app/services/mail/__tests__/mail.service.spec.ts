@@ -863,6 +863,39 @@ describe('mail.service', () => {
       expect(actualResult).toEqual(expectedResponse)
     })
 
+    it('recovers from a temporary failure without resending other recipients’ copies', async () => {
+      const retryRecipient = jest
+        .fn()
+        .mockRejectedValueOnce({ responseCode: 454 })
+        .mockResolvedValue('sent')
+      sendMailSpy.mockImplementation(({ to }) =>
+        to.includes(MOCK_VALID_EMAIL_2)
+          ? retryRecipient()
+          : Promise.resolve('sent'),
+      )
+
+      const results = await mailService.sendAutoReplyEmails({
+        ...MOCK_AUTOREPLY_PARAMS,
+        autoReplyMailDatas: [
+          { email: MOCK_VALID_EMAIL_2, subject: 'Your receipt' },
+          { email: MOCK_VALID_EMAIL_3 },
+        ],
+      })
+
+      expect(results).toEqual([
+        { status: 'fulfilled', value: ok(true) },
+        { status: 'fulfilled', value: ok(true) },
+      ])
+      expect(sendMailSpy).toHaveBeenCalledTimes(3)
+      expect(sendMailSpy.mock.calls.map(([mail]) => mail)).toEqual(
+        expect.arrayContaining([
+          { ...defaultExpectedArg, subject: 'Your receipt' },
+          { ...defaultExpectedArg, to: [MOCK_VALID_EMAIL_3] },
+        ]),
+      )
+      expect(retryRecipient).toHaveBeenCalledTimes(2)
+    })
+
     it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
       // Arrange
       const mock4xxReject = {

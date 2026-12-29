@@ -74,6 +74,11 @@ describe('email-submission.util', () => {
             answer: 'Alex',
             isVisible: true,
           }),
+          generateNewSingleAnswerResponse(BasicField.ShortText, {
+            question: 'Nickname',
+            answer: '',
+            isVisible: true,
+          }),
           generateNewSingleAnswerResponse(BasicField.LongText, {
             question: 'Notes',
             answer: 'Hidden',
@@ -91,6 +96,7 @@ describe('email-submission.util', () => {
 
       expect(emailData.dataCollationData).toEqual([
         { question: 'Name', answer: 'Alex' },
+        { question: 'Nickname', answer: '' },
         { question: 'Notes', answer: 'Hidden' },
         { question: 'Phone', answer: '' },
       ])
@@ -99,6 +105,12 @@ describe('email-submission.util', () => {
           question: 'Name',
           answer: 'Alex',
           answerTemplate: ['Alex'],
+          fieldType: BasicField.ShortText,
+        },
+        {
+          question: 'Nickname',
+          answer: '',
+          answerTemplate: [''],
           fieldType: BasicField.ShortText,
         },
         {
