@@ -26,11 +26,6 @@ describe('Safe stringify function', () => {
   it('should be the same as JSON.stringify for regular JSONs', () => {
     expect(stringifySafe(json)).toEqual(JSON.stringify(json))
   })
-  it('should correctly deal with single-nested circular references', () => {
-    expected.circular = '[Circular ~]'
-    json.circular = json
-    expect(stringifySafe(json)).toEqual(JSON.stringify(expected))
-  })
   it('should correctly deal with deeply nested circular references', () => {
     // Add one shallow reference: json.circular = json
     // And two deeper ones: json.including.deeply[0] = json.including

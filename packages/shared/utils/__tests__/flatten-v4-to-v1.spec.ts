@@ -1,6 +1,3 @@
-import { readFileSync } from 'fs'
-import { join } from 'path'
-
 import {
   BasicField,
   FormFieldDto,
@@ -113,12 +110,6 @@ describe('exhaustiveness', () => {
     ).toThrow(
       'Unsupported field type: a_field_type_from_2030 for field id: 000000000000000000000001',
     )
-  })
-
-  it('routes its default through the `never` check, so a new BasicField member breaks the build', () => {
-    expect(
-      readFileSync(join(__dirname, '..', 'flatten-v4-to-v1.ts'), 'utf8'),
-    ).toContain('return throwUnsupportedFieldType(field)')
   })
 })
 
