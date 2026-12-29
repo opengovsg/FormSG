@@ -107,7 +107,9 @@ describe('EncryptedResponseCsvGenerator', () => {
       })
       generator.process()
       expect(generator.records[1]).toBe('Response ID,Timestamp\r\n')
-      expect(generator.records[2]).toMatch(/^mockSubmissionId,/)
+      expect(generator.records[2]).toBe(
+        `mockSubmissionId,${earlySingaporeTime}\r\n`,
+      )
     })
 
     it('should override the question to the latest question', () => {
@@ -146,76 +148,50 @@ describe('EncryptedResponseCsvGenerator', () => {
       )
     })
 
-    it('should reject response without answer and answerArray', () => {
-      // Arrange
-      const mockDecryptedRecord = [generateEmptyRecord(1)]
-      const mockRecord: DecryptedSubmissionData = {
-        // @ts-expect-error testing for invalid record
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
+    it.each([
+      ['without an answer', generateEmptyRecord(1)],
+      ['with a numeric answer', { ...generateEmptyRecord(1), answer: 1 }],
+      [
+        'with numeric choices',
+        { ...generateEmptyRecord(1), answerArray: [1, 2, 3] },
+      ],
+    ] as const)(
+      'rejects a response %s without adding a row or column',
+      (_, invalidResponse) => {
+        const addRecord = () =>
+          generator.addRecord({
+            // @ts-expect-error Test malformed decrypted data.
+            record: [invalidResponse],
+            created: mockCreatedEarly,
+            submissionId: 'mockSubmissionId',
+          })
 
-      // Act
-      const addRecord = () => generator.addRecord(mockRecord)
-
-      // Assert
-      // Check error
-      expect(addRecord).toThrow(Error)
-      expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      expect(generator.length()).toBe(0)
-    })
-
-    it('should reject response with non-string answer', () => {
-      // Arrange
-      const invalidResponse: CsvRecordData = {
-        ...generateEmptyRecord(1),
-        // @ts-expect-error testing for invalid answer
-        answer: 1,
-      }
-      const mockDecryptedRecord = [invalidResponse]
-      const mockRecord = {
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
-
-      // Act
-      const addRecord = () => generator.addRecord(mockRecord)
-
-      // Assert
-      // Check error
-      expect(addRecord).toThrow(Error)
-      expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      expect(generator.length()).toBe(0)
-    })
-
-    it('should reject response with non-string answerArray', () => {
-      // Arrange
-      const invalidResponse: CsvRecordData = {
-        ...generateEmptyRecord(1),
-        // @ts-expect-error testing for invalid answer
-        answerArray: [1, 2, 3],
-      }
-      const mockDecryptedRecord = [invalidResponse]
-      const mockRecord = {
-        record: mockDecryptedRecord,
-        created: mockCreatedEarly,
-        submissionId: 'mockSubmissionId',
-      }
-
-      // Act
-      const addRecord = () => generator.addRecord(mockRecord)
-
-      // Assert
-      // Check error
-      expect(addRecord).toThrow(Error)
-      expect(addRecord).toThrow(EXPECTED_ERR_MSG)
-      expect(generator.length()).toBe(0)
-    })
+        expect(addRecord).toThrow(new Error(EXPECTED_ERR_MSG))
+        expect(generator.length()).toBe(0)
+        generator.process()
+        expect(generator.records.join('')).toBe(
+          '\uFEFFResponse ID,Timestamp\r\n',
+        )
+      },
+    )
   })
 
   describe('process()', () => {
+    it('does not duplicate rows when the CSV is generated again', () => {
+      generator.addRecord({
+        record: [generateRecord(1)],
+        created: mockCreatedEarly,
+        submissionId: 'submission-1',
+      })
+
+      generator.process()
+      generator.process()
+
+      expect(generator.records.join('')).toBe(
+        `\uFEFFResponse ID,Timestamp,mockQuestion1\r\nsubmission-1,${earlySingaporeTime},mockAnswer1\r\n`,
+      )
+    })
+
     describe('mrf form submissions', () => {
       it('should include header and data columns for mrf metadata', () => {
         // Arrange
@@ -790,52 +766,27 @@ describe('EncryptedResponseCsvGenerator', () => {
         ])
       })
 
-      it('should handle only submissions with table answerArray', () => {
-        // Arrange
-        const mockDecryptedRecord = [
-          generateRecord(
-            1,
-            [
-              ['abc', 'def'],
-              ['ghi', 'jkl'],
-            ],
-            'table',
-          ),
-        ]
-        const mockRecord = {
-          record: mockDecryptedRecord,
+      it('exports one column per table row, regardless of the number of cells', () => {
+        generator.addRecord({
+          record: [
+            generateRecord(
+              1,
+              [
+                ['abc', 'def', 'ghi'],
+                ['jkl', 'mno', 'pqr'],
+              ],
+              'table',
+            ),
+          ],
           created: mockCreatedEarly,
           submissionId: 'mockSubmissionId',
-        }
-        generator.addRecord(mockRecord)
+        })
 
-        // Act
         generator.process()
 
-        // Assert
-        // Should have 1 header row and 1 submission row
-        expect(generator.records.length).toEqual(2 + BOM_LENGTH)
-        // Question is repeated for two columns
-        const expectedHeaderRow = stringify([
-          'Response ID',
-          'Timestamp',
-          mockDecryptedRecord[0].question,
-          mockDecryptedRecord[0].question,
-        ])
-
-        const expectedSubmissionRow = stringify([
-          mockRecord.submissionId,
-          earlySingaporeTime,
-          // Answer array values should be joined by a semicolon
-          (mockDecryptedRecord[0].answerArray?.[0] as string[]).join(';'),
-          (mockDecryptedRecord[0].answerArray?.[1] as string[]).join(';'),
-        ])
-
-        expect(generator.records).toEqual([
-          UTF8_BYTE_ORDER_MARK,
-          expectedHeaderRow,
-          expectedSubmissionRow,
-        ])
+        expect(generator.records.join('')).toBe(
+          `\uFEFFResponse ID,Timestamp,mockQuestion1,mockQuestion1\r\nmockSubmissionId,${earlySingaporeTime},abc;def;ghi,jkl;mno;pqr\r\n`,
+        )
       })
 
       it('should handle submissions with mixed answerArray and answer params with same fieldId', () => {
