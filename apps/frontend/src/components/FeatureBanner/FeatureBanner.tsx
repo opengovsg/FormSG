@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   Box,
   Center,
@@ -28,6 +29,7 @@ export const FeatureBanner = ({
   body,
   learnMoreLink,
 }: FeatureBannerProps): JSX.Element => {
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
   const styles = useMultiStyleConfig('Banner', { variant })
 
@@ -44,7 +46,7 @@ export const FeatureBanner = ({
       href={learnMoreLink}
       target="_blank"
     >
-      Learn more
+      {t('components.featureBanner.learnMore')}
     </Button>
   )
 
