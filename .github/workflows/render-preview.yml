@@ -9,11 +9,12 @@ permissions:
   pull-requests: write
 
 jobs:
-  author:
+  eligibility:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
-      member: ${{ steps.check.outputs.member }}
+      automatic: >-
+        ${{ steps.filter.outputs.app == 'true' || steps.filter.outputs.build == 'true' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -23,16 +24,31 @@ jobs:
         with:
           user: ${{ github.event.pull_request.user.login }}
 
+      # Filter automatic deploys only. Keep explicit label requests and cleanup
+      # working even if the PR no longer contains any application changes.
+      - id: filter
+        if: github.event.action != 'closed' && steps.check.outputs.member == 'true' && !github.event.pull_request.draft
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        with:
+          predicate-quantifier: every
+          filters: |
+            app:
+              - '{apps/{backend,frontend},packages/{shared,sdk}}/**'
+              - '!**/{__tests__,.storybook}/**'
+              - '!**/*.{test,spec,stories}.{js,jsx,ts,tsx}'
+              - '!**/*.md'
+            build:
+              - '{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,.npmrc,tsconfig.json,Dockerfile.render,Dockerfile.base,.dockerignore,patches/**}'
+
   up:
-    needs: author
+    needs: eligibility
     concurrency:
       group: render-preview-${{ github.event.pull_request.number }}
     if: >-
       github.event.pull_request.state == 'open' &&
       (
         (
-          needs.author.outputs.member == 'true' &&
-          !github.event.pull_request.draft &&
+          needs.eligibility.outputs.automatic == 'true' &&
           contains(fromJSON('["opened", "reopened", "synchronize", "ready_for_review"]'), github.event.action)
         ) ||
         (
@@ -64,13 +80,13 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           URL: ${{ steps.render.outputs.url }}
           DASHBOARD: ${{ steps.render.outputs.dashboard }}
-          AUTOMATIC: ${{ needs.author.outputs.member == 'true' && !github.event.pull_request.draft }}
+          AUTOMATIC: ${{ needs.eligibility.outputs.automatic == 'true' }}
         run: |
           if [ "$AUTOMATIC" = true ]; then removal="the PR closes"; else removal="the \`render-preview\` label is removed or the PR closes"; fi
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Render preview is building: $URL ([logs]($DASHBOARD)). It uses staging's database and config, redeploys on every push, and is deleted when $removal."
 
   down:
-    needs: author
+    needs: eligibility
     concurrency:
       group: render-preview-${{ github.event.pull_request.number }}
     if: >-
@@ -78,7 +94,7 @@ jobs:
       (
         github.event.action == 'unlabeled' &&
         github.event.label.name == 'render-preview' &&
-        (needs.author.outputs.member != 'true' || github.event.pull_request.draft)
+        needs.eligibility.outputs.automatic != 'true'
       )
     runs-on: ubuntu-latest
     steps:
