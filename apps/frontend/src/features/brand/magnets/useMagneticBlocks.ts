@@ -95,18 +95,18 @@ function createMagnets(
     }
     const layout = { moving, targets, bounds, obstacles }
     let snap: Snap | undefined
+    let receiver: HTMLElement | undefined
     const mark = (offset: Point, duration = 0) => {
       for (const { el } of moving) {
         const prev = positions.get(el) ?? zero
         el.dataset.held = ''
-        el.toggleAttribute('data-aligned', !!snap)
         place(el, { x: prev.x + offset.x, y: prev.y + offset.y }, duration)
       }
     }
     return {
       draw(offset: Point) {
         const prev = snap
-        snap = findSnap(layout, offset)
+        snap = findSnap(layout, offset, prev)
         const changed =
           prev?.source !== snap?.source ||
           prev?.target !== snap?.target ||
@@ -123,9 +123,15 @@ function createMagnets(
             bounds.bottom - block.y - block.height,
           )
         }
-        mark(snap?.offset ?? offset, changed ? (snap ? 150 : 95) : 0)
+        if (changed) {
+          receiver?.removeAttribute('data-receiving')
+          receiver = targets.find(({ name }) => name === snap?.target)?.el
+          if (receiver && snap) receiver.dataset.receiving = snap.side
+        }
+        mark(snap?.offset ?? offset, changed ? (snap ? 210 : 110) : 0)
       },
       finish(action: 'cancel' | 'drop' | Connection) {
+        receiver?.removeAttribute('data-receiving')
         const cancel = action === 'cancel'
         if (typeof action !== 'string') snap = findSnap(layout, action)
         const commit = !cancel && (action === 'drop' || !!snap)
@@ -139,7 +145,6 @@ function createMagnets(
         }
         for (const { el } of moving) {
           el.removeAttribute('data-held')
-          el.removeAttribute('data-aligned')
           const prev = positions.get(el) ?? zero
           const offset = !commit
             ? prev

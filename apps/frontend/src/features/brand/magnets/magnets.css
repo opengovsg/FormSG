@@ -16,11 +16,29 @@
 [data-magnetic-area] [data-magnet][data-held] {
   z-index: 3;
   cursor: grabbing;
-  filter: drop-shadow(0 5px 5px #132c5026);
 }
-[data-magnetic-area] [data-magnet][data-aligned] {
-  outline: 2px solid #305dcc;
-  outline-offset: 1px;
+@media (prefers-reduced-motion: no-preference) {
+  [data-magnetic-area] [data-magnet] [data-tile] {
+    transition:
+      scale 180ms ease-out,
+      transform-origin 0s 180ms;
+  }
+  [data-magnetic-area] [data-receiving] [data-tile] {
+    scale: 1.1;
+    transition-delay: 0s;
+  }
+  [data-magnetic-area] [data-receiving='above'] [data-tile] {
+    transform-origin: top;
+  }
+  [data-magnetic-area] [data-receiving='below'] [data-tile] {
+    transform-origin: bottom;
+  }
+  [data-magnetic-area] [data-receiving='left of'] [data-tile] {
+    transform-origin: left;
+  }
+  [data-magnetic-area] [data-receiving='right of'] [data-tile] {
+    transform-origin: right;
+  }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   [data-magnetic-area]:not([data-dragging]) [data-magnet] {

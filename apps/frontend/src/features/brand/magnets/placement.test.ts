@@ -20,7 +20,13 @@ describe('magnetic block placement', () => {
       expect(findSnap(base, offset)).toEqual({ ...intent, offset })
     }
   })
-  it('releases outside the 34px radius', () => {
+  it('keeps a held match through small pointer drift until pulled away', () => {
+    const match = findSnap(base, { x: 120, y: 56 })
+    expect(match).toBeDefined()
+    expect(findSnap(base, { x: 120, y: 16 }, match)).toBe(match)
+    expect(findSnap(base, { x: 120, y: 9 }, match)).toBeUndefined()
+  })
+  it('starts a match only within the 34px radius', () => {
     expect(findSnap(base, { x: 120, y: 22 })).toBeDefined()
     expect(findSnap(base, { x: 120, y: 21 })).toBeUndefined()
   })

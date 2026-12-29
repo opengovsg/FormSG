@@ -11,6 +11,7 @@ export const shift = (from: Point, to: Point) => ({
 
 const gap = 4
 const attraction = 34
+const releaseDistance = 46
 
 function destination(source: Block, target: Block, side: Side): Point {
   const x = target.x + (target.width - source.width) / 2
@@ -60,7 +61,11 @@ export type Connection = { source: string; target: string; side: Side }
 export type Snap = Connection & { offset: Point }
 
 // A group can connect at any exposed edge. Test every member before accepting.
-export function findSnap(layout: Layout, intent: Point | Connection) {
+export function findSnap(
+  layout: Layout,
+  intent: Point | Connection,
+  previous?: Snap,
+) {
   let nearest: Snap | undefined
   let best = attraction
   for (const source of layout.moving) {
@@ -85,6 +90,16 @@ export function findSnap(layout: Layout, intent: Point | Connection) {
         if (fits(layout, offset)) return { ...intent, offset }
       }
     }
+  }
+  // A held match tolerates drift, but a new valid edge takes priority.
+  if (
+    !nearest &&
+    previous &&
+    !('source' in intent) &&
+    Math.hypot(previous.offset.x - intent.x, previous.offset.y - intent.y) <=
+      releaseDistance
+  ) {
+    return previous
   }
   return nearest
 }
