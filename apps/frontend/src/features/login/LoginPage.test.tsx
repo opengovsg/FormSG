@@ -1,13 +1,19 @@
 import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 
+import { BrandContext } from '~features/brand/useBrandRefresh'
+
 import * as stories from './LoginPage.stories'
 
 const { Desktop, WithOneGovSg, FlagsLoading } = composeStories(stories)
 
-describe('LoginPage', () => {
+describe.each([false, true])('LoginPage with brand refresh %s', (refreshed) => {
   it('shows WOG AD and Singpass but not one.gov.sg when the flag is off', async () => {
-    render(<Desktop />)
+    render(
+      <BrandContext.Provider value={refreshed}>
+        <Desktop />
+      </BrandContext.Provider>,
+    )
 
     expect(
       await screen.findByRole('button', { name: /WOG AD/ }),
@@ -19,7 +25,11 @@ describe('LoginPage', () => {
   })
 
   it('shows only email and one.gov.sg login when the flag is on', async () => {
-    render(<WithOneGovSg />)
+    render(
+      <BrandContext.Provider value={refreshed}>
+        <WithOneGovSg />
+      </BrandContext.Provider>,
+    )
 
     expect(
       await screen.findByRole('button', { name: 'Log in with one.gov.sg' }),
@@ -31,7 +41,11 @@ describe('LoginPage', () => {
   })
 
   it('shows no sign-in buttons until flags load', () => {
-    render(<FlagsLoading />)
+    render(
+      <BrandContext.Provider value={refreshed}>
+        <FlagsLoading />
+      </BrandContext.Provider>,
+    )
 
     expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()
     expect(

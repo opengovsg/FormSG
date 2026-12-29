@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as ReactLink } from 'react-router'
 import { Box, chakra, Flex, GridItem, GridProps, Text } from '@chakra-ui/react'
@@ -10,6 +10,7 @@ import { FCC } from '~typings/react'
 
 import BrandLogoSvg from '~assets/svgs/brand/brand-hort-colour.svg?react'
 import { LANDING_ROUTE } from '~constants/routes'
+import { useIsMobile } from '~hooks/useIsMobile'
 import { getBannerProps } from '~utils/getBannerProps'
 import { Banner } from '~components/Banner'
 import Link from '~components/Link'
@@ -18,6 +19,15 @@ import { AppGrid } from '~templates/AppGrid'
 import { useEnv } from '~features/env/queries'
 
 import { LoginImageSvgr } from './components/LoginImageSvgr'
+
+const LoginIllustration = lazy<() => JSX.Element | null>(() =>
+  import('./LoginIllustration').catch(() => ({ default: () => null })),
+)
+const Wordmark = lazy(() =>
+  import('~features/brand/logos/formsg.svg?react').catch(() => ({
+    default: BrandLogoSvg,
+  })),
+)
 
 export type LoginOtpData = {
   email: string
@@ -30,16 +40,26 @@ export const BrandLogo = chakra(BrandLogoSvg, {
 })
 
 // Component for the split blue/white background.
-export const BackgroundBox: FCC = ({ children }) => (
+export const BackgroundBox: FCC<{ refreshed?: boolean }> = ({
+  children,
+  refreshed,
+}) => (
   <Flex
     flex={1}
     overflow={{ lg: 'auto' }}
     flexDir="column"
     h="inherit"
-    bgGradient={{
-      md: 'linear(to-b, primary.500 20.5rem, white 0)',
-      lg: 'linear(to-r, primary.500 calc(41.6667% - 4px), white 0)',
-    }}
+    bgGradient={
+      refreshed
+        ? {
+            md: 'linear(to-b, #e6edfb 20.5rem, white 0)',
+            lg: 'linear(to-r, #e6edfb calc(41.6667% - 4px), white 0)',
+          }
+        : {
+            md: 'linear(to-b, primary.500 20.5rem, white 0)',
+            lg: 'linear(to-r, primary.500 calc(41.6667% - 4px), white 0)',
+          }
+    }
     children={children}
   />
 )
@@ -62,10 +82,18 @@ export const LoginGridArea: FCC = ({ children }) => (
 )
 
 // Grid area styling for the footer.
-export const FooterGridArea: FCC = ({ children }) => (
+export const FooterGridArea: FCC<{ refreshed?: boolean }> = ({
+  children,
+  refreshed,
+}) => (
   <GridItem
     alignSelf="end"
-    gridColumn={{ base: '1 / 5', md: '2 / 12' }}
+    gridColumn={{
+      base: '1 / 5',
+      md: '2 / 12',
+      lg: refreshed ? '1 / 13' : '2 / 12',
+    }}
+    mx={refreshed ? { lg: '-2rem' } : undefined}
     pb={{ base: 0, lg: '2.5rem' }}
     bg={{ base: 'primary.100', lg: 'transparent' }}
     children={children}
@@ -73,10 +101,14 @@ export const FooterGridArea: FCC = ({ children }) => (
 )
 
 // Grid area styling for the left sidebar that only displays on tablet and desktop breakpoints.
-export const NonMobileSidebarGridArea: FCC = ({ children }) => (
+export const NonMobileSidebarGridArea: FCC<{ refreshed?: boolean }> = ({
+  children,
+  refreshed,
+}) => (
   <GridItem
     display={{ base: 'none', md: 'flex' }}
-    gridColumn={{ md: '1 / 13', lg: '2 / 6' }}
+    gridColumn={{ md: '1 / 13', lg: refreshed ? '1 / 6' : '2 / 6' }}
+    ml={refreshed ? { lg: '-2rem' } : undefined}
     // colSpan={{ md: 12, lg: 5 }}
     // pl={{ base: '1.5rem', lg: '8%' }}
     h={{ md: '20.5rem', lg: 'auto' }}
@@ -89,7 +121,11 @@ export const NonMobileSidebarGridArea: FCC = ({ children }) => (
   />
 )
 
-export const LoginPageTemplate: FCC = ({ children }) => {
+export const LoginPageTemplate: FCC<{ refreshed?: boolean }> = ({
+  children,
+  refreshed,
+}) => {
+  const mobile = useIsMobile()
   const { data: { siteBannerContent, isLoginBanner } = {} } = useEnv()
 
   const siteBannerContentGB = useFeatureValue('site-banner-content', '')
@@ -117,7 +153,7 @@ export const LoginPageTemplate: FCC = ({ children }) => {
   const bannerColor = `primary.${bannerColorIntensity}` // So banner colors are different from the blue background (left of login screen).
 
   return (
-    <BackgroundBox>
+    <BackgroundBox refreshed={refreshed}>
       {bannerProps ? (
         <Banner
           useMarkdown
@@ -128,8 +164,16 @@ export const LoginPageTemplate: FCC = ({ children }) => {
         </Banner>
       ) : null}
       <BaseGridLayout flex={1}>
-        <NonMobileSidebarGridArea>
-          <LoginImageSvgr maxW="100%" aria-hidden />
+        <NonMobileSidebarGridArea refreshed={refreshed}>
+          {refreshed ? (
+            !mobile && (
+              <Suspense fallback={null}>
+                <LoginIllustration />
+              </Suspense>
+            )
+          ) : (
+            <LoginImageSvgr maxW="100%" aria-hidden />
+          )}
         </NonMobileSidebarGridArea>
         <LoginGridArea>
           <Box minH={{ base: 'auto', lg: '17.25rem' }} w="100%">
@@ -148,7 +192,17 @@ export const LoginPageTemplate: FCC = ({ children }) => {
                   to={LANDING_ROUTE}
                   mb={{ base: '0.75rem', lg: '1.5rem' }}
                 >
-                  <BrandLogo title="FormSG logo" />
+                  {refreshed ? (
+                    <Suspense fallback="FormSG">
+                      <Wordmark
+                        aria-label="FormSG"
+                        role="img"
+                        style={{ width: '8.3rem', height: '1.5rem' }}
+                      />
+                    </Suspense>
+                  ) : (
+                    <BrandLogo title="FormSG logo" />
+                  )}
                 </Link>
                 <Text textStyle="h4" color="secondary.500">
                   {t('features.login.LoginPage.slogan')}
@@ -160,9 +214,20 @@ export const LoginPageTemplate: FCC = ({ children }) => {
         </LoginGridArea>
       </BaseGridLayout>
       <BaseGridLayout bg={{ base: 'primary.100', lg: 'transparent' }}>
-        <FooterGridArea>
+        <FooterGridArea refreshed={refreshed}>
           <AppFooter
-            compactMonochromeLogos
+            compactMonochromeLogos={!refreshed}
+            compactLogo={
+              refreshed ? (
+                <Suspense fallback="FormSG">
+                  <Wordmark
+                    role="img"
+                    aria-label="FormSG"
+                    style={{ height: '1.125rem', width: '6.22rem' }}
+                  />
+                </Suspense>
+              ) : undefined
+            }
             variant="compact"
             containerProps={{
               px: 0,
