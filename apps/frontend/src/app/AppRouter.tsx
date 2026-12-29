@@ -51,6 +51,7 @@ import {
 } from '~features/admin-form/responses'
 import { ChartsPage } from '~features/admin-form/responses/ChartsPage/ChartsPage'
 import { SettingsPage } from '~features/admin-form/settings/SettingsPage'
+import { BrandJourney } from '~features/brand/BrandJourney'
 import { RbiProxyForwardingPage } from '~features/compatibility/RbiProxyForwardingPage'
 import { SelectProfilePage } from '~features/login'
 import { OneHoldingPage } from '~features/login/OneHoldingPage'
@@ -101,10 +102,16 @@ export const AppRouter = (): JSX.Element => {
   const router = createBrowserRouter(
     createRoutesFromElements(
       <Route path="/">
-        <Route
-          path={LANDING_ROUTE}
-          element={<HashRouterElement element={<LandingPage />} />}
-        />
+        <Route element={<BrandJourney />}>
+          <Route
+            path={LANDING_ROUTE}
+            element={<HashRouterElement element={<LandingPage />} />}
+          />
+          <Route
+            path={LOGIN_ROUTE}
+            element={<PublicElement strict element={<LoginPage />} />}
+          />
+        </Route>
         <Route
           path={LANDING_PAYMENTS_ROUTE}
           element={<HashRouterElement element={<LandingPaymentsPage />} />}
@@ -112,10 +119,6 @@ export const AppRouter = (): JSX.Element => {
         <Route
           path={DASHBOARD_ROUTE}
           element={<PrivateElement element={<WorkspacePage />} />}
-        />
-        <Route
-          path={LOGIN_ROUTE}
-          element={<PublicElement strict element={<LoginPage />} />}
         />
         <Route
           path={SSO_LOGIN_HOLDING_ROUTE}
