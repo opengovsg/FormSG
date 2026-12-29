@@ -59,6 +59,7 @@ import {
   getCollabEmailsWithPermission,
   hasVerifiableMobileFieldformFields,
 } from './form.utils'
+import * as HotFormCache from './hot-form-cache'
 
 const logger = createLoggerWithLabel(module)
 const FormModel = getFormModel(mongoose)
@@ -79,6 +80,7 @@ const FormWhitelistSubmitterIdsModel =
 export const deactivateForm = (
   formId: string,
 ): ResultAsync<IFormSchema, PossibleDatabaseError | FormNotFoundError> => {
+  HotFormCache.evict(formId)
   return ResultAsync.fromPromise(FormModel.deactivateById(formId), (error) => {
     logger.error({
       message: 'Error deactivating form by id',

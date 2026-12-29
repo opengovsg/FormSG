@@ -29,6 +29,7 @@ import {
   PrivateFormError,
 } from '../form/form.errors'
 import * as FormService from '../form/form.service'
+import * as HotFormCache from '../form/hot-form-cache'
 import { findApiUserById } from '../user/user.service'
 
 import {
@@ -352,7 +353,12 @@ export const getFormIfPublic = (
   IPopulatedForm,
   FormNotFoundError | FormDeletedError | PrivateFormError | DatabaseError
 > => {
-  return FormService.retrieveFullFormById(formId).andThen((form) =>
+  const cachedForm = HotFormCache.get(formId)
+  const formResult = cachedForm
+    ? okAsync<IPopulatedForm, FormNotFoundError | DatabaseError>(cachedForm)
+    : FormService.retrieveFullFormById(formId).map(HotFormCache.setIfHot)
+
+  return formResult.andThen((form) =>
     FormService.isFormPublic(form).map(() => form),
   )
 }

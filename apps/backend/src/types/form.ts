@@ -93,6 +93,7 @@ export type IForm = Merge<
     // strings to string array.
     emails?: string[] | string
     goLinkSuffix?: string
+    shouldCache?: boolean
   }
 >
 
