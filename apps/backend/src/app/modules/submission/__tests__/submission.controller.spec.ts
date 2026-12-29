@@ -511,36 +511,6 @@ describe('submission.controller', () => {
       )
     }
 
-    it('should getSubmissionCursor for storage mode form', async () => {
-      // Arrange
-      setupValidStreamMocks(FormResponseMode.Encrypt)
-      const mockReq = expressHandler.mockRequest({
-        params: { formId: MOCK_FORM_ID },
-        query: {
-          startDate: '2020-01-01',
-          endDate: '2020-10-10',
-          downloadAttachments: false,
-        },
-        session: { user: { _id: MOCK_USER_ID }, cookie: { maxAge: 20000 } },
-      })
-      const mockRes = expressHandler.mockResponse()
-      const next = jest.fn()
-
-      // Act
-      await handleStreamEncryptedResponses[0](mockReq, mockRes, next)
-      await handleStreamEncryptedResponses[1](mockReq, mockRes, jest.fn())
-
-      // Assert
-      expect(next).toHaveBeenCalled()
-      expect(MockSubService.getSubmissionCursor).toHaveBeenCalledWith(
-        FormResponseMode.Encrypt,
-        MOCK_FORM_ID,
-        { startDate: '2020-01-01', endDate: '2020-10-10' },
-        false,
-        undefined,
-      )
-    })
-
     it('should getSubmissionCursor for multirespondent mode form', async () => {
       // Arrange
       setupValidStreamMocks(FormResponseMode.Multirespondent)

@@ -6,10 +6,6 @@ import {
 
 describe('aws-s3', () => {
   describe('sanitizePresignedUrlExpiry', () => {
-    it('should floor fractional expiry to a whole number of seconds', () => {
-      expect(sanitizePresignedUrlExpiry(86392.123)).toEqual(86392)
-    })
-
     it('should pass whole-second expiry through unchanged', () => {
       expect(sanitizePresignedUrlExpiry(86400)).toEqual(86400)
     })
@@ -25,7 +21,7 @@ describe('aws-s3', () => {
   })
 
   describe('getSignedS3Url', () => {
-    it('should request signing with a sanitized expiry', async () => {
+    it('should sign with fractional expiry rounded down to whole seconds', async () => {
       const getSignedUrlSpy = jest
         .spyOn(s3Operations, 'getSignedUrl')
         .mockResolvedValueOnce('https://signed.example.com')

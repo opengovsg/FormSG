@@ -138,7 +138,7 @@ const getFieldTypePrefix = (response: ResponseFormattedForEmail): string => {
  * @param response
  * @returns the prefixed question for this response
  */
-export const getJsonPrefixedQuestion = (
+const getJsonPrefixedQuestion = (
   response: ResponseFormattedForEmail,
 ): string => {
   const questionComponents = [getFieldTypePrefix(response), response.question]
@@ -151,7 +151,7 @@ export const getJsonPrefixedQuestion = (
  * @param hashedFields
  * @returns the joined prefixes for the question in the given response
  */
-export const getFormDataPrefixedQuestion = (
+const getFormDataPrefixedQuestion = (
   response: ResponseFormattedForEmail,
   hashedFields: Set<string>,
 ): string => {

@@ -46,8 +46,6 @@ const safeRenderFile = (
   )
 }
 
-export const safeRenderFileForTest = safeRenderFile
-
 export const generateLoginOtpHtml = (htmlData: {
   otpPrefix: string
   otp: string
