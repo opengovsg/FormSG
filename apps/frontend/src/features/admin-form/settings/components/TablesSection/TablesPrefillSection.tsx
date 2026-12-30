@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton, Stack, Text } from '@chakra-ui/react'
 
@@ -16,6 +16,7 @@ import { useTablesPrefill } from '../../queries'
 
 import { SetUpPrefillModal } from './SetUpPrefillModal'
 import { TablesConfirmModal } from './TablesConfirmModal'
+import { CannotUpdateText, NeedsSingpassText } from './TablesLoginText'
 import {
   formatDate,
   TablesDetails,
@@ -68,7 +69,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
       ...(isUpdating && problem && problem !== 'unknown'
         ? [t('problems.addsRows')]
         : isUpdating && !canUpdateRows
-          ? [t('problems.cannotUpdate')]
+          ? [<CannotUpdateText />]
           : prefill.hasUpdateProblem
             ? [t('problems.update')]
             : []),
@@ -77,7 +78,14 @@ export const TablesPrefillSection = (): JSX.Element | null => {
       <>
         {problems.length > 0 && (
           <InlineMessage variant="warning">
-            <Text overflowWrap="anywhere">{problems.join(' ')}</Text>
+            <Text overflowWrap="anywhere">
+              {problems.map((problem, at) => (
+                <Fragment key={at}>
+                  {at > 0 && ' '}
+                  {problem}
+                </Fragment>
+              ))}
+            </Text>
           </InlineMessage>
         )}
         <TablesDetails
@@ -155,7 +163,9 @@ export const TablesPrefillSection = (): JSX.Element | null => {
         )}
         {!prefill && !canSetUp && (
           <InlineMessage>
-            <Text>{t(data.canSetUp ? 'needsSingpass' : 'cannotSetUp')}</Text>
+            <Text>
+              {data.canSetUp ? <NeedsSingpassText /> : t('cannotSetUp')}
+            </Text>
           </InlineMessage>
         )}
         {/* The first button stays in place once this is set up, so that focus

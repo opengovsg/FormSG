@@ -79,8 +79,12 @@ export interface Webhooks extends HasTitle {
       unknown: string
       login: string
       update: string
-      cannotUpdate: string
       addsRows: string
+    }
+    cannotUpdate: {
+      payments: string
+      olderSingpass: string
+      olderSingpassInSteps: string
     }
     loadError: string
     modal: {
@@ -102,7 +106,6 @@ export interface Webhooks extends HasTitle {
       addDescription: string
       updateDescription: string
       updateUnavailable: string
-      cannotUpdate: string
       save: string
       tableRequired: string
       matchColumnRequired: string
