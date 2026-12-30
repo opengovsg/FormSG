@@ -51,6 +51,13 @@ Disabled.args = {
   isDisabled: true,
 }
 
+export const ReadOnly = Template.bind({})
+ReadOnly.args = {
+  defaultValue: 'Some text that is managed elsewhere',
+  isReadOnly: true,
+  variant: 'readOnly',
+}
+
 export const DisabledHighContrast = Template.bind({})
 DisabledHighContrast.args = {
   placeholder: 'Test placeholder',

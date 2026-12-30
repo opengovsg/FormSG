@@ -32,6 +32,7 @@ export interface Webhooks extends HasTitle {
     title: string
     loading: string
     description: string
+    connectedDescription: string
     connect: string
     connectAriaLabel: string
     cannotConnect: string
@@ -48,6 +49,8 @@ export interface Webhooks extends HasTitle {
     disconnectModal: {
       title: string
       description: string
+      stillFillsIn: string
+      stillFillsInWithoutUpdating: string
     }
     disconnectSuccess: string
     disconnectError: string
@@ -79,8 +82,12 @@ export interface Webhooks extends HasTitle {
       unknown: string
       login: string
       update: string
-      cannotUpdate: string
       addsRows: string
+    }
+    cannotUpdate: {
+      payments: string
+      olderSingpass: string
+      olderSingpassInSteps: string
     }
     loadError: string
     modal: {
@@ -92,6 +99,7 @@ export interface Webhooks extends HasTitle {
       noTables: string
       noQuestions: string
       tablePlaceholder: string
+      tableGetsResponses: string
       matchColumnDescription: string
       matchColumnPlaceholder: string
       noTextColumns: string
@@ -101,7 +109,6 @@ export interface Webhooks extends HasTitle {
       addDescription: string
       updateDescription: string
       updateUnavailable: string
-      cannotUpdate: string
       save: string
       tableRequired: string
       matchColumnRequired: string
@@ -114,6 +121,7 @@ export interface Webhooks extends HasTitle {
     removeModal: {
       title: string
       description: string
+      addsRows: string
     }
     removeSuccess: string
     removeError: string

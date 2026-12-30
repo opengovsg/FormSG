@@ -81,10 +81,11 @@ export const TablesOptions = ({
             </Text>
           </InlineMessage>
         )}
-        <Text textStyle="body-2" color="secondary.500">
-          {t('readOnly')}
-          {!details && problem !== 'unknown' && ` ${t('hidden')}`}
-        </Text>
+        {!details && problem !== 'unknown' && (
+          <Text textStyle="body-2" color="secondary.500">
+            {t('hidden')}
+          </Text>
+        )}
         <TablesDetails
           details={[
             ...(details

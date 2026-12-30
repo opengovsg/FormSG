@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { BiLinkExternal } from 'react-icons/bi'
 import { Skeleton, Stack, Text } from '@chakra-ui/react'
 
-import { TablesConnectionDto } from 'formsg-shared/types'
+import { TablesConnectionDto, TablesPrefillDto } from 'formsg-shared/types'
 
 import { HttpError } from '~services/ApiService'
 import Button from '~components/Button'
 import InlineMessage from '~components/InlineMessage'
 
 import { useDisconnectTables } from '../../mutations'
-import { useTablesConnection } from '../../queries'
+import { useTablesConnection, useTablesPrefill } from '../../queries'
 
 import { TablesConfirmModal } from './TablesConfirmModal'
 import {
@@ -22,6 +22,20 @@ import {
 
 type Connected = Extract<TablesConnectionDto, { status: 'connected' }>
 
+/** What goes on after the form is disconnected, if answers are filled in now. */
+const getStillFillsIn = ({
+  usesSingpass,
+  canUpdateRows,
+  prefill,
+}: TablesPrefillDto) => {
+  if (!usesSingpass || !prefill || prefill.problem) return
+  return prefill.onSubmit === 'update' &&
+    canUpdateRows &&
+    !prefill.hasUpdateProblem
+    ? 'stillFillsInWithoutUpdating'
+    : 'stillFillsIn'
+}
+
 export const TablesSection = (): JSX.Element | null => {
   const { t } = useTranslation()
   const {
@@ -31,6 +45,7 @@ export const TablesSection = (): JSX.Element | null => {
     isFetching,
     refetch,
   } = useTablesConnection()
+  const prefill = useTablesPrefill()
   const disconnect = useDisconnectTables()
   // Kept while the dialog is open, so that it still names the database after
   // the form is disconnected.
@@ -42,9 +57,12 @@ export const TablesSection = (): JSX.Element | null => {
   // Tables was turned off since the form was loaded.
   if (error instanceof HttpError && error.code === 404) return null
 
+  const stillFillsIn = prefill.isSuccess && getStillFillsIn(prefill.data)
+
   const connectButton = connection?.connectUrl ? (
     <Button
       as="a"
+      alignSelf="flex-start"
       href={connection.connectUrl}
       target="_blank"
       rel="noopener noreferrer"
@@ -87,7 +105,7 @@ export const TablesSection = (): JSX.Element | null => {
     switch (connection.status) {
       case 'none':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             <Text textStyle="body-2" color="secondary.500">
               {t('features.adminForm.settings.webhooks.tables.description')}
             </Text>
@@ -96,7 +114,7 @@ export const TablesSection = (): JSX.Element | null => {
         )
       case 'disconnected':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             <InlineMessage>
               <Text overflowWrap="anywhere">
                 {t('features.adminForm.settings.webhooks.tables.disconnected', {
@@ -119,7 +137,7 @@ export const TablesSection = (): JSX.Element | null => {
         )
       case 'connected':
         return (
-          <Stack spacing="1.5rem" align="flex-start">
+          <Stack spacing="1.5rem">
             {connection.takesPayments && (
               <InlineMessage variant="warning">
                 <Text>
@@ -128,6 +146,13 @@ export const TablesSection = (): JSX.Element | null => {
                   )}
                 </Text>
               </InlineMessage>
+            )}
+            {!connection.takesPayments && (
+              <Text textStyle="body-2" color="secondary.500">
+                {t(
+                  'features.adminForm.settings.webhooks.tables.connectedDescription',
+                )}
+              </Text>
             )}
             <TablesDetails
               details={[
@@ -153,6 +178,7 @@ export const TablesSection = (): JSX.Element | null => {
             />
             <Button
               ref={disconnectButtonRef}
+              alignSelf="flex-start"
               variant="outline"
               colorScheme="danger"
               onClick={() => {
@@ -184,9 +210,18 @@ export const TablesSection = (): JSX.Element | null => {
           'features.adminForm.settings.webhooks.tables.disconnectModal.title',
           { database: toDisconnect?.databaseName ?? '' },
         )}
-        description={t(
-          'features.adminForm.settings.webhooks.tables.disconnectModal.description',
-        )}
+        description={[
+          t(
+            'features.adminForm.settings.webhooks.tables.disconnectModal.description',
+          ),
+          ...(stillFillsIn
+            ? [
+                t(
+                  `features.adminForm.settings.webhooks.tables.disconnectModal.${stillFillsIn}`,
+                ),
+              ]
+            : []),
+        ].join(' ')}
         action={t('features.adminForm.settings.webhooks.tables.disconnect')}
         finalFocusRef={
           connection?.status === 'connected' ? disconnectButtonRef : sectionRef

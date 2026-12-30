@@ -21,6 +21,22 @@ export const Textarea = {
         py: '0.5rem',
       }
     },
+    /**
+     * Looks disabled, for a read-only value that is managed elsewhere. Unlike a
+     * disabled field, it can be focused, read and copied, and stays in the
+     * values that its form saves.
+     */
+    readOnly: (props: StyleFunctionProps) => {
+      const { bg, color, cursor } =
+        Input.variants.outline(props).field._disabled
+      return {
+        ...Textarea.variants.outline(props),
+        bg,
+        color,
+        cursor,
+        resize: 'none',
+      }
+    },
   },
   defaultProps: {
     variant: 'outline',

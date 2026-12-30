@@ -3,9 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { TablesConnectionDto, TablesOnSubmit } from 'formsg-shared/types'
+
 import {
+  MOCK_TABLES,
+  MOCK_TABLES_CONNECTIONS,
   MOCK_TABLES_PREFILLS,
   MOCK_TABLES_QUESTIONS,
+  tablesConnectionHandlers,
   tablesPrefillHandlers,
 } from '~/mocks/msw/handlers/admin-form'
 
@@ -40,6 +45,17 @@ const withRequests = (
       },
     },
     stories.default,
+  )
+
+/** The tables of a form whose responses go to the one with this ID, if any. */
+const listTables = (connectedId?: string) =>
+  http.get(`${PATH}/options`, () =>
+    HttpResponse.json(
+      MOCK_TABLES.map(({ getsResponses: _, ...table }) => ({
+        ...table,
+        ...(table.id === connectedId && { getsResponses: true }),
+      })),
+    ),
   )
 
 const onSave = (respond: () => Response | undefined = () => undefined) => {
@@ -82,6 +98,40 @@ const read = (section: HTMLElement) =>
     .map((element) => element.textContent)
 
 describe('TablesPrefillSection', () => {
+  it('starts with the table that gets the responses, which can be changed', async () => {
+    const user = userEvent.setup()
+    const { sent, handler } = onSave()
+    const Case = withRequests('NotSetUp', handler)
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+    expect(await dialog.findByText('NRIC')).toBeInTheDocument()
+    expect(dialog.getByText(/shown to whoever logs in/)).toBeInTheDocument()
+    expect(sent).not.toHaveBeenCalled()
+
+    await choose(user, 'Table', 'Team')
+    expect(await dialog.findByText('Volunteers 2026: Team')).toBeInTheDocument()
+    // The list says which one it is.
+    await choose(user, 'Table', "This form's responses go to")
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
+  it('starts with the saved table, even if another gets the responses', async () => {
+    const user = userEvent.setup()
+    const Case = withRequests('SetUp', listTables('team'))
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user, 'Change'))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
   it('is set up by keyboard with what the names suggest', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
@@ -89,7 +139,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     expect(
       await dialog.findByText(/shown to whoever logs in with that NRIC/),
     ).toBeInTheDocument()
@@ -160,7 +209,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     const add = await dialog.findByRole('radio', { name: /^Add a new row/ })
     const update = dialog.getByRole('radio', { name: /^Update their row/ })
     expect(add).toBeChecked()
@@ -190,20 +238,60 @@ describe('TablesPrefillSection', () => {
     expect(change.queryByRole('radio')).toBeNull()
   })
 
-  it('says why no table can be updated', async () => {
+  it.each<[keyof typeof composed, string, string?]>([
+    [
+      'TakesPayments',
+      'This form takes payments, so its responses are not sent to Tables and cannot update rows.',
+    ],
+    [
+      'OlderSingpassLogin',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose Singpass again in the Singpass settings.',
+      'Singpass settings',
+    ],
+    [
+      // Singpass looks chosen there, so choosing it again does nothing.
+      'OlderSingpassLoginInSteps',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose No login required in the Login settings. Then open those settings again and choose Singpass.',
+      'Login settings',
+    ],
+  ])('says why no table can be updated: %s', async (story, reason, link) => {
     const user = userEvent.setup()
-    render(<composed.OnlyAddsRows />)
-    const dialog = within(await openSetUp(user, 'Change'))
-    expect(
-      await dialog.findByText(/Rows cannot be updated by a form that takes/),
-    ).toBeInTheDocument()
-    expect(dialog.queryByRole('radio')).toBeNull()
+    const Case = composed[story]
+    render(<Case />)
+
+    const expectReason = (part: HTMLElement) => {
+      expect(part).toHaveTextContent(reason)
+      expect(part.textContent?.match(/payments|older type/g)).toHaveLength(1)
+      const links = within(part).queryAllByRole('link')
+      expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+        link
+          ? [[link, '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass']]
+          : [],
+      )
+    }
+    const section = await findSection()
+    await within(section).findByRole('button', { name: 'Change' })
+    expectReason(section)
+    const dialog = await openSetUp(user, 'Change')
+    await within(dialog).findByRole('combobox', { name: /^Column with NRICs/ })
+    expectReason(dialog)
+    expect(within(dialog).queryByRole('radio')).toBeNull()
   })
 
-  it('asks for what is missing and goes there', async () => {
+  it('links to where Singpass login is turned on', async () => {
+    render(<composed.WithoutSingpass />)
+    expect(
+      await screen.findByRole('link', { name: 'Singpass settings' }),
+    ).toHaveAttribute(
+      'href',
+      '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass',
+    )
+  })
+
+  it('asks for a table if none gets the responses, and goes there', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
-    const Case = withRequests('NotSetUp', handler)
+    const Case = withRequests('NotSetUp', handler, listTables())
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
@@ -266,6 +354,93 @@ describe('TablesPrefillSection', () => {
     await waitFor(() => expect(section).toHaveFocus())
   })
 
+  describe('what it says before it is removed', () => {
+    const ALWAYS =
+      'Respondents will answer every question themselves. Your table and the responses you already have stay as they are.'
+    const ADDS_ROWS = ' New responses will add new rows.'
+    const { setUp } = MOCK_TABLES_PREFILLS
+    const { connected, disconnected, none } = MOCK_TABLES_CONNECTIONS
+    const withConnection = (
+      onSubmit: TablesOnSubmit,
+      ...connection: ReturnType<typeof http.get>[]
+    ) =>
+      withRequests(
+        'SetUp',
+        ...tablesPrefillHandlers({
+          prefill: { ...setUp, prefill: { ...setUp.prefill, onSubmit } },
+        }),
+        ...connection,
+      )
+    const readDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+      await press(user, await screen.findByRole('button', { name: 'Remove' }))
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Stop filling in answers from Tables?',
+      })
+      return within(dialog).getByText(/^Respondents will/).textContent
+    }
+
+    it.each<[string, TablesOnSubmit, TablesConnectionDto, string]>([
+      ['rows are updated', 'update', connected, ADDS_ROWS],
+      ['rows are only added', 'add', connected, ''],
+      ['the form is not connected', 'update', none, ''],
+      ['the form was disconnected', 'update', disconnected, ''],
+      [
+        'the form takes payments',
+        'update',
+        { ...connected, takesPayments: true },
+        '',
+      ],
+    ])('when %s', async (_, onSubmit, connection, more) => {
+      const user = userEvent.setup()
+      const Case = withConnection(
+        onSubmit,
+        ...tablesConnectionHandlers({ connection }),
+      )
+      render(<Case />)
+      await within(
+        await screen.findByRole('region', { name: 'Tables' }),
+      ).findByRole(connection.status === 'connected' ? 'button' : 'link')
+
+      expect(await readDialog(user)).toBe(ALWAYS + more)
+    })
+
+    it('when it is not known yet whether the form is connected', async () => {
+      const user = userEvent.setup()
+      const Case = withConnection(
+        'update',
+        ...tablesConnectionHandlers({
+          connection: connected,
+          delay: 'infinite',
+        }),
+      )
+      render(<Case />)
+
+      expect(await readDialog(user)).toBe(ALWAYS)
+    })
+
+    it('when it could not be read again whether the form is connected', async () => {
+      const user = userEvent.setup()
+      let isDown = false
+      const Case = withConnection(
+        'update',
+        http.get('/api/v3/admin/forms/:formId/tables', () =>
+          isDown
+            ? HttpResponse.json({}, { status: 404 })
+            : HttpResponse.json(connected),
+        ),
+      )
+      render(<Case />)
+      await screen.findByRole('button', { name: 'Disconnect' })
+      isDown = true
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull(),
+      )
+
+      expect(await readDialog(user)).toBe(ALWAYS)
+    })
+  })
+
   it.each<[keyof typeof composed, RegExp, string[]]>([
     [
       'SetterLostAccess',
@@ -283,11 +458,6 @@ describe('TablesPrefillSection', () => {
     [
       'CannotUpdateRows',
       /^Responses no longer update rows/,
-      ['Change', 'Remove'],
-    ],
-    [
-      'OnlyAddsRows',
-      /add new rows and cannot update any, because it takes payments/,
       ['Change', 'Remove'],
     ],
     [

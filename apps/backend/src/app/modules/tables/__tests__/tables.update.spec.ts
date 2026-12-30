@@ -11,6 +11,7 @@ import {
   LogicConditionState,
   LogicIfValue,
   LogicType,
+  PaymentChannel,
   WorkflowType,
 } from 'formsg-shared/types'
 import jwt from 'jsonwebtoken'
@@ -34,6 +35,7 @@ import {
 } from 'src/app/modules/spcp/spcp.oidc.client'
 import { PublicFormsRouter } from 'src/app/routes/api/v3/forms/public-forms.routes'
 
+import noUpdateExample from './examples/prefill-values-no-update.json'
 import updateExample from './examples/update.json'
 import {
   captureLogs,
@@ -512,6 +514,72 @@ describe('responses that update a row in Tables', () => {
     expect(JSON.parse(content)).toEqual({
       questionIds: [NAME, ROLE, DIET, ABOUT],
       madeAt: expect.any(Number),
+    })
+  })
+
+  // The form says that a response may update a row only if it has a record.
+  describe('should give the answers without a record', () => {
+    const openWithAnswers = async (form: { _id?: unknown }) => {
+      logIn(NRIC)
+      const { record, body } = await open(form)
+      expect(body.prefilledAnswers).toEqual(VALUES)
+      return record
+    }
+
+    it('when the form takes payments', async () => {
+      const form = await insertForm({
+        payments_channel: {
+          channel: PaymentChannel.Stripe,
+          target_account_id: 'acct_example',
+          publishable_key: 'pk_example',
+        },
+        payments_field: { enabled: true },
+      })
+
+      expect(await openWithAnswers(form)).toBeUndefined()
+    })
+
+    it('when the form is disconnected, until it is connected again', async () => {
+      const form = await insertForm()
+      await TablesConnection.deleteOne({ _id: form._id })
+      expect(await openWithAnswers(form)).toBeUndefined()
+
+      await connect(form)
+      expect(await openWithAnswers(form)).toEqual(expect.any(String))
+    })
+
+    it('when Tables says that responses go to another table', async () => {
+      const form = await insertForm()
+      tables.answerWith((_, res) => res.json(noUpdateExample))
+      logIn(NRIC)
+
+      const { record, body } = await open(form)
+
+      expect(body.prefilledAnswers).toEqual(noUpdateExample.values)
+      expect(record).toBeUndefined()
+    })
+
+    it('when a multi-respondent form does not use MyInfo', async () => {
+      const { form } = await dbHandler.insertMultirespondentForm({
+        mailName: 'owner',
+        formOptions: {
+          status: FormStatus.Public,
+          authType: FormAuthType.SP,
+          esrvcId: 'mockEsrvcId',
+          form_fields: FORM_FIELDS,
+          workflow: [
+            {
+              _id: String(new ObjectId()),
+              workflow_type: WorkflowType.Static,
+              emails: [],
+              edit: FORM_FIELDS.map(({ _id }) => _id),
+            },
+          ],
+        } as never,
+      })
+      await setUp(form, { setUpBy: 'owner@test.gov.sg' })
+
+      expect(await openWithAnswers(form)).toBeUndefined()
     })
   })
 

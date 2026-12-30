@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton, Stack, Text } from '@chakra-ui/react'
 
@@ -12,10 +12,11 @@ import InlineMessage from '~components/InlineMessage'
 import { useAdminForm } from '~features/admin-form/common/queries'
 
 import { useRemoveTablesPrefill } from '../../mutations'
-import { useTablesPrefill } from '../../queries'
+import { useTablesConnection, useTablesPrefill } from '../../queries'
 
 import { SetUpPrefillModal } from './SetUpPrefillModal'
 import { TablesConfirmModal } from './TablesConfirmModal'
+import { CannotUpdateText, NeedsSingpassText } from './TablesLoginText'
 import {
   formatDate,
   TablesDetails,
@@ -23,15 +24,20 @@ import {
   TablesPart,
 } from './TablesParts'
 
+type Prefill = NonNullable<TablesPrefillDto['prefill']>
+
 export const TablesPrefillSection = (): JSX.Element | null => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.adminForm.settings.webhooks.tablesPrefill',
   })
   const { data: form } = useAdminForm({ enabled: false })
   const { data, error, isError, isFetching, refetch } = useTablesPrefill()
+  const connection = useTablesConnection()
   const remove = useRemoveTablesPrefill()
   const [isSettingUp, setIsSettingUp] = useState(false)
-  const [toRemove, setToRemove] = useState<string>()
+  // Kept while the dialog closes, so that what it says does not change.
+  const [toRemove, setToRemove] = useState<Prefill>()
+  const [isRemoving, setIsRemoving] = useState(false)
   const sectionRef = useRef<HTMLDivElement>(null)
   const setUpButtonRef = useRef<HTMLButtonElement>(null)
   const removeButtonRef = useRef<HTMLButtonElement>(null)
@@ -52,13 +58,17 @@ export const TablesPrefillSection = (): JSX.Element | null => {
   // Tables was turned off since the form was loaded.
   if (error instanceof HttpError && error.code === 404) return null
 
+  const sendsResponses =
+    connection.isSuccess &&
+    connection.data.status === 'connected' &&
+    !connection.data.takesPayments
   const canSetUp = !!data?.canSetUp && data.usesSingpass
   const renderPrefill = ({
     prefill,
     usesSingpass,
     canUpdateRows,
   }: TablesPrefillDto & {
-    prefill: NonNullable<TablesPrefillDto['prefill']>
+    prefill: Prefill
   }) => {
     const { details, setUpBy, setUpAt } = prefill
     const problem = usesSingpass ? prefill.problem : 'login'
@@ -68,7 +78,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
       ...(isUpdating && problem && problem !== 'unknown'
         ? [t('problems.addsRows')]
         : isUpdating && !canUpdateRows
-          ? [t('problems.cannotUpdate')]
+          ? [<CannotUpdateText />]
           : prefill.hasUpdateProblem
             ? [t('problems.update')]
             : []),
@@ -77,7 +87,14 @@ export const TablesPrefillSection = (): JSX.Element | null => {
       <>
         {problems.length > 0 && (
           <InlineMessage variant="warning">
-            <Text overflowWrap="anywhere">{problems.join(' ')}</Text>
+            <Text overflowWrap="anywhere">
+              {problems.map((problem, at) => (
+                <Fragment key={at}>
+                  {at > 0 && ' '}
+                  {problem}
+                </Fragment>
+              ))}
+            </Text>
           </InlineMessage>
         )}
         <TablesDetails
@@ -145,7 +162,7 @@ export const TablesPrefillSection = (): JSX.Element | null => {
     }
     const { prefill } = data
     return (
-      <Stack spacing="1.5rem" align="flex-start">
+      <Stack spacing="1.5rem">
         {prefill ? (
           renderPrefill({ ...data, prefill })
         ) : (
@@ -155,12 +172,18 @@ export const TablesPrefillSection = (): JSX.Element | null => {
         )}
         {!prefill && !canSetUp && (
           <InlineMessage>
-            <Text>{t(data.canSetUp ? 'needsSingpass' : 'cannotSetUp')}</Text>
+            <Text>
+              {data.canSetUp ? <NeedsSingpassText /> : t('cannotSetUp')}
+            </Text>
           </InlineMessage>
         )}
         {/* The first button stays in place once this is set up, so that focus
             can return to it. */}
-        <Stack direction={{ base: 'column', md: 'row' }} spacing="1rem">
+        <Stack
+          alignSelf="flex-start"
+          direction={{ base: 'column', md: 'row' }}
+          spacing="1rem"
+        >
           {canSetUp && (
             <Button
               ref={setUpButtonRef}
@@ -175,7 +198,10 @@ export const TablesPrefillSection = (): JSX.Element | null => {
               ref={removeButtonRef}
               variant="outline"
               colorScheme="danger"
-              onClick={() => setToRemove(prefill.prefillId)}
+              onClick={() => {
+                setToRemove(prefill)
+                setIsRemoving(true)
+              }}
             >
               {t('remove')}
             </Button>
@@ -200,16 +226,23 @@ export const TablesPrefillSection = (): JSX.Element | null => {
         />
       )}
       <TablesConfirmModal
-        isOpen={!!toRemove}
-        onClose={() => setToRemove(undefined)}
+        isOpen={isRemoving}
+        onClose={() => setIsRemoving(false)}
         isLoading={remove.isLoading}
         title={t('removeModal.title')}
-        description={t('removeModal.description')}
+        description={[
+          t('removeModal.description'),
+          ...(toRemove?.onSubmit === 'update' && sendsResponses
+            ? [t('removeModal.addsRows')]
+            : []),
+        ].join(' ')}
         action={t('remove')}
         finalFocusRef={data?.prefill ? removeButtonRef : sectionRef}
         onConfirm={() => {
           if (!toRemove) return
-          remove.mutate(toRemove, { onSuccess: () => setToRemove(undefined) })
+          remove.mutate(toRemove.prefillId, {
+            onSuccess: () => setIsRemoving(false),
+          })
         }}
       />
     </>

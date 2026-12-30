@@ -35,6 +35,7 @@ import { useSaveTablesPrefill } from '../../mutations'
 import { useTablesColumns, useTablesTables } from '../../queries'
 
 import { getMatchableColumns, suggestPrefill } from './suggestPrefill'
+import { CannotUpdateText } from './TablesLoginText'
 import { TablesLoadError } from './TablesParts'
 
 interface SetUpPrefillModalProps {
@@ -80,7 +81,7 @@ export const SetUpPrefillModal = ({
   const save = useSaveTablesPrefill()
 
   const saved = prefill?.details
-  const [tableId, setTableId] = useState(saved?.table.id ?? '')
+  const [chosenTableId, setChosenTableId] = useState<string>()
   // What the user chose for this table. The rest is saved or suggested.
   const [chosen, setChosen] = useState<{
     matchColumnId?: string
@@ -92,6 +93,11 @@ export const SetUpPrefillModal = ({
   const matchColumnRef = useRef<HTMLInputElement>(null)
   const firstFieldRef = useRef<HTMLInputElement>(null)
 
+  const tableId =
+    chosenTableId ??
+    saved?.table.id ??
+    tables.data?.find(({ getsResponses }) => getsResponses)?.id ??
+    ''
   const table = tables.data?.find(({ id }) => id === tableId)
   const columns = useTablesColumns(table?.id)
 
@@ -290,7 +296,7 @@ export const SetUpPrefillModal = ({
           </FormControl>
         ) : (
           <Text textStyle="body-2" color="secondary.500">
-            {tModal(canUpdateRows ? 'updateUnavailable' : 'cannotUpdate')}
+            {canUpdateRows ? tModal('updateUnavailable') : <CannotUpdateText />}
           </Text>
         )}
       </>
@@ -339,16 +345,19 @@ export const SetUpPrefillModal = ({
             portalMenu={false}
             isClearable={false}
             placeholder={tModal('tablePlaceholder')}
-            items={tables.data.map(({ id, name, databaseName }) => ({
-              value: id,
-              label: t(
-                'features.adminForm.settings.webhooks.tablesPrefill.tableName',
-                { database: databaseName, table: name },
-              ),
-            }))}
+            items={tables.data.map(
+              ({ id, name, databaseName, getsResponses }) => ({
+                value: id,
+                label: t(
+                  'features.adminForm.settings.webhooks.tablesPrefill.tableName',
+                  { database: databaseName, table: name },
+                ),
+                description: getsResponses && tModal('tableGetsResponses'),
+              }),
+            )}
             value={table?.id ?? ''}
             onChange={(id) => {
-              setTableId(id)
+              setChosenTableId(id)
               setChosen({ fields: {} })
               setIsChecked(false)
             }}

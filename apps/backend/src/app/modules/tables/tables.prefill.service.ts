@@ -279,6 +279,26 @@ const findUsable = async (form: IPopulatedForm) => {
 const updatesRows = (form: IPopulatedForm, { isUpdating }: ITablesPrefill) =>
   !!isUpdating && canUpdateRows(form)
 
+type LookupAnswer = {
+  values: Record<string, string | string[]>
+  updates?: boolean
+}
+
+/**
+ * Whether a response could update a row, as far as FormSG can tell. The form
+ * tells its respondent so. Only Tables knows if responses go to another table.
+ */
+const mayUpdateRow = async (
+  form: IPopulatedForm,
+  prefill: ITablesPrefill,
+  answer?: LookupAnswer,
+): Promise<boolean> =>
+  updatesRows(form, prefill) &&
+  answer?.updates !== false &&
+  (await getConnectionState(String(form._id))
+    .map(({ connection }) => !!connection)
+    .unwrapOr(false))
+
 /**
  * What to tell a respondent about their NRIC before they log in. Never rejects,
  * and says nothing about the prefill itself.
@@ -320,7 +340,7 @@ const lookUp = async (
     })
     return
   }
-  const { answer } = await ask<{ values: Record<string, string | string[]> }>(
+  const { answer } = await ask<LookupAnswer>(
     form,
     { type: 'lookup', prefillId: prefill.prefillId, nric },
     Joi.object({
@@ -333,18 +353,18 @@ const lookUp = async (
           ),
         )
         .required(),
+      updates: Joi.boolean(),
     }),
     TABLES_LOOKUP_TIMEOUT_MS,
   )
   const prefilledAnswers =
     answer && toPrefilledAnswers(getFillableFields(form), answer.values)
   if (!prefilledAnswers) return
-  const { prefillId, isUpdating } = prefill
   return {
     prefilledAnswers,
-    ...(isUpdating && {
+    ...((await mayUpdateRow(form, prefill, answer)) && {
       prefilledRecord: makePrefillRecord(
-        { formId, prefillId, nric },
+        { formId, prefillId: prefill.prefillId, nric },
         Object.keys(prefilledAnswers),
       ),
     }),
