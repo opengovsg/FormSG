@@ -1,6 +1,8 @@
 import { useParams } from 'react-router'
 import { useDisclosure } from '@chakra-ui/react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
+import { featureFlags } from 'formsg-shared/constants'
 import { FormStatus } from 'formsg-shared/types'
 
 import { ADMINFORM_PREVIEW_ROUTE, ADMINFORM_ROUTE } from '~constants/routes'
@@ -41,6 +43,7 @@ export const AdminFormNavbarContainer = (): JSX.Element => {
     formId,
     viewOnly,
   } = useAdminFormNavbar()
+  const showFormStatus = useFeatureIsOn(featureFlags.openCloseNavBar)
 
   return (
     <>
@@ -61,6 +64,7 @@ export const AdminFormNavbarContainer = (): JSX.Element => {
         previewFormLink={`${ADMINFORM_ROUTE}/${formId}/${ADMINFORM_PREVIEW_ROUTE}`}
         handleAddCollabButtonClick={collaboratorModalDisclosure.onOpen}
         handleShareButtonClick={shareFormModalDisclosure.onOpen}
+        showFormStatus={showFormStatus}
       />
     </>
   )

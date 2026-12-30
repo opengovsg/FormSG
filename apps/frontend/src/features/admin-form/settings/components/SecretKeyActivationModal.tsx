@@ -14,7 +14,7 @@ export interface SecretKeyActivationModalProps extends Pick<
   'onClose' | 'isOpen'
 > {
   formId: string
-  source: 'Settings' | 'Share'
+  source: 'Settings' | 'Share' | 'Navbar'
   isSaving: boolean
   isSavingOrigin: boolean
   onActivate: (onSuccess: () => void) => void

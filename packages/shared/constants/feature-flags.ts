@@ -39,6 +39,7 @@ export const featureFlags = {
   ogpSuiteSso: 'ogp-suite-sso' as const,
   mrfV1AttachmentsSharedBucket: 'mrf-v1-attachments-shared-bucket' as const,
   attachmentsFolderNamePicker: 'attachments-folder-name-picker' as const,
+  openCloseNavBar: 'open-close-nav-bar' as const,
   mrfGuidedMode: 'mrf-guided-mode' as const,
   builderStickySaveBar: 'builder-sticky-save-bar' as const,
 }

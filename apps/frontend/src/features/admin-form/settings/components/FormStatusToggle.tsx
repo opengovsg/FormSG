@@ -62,7 +62,7 @@ export const FormStatusBanner = ({
 
 interface FormStatusToggleProps {
   formId?: string
-  source?: 'Settings' | 'Share'
+  source?: 'Settings' | 'Share' | 'Navbar'
   onNavigateToFix?: () => void
 }
 
@@ -264,7 +264,7 @@ export const FormStatusToggle = ({
           activationRequirements={activationRequirements}
           mb={0}
         >
-          {source === 'Share' &&
+          {source !== 'Settings' &&
             (needsFormServiceId ||
               (hasAuthenticationErrors && !isWorkflow)) && (
               <Link
@@ -277,7 +277,7 @@ export const FormStatusToggle = ({
                 {t('features.adminForm.settings.general.status.fixSettings')}
               </Link>
             )}
-          {source === 'Share' &&
+          {source !== 'Settings' &&
             (stepMissingServiceId ||
               (hasAuthenticationErrors && isWorkflow)) && (
               <Link
