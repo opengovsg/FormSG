@@ -15,6 +15,7 @@ export interface ResponsesIndividualResponse {
   statusTrackingLinkLabel: string
   responsesTab: string
   activityTab: string
+  signatureImageAlt: string
   workflowActions: {
     whoIsNotifiedLabel: string
     whoIsNotifiedNone: string

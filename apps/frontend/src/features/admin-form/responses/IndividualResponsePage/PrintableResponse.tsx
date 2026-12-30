@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Box, Text } from '@chakra-ui/react'
 import { FieldType } from '@opengovsg/formsg-sdk/dist/types'
 
@@ -75,6 +76,10 @@ const PrintableDecryptedRow = ({
 }: {
   row: AugmentedDecryptedResponse
 }) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.responses.individualResponse',
+  })
+
   switch (row.fieldType as FieldType) {
     case BasicField.Section:
       return (
@@ -120,7 +125,7 @@ const PrintableDecryptedRow = ({
               <img
                 src={`data:image/svg+xml;utf8,${encodeURIComponent(signatureSvg)}`}
                 width={SIGNATURE_PDF_FIXED_WIDTH}
-                alt="Signature"
+                alt={t('signatureImageAlt')}
               />
             </TableSingleColItem>
           </TableRow>
