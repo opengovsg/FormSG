@@ -177,8 +177,8 @@ export const _handleCreateAnalyticsEvent: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(errorResponse)
     })
 }
 

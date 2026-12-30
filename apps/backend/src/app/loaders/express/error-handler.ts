@@ -9,7 +9,7 @@ import { types } from 'util'
 
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto, getCelebrateErrorI18n } from '../../utils/i18n'
+import { getCelebrateErrorI18n } from '../../utils/i18n'
 import { createReqMeta } from '../../utils/request'
 
 const logger = createLoggerWithLabel(module)
@@ -19,11 +19,11 @@ const buildCelebrateErrorResponse = (error: CelebrateError) => {
     .flatMap((validationError) => validationError.details)
     .map((detail) => {
       const { messageKey, messageParams } = getCelebrateErrorI18n(detail)
-      return buildErrorDto({
-        errorMessage: detail.message,
-        errorMessageKey: messageKey,
-        errorMessageParams: messageParams,
-      })
+      return {
+        message: detail.message,
+        messageKey,
+        messageParams,
+      }
     })
     .find((detail) => detail.messageKey)
 

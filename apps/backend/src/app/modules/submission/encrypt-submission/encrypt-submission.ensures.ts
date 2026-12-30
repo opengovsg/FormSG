@@ -45,8 +45,8 @@ export const ensureFormWithinSubmissionLimits: Middleware<
       res,
       {
         ...routeError,
-        errorMessageKey: undefined,
-        errorMessageParams: undefined,
+        messageKey: undefined,
+        messageParams: undefined,
       },
       { message: form.inactiveMessage },
     )

@@ -8,7 +8,6 @@ import { okAsync } from 'neverthrow'
 import { createLoggerWithLabel } from '../../config/logger'
 import { ADMIN_LOGIN_SESSION_COOKIE_NAME } from '../../loaders/express/session'
 import MailService from '../../services/mail/mail.service'
-import { buildErrorDto } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta, getRequestIp } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
@@ -45,8 +44,8 @@ export const _handleCheckUser: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json(errorMessage)
+      const { message, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json(message)
     })
 }
 
@@ -108,14 +107,12 @@ export const _handleLoginSendOtp: ControllerHandler<
             meta: logMeta,
             error,
           })
-          const errorResponse = mapRouteError(
+          const { statusCode, ...errorResponse } = mapRouteError(
             error,
             /* coreErrorMessage=*/ 'Failed to send login OTP. Please try again later and if the problem persists, contact us.',
             { messageKey: i18nKey(ErrorPrefix.Auth, 'otpSendFailed') },
           )
-          return res
-            .status(errorResponse.statusCode)
-            .json(buildErrorDto(errorResponse))
+          return res.status(statusCode).json(errorResponse)
         })
     )
   } else {
@@ -126,14 +123,12 @@ export const _handleLoginSendOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const errorResponse = mapRouteError(
+    const { statusCode, ...errorResponse } = mapRouteError(
       error,
       /* coreErrorMessage=*/ 'Failed to create login OTP. Please try again later and if the problem persists, contact us.',
       { messageKey: i18nKey(ErrorPrefix.Auth, 'otpCreateFailed') },
     )
-    return res
-      .status(errorResponse.statusCode)
-      .json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 }
 
@@ -175,14 +170,10 @@ export const _handleLoginVerifyOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const errorResponse = mapRouteError(error)
+    const { statusCode, ...errorResponse } = mapRouteError(error)
     return res
-      .status(errorResponse.statusCode)
-      .json(
-        errorResponse.errorMessageKey
-          ? buildErrorDto(errorResponse)
-          : errorResponse.errorMessage,
-      )
+      .status(statusCode)
+      .json(errorResponse.messageKey ? errorResponse : errorResponse.message)
   }
 
   // Since there is no error, agency is retrieved from validation.
@@ -228,17 +219,15 @@ export const _handleLoginVerifyOtp: ControllerHandler<
           error,
         })
 
-        const errorResponse = mapRouteError(
+        const { statusCode, ...errorResponse } = mapRouteError(
           error,
           coreErrorMessage,
           coreErrorI18n,
         )
         return res
-          .status(errorResponse.statusCode)
+          .status(statusCode)
           .json(
-            errorResponse.errorMessageKey
-              ? buildErrorDto(errorResponse)
-              : errorResponse.errorMessage,
+            errorResponse.messageKey ? errorResponse : errorResponse.message,
           )
       })
   )

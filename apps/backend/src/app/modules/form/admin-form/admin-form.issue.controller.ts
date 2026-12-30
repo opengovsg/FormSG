@@ -8,7 +8,6 @@ import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
 
 import { createLoggerWithLabel } from '../../../config/logger'
-import { buildErrorDto } from '../../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
@@ -63,7 +62,7 @@ export const handleGetFormIssues: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -112,7 +111,7 @@ export const handleStreamFormIssues: ControllerHandler<
     const { statusCode, ...errorResponse } = mapRouteError(
       hasReadPermissionResult.error,
     )
-    return res.status(statusCode).json(buildErrorDto(errorResponse))
+    return res.status(statusCode).json(errorResponse)
   }
 
   // No errors, start stream.
@@ -125,15 +124,10 @@ export const handleStreamFormIssues: ControllerHandler<
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error retrieving from database.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.databaseRetrieval',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error retrieving from database.',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'exports.databaseRetrieval'),
+      })
     })
     .pipe(JSONStream.stringify())
     .on('error', (error) => {
@@ -142,15 +136,13 @@ export const handleStreamFormIssues: ControllerHandler<
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error converting issue to JSON.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.issue.jsonConversion',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error converting issue to JSON.',
+        messageKey: i18nKey(
+          ErrorPrefix.AdminForm,
+          'exports.issue.jsonConversion',
+        ),
+      })
     })
     .pipe(res.type('json'))
     .on('error', (error) => {
@@ -159,15 +151,10 @@ export const handleStreamFormIssues: ControllerHandler<
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-        buildErrorDto({
-          errorMessage: 'Error writing issue to HTTP stream.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.AdminForm,
-            'exports.issue.stream',
-          ),
-        }),
-      )
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        message: 'Error writing issue to HTTP stream.',
+        messageKey: i18nKey(ErrorPrefix.AdminForm, 'exports.issue.stream'),
+      })
     })
     .on('close', () => {
       logger.info({

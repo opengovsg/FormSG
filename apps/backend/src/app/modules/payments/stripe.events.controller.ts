@@ -128,8 +128,8 @@ const _handleStripeEventUpdates: ControllerHandler<
             meta: logMeta,
             error,
           })
-          const { errorMessage, statusCode } = mapRouteError(error)
-          return res.status(statusCode).json({ message: errorMessage })
+          const { message, statusCode } = mapRouteError(error)
+          return res.status(statusCode).json({ message })
         },
       )
   )

@@ -503,8 +503,8 @@ const updateMultirespondentSubmission = async (
         res,
         {
           statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-          errorMessage: error.message,
-          errorMessageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
+          message: error.message,
+          messageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
         },
         { submissionId },
       )

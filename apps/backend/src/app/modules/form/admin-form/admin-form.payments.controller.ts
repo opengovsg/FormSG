@@ -17,7 +17,6 @@ import { IEncryptedFormDocument, IPopulatedForm } from 'src/types'
 
 import { paymentConfig } from '../../../config/features/payment.config'
 import { createLoggerWithLabel } from '../../../config/logger'
-import { buildErrorDto } from '../../../utils/i18n'
 import { createReqMeta } from '../../../utils/request'
 import { getFormAfterPermissionChecks } from '../../auth/auth.service'
 import * as AuthService from '../../auth/auth.service'
@@ -127,7 +126,7 @@ export const handleConnectAccount: ControllerHandler<{
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -180,7 +179,7 @@ export const handleUnlinkAccount: ControllerHandler<{
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -237,7 +236,7 @@ export const handleValidatePaymentAccount: ControllerHandler<{
         })
 
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -314,7 +313,7 @@ const _handleUpdatePayments: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }
@@ -366,7 +365,7 @@ export const _handleUpdatePaymentsProduct: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }

@@ -4,7 +4,6 @@ import { StatusCodes } from 'http-status-codes'
 
 import { statsdClient } from '../../config/datadog-statsd-client'
 import { createLoggerWithLabel } from '../../config/logger'
-import { buildErrorDto } from '../../utils/i18n'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import { PrivateFormError } from '../form/form.errors'
@@ -96,7 +95,7 @@ const submitFormFeedback: ControllerHandler<
           formTitle: error.formTitle,
         })
       }
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 

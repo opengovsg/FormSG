@@ -109,7 +109,7 @@ const mrfStepTokenBody = { stepToken: Joi.string().optional() }
 const mapRouteError: typeof mapSubmissionRouteError = (error, ...rest) =>
   error instanceof FormAuthNoEsrvcIdError ||
   error instanceof AuthTypeMismatchError
-    ? { statusCode: StatusCodes.BAD_REQUEST, errorMessage: error.message }
+    ? { statusCode: StatusCodes.BAD_REQUEST, message: error.message }
     : mapSubmissionRouteError(error, ...rest)
 
 /**

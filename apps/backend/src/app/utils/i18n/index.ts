@@ -1,18 +1,6 @@
 import { Joi } from 'celebrate'
 import { ErrorDto, I18nMessageParams } from 'formsg-shared/types'
 
-import { ErrorResponseData } from '../../modules/core/core.types'
-
-export const buildErrorDto = ({
-  errorMessage,
-  errorMessageKey,
-  errorMessageParams,
-}: Omit<ErrorResponseData, 'statusCode'>): ErrorDto => ({
-  message: errorMessage,
-  ...(errorMessageKey ? { messageKey: errorMessageKey } : {}),
-  ...(errorMessageParams ? { messageParams: errorMessageParams } : {}),
-})
-
 type JoiErrorReportWithI18n = Joi.ErrorReport & {
   code: string
   local?: Record<string, unknown>
@@ -54,7 +42,7 @@ export const attachErrorI18n = <T extends Joi.Schema>(
 
 export const getCelebrateErrorI18n = (
   detail: Joi.ValidationErrorItem,
-): Pick<ErrorDto, 'messageKey' | 'messageParams'> => {
+): ErrorI18n => {
   const messageKey = detail.context?.messageKey
   const messageParams = detail.context?.messageParams
 

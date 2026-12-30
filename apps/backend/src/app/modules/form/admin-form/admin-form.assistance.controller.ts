@@ -7,7 +7,6 @@ import {
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../../config/logger'
-import { buildErrorDto } from '../../../utils/i18n'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import { ControllerHandler } from '../../core/core.types'
@@ -95,7 +94,7 @@ const _handleTextPrompt: ControllerHandler<
         error,
       })
       const { statusCode, ...errorResponse } = mapRouteError(error)
-      return res.status(statusCode).json(buildErrorDto(errorResponse))
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -184,7 +183,7 @@ const _handleVisionPrompt: ControllerHandler<
           error,
         })
         const { statusCode, ...errorResponse } = mapRouteError(error)
-        return res.status(statusCode).json(buildErrorDto(errorResponse))
+        return res.status(statusCode).json(errorResponse)
       })
   )
 }

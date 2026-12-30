@@ -10,33 +10,33 @@ const logger = createLoggerWithLabel(module)
 
 export const mapRouteError: MapRouteError = (
   error: ApplicationError,
-  codeErrorMessage = 'Sorry, something went wrong. Please refresh and try again.',
+  coreErrorMessage = 'Sorry, something went wrong. Please refresh and try again.',
 ) => {
   switch (error.constructor) {
     case FormErrors.FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage:
+        message:
           'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
-        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.notFound'),
+        messageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.notFound'),
       }
     case FormErrors.FormDeletedError:
       return {
         statusCode: StatusCodes.GONE,
-        errorMessage:
+        message:
           'This form has been deleted, so issues reporting are no longer accepted.',
-        errorMessageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.deleted'),
+        messageKey: i18nKey(ErrorPrefix.PublicForm, 'issue.deleted'),
       }
     case FormErrors.PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage:
+        message:
           'This form has been made private, so issues reporting are no longer accepted.',
       }
     case DatabaseError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: codeErrorMessage ?? error.message,
+        message: coreErrorMessage ?? error.message,
       }
     default:
       logger.error({
@@ -48,7 +48,7 @@ export const mapRouteError: MapRouteError = (
       })
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: codeErrorMessage,
+        message: coreErrorMessage,
       }
   }
 }

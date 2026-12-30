@@ -1603,11 +1603,8 @@ export const handleNdiResponses = async (
 
         return sendRouteError(res, {
           statusCode: StatusCodes.BAD_REQUEST,
-          errorMessage: 'Invalid data was found. Please submit again.',
-          errorMessageKey: i18nKey(
-            ErrorPrefix.Submission,
-            'validation.invalidData',
-          ),
+          message: 'Invalid data was found. Please submit again.',
+          messageKey: i18nKey(ErrorPrefix.Submission, 'validation.invalidData'),
         })
       }
 
@@ -1656,11 +1653,8 @@ export const handleNdiResponses = async (
 
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'validation.invalidData',
-        ),
+        message: 'Invalid data was found. Please submit again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'validation.invalidData'),
       })
     }
   }
@@ -1688,11 +1682,8 @@ export const handleNdiResponses = async (
 
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey: i18nKey(
-          ErrorPrefix.Submission,
-          'validation.invalidData',
-        ),
+        message: 'Invalid data was found. Please submit again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'validation.invalidData'),
       })
     } else {
       req.formsg.encryptedPayload.verifiedContent =

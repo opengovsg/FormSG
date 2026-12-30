@@ -23,42 +23,42 @@ export const mapRouteError = (
   error: ApplicationError,
   coreErrorMessage?: string,
 ): ErrorResponseData => {
-  const errorMessage = coreErrorMessage ?? error.message
+  const message = coreErrorMessage ?? error.message
 
   switch (error.constructor) {
     case DatabaseError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage,
-        errorMessageKey:
-          errorMessage === UNEXPECTED_ERROR_MESSAGE
+        message,
+        messageKey:
+          message === UNEXPECTED_ERROR_MESSAGE
             ? i18nKey(ErrorPrefix.Workspace, 'unexpected')
             : undefined,
       }
     case DatabaseValidationError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage,
+        message,
       }
     case DatabaseConflictError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage,
+        message,
       }
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
-        errorMessage,
+        message,
       }
     case WorkspaceNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage,
+        message,
       }
     case ForbiddenWorkspaceError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
-        errorMessage,
+        message,
       }
     default:
       logger.error({
@@ -71,8 +71,8 @@ export const mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: UNEXPECTED_ERROR_MESSAGE,
-        errorMessageKey: i18nKey(ErrorPrefix.Workspace, 'unexpected'),
+        message: UNEXPECTED_ERROR_MESSAGE,
+        messageKey: i18nKey(ErrorPrefix.Workspace, 'unexpected'),
       }
   }
 }

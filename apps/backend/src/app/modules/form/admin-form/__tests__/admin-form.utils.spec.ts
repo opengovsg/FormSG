@@ -618,10 +618,10 @@ describe('admin-form.utils', () => {
 
       expect(mapRouteError(error)).toEqual({
         statusCode: 400,
-        errorMessage: 'Unsupported file type',
-        errorMessageKey:
+        message: 'Unsupported file type',
+        messageKey:
           'features.adminForm.backendErrors.assets.unsupportedFileType',
-        errorMessageParams: { fileType: 'exe' },
+        messageParams: { fileType: 'exe' },
       })
     })
 
@@ -629,7 +629,7 @@ describe('admin-form.utils', () => {
       const error = new ModelResponseFailureError()
       error.messageKey = 'some.other.key'
 
-      expect(mapRouteError(error).errorMessageKey).toEqual(
+      expect(mapRouteError(error).messageKey).toEqual(
         'features.adminForm.backendErrors.fields.createFailed',
       )
     })
@@ -640,18 +640,17 @@ describe('admin-form.utils', () => {
 
       expect(mapRouteError(new SubclassedFieldNotFoundError())).toEqual({
         statusCode: 500,
-        errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: 'features.adminForm.backendErrors.unknown',
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.adminForm.backendErrors.unknown',
       })
     })
 
     it('should forward the payment channel i18n key', () => {
       expect(mapRouteError(new PaymentChannelNotFoundError())).toEqual({
         statusCode: 403,
-        errorMessage:
+        message:
           'Please ensure that you have connected your Stripe account in settings to save this field',
-        errorMessageKey:
-          'features.adminForm.backendErrors.payments.channelNotFound',
+        messageKey: 'features.adminForm.backendErrors.payments.channelNotFound',
       })
     })
   })

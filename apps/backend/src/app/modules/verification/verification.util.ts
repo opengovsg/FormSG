@@ -161,42 +161,42 @@ export const mapRouteError: MapRouteError = (
   switch (error.constructor) {
     case TransactionExpiredError:
       return {
-        errorMessage: 'Your session has expired, please refresh and try again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'sessionExpired'),
+        message: 'Your session has expired, please refresh and try again.',
+        messageKey: i18nKey(ErrorPrefix.Verification, 'sessionExpired'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case OtpExpiredError:
       return {
-        errorMessage: 'Your OTP has expired, please request for a new one.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'otpExpired'),
+        message: 'Your OTP has expired, please request for a new one.',
+        messageKey: i18nKey(ErrorPrefix.Verification, 'otpExpired'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case OtpRetryExceededError:
       return {
-        errorMessage:
+        message:
           'You have entered too many invalid OTPs. Please request for a new OTP and try again.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'otpRetryExceeded'),
+        messageKey: i18nKey(ErrorPrefix.Verification, 'otpRetryExceeded'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case WrongOtpError:
       return {
-        errorMessage: 'Wrong OTP.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'wrongOtp'),
+        message: 'Wrong OTP.',
+        messageKey: i18nKey(ErrorPrefix.Verification, 'wrongOtp'),
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case WaitForOtpError:
       return {
-        errorMessage: `You must wait for ${WAIT_FOR_OTP_SECONDS} seconds between each OTP request.`,
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'waitForOtp'),
-        errorMessageParams: {
+        message: `You must wait for ${WAIT_FOR_OTP_SECONDS} seconds between each OTP request.`,
+        messageKey: i18nKey(ErrorPrefix.Verification, 'waitForOtp'),
+        messageParams: {
           waitForOtpSeconds: WAIT_FOR_OTP_SECONDS,
         },
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
       }
     case OtpRequestCountExceededError:
       return {
-        errorMessage: `You have requested too many OTPs. Please refresh and try again.`,
-        errorMessageKey: i18nKey(
+        message: `You have requested too many OTPs. Please refresh and try again.`,
+        messageKey: i18nKey(
           ErrorPrefix.Verification,
           'otpRequestCountExceeded',
         ),
@@ -204,9 +204,9 @@ export const mapRouteError: MapRouteError = (
       }
     case InvalidNumberError:
       return {
-        errorMessage:
+        message:
           'This phone number does not seem to be valid. Please try again with a valid phone number.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'invalidNumber'),
+        messageKey: i18nKey(ErrorPrefix.Verification, 'invalidNumber'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case MalformedParametersError:
@@ -215,7 +215,7 @@ export const mapRouteError: MapRouteError = (
     case MissingHashDataError:
     case DatabaseValidationError:
       return {
-        errorMessage: coreErrorMsg,
+        message: coreErrorMsg,
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case MissingJwtError:
@@ -225,66 +225,64 @@ export const mapRouteError: MapRouteError = (
     case MyInfoInvalidLoginCookieError:
     case MrfJwtValidationError:
       return {
-        errorMessage: coreErrorMsg,
+        message: coreErrorMsg,
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case MailSendError:
       return {
-        errorMessage:
+        message:
           'Sorry, we were unable to send the email out at this time. Please ensure that the email entered is correct. If this problem persists, please refresh and try again later.',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'mailSend'),
+        messageKey: i18nKey(ErrorPrefix.Verification, 'mailSend'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
         // Message is injected internally
-        errorMessage: error.message,
+        message: error.message,
       }
     case DatabaseConflictError:
       return {
         statusCode: StatusCodes.CONFLICT,
         // Message is injected internally
-        errorMessage: error.message,
+        message: error.message,
       }
     case MrfSubmissionStaleError:
       return {
-        errorMessage: error.message,
+        message: error.message,
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case FieldNotFoundInTransactionError:
     case TransactionNotFoundError:
     case FormNotFoundError:
       return {
-        errorMessage: coreErrorMsg,
+        message: coreErrorMsg,
         statusCode: StatusCodes.NOT_FOUND,
       }
     case PrivateFormError:
       return {
-        errorMessage:
-          'This form has been taken down, so OTPs cannot be requested',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'formPrivate'),
+        message: 'This form has been taken down, so OTPs cannot be requested',
+        messageKey: i18nKey(ErrorPrefix.Verification, 'formPrivate'),
         statusCode: StatusCodes.NOT_FOUND,
       }
     case FormDeletedError:
       return {
-        errorMessage:
-          'This form is no longer active, so OTPs cannot be requested',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'formDeleted'),
+        message: 'This form is no longer active, so OTPs cannot be requested',
+        messageKey: i18nKey(ErrorPrefix.Verification, 'formDeleted'),
         statusCode: StatusCodes.GONE,
       }
     case SmsLimitExceededError:
     case OtpRequestError:
       return {
-        errorMessage:
+        message:
           'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
-        errorMessageKey: i18nKey(ErrorPrefix.Verification, 'outdatedForm'),
+        messageKey: i18nKey(ErrorPrefix.Verification, 'outdatedForm'),
         statusCode: StatusCodes.BAD_REQUEST,
       }
     case HashingError:
     case DatabaseError:
       return {
-        errorMessage: coreErrorMsg,
+        message: coreErrorMsg,
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
       }
     default:
@@ -296,7 +294,7 @@ export const mapRouteError: MapRouteError = (
         error,
       })
       return {
-        errorMessage: coreErrorMsg,
+        message: coreErrorMsg,
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
       }
   }

@@ -7,7 +7,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { IUserSchema } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
-import { attachErrorI18nByCode, buildErrorDto } from '../../utils/i18n'
+import { attachErrorI18nByCode } from '../../utils/i18n'
 import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
@@ -39,9 +39,11 @@ export const withUserAuthentication: ControllerHandler = (req, res, next) => {
   if (isUserInSession(req.session)) {
     return next()
   }
-  const errorResponse = mapRouteError(new UnauthorizedError())
+  const { statusCode, ...errorResponse } = mapRouteError(
+    new UnauthorizedError(),
+  )
 
-  return res.status(errorResponse.statusCode).json(buildErrorDto(errorResponse))
+  return res.status(statusCode).json(errorResponse)
 }
 
 /**
@@ -197,12 +199,10 @@ const rejectLiveSession = (
       path: req.path,
     },
   })
-  return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-    buildErrorDto({
-      errorMessage: UNEXPECTED_ERROR_MESSAGE,
-      errorMessageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
-    }),
-  )
+  return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+    message: UNEXPECTED_ERROR_MESSAGE,
+    messageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
+  })
 }
 
 /**
@@ -256,8 +256,8 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
       return next()
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRoutePublicApiError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { message, statusCode } = mapRoutePublicApiError(error)
+      return res.status(statusCode).json({ message })
     })
 }
 
@@ -320,8 +320,8 @@ export const isPlatformApiUser: ControllerHandler<
               error,
             })
 
-            const { errorMessage, statusCode } = mapRouteError(error)
-            return res.status(statusCode).json({ message: errorMessage })
+            const { message, statusCode } = mapRouteError(error)
+            return res.status(statusCode).json({ message })
           })
       }
     })
@@ -335,8 +335,8 @@ export const isPlatformApiUser: ControllerHandler<
         error,
       })
 
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { message, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json({ message })
     })
 }
 

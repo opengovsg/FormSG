@@ -39,36 +39,36 @@ export const mapRouteError = (
     case AuthErrors.InvalidDomainError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: error.message,
-        errorMessageKey: error.messageKey,
+        message: error.message,
+        messageKey: error.messageKey,
       }
     case AuthSsoErrors.SsoNotWhitelistedError:
       return {
         statusCode: StatusCodes.FORBIDDEN,
-        errorMessage: error.message,
+        message: error.message,
       }
     case UserErrors.MissingUserError:
     case AuthErrors.InvalidOtpError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: error.message,
-        errorMessageKey: error.messageKey,
-        errorMessageParams: error.messageParams,
+        message: error.message,
+        messageKey: error.messageKey,
+        messageParams: error.messageParams,
       }
     case MailErrors.MailSendError:
     case HashingError:
     case CoreErrors.DatabaseError: {
-      const errorMessage = coreErrorMessage ?? error.message
+      const message = coreErrorMessage ?? error.message
       const messageI18n = coreErrorMessage === undefined ? error : coreErrorI18n
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage,
-        errorMessageKey:
+        message,
+        messageKey:
           messageI18n?.messageKey ??
-          (errorMessage === UNEXPECTED_ERROR_MESSAGE
+          (message === UNEXPECTED_ERROR_MESSAGE
             ? i18nKey(ErrorPrefix.Auth, 'unexpected')
             : undefined),
-        errorMessageParams: messageI18n?.messageParams,
+        messageParams: messageI18n?.messageParams,
       }
     }
     default:
@@ -82,8 +82,8 @@ export const mapRouteError = (
 
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: UNEXPECTED_ERROR_MESSAGE,
-        errorMessageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
+        message: UNEXPECTED_ERROR_MESSAGE,
+        messageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
       }
   }
 }
@@ -99,12 +99,12 @@ export const mapRoutePublicApiError: MapRouteError = (error) => {
     case AuthErrors.InvalidTokenError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: error.message,
+        message: error.message,
       }
     case AuthErrors.MissingTokenError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: error.message,
+        message: error.message,
       }
     default:
       logger.error({
@@ -116,7 +116,7 @@ export const mapRoutePublicApiError: MapRouteError = (error) => {
       })
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
-        errorMessage: 'Something went wrong. Please try again.',
+        message: 'Something went wrong. Please try again.',
       }
   }
 }

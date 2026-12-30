@@ -52,24 +52,24 @@ export const mapRouteError: MapRouteError = (error: ApplicationError) => {
     case StripeCardConfirmationError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PaymentIntentNotConfirmableError:
       return {
         statusCode: StatusCodes.CONFLICT,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PaymentServerConfirmationUnavailableError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
     case ResponseModeError:
     case StripeMetadataValidPaymentIdNotFoundError:
     case PaymentAlreadyConfirmedError:
       return {
         statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
-        errorMessage: error.message,
+        message: error.message,
       }
     case PaymentNotFoundError:
     case PendingSubmissionNotFoundError:
@@ -78,7 +78,7 @@ export const mapRouteError: MapRouteError = (error: ApplicationError) => {
     case FormNotFoundError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
-        errorMessage: error.message,
+        message: error.message,
       }
     case StripeFetchError:
     case PaymentAccountInformationError:
@@ -87,7 +87,7 @@ export const mapRouteError: MapRouteError = (error: ApplicationError) => {
     default:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
-        errorMessage: error.message,
+        message: error.message,
       }
   }
 }

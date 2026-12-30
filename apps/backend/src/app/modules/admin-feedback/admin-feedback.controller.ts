@@ -123,7 +123,7 @@ const submitAdminFeedback: ControllerHandler<
       }),
     )
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       logger.error({
         message: 'Error while submitting admin feedback',
         meta: {
@@ -134,7 +134,7 @@ const submitAdminFeedback: ControllerHandler<
         error,
       })
 
-      return res.status(statusCode).json({ message: errorMessage })
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
@@ -198,7 +198,7 @@ const updateAdminFeedback: ControllerHandler<
         .json({ message: 'Successfully updated admin feedback' })
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       logger.error({
         message: 'Error while updating admin feedback',
         meta: {
@@ -209,8 +209,7 @@ const updateAdminFeedback: ControllerHandler<
         },
         error,
       })
-
-      return res.status(statusCode).json({ message: errorMessage })
+      return res.status(statusCode).json(errorResponse)
     })
 }
 
