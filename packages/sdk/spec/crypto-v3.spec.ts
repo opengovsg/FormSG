@@ -30,12 +30,6 @@ describe('CryptoV3', function () {
   const crypto = new CryptoV3({ signingPublicKey: encryptionPublicKey })
   const cryptoV1 = new Crypto({ signingPublicKey: encryptionPublicKey })
 
-  it('should generate a keypair', () => {
-    const keypair = crypto.generate()
-    expect(keypair).toHaveProperty('secretKey')
-    expect(keypair).toHaveProperty('publicKey')
-  })
-
   it('should generate a keypair that is valid', () => {
     const { publicKey, secretKey } = crypto.generate()
     expect(crypto.valid(publicKey, secretKey)).toBe(true)
