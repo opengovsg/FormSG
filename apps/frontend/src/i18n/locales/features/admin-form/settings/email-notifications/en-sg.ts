@@ -11,6 +11,8 @@ export const enSG = {
   previewButton: 'Preview emails',
   previewTitle: 'Email preview',
   previewBlocked: 'The preview could not open. Allow pop-ups and try again.',
+  previewNewTabBlocked:
+    'The preview could not open in a new tab. You can still review it here.',
   acknowledgementOff: 'Acknowledgement emails are off for this field.',
   pdfPopupBlocked: 'Allow pop-ups, then select the attachment again.',
   pdfOpenFailed:

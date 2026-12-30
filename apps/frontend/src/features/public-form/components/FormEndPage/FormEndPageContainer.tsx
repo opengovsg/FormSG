@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Box } from '@chakra-ui/react'
 
 import { FormResponseMode } from 'formsg-shared/types'
@@ -20,6 +21,9 @@ export const FormEndPageContainer = (): JSX.Element | null => {
     submissionData?.id ?? '',
   )
   const toast = useToast()
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.feedbackBlock.toast',
+  })
   const [isFeedbackSubmitted, setIsFeedbackSubmitted] = useState(false)
 
   const isPaymentEnabled = isFormPaymentsEnabled(form)
@@ -34,8 +38,7 @@ export const FormEndPageContainer = (): JSX.Element | null => {
       // no mutation required in preview-form mode
       if (isPreview) {
         toast({
-          description:
-            'Thank you for submitting your feedback! Since you are in preview mode, the feedback is not stored.',
+          description: t('preview'),
           status: 'success',
           isClosable: true,
         })
@@ -51,7 +54,7 @@ export const FormEndPageContainer = (): JSX.Element | null => {
       return submitFormFeedbackMutation.mutateAsync(inputs, {
         onSuccess: () => {
           toast({
-            description: 'Thank you for submitting your feedback!',
+            description: t('success'),
             status: 'success',
             isClosable: true,
           })
@@ -65,6 +68,7 @@ export const FormEndPageContainer = (): JSX.Element | null => {
       toast,
       isMrf,
       submissionData?.mrfStep,
+      t,
     ],
   )
 

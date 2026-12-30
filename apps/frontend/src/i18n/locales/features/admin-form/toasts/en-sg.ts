@@ -1,26 +1,56 @@
 import { Toasts } from '.'
 
 export const enSG: Toasts = {
+  modifyForbidden: 'You do not have permission to modify this form.',
   field: {
     delete: {
-      success: 'The {field} was deleted.',
+      success: {
+        header: 'The header was deleted.',
+        image: 'The image was deleted.',
+        paragraph: 'The paragraph was deleted.',
+        field: 'The field "{fieldTitle}" was deleted.',
+        payment: 'The payment was deleted.',
+      },
       error:
         'Something went wrong when deleting your field. Please refresh and try again.',
     },
     create: {
-      success: 'The {field} was created.',
+      success: {
+        header: 'The header was created.',
+        image: 'The image was created.',
+        paragraph: 'The paragraph was created.',
+        field: 'The field "{fieldTitle}" was created.',
+      },
       error:
         'Something went wrong when creating your field. Please refresh and try again.',
     },
     update: {
-      success: 'The {field} was updated.',
+      success: {
+        header: 'The header was updated.',
+        image: 'The image was updated.',
+        paragraph: 'The paragraph was updated.',
+        field: 'The field "{fieldTitle}" was updated.',
+      },
+      optionsAndEmailsSaved: 'Your options and emails have been saved.',
       error:
         'Something went wrong when editing your field. Please refresh and try again.',
     },
     duplicate: {
-      success: 'The {field} was duplicated.',
-      successButNoLogic:
-        'The {field} was duplicated. Associated logic was not duplicated.',
+      success: {
+        header: 'The header was duplicated.',
+        image: 'The image was duplicated.',
+        paragraph: 'The paragraph was duplicated.',
+        field: 'The field "{fieldTitle}" was duplicated.',
+      },
+      successButNoLogic: {
+        header:
+          'The header was duplicated. Associated logic was not duplicated.',
+        image: 'The image was duplicated. Associated logic was not duplicated.',
+        paragraph:
+          'The paragraph was duplicated. Associated logic was not duplicated.',
+        field:
+          'The field "{fieldTitle}" was duplicated. Associated logic was not duplicated.',
+      },
       attachmentLimitExceeded:
         'The field "{fieldTitle}" could not be duplicated. The attachment size of **{attachmentSizeMb} MB** exceeds the form\'s remaining available attachment size of **{availableAttachmentSizeMb} MB**.',
       error:
@@ -34,9 +64,9 @@ export const enSG: Toasts = {
       'Something went wrong when converting the form to storage mode. Please refresh and try again.',
   },
   respondentCopy: {
-    successBefore: 'Respondents will',
-    disabled: 'not ',
-    successAfter: 'be able to receive a copy of their submission',
+    enabled: 'Respondents will be able to receive a copy of their submission',
+    disabled:
+      'Respondents will not be able to receive a copy of their submission',
   },
   form: {
     retrieval: {
@@ -44,9 +74,9 @@ export const enSG: Toasts = {
     },
   },
   statusTracker: {
-    successBefore: 'Respondents will',
-    disabled: 'not ',
-    successAfter:
-      'be able to receive a status tracking link of their submission.',
+    enabled:
+      'Respondents will be able to receive a status tracking link of their submission.',
+    disabled:
+      'Respondents will not be able to receive a status tracking link of their submission.',
   },
 }

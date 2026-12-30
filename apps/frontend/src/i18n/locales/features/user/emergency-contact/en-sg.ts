@@ -1,6 +1,9 @@
 import { EmergencyContact } from '.'
 
 export const enSG: EmergencyContact = {
+  toast: {
+    added: 'Emergency contact added.',
+  },
   modal: {
     header: 'Emergency contact',
     description:

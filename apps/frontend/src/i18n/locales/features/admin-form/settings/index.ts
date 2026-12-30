@@ -97,6 +97,8 @@ export interface SecretKeyModalStrings {
   whitelistCsv: {
     modalTitle: string
     submitButton: string
+    downloadSuccess: string
+    decryptError: string
   }
 }
 

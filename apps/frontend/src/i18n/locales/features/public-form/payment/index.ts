@@ -11,6 +11,9 @@ export interface Payment {
   summary: {
     total: string
   }
+  receipt: {
+    downloadStarted: string
+  }
   quantityModal: {
     header: string
     buttons: {

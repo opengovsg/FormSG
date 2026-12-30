@@ -29,7 +29,7 @@ import {
   useAdminForm,
 } from '~features/admin-form/common/queries'
 import { updateSingleFormField } from '~features/admin-form/create/builder-and-design/UpdateFormFieldService'
-import { getMutationToastDescriptionFieldName } from '~features/admin-form/create/builder-and-design/utils/getMutationMessage'
+import { getMutationToastFieldKind } from '~features/admin-form/create/builder-and-design/utils/getMutationMessage'
 import { useAdminFormWorkflow } from '~features/admin-form/create/workflow/hooks/useAdminFormWorkflow'
 
 import { isResponseSummaryLocked } from '../../preview/emailPreviewCatalog'
@@ -238,9 +238,10 @@ export const ConfirmationEditor = ({
         resetDraft()
         toast.closeAll()
         toast({
-          description: t('features.adminForm.toasts.field.update.success', {
-            field: getMutationToastDescriptionFieldName(updated),
-          }),
+          description: t(
+            `features.adminForm.toasts.field.update.success.${getMutationToastFieldKind(updated)}`,
+            { fieldTitle: updated.title },
+          ),
         })
       },
     },

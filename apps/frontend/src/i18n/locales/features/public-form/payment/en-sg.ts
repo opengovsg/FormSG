@@ -13,6 +13,9 @@ export const enSG: Payment = {
   summary: {
     total: 'Total:',
   },
+  receipt: {
+    downloadStarted: 'Proof of payment download started',
+  },
   quantityModal: {
     header: 'Update quantity',
     buttons: {

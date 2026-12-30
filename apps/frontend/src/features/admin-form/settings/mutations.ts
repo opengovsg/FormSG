@@ -423,7 +423,11 @@ export const useMutateFormSettings = (explicitFormId?: string) => {
 
         handleSuccess({
           newData,
-          toastDescription: `${t('features.adminForm.toasts.statusTracker.successBefore')} ${hasStatusTracker ? '' : t('features.adminForm.toasts.statusTracker.disabled')}${t('features.adminForm.toasts.statusTracker.successAfter')}`,
+          toastDescription: t(
+            hasStatusTracker
+              ? 'features.adminForm.toasts.statusTracker.enabled'
+              : 'features.adminForm.toasts.statusTracker.disabled',
+          ),
         })
       },
       onError: handleError,
@@ -437,7 +441,11 @@ export const useMutateFormSettings = (explicitFormId?: string) => {
       onSuccess: (newData) => {
         handleSuccess({
           newData,
-          toastDescription: `${t('features.adminForm.toasts.respondentCopy.successBefore')} ${newData.hasRespondentCopy ? '' : t('features.adminForm.toasts.respondentCopy.disabled')}${t('features.adminForm.toasts.respondentCopy.successAfter')}`,
+          toastDescription: t(
+            newData.hasRespondentCopy
+              ? 'features.adminForm.toasts.respondentCopy.enabled'
+              : 'features.adminForm.toasts.respondentCopy.disabled',
+          ),
         })
       },
       onError: handleError,

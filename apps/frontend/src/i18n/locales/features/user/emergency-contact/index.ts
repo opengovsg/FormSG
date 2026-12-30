@@ -1,6 +1,9 @@
 export * from './en-sg'
 
 export interface EmergencyContact {
+  toast: {
+    added: string
+  }
   modal: {
     header: string
     description: string

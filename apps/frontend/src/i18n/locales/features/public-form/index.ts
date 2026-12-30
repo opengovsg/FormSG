@@ -167,6 +167,10 @@ export interface PublicForm {
       }
       commentPlaceholder: string
       submitButton: string
+      toast: {
+        preview: string
+        success: string
+      }
     }
     instructions: {
       title: string

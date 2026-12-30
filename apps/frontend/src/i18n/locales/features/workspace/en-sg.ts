@@ -78,6 +78,14 @@ export const enSG: Workspace = {
       submitError: 'Your feedback could not be saved. Please try again.',
     },
   },
+  toasts: {
+    formDeleted: 'The form has been successfully deleted.',
+    folderCreated: 'New folder created.',
+    formMoved: 'Your form was moved to {folderName}',
+    folderRenamed: 'Your folder has been renamed',
+    folderDeleted: 'Your folder has been deleted',
+    formRemovedFromFolder: 'Your form has been removed from the folder',
+  },
   workspacePage: {
     defaultTitle: 'All forms',
   },

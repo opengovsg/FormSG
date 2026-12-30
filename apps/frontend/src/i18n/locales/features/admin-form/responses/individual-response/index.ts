@@ -6,6 +6,10 @@ export interface ResponsesIndividualResponse {
     label: string
   }
   downloadAttachmentsAsZip: string
+  attachmentDownloadToast: {
+    single: string
+    zip: string
+  }
   responseLinkLabel: string
   responseIdLabel: string
   timestampLabel: string

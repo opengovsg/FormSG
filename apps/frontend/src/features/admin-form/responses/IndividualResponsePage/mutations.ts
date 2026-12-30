@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation } from 'react-query'
 import FileSaver from 'file-saver'
 
@@ -12,6 +13,10 @@ import {
 } from '../ResponsesPage/storage/utils/downloadAndDecryptAttachment'
 
 export const useMutateDownloadAttachments = () => {
+  const { t } = useTranslation('translation', {
+    keyPrefix:
+      'features.adminForm.responses.individualResponse.attachmentDownloadToast',
+  })
   const toast = useToast({ status: 'success', isClosable: true })
 
   const handleError = useCallback(
@@ -47,7 +52,7 @@ export const useMutateDownloadAttachments = () => {
     {
       onSuccess: (fileName) => {
         toast.closeAll()
-        toast({ description: `Sucessfully downloaded attachment ${fileName}` })
+        toast({ description: t('single', { fileName }) })
       },
       onError: handleError,
     },
@@ -75,7 +80,7 @@ export const useMutateDownloadAttachments = () => {
       onSuccess: (numAttachments) => {
         toast.closeAll()
         toast({
-          description: `Successfully downloaded ${numAttachments} attachments as .zip`,
+          description: t('zip', { count: numAttachments }),
         })
       },
       onError: handleError,
