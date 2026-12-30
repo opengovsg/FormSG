@@ -4,7 +4,7 @@ import { ClientEnvVars } from 'formsg-shared/types/core'
 
 import { getClientEnvVars } from './EnvService'
 
-const envKeys = {
+export const envKeys = {
   base: ['env'],
 }
 

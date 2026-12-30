@@ -17,7 +17,6 @@ export const userKeys = {
 type UseUserReturn = {
   user: UserDto | undefined
   isLoading: boolean
-  removeQuery: () => void
 }
 
 export const useUser = ({
@@ -27,11 +26,7 @@ export const useUser = ({
     useLocalStorage<boolean>(LOGGED_IN_KEY)
   const blockRefetchOptions = useBlockRefetchOnClientError(userKeys.base)
 
-  const {
-    data: user,
-    isLoading,
-    remove,
-  } = useQuery(userKeys.base, () => fetchUser(), {
+  const { data: user, isLoading } = useQuery(userKeys.base, () => fetchUser(), {
     enabled,
     onSuccess: () => setIsLocalStorageAuthenticated(true),
     onError: (err) => {
@@ -47,6 +42,5 @@ export const useUser = ({
   return {
     user,
     isLoading,
-    removeQuery: remove,
   }
 }

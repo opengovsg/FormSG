@@ -90,7 +90,7 @@ export interface AdminNavBarProps {
 }
 
 export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
-  const { user, removeQuery } = useUser()
+  const { user } = useUser()
   const { t } = useTranslation()
   const toast = useToast({ status: 'success', isClosable: true })
 
@@ -157,7 +157,6 @@ export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
     // previous admin's eligibility, triggerSource and formId.
     useAdminFeedbackStore.getState().reset()
     logout()
-    removeQuery()
     if (emergencyContactKey) {
       localStorage.removeItem(emergencyContactKey)
     }
@@ -184,7 +183,7 @@ export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
       })
       delay(handleWogadLogout, 1000) // Delay to allow user to read toast before redirecting.
     }
-  }, [emergencyContactKey, handleWogadLogout, removeQuery, t, toast, user])
+  }, [emergencyContactKey, handleWogadLogout, t, toast, user])
 
   const navLinks: AdminNavBarLinkProps[] = [
     {
