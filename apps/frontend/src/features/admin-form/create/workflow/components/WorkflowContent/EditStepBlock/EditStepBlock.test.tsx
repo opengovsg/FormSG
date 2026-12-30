@@ -7,6 +7,7 @@ import { FormAuthType, WorkflowType } from 'formsg-shared/types'
 
 import { useNavigationDraft } from '~features/admin-form/common/navigationSave'
 import * as SettingsService from '~features/admin-form/settings/SettingsService'
+import * as UserService from '~features/user/UserService'
 
 import { useAdminWorkflowStore } from '../../../adminWorkflowStore'
 import * as pageStories from '../../../CreatePageWorkflowTab.stories'
@@ -45,8 +46,33 @@ const SAVE_STEP = { name: /^(save|add) step$/i }
 
 const bandCount = () => screen.queryAllByTestId(SPOTLIGHT_TEST_ID).length
 
-const findOpenCard = () =>
-  screen.findByText(STEP_NAME_LABEL, {}, { timeout: 10000 })
+const fetchUser = vi.spyOn(UserService, 'fetchUser')
+beforeEach(() => {
+  fetchUser.mockClear()
+})
+
+// The card opens before the user request finishes. Until then it ignores
+// clicks on Back and the respondent options, and hides the label on Done.
+const waitForUserRequest = async () => {
+  await waitFor(
+    () => {
+      const requests = fetchUser.mock.settledResults
+      const isPending = requests.some(({ type }) => type === 'incomplete')
+      expect(requests.length > 0 && !isPending).toBe(true)
+    },
+    { timeout: 10000 },
+  )
+  // Let the card re-render with the result.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
+
+const findOpenCard = async () => {
+  const card = await screen.findByText(STEP_NAME_LABEL, {}, { timeout: 10000 })
+  await waitForUserRequest()
+  return card
+}
 
 const openNewStepCard = async (Story: typeof NoWorkflow) => {
   await act(async () => {
@@ -426,7 +452,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
         }}
       />,
     )
-    await screen.findByRole('textbox', { name: /step name/i })
+    await findOpenCard()
     const user = userEvent.setup()
     for (let index = 0; index < 3; index++) {
       await user.click(screen.getByRole('button', CONTINUE))
@@ -615,7 +641,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
   it('reopens the recipient section and focuses the input when Continue fails again', async () => {
     render(<GuidedLaterStepLogin />)
     const user = userEvent.setup()
-    await screen.findByRole('textbox', { name: /step name/i })
+    await findOpenCard()
     const next = screen.getByRole('button', CONTINUE)
     await user.click(next)
     const recipientSection = { name: 'Choose who fills in this step' }
@@ -650,7 +676,7 @@ describe('guided Login accordions', { timeout: 20000 }, () => {
     })
     render(<GuidedLaterStepLogin onSubmit={submit} />)
     const user = userEvent.setup()
-    await screen.findByRole('textbox', { name: /step name/i })
+    await findOpenCard()
     await user.click(screen.getByRole('button', CONTINUE))
     await user.click(
       await screen.findByRole('radio', { name: /Specific emails/i }),
@@ -736,7 +762,7 @@ describe('guided first-step restriction save failures', () => {
       />,
     )
     const user = userEvent.setup()
-    await screen.findByRole('textbox', { name: /step name/i })
+    await findOpenCard()
     const next = () => user.click(screen.getByRole('button', CONTINUE))
     await next()
     await next()
