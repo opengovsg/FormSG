@@ -100,6 +100,7 @@ export const enSG: ResponsesResponsesPage = {
           view: 'View',
           retry: "Couldn't load actions. Try again",
         },
+        signatureCaptured: 'Signature captured.',
       },
       submissionSearchbarPlaceholder: 'Search by response ID',
       searchResponsesPlaceholder: 'Search responses...',

@@ -368,6 +368,9 @@ export const ResponsesTable = () => {
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
+  const signatureCapturedText = t(
+    'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.signatureCaptured',
+  )
 
   const navigate = useNavigate()
 
@@ -455,19 +458,26 @@ export const ResponsesTable = () => {
         if (!responses) return undefined
         return getResponseCells(responses).get(formField.id) ?? ''
       },
-      Cell: ({ value }: { value?: string }) => (
-        <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
-          <Text
-            noOfLines={1}
-            title={value}
-            fontStyle={
-              isDescribedFieldType(formField.fieldType) ? 'italic' : undefined
-            }
-          >
-            {value ?? ''}
-          </Text>
-        </Skeleton>
-      ),
+      Cell: ({ value }: { value?: string }) => {
+        // Only the display is translated; filtering still reads the accessor.
+        const text =
+          isDescribedFieldType(formField.fieldType) && value
+            ? signatureCapturedText
+            : value
+        return (
+          <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
+            <Text
+              noOfLines={1}
+              title={text}
+              fontStyle={
+                isDescribedFieldType(formField.fieldType) ? 'italic' : undefined
+              }
+            >
+              {text ?? ''}
+            </Text>
+          </Skeleton>
+        )
+      },
       width: FIELD_COLUMN_WIDTH,
       minWidth: 120,
       maxWidth: 400,
@@ -477,6 +487,7 @@ export const ResponsesTable = () => {
     getFieldColumnLabel,
     isDecrypting,
     responsesBySubmissionId,
+    signatureCapturedText,
   ])
 
   const handleRowClick = useCallback(
