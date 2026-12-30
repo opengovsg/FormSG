@@ -15,7 +15,7 @@ export interface ColumnWindow {
   paddingRight: number
 }
 
-export const EMPTY_COLUMN_WINDOW: ColumnWindow = {
+const EMPTY_COLUMN_WINDOW: ColumnWindow = {
   startIndex: 0,
   endIndex: 0,
   paddingLeft: 0,

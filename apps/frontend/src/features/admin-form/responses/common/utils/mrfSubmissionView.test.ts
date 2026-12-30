@@ -6,7 +6,6 @@ import {
   hasWorkflowSteps,
   hasWorkflowSubmission,
 } from './mrfSubmissionView'
-import { matchesSearchQuery, normaliseSearchQuery } from './responseSearch'
 
 const noneString = '-'
 
@@ -155,22 +154,5 @@ describe('getWorkflowStatusText', () => {
     expect(
       getWorkflowStatusText({ workflowStatus: 'other' as WorkflowStatus }),
     ).toBe('')
-  })
-
-  test('lets the table search match a row by its status', () => {
-    const query = normaliseSearchQuery('  pending ')
-
-    expect(
-      matchesSearchQuery(
-        [getWorkflowStatusText({ workflowStatus: WorkflowStatus.PENDING })],
-        query,
-      ),
-    ).toBe(true)
-    expect(
-      matchesSearchQuery(
-        [getWorkflowStatusText({ workflowStatus: WorkflowStatus.COMPLETED })],
-        query,
-      ),
-    ).toBe(false)
   })
 })

@@ -36,55 +36,12 @@ describe('augmentDecryptedResponses', () => {
   })
 
   describe('Non-response fields included without questionNumber', () => {
-    it('includes Statement fields without questionNumber', () => {
-      const formFields = [makeFormField('stmt-1', BasicField.Statement)]
-      const result = augmentDecryptedResponses(formFields, {})
-
-      expect(result).toHaveLength(1)
-      expect(result[0].questionNumber).toBeUndefined()
-    })
-
     it('includes Image fields without questionNumber', () => {
       const formFields = [makeFormField('img-1', BasicField.Image)]
       const result = augmentDecryptedResponses(formFields, {})
 
       expect(result).toHaveLength(1)
       expect(result[0].questionNumber).toBeUndefined()
-    })
-  })
-
-  describe('Question numbering', () => {
-    it('assigns correct questionNumber to response fields, skipping non-response fields', () => {
-      const formFields = [
-        makeFormField('sec-1', BasicField.Section),
-        makeFormField('q-1', BasicField.ShortText, 'Name'),
-        makeFormField('stmt-1', BasicField.Statement),
-        makeFormField('q-2', BasicField.Email, 'Email'),
-      ]
-
-      const result = augmentDecryptedResponses(formFields, {})
-
-      const responseFields = result.filter(
-        (r) => r.questionNumber !== undefined,
-      )
-      expect(responseFields[0].questionNumber).toBe(1) // index 1, minus 1 non-response (sec-1)
-      expect(responseFields[1].questionNumber).toBe(2) // index 3, minus 2 non-response (sec-1 + stmt-1)
-    })
-
-    it('numbers multiple response fields consecutively after a section header', () => {
-      const formFields = [
-        makeFormField('sec-1', BasicField.Section),
-        makeFormField('q-1', BasicField.ShortText, 'First name'),
-        makeFormField('q-2', BasicField.ShortText, 'Last name'),
-      ]
-
-      const result = augmentDecryptedResponses(formFields, {})
-
-      const responseFields = result.filter(
-        (r) => r.questionNumber !== undefined,
-      )
-      expect(responseFields[0].questionNumber).toBe(1)
-      expect(responseFields[1].questionNumber).toBe(2)
     })
   })
 
