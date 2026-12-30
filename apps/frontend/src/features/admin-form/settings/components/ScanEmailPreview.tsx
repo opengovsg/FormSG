@@ -393,12 +393,14 @@ export function ScanEmailPreview({
   acknowledgementOff,
   ...message
 }: ScanEmailPreviewProps) {
+  const { t } = useTranslation()
   const toast = useToast({ status: 'danger', isClosable: true })
   const openInNewTab = () => {
     if (onOpen()) return
     toast({
-      description:
-        'The preview could not open in a new tab. You can still review it here.',
+      description: t(
+        'features.adminForm.settings.emailNotifications.previewNewTabBlocked',
+      ),
     })
   }
   return (

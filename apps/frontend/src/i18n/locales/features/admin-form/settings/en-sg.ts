@@ -124,6 +124,8 @@ export const enSG = {
     whitelistCsv: {
       modalTitle: 'Download CSV file of whitelisted NRIC/FIN/UEN(s)',
       submitButton: 'Download file',
+      downloadSuccess: 'Whitelist setting file downloaded successfully',
+      decryptError: 'Whitelist settings could not be decrypted',
     },
   },
   secretKeyVerification: {

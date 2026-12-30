@@ -32,7 +32,7 @@ export const SecretKeyDownloadWhitelistFileModal = ({
   formId,
 }: SecretKeyDownloadWhitelistFileModalProps) => {
   const { t } = useTranslation()
-  const { modalTitle, submitButton } = t(
+  const { modalTitle, submitButton, downloadSuccess, decryptError } = t(
     'features.adminForm.settings.secretKeyModal.whitelistCsv',
     { returnObjects: true },
   )
@@ -111,11 +111,9 @@ export const SecretKeyDownloadWhitelistFileModal = ({
             })
             downloadFile(csvFile)
             onClose()
-            toastSuccessMessage(
-              'Whitelist setting file downloaded successfully',
-            )
+            toastSuccessMessage(downloadSuccess)
           } else {
-            toastErrorMessage('Whitelist settings could not be decrypted')
+            toastErrorMessage(decryptError)
           }
         })
         .catch((error: Error) => {
@@ -133,6 +131,8 @@ export const SecretKeyDownloadWhitelistFileModal = ({
       onClose,
       toastSuccessMessage,
       toastErrorMessage,
+      downloadSuccess,
+      decryptError,
     ],
   )
 
