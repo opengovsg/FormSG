@@ -7,6 +7,7 @@ import { setupServer } from 'msw/node'
 
 import { Language, SeenFlags } from 'formsg-shared/types'
 
+import formSgLogo from '~/assets/svgs/brand/brand-mark-colour.svg'
 import i18n from '~/i18n/i18n'
 import { MOCK_USER } from '~/mocks/msw/handlers/user'
 
@@ -114,7 +115,7 @@ describe('WelcomeCard', () => {
   it('shows the form before turning it into a workflow', async () => {
     renderCard()
 
-    expect(screen.getByAltText('FormSG')).toBeInTheDocument()
+    expect(screen.getByAltText('')).toHaveAttribute('src', formSgLogo)
     await screen.findByText('Step 1')
   })
 })

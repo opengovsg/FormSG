@@ -6,6 +6,7 @@ import { setupServer } from 'msw/node'
 
 import { SeenFlags } from 'formsg-shared/types'
 
+import formSgLogo from '~/assets/svgs/brand/brand-mark-colour.svg'
 import { MOCK_USER } from '~/mocks/msw/handlers/user'
 
 import { useAdminWorkflowStore } from '../adminWorkflowStore'
@@ -121,7 +122,7 @@ describe('the workflow tab intro screen', () => {
   it('shows the logo a real form falls back to', async () => {
     await renderIntro()
 
-    expect(screen.getByAltText('FormSG')).toBeInTheDocument()
+    expect(screen.getByAltText('')).toHaveAttribute('src', formSgLogo)
   })
 
   describe('starting with guided setup', () => {
