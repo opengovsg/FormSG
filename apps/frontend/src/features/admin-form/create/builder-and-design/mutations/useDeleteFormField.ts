@@ -29,7 +29,7 @@ import {
 } from '../useFieldBuilderStore'
 import {
   getMutationErrorMessage,
-  getMutationToastDescriptionFieldName,
+  getMutationToastFieldKind,
 } from '../utils/getMutationMessage'
 
 export const useDeleteFormField = () => {
@@ -71,9 +71,10 @@ export const useDeleteFormField = () => {
       return
     }
     toast({
-      description: t('features.adminForm.toasts.field.delete.success', {
-        field: getMutationToastDescriptionFieldName(stateData.field),
-      }),
+      description: t(
+        `features.adminForm.toasts.field.delete.success.${getMutationToastFieldKind(stateData.field)}`,
+        { fieldTitle: stateData.field.title },
+      ),
     })
     queryClient.setQueryData<AdminFormDto>(adminFormKey, (oldForm) => {
       // Should not happen, should not be able to update field if there is no
@@ -125,9 +126,9 @@ export const useDeleteFormField = () => {
           },
         )
         toast({
-          description: t('features.adminForm.toasts.field.delete.success', {
-            field: 'payment',
-          }),
+          description: t(
+            'features.adminForm.toasts.field.delete.success.payment',
+          ),
         })
         setPaymentToInactive()
       },

@@ -1,17 +1,27 @@
 export * from './en-sg'
 
-interface Toast {
-  success: string
+type FieldKindMessages = {
+  header: string
+  image: string
+  paragraph: string
+  field: string
+}
+
+interface Toast<Success = string> {
+  success: Success
   error: string
 }
 
 export interface Toasts {
+  modifyForbidden: string
   field: {
-    delete: Toast
-    create: Toast
-    update: Toast
-    duplicate: Toast & {
-      successButNoLogic: string
+    delete: Toast<FieldKindMessages & { payment: string }>
+    create: Toast<FieldKindMessages>
+    update: Toast<FieldKindMessages> & {
+      optionsAndEmailsSaved: string
+    }
+    duplicate: Toast<FieldKindMessages> & {
+      successButNoLogic: FieldKindMessages
       attachmentLimitExceeded: string
     }
   }

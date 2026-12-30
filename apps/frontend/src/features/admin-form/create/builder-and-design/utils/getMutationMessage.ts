@@ -1,10 +1,11 @@
 import { StatusCodes } from 'http-status-codes'
+import i18next from 'i18next'
 
 import { BasicField, FormFieldDto } from 'formsg-shared/types'
 
 import { HttpError } from '~services/ApiService'
 
-export const getMutationToastDescriptionFieldName = (field: FormFieldDto) => {
+export const getMutationToastFieldKind = (field: FormFieldDto) => {
   switch (field.fieldType) {
     case BasicField.Section:
       return 'header'
@@ -13,7 +14,7 @@ export const getMutationToastDescriptionFieldName = (field: FormFieldDto) => {
     case BasicField.Statement:
       return 'paragraph'
     default:
-      return `field "${field.title}"`
+      return 'field'
   }
 }
 
@@ -21,7 +22,7 @@ export const getMutationErrorMessage = (error: Error): string => {
   if (error instanceof HttpError) {
     switch (error.code) {
       case StatusCodes.FORBIDDEN:
-        return 'You do not have permission to modify this form.'
+        return i18next.t('features.adminForm.toasts.modifyForbidden')
       default:
         break
     }

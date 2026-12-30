@@ -21,7 +21,7 @@ import {
 } from '../useFieldBuilderStore'
 import {
   getMutationErrorMessage,
-  getMutationToastDescriptionFieldName,
+  getMutationToastFieldKind,
 } from '../utils/getMutationMessage'
 
 export const useEditFormField = () => {
@@ -46,9 +46,10 @@ export const useEditFormField = () => {
         return
       }
       toast({
-        description: t('features.adminForm.toasts.field.update.success', {
-          field: getMutationToastDescriptionFieldName(newField),
-        }),
+        description: t(
+          `features.adminForm.toasts.field.update.success.${getMutationToastFieldKind(newField)}`,
+          { fieldTitle: newField.title },
+        ),
       })
       queryClient.setQueryData<AdminFormDto>(adminFormKey, (oldForm) => {
         // Should not happen, should not be able to update field if there is no
@@ -105,7 +106,9 @@ export const useEditFormField = () => {
         onSuccess: (newField: FormFieldDto) => {
           toast.closeAll()
           toast({
-            description: 'Your options and emails have been saved.',
+            description: t(
+              'features.adminForm.toasts.field.update.optionsAndEmailsSaved',
+            ),
           })
           queryClient.setQueryData<AdminFormDto>(adminFormKey, (oldForm) => {
             // Should not happen, should not be able to update field if there is no

@@ -20,7 +20,7 @@ import {
 } from '../useFieldBuilderStore'
 import {
   getMutationErrorMessage,
-  getMutationToastDescriptionFieldName,
+  getMutationToastFieldKind,
 } from '../utils/getMutationMessage'
 
 export const useDuplicateFormField = () => {
@@ -49,12 +49,10 @@ export const useDuplicateFormField = () => {
 
       toast({
         description: t(
-          logicedFieldIdsSet?.has(fieldId)
-            ? 'features.adminForm.toasts.field.duplicate.successButNoLogic'
-            : 'features.adminForm.toasts.field.duplicate.success',
-          {
-            field: getMutationToastDescriptionFieldName(newField),
-          },
+          `features.adminForm.toasts.field.duplicate.${
+            logicedFieldIdsSet?.has(fieldId) ? 'successButNoLogic' : 'success'
+          }.${getMutationToastFieldKind(newField)}`,
+          { fieldTitle: newField.title },
         ),
       })
 

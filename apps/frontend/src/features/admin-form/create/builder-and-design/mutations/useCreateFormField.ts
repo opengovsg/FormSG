@@ -19,7 +19,7 @@ import {
 } from '../useFieldBuilderStore'
 import {
   getMutationErrorMessage,
-  getMutationToastDescriptionFieldName,
+  getMutationToastFieldKind,
 } from '../utils/getMutationMessage'
 
 export const useCreateFormField = () => {
@@ -52,9 +52,10 @@ export const useCreateFormField = () => {
         return
       }
       toast({
-        description: t('features.adminForm.toasts.field.create.success', {
-          field: getMutationToastDescriptionFieldName(newField),
-        }),
+        description: t(
+          `features.adminForm.toasts.field.create.success.${getMutationToastFieldKind(newField)}`,
+          { fieldTitle: newField.title },
+        ),
       })
       queryClient.setQueryData<AdminFormDto>(adminFormKey, (oldForm) => {
         // Should not happen, should not be able to update field if there is no
