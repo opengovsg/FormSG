@@ -1,4 +1,8 @@
 export interface DateRangePicker {
+  inputAriaLabel: {
+    startDate: string
+    endDate: string
+  }
   ariaLive: {
     noDateSelected: string
     selectedDate: string

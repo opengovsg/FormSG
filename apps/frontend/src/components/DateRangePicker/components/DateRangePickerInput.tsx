@@ -70,7 +70,9 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
         <Stack direction="row" align="center">
           <Input
             variant="unstyled"
-            aria-label="Start date of range"
+            aria-label={t(
+              'components.dateRangePicker.inputAriaLabel.startDate',
+            )}
             inputMode="numeric" // Nudge Android mobile keyboard to be numeric
             pattern="\d*" // Nudge numeric keyboard on iOS Safari.
             sx={{ ...styles.field, width: '6rem' }}
@@ -90,7 +92,7 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
           <Text color="secondary.400">{labelSeparator}</Text>
           <Input
             variant="unstyled"
-            aria-label="Start date of range"
+            aria-label={t('components.dateRangePicker.inputAriaLabel.endDate')}
             inputMode="numeric" // Nudge Android mobile keyboard to be numeric
             pattern="\d*" // Nudge numeric keyboard on iOS Safari.
             sx={{ ...styles.field, width: '6rem' }}

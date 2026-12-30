@@ -1,6 +1,10 @@
 import { DateRangePicker } from '.'
 
 export const enSG: DateRangePicker = {
+  inputAriaLabel: {
+    startDate: 'Start date of range',
+    endDate: 'End date of range',
+  },
   ariaLive: {
     noDateSelected: 'No date selected',
     selectedDate: 'Selected date: {date}',
