@@ -112,11 +112,15 @@ SettingUp.parameters = {
 }
 SettingUp.play = async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Set up' }))
-  await userEvent.click(await screen.findByRole('combobox', { name: 'Table' }))
-  await userEvent.click(
-    await screen.findByRole('option', { name: 'Volunteers 2026: People' }),
-  )
   await screen.findByRole('combobox', { name: /^Column with NRICs/ })
+}
+
+export const ChoosingTheTable = Template.bind({})
+ChoosingTheTable.parameters = parameters()
+ChoosingTheTable.play = async (context) => {
+  await SettingUp.play?.(context)
+  await userEvent.click(screen.getByRole('combobox', { name: 'Table' }))
+  await screen.findByRole('option', { name: /responses go to this table/ })
 }
 
 export const SetUpAndRemoved = Template.bind({})

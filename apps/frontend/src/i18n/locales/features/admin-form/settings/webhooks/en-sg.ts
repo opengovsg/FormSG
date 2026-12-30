@@ -124,6 +124,7 @@ export const enSG = {
       noQuestions:
         'This form has no questions that can be filled in. Email, mobile number and Singpass questions are always left to the respondent.',
       tablePlaceholder: 'Choose a table',
+      tableGetsResponses: "This form's responses go to this table",
       matchColumnDescription:
         "The text column that holds each person's NRIC or FIN. If two rows have the same one, nothing is filled in.",
       matchColumnPlaceholder: 'Choose a column',
