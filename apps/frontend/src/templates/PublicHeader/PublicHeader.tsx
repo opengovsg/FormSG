@@ -26,6 +26,9 @@ type PublicHeaderLinkProps = {
 }
 
 export interface PublicHeaderProps {
+  logo?: React.ReactNode
+  homeHref?: string
+  containerProps?: FlexProps
   /** Header links to display, if provided. */
   publicHeaderLinks?: PublicHeaderLinkProps[]
   /** Call to action element to render, if any. */
@@ -79,6 +82,9 @@ const PublicHeaderLink = ({
 export const PublicHeader = ({
   publicHeaderLinks,
   ctaElement: ctaButton,
+  logo,
+  homeHref = 'https://form.gov.sg/',
+  containerProps,
   bg,
 }: PublicHeaderProps): JSX.Element => {
   const { t } = useTranslation()
@@ -91,12 +97,9 @@ export const PublicHeader = ({
   })
 
   return (
-    <PublicHeader.Container bg={bg}>
-      <Link
-        title={t('features.app.publicHeader.logoTitle')}
-        href="https://form.gov.sg/"
-      >
-        {logoToRender}
+    <PublicHeader.Container bg={bg} {...containerProps}>
+      <Link title={t('features.app.publicHeader.logoTitle')} href={homeHref}>
+        {logo ?? logoToRender}
       </Link>
       <HStack
         textStyle="subhead-1"

@@ -1,0 +1,20 @@
+export * from './en-sg'
+
+export interface BrandMagnets {
+  arrange: string
+  reset: string
+  moved: string
+  restored: string
+  source: string
+  position: string
+  target: string
+  group: string
+  occupied: string
+  move: string
+  sides: {
+    above: string
+    below: string
+    'left of': string
+    'right of': string
+  }
+}

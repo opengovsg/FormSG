@@ -1,4 +1,5 @@
 export const featureFlags = {
+  brandRefresh: 'brand-refresh' as const,
   adminFeedbackEaseOfUse: 'admin-feedback-ease-of-use' as const,
   turnstile: 'turnstile' as const,
   chartsMaxResponseCount: 'charts-max-response-count' as const,

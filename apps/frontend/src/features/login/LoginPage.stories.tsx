@@ -8,6 +8,8 @@ import { authHandlers, otpGenerationResponse } from '~/mocks/msw/handlers/auth'
 import { LOGIN_ROUTE } from '~constants/routes'
 import { StoryRouter, viewportModes } from '~utils/storybook'
 
+import { BrandContext } from '~features/brand/useBrandRefresh'
+
 import { LoginPage } from './LoginPage'
 
 const withGrowthBook =
@@ -65,3 +67,10 @@ WithOneGovSg.decorators = [
 
 export const FlagsLoading = Template.bind({})
 FlagsLoading.decorators = [withGrowthBook(new GrowthBook())]
+
+export const Refreshed: StoryFn = () => (
+  <BrandContext.Provider value={true}>
+    <LoginPage />
+  </BrandContext.Provider>
+)
+Refreshed.parameters = Desktop.parameters

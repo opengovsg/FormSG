@@ -51,4 +51,6 @@ export interface FooterProps extends SetOptional<
    * Whether logos are monochrome in `compact` variant.
    */
   compactMonochromeLogos?: boolean
+  /** Centre the paired marks in the login illustration panel. */
+  compactLogo?: React.ReactNode
 }

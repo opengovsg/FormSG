@@ -10,6 +10,7 @@ const BrandHortLightMonoLogo = chakra(BrandHortLightMonoSvg)
 
 interface CompactedFooterProps extends FooterVariantProps {
   compactMonochromeLogos?: boolean
+  compactLogo?: React.ReactNode
 }
 
 /** Desktop only compact footer variant */
@@ -18,23 +19,31 @@ export const CompactFooter = ({
   textColorScheme,
   footerLinks,
   compactMonochromeLogos,
+  compactLogo,
   appLink,
   containerProps,
 }: CompactedFooterProps): JSX.Element => {
   return (
     <CompactFooter.Container {...containerProps}>
-      <Stack direction="row" h="2.25rem" align="center" spacing="2rem">
+      <Stack
+        direction="row"
+        h="2.25rem"
+        align="center"
+        data-footer-marks=""
+        spacing="var(--footer-mark-gap, 2rem)"
+      >
         <Link
           colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
           isExternal
           title="Link to application homepage"
           href={appLink}
         >
-          {compactMonochromeLogos ? (
-            <BrandHortLightMonoLogo h="1rem" />
-          ) : (
-            <BrandHortLogo h="1rem" />
-          )}
+          {compactLogo ??
+            (compactMonochromeLogos ? (
+              <BrandHortLightMonoLogo h="1rem" />
+            ) : (
+              <BrandHortLogo h="1rem" />
+            ))}
         </Link>
         <Divider
           orientation="vertical"
@@ -53,6 +62,7 @@ export const CompactFooter = ({
         </Link>
       </Stack>
       <Wrap
+        data-footer-links=""
         flex={1}
         shouldWrapChildren
         textStyle="body-2"

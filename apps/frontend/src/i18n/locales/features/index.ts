@@ -26,6 +26,8 @@ export {
   type Workflow,
 } from './admin-form'
 export { type App } from './app'
+export { type BrandLanding } from './brand-landing'
+export { type BrandMagnets } from './brand-magnets'
 export { type Common } from './common'
 export { type LandingPage } from './landing-page'
 export { type LandingPayments } from './landing-payments'
