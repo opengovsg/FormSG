@@ -16,10 +16,11 @@ import { Banner } from '~components/Banner'
 import Link from '~components/Link'
 import { AppGrid } from '~templates/AppGrid'
 
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
 import { useEnv } from '~features/env/queries'
 
 import { LoginImageSvgr } from './components/LoginImageSvgr'
-import { LoginMarks, LoginWordmark } from './LoginMarks'
+import { LoginMarks } from './LoginMarks'
 
 const LoginIllustration = lazy<() => JSX.Element | null>(() =>
   import('./LoginIllustration').catch(() => ({ default: () => null })),
@@ -29,7 +30,7 @@ export type LoginOtpData = {
   email: string
 }
 
-export const BrandLogo = chakra(BrandLogoSvg, {
+const LegacyLogo = chakra(BrandLogoSvg, {
   baseStyle: {
     h: { base: '1.5rem', lg: '2rem' },
   },
@@ -187,13 +188,14 @@ export const LoginPageTemplate: FCC<{ refreshed?: boolean }> = ({
                 <Link
                   as={ReactLink}
                   to={LANDING_ROUTE}
+                  aria-label={t('features.app.publicHeader.logoTitle')}
                   mb={{ base: '0.75rem', lg: '1.5rem' }}
                 >
-                  {refreshed ? (
-                    <LoginWordmark />
-                  ) : (
-                    <BrandLogo title="FormSG logo" />
-                  )}
+                  <BrandLogo
+                    variant="wordmark"
+                    width="8.3rem"
+                    legacy={<LegacyLogo aria-hidden />}
+                  />
                 </Link>
                 <Text textStyle="h4" color="secondary.500">
                   {t('features.login.LoginPage.slogan')}

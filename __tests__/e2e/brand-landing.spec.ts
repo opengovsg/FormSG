@@ -37,7 +37,7 @@ for (const enabled of [true, false]) {
     await expect(
       page
         .getByRole('contentinfo')
-        .getByRole('link', { name: 'Link to application homepage' }),
+        .getByRole('link', { name: 'FormSG home' }),
     ).toHaveAttribute('href', new URL(ROOT_PAGE).origin)
   })
 
@@ -91,10 +91,10 @@ test('refreshed phone sign-in keeps a linked wordmark without artwork', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await serveBrand(page, true)
   await page.goto(LOGIN_PAGE)
-  const mark = page
-    .getByRole('link', { name: 'FormSG', exact: true })
-    .filter({ has: page.getByRole('img', { name: 'FormSG' }) })
+  const mark = page.getByRole('link', { name: 'FormSG home', exact: true })
   await expect(mark).toHaveAttribute('href', '/')
+  await expect(mark.locator('svg')).toBeVisible()
+  await expect(mark.getByRole('img')).toHaveCount(0)
   await expect(page.locator('[data-brand-block]')).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: /log in/i })).toBeFocused()
 })

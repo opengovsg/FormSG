@@ -36,6 +36,7 @@ import IconButton from '~components/IconButton'
 import Link from '~components/Link'
 import { AvatarMenu, AvatarMenuDivider } from '~templates/AvatarMenu/AvatarMenu'
 
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
 import { EmergencyContactModal } from '~features/user/emergency-contact/EmergencyContactModal'
 import { useUser } from '~features/user/queries'
 import { TransferOwnershipModal } from '~features/user/transfer-ownership/TransferOwnershipModal'
@@ -208,10 +209,14 @@ export const AdminNavBar = ({ isMenuOpen }: AdminNavBarProps): JSX.Element => {
     <>
       <AdminNavBar.Container>
         <ReactLink
-          title={t('features.app.adminNavBar.logoTitle')}
+          aria-label={t('features.app.adminNavBar.logoTitle')}
           to={DASHBOARD_ROUTE}
         >
-          {<BrandSmallLogo w="2rem" />}
+          <BrandLogo
+            variant="mark"
+            width="2rem"
+            legacy={<BrandSmallLogo w="2rem" aria-hidden />}
+          />
         </ReactLink>
         <HStack
           textStyle="subhead-1"

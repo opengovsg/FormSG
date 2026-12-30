@@ -5,9 +5,16 @@ import { featureFlags } from 'formsg-shared/constants'
 
 import { render } from '~/test-utils'
 
+import original from '~assets/svgs/brand/brand-hort-colour.svg?raw'
+
+import refreshed from '~features/brand/logos/formsg.svg?raw'
+
 import { EmailMessagePreview, ScanEmailPreview } from './ScanEmailPreview'
 
 const flags = vi.hoisted(() => new Map<string, boolean>())
+vi.mock('~features/brand/useBrandRefresh', () => ({
+  useBrandRefresh: () => flags.get(featureFlags.brandRefresh) ?? false,
+}))
 vi.mock('@growthbook/growthbook-react', () => ({
   useFeatureIsOn: (key: string) => flags.get(key) ?? true,
 }))
@@ -29,6 +36,21 @@ const email = () => {
     'text/html',
   )
 }
+
+it.each([false, true])(
+  'embeds the selected logo without external images (refresh %s)',
+  (enabled) => {
+    flags.set(featureFlags.brandRefresh, enabled)
+    render(<EmailMessagePreview kind="payment" formTitle="Workshop" />)
+    const doc = email()
+    const logo = within(doc.body).getByAltText('FormSG')
+    expect(logo.getAttribute('src')).toBe(
+      'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(enabled ? refreshed : original),
+    )
+    expect(doc.head.innerHTML).toContain('img-src data:;')
+  },
+)
 
 it('renders the envelope above the email document and the selected outcome inside it', () => {
   const props = {

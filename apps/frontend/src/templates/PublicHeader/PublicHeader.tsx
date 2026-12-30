@@ -17,6 +17,8 @@ import { useIsMobile } from '~hooks/useIsMobile'
 import IconButton from '~components/IconButton'
 import Link from '~components/Link'
 
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
+
 type PublicHeaderLinkProps = {
   label: string
   href: string
@@ -94,13 +96,30 @@ export const PublicHeader = ({
   const BrandSmallLogo = bg ? chakra(BrandMarkDarkSvg) : chakra(BrandMarkSvg)
 
   const logoToRender = useBreakpointValue({
-    base: <BrandSmallLogo w="2.5rem" />,
-    sm: <BrandHortLogo w="7.75rem" />,
+    base: (
+      <BrandLogo
+        variant="mark"
+        width="2.5rem"
+        tone={bg ? 'white' : 'colour'}
+        legacy={<BrandSmallLogo w="2.5rem" aria-hidden />}
+      />
+    ),
+    sm: (
+      <BrandLogo
+        variant="wordmark"
+        width="9rem"
+        tone={bg ? 'white' : 'colour'}
+        legacy={<BrandHortLogo w="7.75rem" aria-hidden />}
+      />
+    ),
   })
 
   return (
     <PublicHeader.Container bg={bg} {...containerProps}>
-      <Link title={t('features.app.publicHeader.logoTitle')} href={homeHref}>
+      <Link
+        aria-label={t('features.app.publicHeader.logoTitle')}
+        href={homeHref}
+      >
         {logo ?? logoToRender}
       </Link>
       <HStack

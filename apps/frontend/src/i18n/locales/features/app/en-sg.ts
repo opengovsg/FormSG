@@ -8,13 +8,13 @@ export const enSG: App = {
     formGuide: 'Help',
   },
   publicHeader: {
-    logoTitle: 'Form Logo',
+    logoTitle: 'FormSG home',
   },
   footer: {
     appName: 'Form',
   },
   adminNavBar: {
-    logoTitle: 'Form Logo',
+    logoTitle: 'FormSG dashboard',
     whatsNew: "What's new",
     linkLabel: {
       featureRequest: 'Feature request',

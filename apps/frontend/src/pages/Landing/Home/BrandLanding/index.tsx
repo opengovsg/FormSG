@@ -10,7 +10,7 @@ import { AppPublicHeader } from '~/app/AppPublicHeader'
 
 import { LANDING_ROUTE } from '~constants/routes'
 
-import Wordmark from '~features/brand/logos/formsg.svg?react'
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
 
 import { CallToAction } from './CallToAction'
 import { Hero } from './Hero'
@@ -40,11 +40,7 @@ const BrandLanding = () => {
         homeHref={LANDING_ROUTE}
         guideLabel={t('guideLabel')}
         logo={
-          <Wordmark
-            role="img"
-            aria-label={t('home')}
-            style={{ width: 'clamp(6.5rem, 12vw, 9rem)', height: 'auto' }}
-          />
+          <BrandLogo variant="wordmark" width="clamp(6.5rem, 12vw, 9rem)" />
         }
         wrapActions
         containerProps={{

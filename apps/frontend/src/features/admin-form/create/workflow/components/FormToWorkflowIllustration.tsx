@@ -11,6 +11,8 @@ import formSgLogo from '~/assets/svgs/brand/brand-mark-colour.svg'
 
 import { BxsChevronDown } from '~assets/icons/BxsChevronDown'
 
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
+
 const ILLUSTRATED_FORM_TITLE = 'My form'
 
 export const ILLUSTRATION_MAX_W = '25rem'
@@ -52,7 +54,11 @@ const FormCard = (): JSX.Element => (
       borderTop="1px solid"
       borderColor="neutral.300"
     >
-      <Image src={formSgLogo} alt="FormSG" w="2.5rem" h="2.5rem" />
+      <BrandLogo
+        variant="mark"
+        width="2.5rem"
+        legacy={<Image src={formSgLogo} alt="" w="2.5rem" h="2.5rem" />}
+      />
     </Flex>
 
     <Flex

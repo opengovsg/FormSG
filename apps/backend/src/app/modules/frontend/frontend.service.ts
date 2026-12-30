@@ -69,16 +69,32 @@ const serializeForInlineScript = (value: FrontendRuntimeEnv): string =>
 
 // Built per-request because growthbook flag values can vary; the inline script
 // is allowed by CSP via the request-scoped nonce (see CSP_CORE_DIRECTIVES).
-export const getEnvScriptHtml = ({
+export const injectFrontendEnv = ({
+  html,
   growthbook,
   nonce,
 }: {
+  html: string
   growthbook?: GrowthBook
   nonce: string
-}): string =>
-  `<script nonce="${nonce}">window.__ENV__=${serializeForInlineScript(
-    getFrontendRuntimeEnv(growthbook),
-  )}</script>`
+}): string => {
+  const env = getFrontendRuntimeEnv(growthbook)
+  // Vite emits relative paths in production. Select icons and share images in the initial HTML.
+  const page = env.brandRefresh
+    ? html
+        .replace(/\/static\/images\/__OG_IMAGE__/g, '/brand/__OG_IMAGE__')
+        .replace(
+          /href="\.?\/(favicon\.svg|favicon-32x32\.png|favicon-16x16\.png|apple-touch-icon\.png|manifest\.json)"/g,
+          'href="/brand/$1"',
+        )
+    : html
+  return page.replace(
+    '<!-- __ENV_INJECTION__ -->',
+    `<script nonce="${nonce}">window.__ENV__=${serializeForInlineScript(
+      env,
+    )}</script>`,
+  )
+}
 
 export const getClientEnvVars = (): ClientEnvVars => {
   return {

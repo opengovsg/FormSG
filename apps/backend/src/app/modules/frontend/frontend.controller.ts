@@ -9,7 +9,7 @@ import { ControllerHandler } from '../core/core.types'
 import * as FormService from '../form/form.service'
 import { createMetatags } from '../form/public-form/public-form.service'
 
-import { getClientEnvVars, getEnvScriptHtml } from './frontend.service'
+import { getClientEnvVars, injectFrontendEnv } from './frontend.service'
 
 const logger = createLoggerWithLabel(module)
 
@@ -24,14 +24,13 @@ type MetaTags = {
   image: string
 }
 const replaceWithMetaTags = ({
-  envScriptHtml,
+  html,
   tags: { title, description, image },
 }: {
-  envScriptHtml: string
+  html: string
   tags: MetaTags
 }): string => {
-  return reactHtml
-    .replace('<!-- __ENV_INJECTION__ -->', envScriptHtml)
+  return html
     .replace(/(__OG_TITLE__)/g, escape(title))
     .replace(/(__OG_DESCRIPTION__)/g, escape(description))
     .replace(/(__OG_IMAGE__)/g, escape(image))
@@ -50,11 +49,12 @@ const serveFormReact =
       tags = await getPublicFormMetaTags(get(req.params, 'formId') ?? '')
     }
 
-    const envScriptHtml = getEnvScriptHtml({
+    const html = injectFrontendEnv({
+      html: reactHtml,
       growthbook: req.growthbook,
       nonce: String(res.locals.nonce ?? ''),
     })
-    const reactHtmlWithMetaTags = replaceWithMetaTags({ envScriptHtml, tags })
+    const reactHtmlWithMetaTags = replaceWithMetaTags({ html, tags })
 
     return (
       res
