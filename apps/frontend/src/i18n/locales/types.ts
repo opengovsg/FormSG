@@ -8,6 +8,7 @@ import {
   FeatureBanner,
   MultiDropdownItem,
   Pagination,
+  ProgressIndicator,
   SecretKeyVerificationInput,
 } from './components'
 import { ValidationConstants } from './constants'
@@ -114,6 +115,7 @@ interface Translation {
       featureBanner?: FeatureBanner
       multiDropdownItem?: MultiDropdownItem
       pagination?: Pagination
+      progressIndicator?: ProgressIndicator
       secretKeyVerificationInput?: SecretKeyVerificationInput
     }
     constants: {

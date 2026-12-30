@@ -5,6 +5,7 @@ import { enSG as emailSourceInput } from './components/email-source-input'
 import { enSG as featureBanner } from './components/feature-banner'
 import { enSG as multiDropdownItem } from './components/multi-dropdown-item'
 import { enSG as pagination } from './components/pagination'
+import { enSG as progressIndicator } from './components/progress-indicator'
 import { enSG as secretKeyVerificationInput } from './components/secret-key-verification-input'
 import { enSG as validationConstants } from './constants/validation'
 import { enSG as adminForbiddenError } from './features/admin-forbidden-error'
@@ -53,6 +54,7 @@ export const enSG: FallbackTranslation = {
       featureBanner,
       multiDropdownItem,
       pagination,
+      progressIndicator,
       secretKeyVerificationInput,
     },
     constants: {
