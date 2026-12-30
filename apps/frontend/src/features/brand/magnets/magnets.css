@@ -1,0 +1,60 @@
+[data-magnetic-area] [data-magnet] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+  translate: var(--magnet-offset, 0 0);
+}
+[data-magnetic-area] [data-magnet][data-placed] {
+  z-index: 2;
+}
+[data-magnetic-area][data-dragging] {
+  user-select: none;
+  cursor: grabbing;
+}
+[data-magnetic-area] [data-magnet][data-held] {
+  z-index: 3;
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-magnetic-area] [data-magnet] [data-tile] {
+    transition:
+      scale 180ms ease-out,
+      transform-origin 0s 180ms;
+  }
+  [data-magnetic-area] [data-receiving] [data-tile] {
+    scale: 1.1;
+    transition-delay: 0s;
+  }
+  [data-magnetic-area] [data-receiving='above'] [data-tile] {
+    transform-origin: top;
+  }
+  [data-magnetic-area] [data-receiving='below'] [data-tile] {
+    transform-origin: bottom;
+  }
+  [data-magnetic-area] [data-receiving='left of'] [data-tile] {
+    transform-origin: left;
+  }
+  [data-magnetic-area] [data-receiving='right of'] [data-tile] {
+    transform-origin: right;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-magnetic-area]:not([data-dragging]) [data-magnet] {
+    transition: transform 240ms;
+  }
+  [data-magnetic-area][data-mouse]:not([data-dragging]) [data-magnet]:hover {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+}
+
+[data-magnetic-area] .brand-arrange {
+  position: fixed;
+  inset: 1rem auto auto 1rem;
+  z-index: 10;
+}
+[data-magnetic-area] .brand-arrange:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}

@@ -16,9 +16,15 @@ export const CallToAction = () => {
   return (
     <section className="v6b-panel v6b-close">
       <Flex gap="2%" mx="auto" justify="center" mb={7} maxW="16rem">
-        <Block icon="document" size="32%" />
-        <Block icon="pencil" shape="circle" colour="mint" size="32%" />
-        <Block icon="smile" shape="none" size="32%" />
+        <Block magnet="closing-document" icon="document" size="32%" />
+        <Block
+          magnet="closing-pencil"
+          icon="pencil"
+          shape="circle"
+          colour="mint"
+          size="32%"
+        />
+        <Block magnet="closing-smile" icon="smile" shape="none" size="32%" />
       </Flex>
       <h2 data-display="closing">{t('closing.title')}</h2>
       <Button

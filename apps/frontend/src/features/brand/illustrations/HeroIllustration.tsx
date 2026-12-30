@@ -107,6 +107,19 @@ const animateHero = (hero: HTMLDivElement) => {
       460,
       1940,
     )
+    // Hint at pickup once, after the cursor settles.
+    play(
+      hero.querySelector('[data-icon="smile"] svg'),
+      [
+        { transform: 'none', easing: 'ease-in-out' },
+        { transform: 'translate(-14%, -5%) rotate(-6deg)', offset: 0.5 },
+        { transform: 'translateX(1.5%)', offset: 0.84 },
+        { transform: 'none' },
+      ],
+      720,
+      2830,
+      'linear',
+    )
   }
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return
@@ -142,6 +155,8 @@ export const HeroIllustration = ({ description }: { description?: string }) => {
     >
       <Question style={{ display: 'block', width: '100%', height: '100%' }} />
       <div
+        data-form-field=""
+        data-magnet="hero-field"
         style={{
           position: 'absolute',
           left: (95 * 100) / 540 + '%',
@@ -151,12 +166,14 @@ export const HeroIllustration = ({ description }: { description?: string }) => {
         }}
       >
         <Field
+          data-tile=""
           style={{ display: 'block', width: '100%', overflow: 'visible' }}
         />
       </div>
       {tiles.map(({ icon, shape, colour, x, y, size }) => (
         <Block
           key={icon ?? shape}
+          magnet={'hero-' + (icon ?? 'quarter')}
           icon={icon}
           shape={shape}
           colour={colour}

@@ -26,7 +26,7 @@ const examples = [
 type Example = (typeof examples)[number]
 
 const ExampleFields = ({ fields }: { fields: TemplateExample['fields'] }) => (
-  <ScreenFrame as="dl" className="v6b-template-fields">
+  <ScreenFrame data-magnet-protect="" as="dl" className="v6b-template-fields">
     {fields.map(({ label, value }, index) => (
       <Fragment key={index}>
         <dt>
@@ -50,7 +50,12 @@ const TemplateCard = ({
   return (
     <article className="v6b-template">
       <div className="v6b-template-heading">
-        <Block {...illustration} size="56px" />
+        <Block
+          magnet={'template-' + id}
+          magnetLabel={title}
+          {...illustration}
+          size="56px"
+        />
         <h3 data-display="template">{title}</h3>
       </div>
       <ExampleFields fields={fields} />
