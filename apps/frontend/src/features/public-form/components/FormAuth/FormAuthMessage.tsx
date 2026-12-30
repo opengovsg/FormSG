@@ -2,21 +2,29 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Text } from '@chakra-ui/react'
 
 import { FormAuthType } from 'formsg-shared/types/form'
+import { TablesNricUse } from 'formsg-shared/types/tables'
 
 interface FormAuthMessageProps {
   authType: Exclude<FormAuthType, FormAuthType.NIL>
   // Undefined hides the notice (later MRF steps)
   isSubmitterIdCollectionEnabled?: boolean
+  // Undefined when Tables is not given the NRIC
+  tablesNricUse?: TablesNricUse
 }
 
 const SubmitterIdCollectionInfoText = ({
   authType,
   isSubmitterIdCollectionEnabled,
-}: Required<FormAuthMessageProps>): JSX.Element => {
+  tablesNricUse,
+}: FormAuthMessageProps): JSX.Element => {
   const isCorporate = authType === FormAuthType.CP
 
   const keyBase = isSubmitterIdCollectionEnabled ? 'included' : 'notIncluded'
-  const key = isCorporate ? 'corporate' : 'singpass'
+  const key = tablesNricUse
+    ? (`tables.${tablesNricUse}` as const)
+    : isCorporate
+      ? 'corporate'
+      : 'singpass'
 
   return (
     <Text>
@@ -50,6 +58,7 @@ const getSignInText = (
 export const FormAuthMessage = ({
   authType,
   isSubmitterIdCollectionEnabled,
+  tablesNricUse,
 }: FormAuthMessageProps) => {
   const { t } = useTranslation()
   const signInText = getSignInText(authType, t)
@@ -66,6 +75,7 @@ export const FormAuthMessage = ({
         <SubmitterIdCollectionInfoText
           authType={authType}
           isSubmitterIdCollectionEnabled={isSubmitterIdCollectionEnabled}
+          tablesNricUse={tablesNricUse}
         />
       )}
     </Text>

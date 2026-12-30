@@ -265,6 +265,86 @@ describe('answers from Tables in a form', () => {
     expect(tables.received).toHaveLength(0)
   })
 
+  describe('what a respondent is told before they log in', () => {
+    const openLoggedOut = (form: { _id?: unknown }) =>
+      supertest(app).get(`/forms/${form._id}`)
+
+    it.each([FormAuthType.SP, FormAuthType.MyInfo])(
+      'should be only that their NRIC fills in the form, with %s login',
+      async (authType) => {
+        const form = await insertForm({ authType })
+        const before = await openLoggedOut(form)
+        await setUp(form)
+
+        const response = await openLoggedOut(form)
+
+        expect(before.body).not.toHaveProperty('tablesNricUse')
+        expect(response.body).toEqual({ ...before.body, tablesNricUse: 'fill' })
+        expect(tables.received).toHaveLength(0)
+      },
+    )
+
+    it('should be the same when their login is refused', async () => {
+      const form = await insertForm({ isSingleSubmission: true })
+      await setUp(form)
+      logIn(NRIC)
+      jest
+        .spyOn(FormService, 'checkHasSingleSubmissionValidationFailure')
+        .mockReturnValueOnce(okAsync(true))
+
+      const { body } = await open(form)
+
+      expect(body.errorCodes).toHaveLength(1)
+      expect(body.tablesNricUse).toBe('fill')
+    })
+
+    it.each([
+      ['it was removed', { removedBy: OWNER }, {}],
+      [
+        'the person who set it up may only view the form',
+        {},
+        { permissionList: [{ email: EDITOR, write: false }] },
+      ],
+      ['the person who set it up left the form', {}, { permissionList: [] }],
+      ['they act for a company', {}, { authType: FormAuthType.CP }],
+      ['they do not log in', {}, { authType: FormAuthType.NIL }],
+    ])('should be nothing when %s', async (_why, prefill, options) => {
+      const form = await insertForm(options)
+      await setUp(form, prefill)
+
+      const { status, body } = await openLoggedOut(form)
+
+      expect(status).toBe(200)
+      expect(body).not.toHaveProperty('tablesNricUse')
+    })
+
+    it('should be nothing, without a look, when the flag is off', async () => {
+      const form = await insertForm()
+      await setUp(form)
+      isFlagOn = false
+      const read = jest.spyOn(TablesPrefill, 'findById')
+
+      expect((await openLoggedOut(form)).body).not.toHaveProperty(
+        'tablesNricUse',
+      )
+      expect(read).not.toHaveBeenCalled()
+    })
+
+    it('should be that it is not known when it cannot be read', async () => {
+      const form = await insertForm()
+      jest.spyOn(TablesPrefill, 'findById').mockImplementation(() => {
+        // eslint-disable-next-line typesafe/no-throw-sync-func
+        throw new Error('no database')
+      })
+
+      const { status, body } = await openLoggedOut(form)
+
+      expect(status).toBe(200)
+      expect(body.form.title).toBe(lookupExample.form.title)
+      expect(body.tablesNricUse).toBe('unknown')
+    })
+  })
+
   it('should not ask for a respondent who may not answer the form', async () => {
     const form = await insertForm({ isSingleSubmission: true })
     await setUp(form)

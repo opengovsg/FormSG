@@ -275,6 +275,10 @@ const findUsable = async (form: IPopulatedForm) => {
     : undefined
 }
 
+/** Whether a response of this form names whose row it updates. */
+const updatesRows = (form: IPopulatedForm, { isUpdating }: ITablesPrefill) =>
+  !!isUpdating && canUpdateRows(form)
+
 type LookupAnswer = {
   values: Record<string, string | string[]>
   updates?: boolean
@@ -286,15 +290,41 @@ type LookupAnswer = {
  */
 const mayUpdateRow = async (
   form: IPopulatedForm,
-  { isUpdating }: ITablesPrefill,
+  prefill: ITablesPrefill,
   answer?: LookupAnswer,
 ): Promise<boolean> =>
-  !!isUpdating &&
+  updatesRows(form, prefill) &&
   answer?.updates !== false &&
-  canUpdateRows(form) &&
   (await getConnectionState(String(form._id))
     .map(({ connection }) => !!connection)
     .unwrapOr(false))
+
+/**
+ * What to tell a respondent about their NRIC before they log in. Never rejects,
+ * and says nothing about the prefill itself.
+ */
+export const getNricUse = async (
+  form: IPopulatedForm,
+  growthbook?: GrowthBook,
+): Promise<Pick<PublicFormViewDto, 'tablesNricUse'>> => {
+  if (!canPrefill(form, growthbook)) return {}
+  const formId = String(form._id)
+  try {
+    const prefill = await findUsable(form)
+    if (!prefill) return {}
+    if (!updatesRows(form, prefill)) return { tablesNricUse: 'fill' }
+    // Without a connection no response is sent, so none can update a row.
+    const state = await getConnectionState(formId)
+    if (state.isErr()) return { tablesNricUse: 'unknown' }
+    return { tablesNricUse: state.value.connection ? 'update' : 'fill' }
+  } catch (error) {
+    logger.error({
+      message: 'Could not tell what Tables is given an NRIC for',
+      meta: { action: 'getNricUse', formId, ...describeError(error) },
+    })
+    return { tablesNricUse: 'unknown' }
+  }
+}
 
 const lookUp = async (
   form: IPopulatedForm,
@@ -375,11 +405,11 @@ export const findUpdate = async (
   form: IPopulatedForm,
   { nric, filledIn }: TablesSubmitter,
 ): Promise<TablesUpdate | undefined> => {
-  if (!nric || !canUpdateRows(form)) return
+  if (!nric) return
   const formId = String(form._id)
   try {
     const prefill = await findUsable(form)
-    if (!prefill?.isUpdating) return
+    if (!prefill || !updatesRows(form, prefill)) return
     const owner = {
       formId,
       prefillId: prefill.prefillId,

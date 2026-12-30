@@ -1,4 +1,4 @@
-import { TablesOnSubmit } from 'formsg-shared/types/tables'
+import { TablesNricUse, TablesOnSubmit } from 'formsg-shared/types/tables'
 
 import { Fields } from './fields'
 import { Payment } from './payment'
@@ -187,10 +187,12 @@ export interface PublicForm {
         included: {
           singpass: string
           corporate: string
+          tables: Record<TablesNricUse, string>
         }
         notIncluded: {
           singpass: string
           corporate: string
+          tables: Record<TablesNricUse, string>
         }
       }
     }

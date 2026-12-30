@@ -62,6 +62,7 @@ import { TABLES_REFRESH_WAIT_MS } from '../../tables/tables.constants'
 import { refreshDropdowns } from '../../tables/tables.dropdown.refresh'
 import {
   canPrefill,
+  getNricUse,
   prefillFromTables,
 } from '../../tables/tables.prefill.service'
 import {
@@ -152,6 +153,13 @@ export const handleGetPublicForm: ControllerHandler<
     return res.json({ form: publicForm, isIntranetUser })
   }
 
+  /** For everyone who is not logged in, or whose login is refused. */
+  const getLoggedOutView = async (): Promise<PublicFormViewDto> => ({
+    form: publicForm,
+    isIntranetUser,
+    ...(await getNricUse(form, req.growthbook)),
+  })
+
   let spcpSession
   let myInfoFields
 
@@ -175,7 +183,7 @@ export const handleGetPublicForm: ControllerHandler<
             error,
           })
         }
-        return res.json({ form: publicForm, isIntranetUser })
+        return res.json(await getLoggedOutView())
       }
       spcpSession = jwtPayloadResult.value
       break
@@ -198,7 +206,7 @@ export const handleGetPublicForm: ControllerHandler<
             error,
           })
         }
-        return res.json({ form: publicForm, isIntranetUser })
+        return res.json(await getLoggedOutView())
       }
       spcpSession = jwtPayloadResult.value
       break
@@ -230,7 +238,7 @@ export const handleGetPublicForm: ControllerHandler<
             fapiError instanceof MyInfoFapiIncompleteLoginError ||
             fapiError instanceof MyInfoFapiSessionFormMismatchError
           ) {
-            return res.json({ form: publicForm, isIntranetUser })
+            return res.json(await getLoggedOutView())
           }
 
           logger.error({
@@ -239,9 +247,8 @@ export const handleGetPublicForm: ControllerHandler<
             error: fapiError,
           })
           return res.json({
-            form: publicForm,
+            ...(await getLoggedOutView()),
             errorCodes: [ErrorCode.myInfo],
-            isIntranetUser,
           })
         }
 
@@ -254,10 +261,7 @@ export const handleGetPublicForm: ControllerHandler<
           clearMyInfoFapiSessionCookie(res)
         }
         // User is accessing the form before logging in.
-        return res.json({
-          form: publicForm,
-          isIntranetUser,
-        })
+        return res.json(await getLoggedOutView())
       }
 
       spcpSession = { userName: myInfoFields.getUinFin() }
@@ -307,8 +311,7 @@ export const handleGetPublicForm: ControllerHandler<
     res.clearCookie(authCookieName)
 
     return res.json({
-      form: publicForm,
-      isIntranetUser,
+      ...(await getLoggedOutView()),
       errorCodes: [ErrorCode.respondentNotWhitelisted],
     })
   }
@@ -344,8 +347,8 @@ export const handleGetPublicForm: ControllerHandler<
     res.clearCookie(authCookieName)
 
     return res.json({
-      form: publicForm, // do not need to pre-fill even if MyInfo since user is not logged in
-      isIntranetUser,
+      // do not need to pre-fill even if MyInfo since user is not logged in
+      ...(await getLoggedOutView()),
       errorCodes: [ErrorCode.respondentSingleSubmissionValidationFailure],
     })
   }
@@ -396,9 +399,8 @@ export const handleGetPublicForm: ControllerHandler<
         // No need for cookie if data could not be retrieved
         // NOTE: If the user does not have any cookie, clearing the cookie still has the same result
         return res.json({
-          form: publicForm,
+          ...(await getLoggedOutView()),
           errorCodes: [ErrorCode.myInfo],
-          isIntranetUser,
         })
       }
       await BillingService.recordLoginByForm(form)
@@ -417,9 +419,8 @@ export const handleGetPublicForm: ControllerHandler<
           error,
         })
         return res.json({
-          form: publicForm,
+          ...(await getLoggedOutView()),
           errorCodes: [ErrorCode.myInfo],
-          isIntranetUser,
         })
       }
 

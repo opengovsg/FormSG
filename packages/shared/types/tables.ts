@@ -149,6 +149,14 @@ export type TablesDropdownDto = {
  */
 export type TablesPrefilledAnswers = Record<string, string | string[]>
 
+/**
+ * What Tables is given a respondent's NRIC for, once they log in.
+ * - `fill`: to find their row and fill in answers from it
+ * - `update`: the same, and then to update that row with their response
+ * - `unknown`: maybe for any of this, as it could not be read
+ */
+export type TablesNricUse = 'fill' | 'update' | 'unknown'
+
 /** Which questions Tables filled in. Only the server can make or read it. */
 export type TablesPrefillRecord = {
   record: string
