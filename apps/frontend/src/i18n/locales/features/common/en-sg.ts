@@ -27,6 +27,7 @@ export const enSG: Common = {
   },
   save: 'Save',
   saveField: 'Save field',
+  moreSettings: 'More settings',
   create: 'Create',
   charts: 'Charts',
   removeReenter: 'Remove and re-enter',

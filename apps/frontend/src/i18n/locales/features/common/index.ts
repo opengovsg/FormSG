@@ -27,6 +27,7 @@ export interface Common {
   }
   save: string
   saveField: string
+  moreSettings: string
   create: string
   charts: string
   removeReenter: string

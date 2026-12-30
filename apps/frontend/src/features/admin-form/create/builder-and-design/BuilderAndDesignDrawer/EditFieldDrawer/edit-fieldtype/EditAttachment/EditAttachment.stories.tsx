@@ -1,3 +1,4 @@
+import { Flex } from '@chakra-ui/react'
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 import { screen, userEvent } from 'storybook/test'
@@ -149,3 +150,21 @@ RestrictedFileTypes.play = async () => {
   )
   await screen.findByRole('option', { name: 'Document' })
 }
+
+const stickySaveBarFlag = new GrowthBook({
+  features: {
+    [featureFlags.builderStickySaveBar]: { defaultValue: true },
+    [featureFlags.attachmentsRestrictFileTypes]: { defaultValue: true },
+  },
+})
+
+export const MoreSettingsBelow = Template.bind({})
+MoreSettingsBelow.decorators = [
+  (Story) => (
+    <GrowthBookProvider growthbook={stickySaveBarFlag}>
+      <Flex h="38rem" flexDir="column">
+        <Story />
+      </Flex>
+    </GrowthBookProvider>
+  ),
+]
