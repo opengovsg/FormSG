@@ -4,6 +4,7 @@ import {
   BuilderDrawerContainer,
   Calendar,
   DatePicker,
+  DateRangePicker,
   EmailSourceInput,
   FeatureBanner,
   MultiDropdownItem,
@@ -110,6 +111,7 @@ interface Translation {
       builderDrawerContainer?: BuilderDrawerContainer
       calendar?: Calendar
       datePicker?: DatePicker
+      dateRangePicker?: DateRangePicker
       emailSourceInput?: EmailSourceInput
       featureBanner?: FeatureBanner
       multiDropdownItem?: MultiDropdownItem

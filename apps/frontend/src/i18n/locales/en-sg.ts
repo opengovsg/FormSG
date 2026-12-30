@@ -1,6 +1,7 @@
 import { enSG as builderDrawerContainer } from './components/builder-drawer-container'
 import { enSG as calendar } from './components/calendar'
 import { enSG as datePicker } from './components/date-picker'
+import { enSG as dateRangePicker } from './components/date-range-picker'
 import { enSG as emailSourceInput } from './components/email-source-input'
 import { enSG as featureBanner } from './components/feature-banner'
 import { enSG as multiDropdownItem } from './components/multi-dropdown-item'
@@ -49,6 +50,7 @@ export const enSG: FallbackTranslation = {
       builderDrawerContainer,
       calendar,
       datePicker,
+      dateRangePicker,
       emailSourceInput,
       featureBanner,
       multiDropdownItem,

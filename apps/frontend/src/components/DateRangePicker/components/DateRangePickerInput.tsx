@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactInputMask from 'react-input-mask'
 import {
   Flex,
@@ -12,9 +13,11 @@ import {
 import Input from '~components/Input'
 
 import { useDateRangePicker } from '../DateRangePickerContext'
+import { getAnnouncementLocale } from '../helpers'
 
 export const DateRangePickerInput = forwardRef<object, 'input'>(
   (_props, ref) => {
+    const { t, i18n } = useTranslation()
     const {
       startInputRef,
       styles,
@@ -34,16 +37,23 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
 
     const mergedStartInputRef = useMergeRefs(startInputRef, ref)
 
+    const announcementLocale = getAnnouncementLocale(i18n.resolvedLanguage)
+
     const selectedDatesAriaLiveText = useMemo(() => {
       if (!startDate && !endDate) {
-        return 'No date selected'
+        return t('components.dateRangePicker.ariaLive.noDateSelected')
       }
       if (startDate && !endDate) {
-        return `Selected date: ${startDate.toLocaleDateString()}`
+        return t('components.dateRangePicker.ariaLive.selectedDate', {
+          date: startDate.toLocaleDateString(announcementLocale),
+        })
       }
 
-      return `Selected date range: ${startDate?.toLocaleDateString()} to ${endDate?.toLocaleDateString()}`
-    }, [endDate, startDate])
+      return t('components.dateRangePicker.ariaLive.selectedDateRange', {
+        startDate: String(startDate?.toLocaleDateString(announcementLocale)),
+        endDate: String(endDate?.toLocaleDateString(announcementLocale)),
+      })
+    }, [announcementLocale, endDate, startDate, t])
 
     return (
       <Flex
@@ -63,7 +73,9 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
         <Stack direction="row" align="center">
           <Input
             variant="unstyled"
-            aria-label="Start date of range"
+            aria-label={t(
+              'components.dateRangePicker.inputAriaLabel.startDate',
+            )}
             inputMode="numeric" // Nudge Android mobile keyboard to be numeric
             pattern="\d*" // Nudge numeric keyboard on iOS Safari.
             sx={{ ...styles.field, width: '6rem' }}
@@ -83,7 +95,7 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
           <Text color="secondary.400">{labelSeparator}</Text>
           <Input
             variant="unstyled"
-            aria-label="Start date of range"
+            aria-label={t('components.dateRangePicker.inputAriaLabel.endDate')}
             inputMode="numeric" // Nudge Android mobile keyboard to be numeric
             pattern="\d*" // Nudge numeric keyboard on iOS Safari.
             sx={{ ...styles.field, width: '6rem' }}

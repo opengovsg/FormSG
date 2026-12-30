@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CSSObject,
   FormControlProps,
@@ -28,6 +29,7 @@ import { useIsMobile } from '~hooks/useIsMobile'
 import { DateRangeValue } from '~components/Calendar'
 
 import { DateRangePickerProps } from './DateRangePicker'
+import { getAnnouncementLocale } from './helpers'
 
 const toDayKey = (date: Date | null | undefined) =>
   date && isValid(date) ? format(date, 'yyyy-MM-dd') : ''
@@ -106,6 +108,7 @@ const useProvideDateRangePicker = ({
   refocusOnClose = true,
   ...props
 }: DateRangePickerProps): DateRangePickerContextReturn => {
+  const { t, i18n } = useTranslation()
   const initialFocusRef = useRef<HTMLInputElement>(null)
   const startInputRef = useRef<HTMLInputElement>(null)
   const endInputRef = useRef<HTMLInputElement>(null)
@@ -244,21 +247,51 @@ const useProvideDateRangePicker = ({
     [allowManualInput, disclosureProps, onClick],
   )
 
+  const announcementLocale = getAnnouncementLocale(i18n.resolvedLanguage)
+
   const calendarButtonAria = useMemo(() => {
-    let ariaLabel = 'Select from date picker. '
-    if (!startDate && !endDate) return ariaLabel + 'No date range selected.'
-    if (startDate && !endDate) {
-      if (isValid(startDate)) {
-        ariaLabel += `Selected date is ${startDate.toDateString()}.`
-      } else {
-        ariaLabel += 'Selected start date is invalid.'
+    // toDateString() is always English, so other languages format by locale.
+    const formatDate = (date: Date) =>
+      announcementLocale
+        ? date.toLocaleDateString(announcementLocale, {
+            weekday: 'short',
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })
+        : date.toDateString()
+
+    const describeSelection = () => {
+      if (!startDate && !endDate) {
+        return t(
+          'components.dateRangePicker.calendarButtonAriaLabel.noDateSelected',
+        )
+      }
+      if (startDate && !endDate) {
+        if (isValid(startDate)) {
+          return t(
+            'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDate',
+            {
+              date: formatDate(startDate),
+            },
+          )
+        }
+        return t(
+          'components.dateRangePicker.calendarButtonAriaLabel.withInvalidStartDate',
+        )
       }
       // Both date range exists
-    } else {
-      ariaLabel += `Selected date range is ${startDate?.toDateString()} to ${endDate?.toDateString()}.`
+      return t(
+        'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDateRange',
+        {
+          startDate: String(startDate ? formatDate(startDate) : undefined),
+          endDate: String(endDate ? formatDate(endDate) : undefined),
+        },
+      )
     }
-    return ariaLabel
-  }, [endDate, startDate])
+
+    return `${t('components.dateRangePicker.calendarButtonAriaLabel.prefix')} ${describeSelection()}`
+  }, [announcementLocale, endDate, startDate, t])
 
   const handleStartDateChange: ChangeEventHandler<HTMLInputElement> = (
     event,
