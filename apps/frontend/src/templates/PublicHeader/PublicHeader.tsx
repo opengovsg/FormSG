@@ -26,6 +26,10 @@ type PublicHeaderLinkProps = {
 }
 
 export interface PublicHeaderProps {
+  logo?: React.ReactNode
+  homeHref?: string
+  wrapActions?: boolean
+  containerProps?: FlexProps
   /** Header links to display, if provided. */
   publicHeaderLinks?: PublicHeaderLinkProps[]
   /** Call to action element to render, if any. */
@@ -79,6 +83,10 @@ const PublicHeaderLink = ({
 export const PublicHeader = ({
   publicHeaderLinks,
   ctaElement: ctaButton,
+  logo,
+  homeHref = 'https://form.gov.sg/',
+  containerProps,
+  wrapActions,
   bg,
 }: PublicHeaderProps): JSX.Element => {
   const { t } = useTranslation()
@@ -91,16 +99,19 @@ export const PublicHeader = ({
   })
 
   return (
-    <PublicHeader.Container bg={bg}>
-      <Link
-        title={t('features.app.publicHeader.logoTitle')}
-        href="https://form.gov.sg/"
-      >
-        {logoToRender}
+    <PublicHeader.Container bg={bg} {...containerProps}>
+      <Link title={t('features.app.publicHeader.logoTitle')} href={homeHref}>
+        {logo ?? logoToRender}
       </Link>
       <HStack
         textStyle="subhead-1"
-        spacing={{ base: '1rem', md: '2rem', xl: '2.5rem' }}
+        spacing={
+          wrapActions
+            ? 'clamp(8px, 3vw, 40px)'
+            : { base: '1rem', md: '2rem', xl: '2.5rem' }
+        }
+        flexWrap={wrapActions ? 'wrap' : undefined}
+        maxW={wrapActions ? '100%' : undefined}
       >
         {publicHeaderLinks?.map((link, index) => (
           <PublicHeaderLink key={index} bg={bg} {...link} />

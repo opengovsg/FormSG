@@ -42,7 +42,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-login',
-      testMatch: /login\.spec\.ts$/,
+      testMatch: /(?:login|brand-landing)\.spec\.ts$/,
       use: {
         ...devices['Desktop Chrome'],
       },
@@ -56,7 +56,7 @@ export default defineConfig({
     },
     {
       name: 'firefox-login',
-      testMatch: /login\.spec\.ts$/,
+      testMatch: /(?:login|brand-landing)\.spec\.ts$/,
       use: {
         ...devices['Desktop Firefox'],
       },
