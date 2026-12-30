@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
 
 import {
@@ -22,6 +23,7 @@ import {
 import { userKeys } from './queries'
 
 export const useUserMutations = () => {
+  const { t } = useTranslation('translation', { keyPrefix: 'features.user' })
   const queryClient = useQueryClient()
   const toast = useToast({ status: 'success', isClosable: true })
   const failureToast = useToast({ status: 'danger', isClosable: true })
@@ -40,7 +42,7 @@ export const useUserMutations = () => {
     onSuccess: (data) => {
       queryClient.setQueryData(userKeys.base, data)
       toast({
-        description: 'Emergency contact added.',
+        description: t('emergencyContact.toast.added'),
       })
     },
   })
@@ -60,12 +62,14 @@ export const useUserMutations = () => {
     {
       onSuccess: (_data, { email }) => {
         toast({
-          description: `If ${email} has logged in to FormSG before, all your forms are now transferred to them.`,
+          description: t('transferOwnership.toast.success', { email }),
         })
       },
       onError: (error: ApiError) => {
         failureToast({
-          description: `${error.message}: Please try again.`,
+          description: t('transferOwnership.toast.error', {
+            message: error.message,
+          }),
         })
       },
     },

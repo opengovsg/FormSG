@@ -2,6 +2,11 @@ import { TransferOwnership } from '.'
 
 export const enSG: TransferOwnership = {
   header: 'Transfer all forms',
+  toast: {
+    success:
+      'If {email} has logged in to FormSG before, all your forms are now transferred to them.',
+    error: '{message}: Please try again.',
+  },
   form: {
     label: 'Transfer ownership of all forms',
     description:
