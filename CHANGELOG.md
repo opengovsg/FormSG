@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.112.0](https://github.com/opengovsg/formsg/compare/v9.111.0...v9.112.0) (2026-12-30)
+
+
+### Features
+
+* **i18n:** extract text from Address, Attachment, Image and phone number inputs (#10976) ([#10976](https://github.com/opengovsg/formsg/commit/ab3009108e44a631289ec629356afe8d77b06b29))
+* **i18n:** extract text from email and mobile verification (#10975) ([#10975](https://github.com/opengovsg/formsg/commit/89faeb95132bf5c46289dbaba9a1277f48b36f86))
+* **i18n:** extract text from FeatureBanner (#10973) ([#10973](https://github.com/opengovsg/formsg/commit/773a4ce9956c78da4e33eb9fefe2314b04a19717))
+* **i18n:** extract text from Radio, Checkbox, Yes/No and Rating fields (#10978) ([#10978](https://github.com/opengovsg/formsg/commit/1f967111b3e1534f343e813c7bdd3e445a6527fd))
+* **i18n:** extract text from Signature and Children fields (#10977) ([#10977](https://github.com/opengovsg/formsg/commit/8665b83418e0c71296d56d805f292672b7358281))
+* **i18n:** extract text from the Cloudflare security check (#10974) ([#10974](https://github.com/opengovsg/formsg/commit/25ad7165715027be001ecbeb9f932765bd749168))
+* **submission:** throttle failed requests on public submission routes (#10995) ([#10995](https://github.com/opengovsg/formsg/commit/ad988c67da937d629300e76a58df3e51cd405344))
+
+
+### CI
+
+* skip automatic Render previews for PRs without app changes (#10987) ([#10987](https://github.com/opengovsg/formsg/commit/7991512160a159e0a634a1de6150e1acc1167046))
+
+
+### Tests
+
+* **backend:** check submission and mail output at delivery boundaries (#11002) ([#11002](https://github.com/opengovsg/formsg/commit/c3e5d0d449ddcf7229f1d9eef89977e4506a143b))
+* **backend:** prune duplicate form and field validation cases (#11001) ([#11001](https://github.com/opengovsg/formsg/commit/4bad5f3280589d55ba68b18d1079e06b4d1f2885))
+* **backend:** verify Helmet headers on real Express responses (#11003) ([#11003](https://github.com/opengovsg/formsg/commit/2c62f31320fc454a43373d34e096e1eee1575185))
+* **frontend:** prune repeated form creation and workflow cases (#11005) ([#11005](https://github.com/opengovsg/formsg/commit/27defda3b86e7417b05e5c752733877a7866e315))
+* **frontend:** verify CSV output and response controls through public behavior (#11004) ([#11004](https://github.com/opengovsg/formsg/commit/4d1f59a3e88ee2f2d19fa2da0e89dc2bd868cac3))
+* **shared:** check response value rules once per input shape (#10998) ([#10998](https://github.com/opengovsg/formsg/commit/58fc3df1b6007a32166365fa812dcba358243d09))
+* **spcp:** exercise shared OIDC behavior once across login providers (#11000) ([#11000](https://github.com/opengovsg/formsg/commit/2b3d15237d726ea0bfc85058c06231ab30888358))
+
 ## [9.111.0](https://github.com/opengovsg/formsg/compare/v9.110.0...v9.111.0) (2026-12-29)
 
 
