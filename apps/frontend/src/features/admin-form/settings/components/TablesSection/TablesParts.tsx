@@ -23,13 +23,7 @@ export const TablesPart = forwardRef<
       aria-labelledby={id}
       _focus={{ outline: 'none' }}
     >
-      <Text
-        as="h3"
-        id={id}
-        textStyle="subhead-1"
-        color="secondary.700"
-        mb="0.75rem"
-      >
+      <Text as="h3" id={id} textStyle="h4" color="secondary.700" mb="1.5rem">
         {title}
       </Text>
       {children}
