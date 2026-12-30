@@ -1,7 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { chakra, Divider, Flex, Link, Stack, Wrap } from '@chakra-ui/react'
 
 import BrandHortSvg from '~assets/svgs/brand/brand-hort-colour.svg?react'
 import BrandHortLightMonoSvg from '~assets/svgs/brand/brand-hort-lightmono.svg?react'
+
+import { BrandLogo } from '~features/brand/logos/BrandLogo'
 
 import { FooterContainerProps, FooterVariantProps } from './common/types'
 
@@ -23,6 +26,7 @@ export const CompactFooter = ({
   appLink,
   containerProps,
 }: CompactedFooterProps): JSX.Element => {
+  const { t } = useTranslation()
   return (
     <CompactFooter.Container {...containerProps}>
       {compactLogos ?? (
@@ -30,14 +34,21 @@ export const CompactFooter = ({
           <Link
             colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
             isExternal
-            title="Link to application homepage"
+            aria-label={t('features.app.publicHeader.logoTitle')}
             href={appLink}
           >
-            {compactMonochromeLogos ? (
-              <BrandHortLightMonoLogo h="1rem" />
-            ) : (
-              <BrandHortLogo h="1rem" />
-            )}
+            <BrandLogo
+              variant="wordmark"
+              width="6.22rem"
+              tone={compactMonochromeLogos ? 'white' : 'colour'}
+              legacy={
+                compactMonochromeLogos ? (
+                  <BrandHortLightMonoLogo h="1rem" aria-hidden />
+                ) : (
+                  <BrandHortLogo h="1rem" aria-hidden />
+                )
+              }
+            />
           </Link>
           <Divider
             orientation="vertical"

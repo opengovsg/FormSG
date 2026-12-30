@@ -37,7 +37,7 @@ for (const enabled of [true, false]) {
     await expect(
       page
         .getByRole('contentinfo')
-        .getByRole('link', { name: 'Link to application homepage' }),
+        .getByRole('link', { name: 'FormSG home' }),
     ).toHaveAttribute('href', new URL(ROOT_PAGE).origin)
   })
 

@@ -14,6 +14,9 @@ import { useToast } from '~hooks/useToast'
 import IconButton from '~components/IconButton'
 import Tooltip from '~components/Tooltip'
 
+import refreshedLogo from '~features/brand/logos/formsg.svg?raw'
+import { useLogoSource } from '~features/brand/logos/useLogoSource'
+
 import {
   EmailTemplate,
   WorkflowOutcome,
@@ -23,8 +26,6 @@ import type { EmailMessageProps } from '../../preview/emailPreviewCatalog'
 import { ScanEmailPreviewLegacy } from './ScanEmailPreviewLegacy'
 
 const responseId = '6b0e348488d90db0b7ac658e'
-const previewLogo =
-  'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(formLogo)
 const timestamp = 'Thu, 03 Dec 2026 10:00:00 AM'
 const exampleAnswers = [
   { question: 'Example question', answer: 'Example answer' },
@@ -107,6 +108,7 @@ export function EmailMessagePreview({
     previewSubject = 'formsg-auto: ' + formTitle + ' (#' + responseId + ')'
   }
 
+  const logo = useLogoSource(formLogo, refreshedLogo)
   const documentHtml = useMemo(() => {
     const markup = branded ? (
       <EmailTemplate
@@ -171,8 +173,11 @@ export function EmailMessagePreview({
     doc.head.prepend(policy)
     doc.querySelectorAll('a').forEach((link) => link.removeAttribute('href'))
     doc
-      .querySelectorAll('img')
-      .forEach((img) => img.setAttribute('src', previewLogo))
+      .querySelector('img[alt="FormSG"]')
+      ?.setAttribute(
+        'src',
+        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logo),
+      )
     // Keep the template's original body spacing inside the message.
     const message = doc.createElement('main')
     message.style.margin = doc.body.style.margin || '8px'
@@ -184,6 +189,7 @@ export function EmailMessagePreview({
     doc.body.append(message)
     return '<!doctype html>' + doc.documentElement.outerHTML
   }, [
+    logo,
     branded,
     confirmation,
     content,

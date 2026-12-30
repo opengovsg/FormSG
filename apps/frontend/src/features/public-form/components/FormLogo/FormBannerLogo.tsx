@@ -17,6 +17,7 @@ import { FormColorTheme } from 'formsg-shared/types'
 import { FormLogoutButton } from './FormLogoutButton'
 
 export interface FormBannerLogoProps {
+  isRefreshedLogo?: boolean
   hasLogo: boolean
   logoImgSrc?: string
   logoImgAlt?: string
@@ -49,6 +50,7 @@ export const InvalidLogo = ({ message }: { message: string }): JSX.Element => {
 }
 
 export const FormBannerLogo = ({
+  isRefreshedLogo,
   hasLogo,
   logoImgSrc,
   logoImgAlt,
@@ -71,13 +73,16 @@ export const FormBannerLogo = ({
     if (!logoImgSrc && fallbackType !== 'loading') {
       return <InvalidLogo message="Image not provided" />
     }
+    if (isRefreshedLogo && fallbackType !== 'loaded') {
+      return <Text lineHeight="1.25rem">FormSG</Text>
+    }
     if (fallbackType === 'error') {
       return <InvalidLogo message="Image not found" />
     }
     if (fallbackType !== 'loaded') {
       return <Skeleton h="4rem" w="4rem" />
     }
-  }, [fallbackType, logoImgSrc])
+  }, [fallbackType, logoImgSrc, isRefreshedLogo])
 
   if (!hasLogo && !isLoading) return null
 
@@ -85,13 +90,18 @@ export const FormBannerLogo = ({
     <Grid p="1rem" bg="white" gridTemplateColumns="1fr auto 1fr">
       <Spacer />
       <Flex alignItems={'center'} justifyContent="center" px={4}>
-        <Flex maxW="57rem">
+        <Flex
+          maxW="57rem"
+          w={isRefreshedLogo ? '6.91rem' : undefined}
+          justify="center"
+        >
           <Image
             fallback={fallback}
             onLoad={() => setFallbackType('loaded')}
             onError={() => setFallbackType('error')}
             src={logoImgSrc}
             alt={logoImgAlt}
+            h={isRefreshedLogo ? '1.25rem' : undefined}
             minH="1.25rem"
             maxH="4rem"
           />
