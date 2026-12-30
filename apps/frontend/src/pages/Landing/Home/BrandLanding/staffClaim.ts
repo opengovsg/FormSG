@@ -12,3 +12,10 @@ const currency = new Intl.NumberFormat('en-SG', {
   currency: 'SGD',
 })
 export const formatAmount = (value: number) => currency.format(value)
+export type Claim = {
+  id: string
+  name: string
+  firstName: string
+  email: string
+  amount: number
+}

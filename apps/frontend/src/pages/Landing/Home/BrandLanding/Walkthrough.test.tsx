@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { Walkthrough } from './Walkthrough'
 
 describe('Staff claim walkthrough', () => {
-  it('keeps the three steps in reading order with no simulated tab stops', () => {
+  it('keeps the three steps in reading order without editable inputs', () => {
     render(<Walkthrough />)
     expect(
       screen.getByRole('region', {
@@ -16,20 +16,26 @@ describe('Staff claim walkthrough', () => {
     expect(headings[1]).toHaveAccessibleName('Collect responses')
     expect(headings[2]).toHaveAccessibleName('Route submissions for approval')
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
-
-  it('describes the same claim in the responses and approval screens', () => {
+  it('previews a selected field', () => {
     render(<Walkthrough />)
-    expect(screen.getByRole('img', { name: /Email selected/ })).toBeVisible()
-    expect(
-      screen.getByRole('img', {
-        name: /Sam Example’s claim #212 for \$32.50 is selected/,
-      }),
-    ).toBeVisible()
-    expect(
-      screen.getByRole('img', { name: /Sam submits claim #212 for \$32.50/ }),
-    ).toBeVisible()
+    const date = screen.getByRole('button', { name: 'Date' })
+    fireEvent.click(date)
+    expect(date).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByText('Date')).toHaveLength(2)
+  })
+  it('shows the selected claim and resets its approval progress', () => {
+    render(<Walkthrough />)
     expect(screen.getByText('Sam submits a claim for $32.50.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /Submitted/ }))
+    expect(
+      screen.getByRole('button', { name: /Finance notified/ }),
+    ).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: /Alex Tan/ }))
+    expect(screen.getByText('Staff claim #213')).toBeVisible()
+    expect(screen.getByText('Alex submits a claim for $18.00.')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: /Finance notified/ }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 })

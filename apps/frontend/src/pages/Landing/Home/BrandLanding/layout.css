@@ -144,3 +144,8 @@
     width: 3.5rem;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-brand-landing] #how-it-works:target) {
+    scroll-behavior: smooth;
+  }
+}
