@@ -79,12 +79,14 @@ export const injectFrontendEnv = ({
   nonce: string
 }): string => {
   const env = getFrontendRuntimeEnv(growthbook)
-  // Vite emits relative paths in production. Select icons before the browser loads them.
+  // Vite emits relative paths in production. Select icons and share images in the initial HTML.
   const page = env.brandRefresh
-    ? html.replace(
-        /href="\.?\/(favicon\.svg|favicon-32x32\.png|favicon-16x16\.png|apple-touch-icon\.png|manifest\.json)"/g,
-        'href="/brand/$1"',
-      )
+    ? html
+        .replace(/\/static\/images\/__OG_IMAGE__/g, '/brand/__OG_IMAGE__')
+        .replace(
+          /href="\.?\/(favicon\.svg|favicon-32x32\.png|favicon-16x16\.png|apple-touch-icon\.png|manifest\.json)"/g,
+          'href="/brand/$1"',
+        )
     : html
   return page.replace(
     '<!-- __ENV_INJECTION__ -->',
