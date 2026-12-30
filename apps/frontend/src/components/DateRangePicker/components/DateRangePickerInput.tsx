@@ -13,10 +13,11 @@ import {
 import Input from '~components/Input'
 
 import { useDateRangePicker } from '../DateRangePickerContext'
+import { getAnnouncementLocale } from '../helpers'
 
 export const DateRangePickerInput = forwardRef<object, 'input'>(
   (_props, ref) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const {
       startInputRef,
       styles,
@@ -36,21 +37,23 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
 
     const mergedStartInputRef = useMergeRefs(startInputRef, ref)
 
+    const announcementLocale = getAnnouncementLocale(i18n.resolvedLanguage)
+
     const selectedDatesAriaLiveText = useMemo(() => {
       if (!startDate && !endDate) {
         return t('components.dateRangePicker.ariaLive.noDateSelected')
       }
       if (startDate && !endDate) {
         return t('components.dateRangePicker.ariaLive.selectedDate', {
-          date: startDate.toLocaleDateString(),
+          date: startDate.toLocaleDateString(announcementLocale),
         })
       }
 
       return t('components.dateRangePicker.ariaLive.selectedDateRange', {
-        startDate: String(startDate?.toLocaleDateString()),
-        endDate: String(endDate?.toLocaleDateString()),
+        startDate: String(startDate?.toLocaleDateString(announcementLocale)),
+        endDate: String(endDate?.toLocaleDateString(announcementLocale)),
       })
-    }, [endDate, startDate, t])
+    }, [announcementLocale, endDate, startDate, t])
 
     return (
       <Flex

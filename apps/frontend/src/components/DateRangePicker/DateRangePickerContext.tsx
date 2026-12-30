@@ -29,6 +29,7 @@ import { useIsMobile } from '~hooks/useIsMobile'
 import { DateRangeValue } from '~components/Calendar'
 
 import { DateRangePickerProps } from './DateRangePicker'
+import { getAnnouncementLocale } from './helpers'
 
 const toDayKey = (date: Date | null | undefined) =>
   date && isValid(date) ? format(date, 'yyyy-MM-dd') : ''
@@ -107,7 +108,7 @@ const useProvideDateRangePicker = ({
   refocusOnClose = true,
   ...props
 }: DateRangePickerProps): DateRangePickerContextReturn => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const initialFocusRef = useRef<HTMLInputElement>(null)
   const startInputRef = useRef<HTMLInputElement>(null)
   const endInputRef = useRef<HTMLInputElement>(null)
@@ -246,7 +247,20 @@ const useProvideDateRangePicker = ({
     [allowManualInput, disclosureProps, onClick],
   )
 
+  const announcementLocale = getAnnouncementLocale(i18n.resolvedLanguage)
+
   const calendarButtonAria = useMemo(() => {
+    // toDateString() is always English, so other languages format by locale.
+    const formatDate = (date: Date) =>
+      announcementLocale
+        ? date.toLocaleDateString(announcementLocale, {
+            weekday: 'short',
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })
+        : date.toDateString()
+
     if (!startDate && !endDate) {
       return t(
         'components.dateRangePicker.calendarButtonAriaLabel.noDateSelected',
@@ -256,7 +270,7 @@ const useProvideDateRangePicker = ({
       if (isValid(startDate)) {
         return t(
           'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDate',
-          { date: startDate.toDateString() },
+          { date: formatDate(startDate) },
         )
       }
       return t(
@@ -267,11 +281,11 @@ const useProvideDateRangePicker = ({
     return t(
       'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDateRange',
       {
-        startDate: String(startDate?.toDateString()),
-        endDate: String(endDate?.toDateString()),
+        startDate: String(startDate ? formatDate(startDate) : undefined),
+        endDate: String(endDate ? formatDate(endDate) : undefined),
       },
     )
-  }, [endDate, startDate, t])
+  }, [announcementLocale, endDate, startDate, t])
 
   const handleStartDateChange: ChangeEventHandler<HTMLInputElement> = (
     event,

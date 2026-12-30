@@ -1,6 +1,7 @@
 import { format, isValid } from 'date-fns'
 
 import { DateString } from 'formsg-shared/types'
+import { Language } from 'formsg-shared/types/form/form'
 
 import { DateRangeValue } from '~components/Calendar'
 
@@ -31,3 +32,10 @@ export const datePickerValueToDateString = (range: DateRangeValue) => {
   }
   return result
 }
+
+/**
+ * Locale to format announced dates with. Undefined for English, so that
+ * English dates keep the browser's default format.
+ */
+export const getAnnouncementLocale = (language: string | undefined) =>
+  language === Language.ENGLISH ? undefined : language
