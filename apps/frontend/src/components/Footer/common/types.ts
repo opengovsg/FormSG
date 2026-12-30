@@ -51,4 +51,6 @@ export interface FooterProps extends SetOptional<
    * Whether logos are monochrome in `compact` variant.
    */
   compactMonochromeLogos?: boolean
+  /** Replace the pair of linked logos in the compact footer. */
+  compactLogos?: React.ReactNode
 }

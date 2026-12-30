@@ -27,8 +27,18 @@ for (const enabled of [true, false]) {
   test(`cold direct login is usable (${enabled})`, async ({ page }) => {
     await serveBrand(page, enabled)
     await page.goto(LOGIN_PAGE)
-    await expect(page.getByRole('textbox', { name: /log in/i })).toBeVisible()
+    const email = page.getByRole('textbox', { name: /log in/i })
+    await expect(email).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(
+      page.getByRole('button', { name: 'Log in', exact: true }),
+    ).toBeFocused()
     await expect(page.locator('[data-brand-landing]')).toHaveCount(0)
+    await expect(
+      page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Link to application homepage' }),
+    ).toHaveAttribute('href', new URL(ROOT_PAGE).origin)
   })
 
   test(`cold landing and sign-in follow the server choice (${enabled})`, async ({
@@ -59,7 +69,9 @@ test('reduced motion exposes a single static agency list', async ({ page }) => {
   ).toHaveCount(0)
 })
 
-test('keyboard walkthrough and unverified template fallback', async ({ page }) => {
+test('keyboard walkthrough and unverified template fallback', async ({
+  page,
+}) => {
   await serveBrand(page, true)
   await page.goto(ROOT_PAGE)
   const tour = page.getByRole('link', { name: /See how it works/ })
@@ -71,4 +83,18 @@ test('keyboard walkthrough and unverified template fallback', async ({ page }) =
   await expect(templates.getByText(/Explore examples/)).toBeVisible()
   await expect(templates.getByRole('link')).toHaveCount(0)
   await expect(templates.getByRole('button')).toHaveCount(0)
+})
+
+test('refreshed phone sign-in keeps a linked wordmark without artwork', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await serveBrand(page, true)
+  await page.goto(LOGIN_PAGE)
+  const mark = page
+    .getByRole('link', { name: 'FormSG', exact: true })
+    .filter({ has: page.getByRole('img', { name: 'FormSG' }) })
+  await expect(mark).toHaveAttribute('href', '/')
+  await expect(page.locator('[data-brand-block]')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: /log in/i })).toBeFocused()
 })

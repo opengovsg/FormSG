@@ -10,6 +10,7 @@ const BrandHortLightMonoLogo = chakra(BrandHortLightMonoSvg)
 
 interface CompactedFooterProps extends FooterVariantProps {
   compactMonochromeLogos?: boolean
+  compactLogos?: React.ReactNode
 }
 
 /** Desktop only compact footer variant */
@@ -18,40 +19,43 @@ export const CompactFooter = ({
   textColorScheme,
   footerLinks,
   compactMonochromeLogos,
+  compactLogos,
   appLink,
   containerProps,
 }: CompactedFooterProps): JSX.Element => {
   return (
     <CompactFooter.Container {...containerProps}>
-      <Stack direction="row" h="2.25rem" align="center" spacing="2rem">
-        <Link
-          colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
-          isExternal
-          title="Link to application homepage"
-          href={appLink}
-        >
-          {compactMonochromeLogos ? (
-            <BrandHortLightMonoLogo h="1rem" />
-          ) : (
-            <BrandHortLogo h="1rem" />
-          )}
-        </Link>
-        <Divider
-          orientation="vertical"
-          color={compactMonochromeLogos ? 'neutral.300' : undefined}
-        />
-        <Link
-          isExternal
-          title={footerIconLink.label}
-          colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
-          href={footerIconLink.href}
-        >
-          <footerIconLink.Icon
-            fill={compactMonochromeLogos ? 'white' : undefined}
-            height="1.5rem"
+      {compactLogos ?? (
+        <Stack direction="row" h="2.25rem" align="center" spacing="2rem">
+          <Link
+            colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
+            isExternal
+            title="Link to application homepage"
+            href={appLink}
+          >
+            {compactMonochromeLogos ? (
+              <BrandHortLightMonoLogo h="1rem" />
+            ) : (
+              <BrandHortLogo h="1rem" />
+            )}
+          </Link>
+          <Divider
+            orientation="vertical"
+            color={compactMonochromeLogos ? 'neutral.300' : undefined}
           />
-        </Link>
-      </Stack>
+          <Link
+            isExternal
+            title={footerIconLink.label}
+            colorScheme={compactMonochromeLogos ? 'white' : textColorScheme}
+            href={footerIconLink.href}
+          >
+            <footerIconLink.Icon
+              fill={compactMonochromeLogos ? 'white' : undefined}
+              height="1.5rem"
+            />
+          </Link>
+        </Stack>
+      )}
       <Wrap
         flex={1}
         shouldWrapChildren
