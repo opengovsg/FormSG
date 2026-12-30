@@ -34,9 +34,9 @@ export const enSG: Toasts = {
       'Something went wrong when converting the form to storage mode. Please refresh and try again.',
   },
   respondentCopy: {
-    successBefore: 'Respondents will',
-    disabled: 'not ',
-    successAfter: 'be able to receive a copy of their submission',
+    enabled: 'Respondents will be able to receive a copy of their submission',
+    disabled:
+      'Respondents will not be able to receive a copy of their submission',
   },
   form: {
     retrieval: {
@@ -44,9 +44,9 @@ export const enSG: Toasts = {
     },
   },
   statusTracker: {
-    successBefore: 'Respondents will',
-    disabled: 'not ',
-    successAfter:
-      'be able to receive a status tracking link of their submission.',
+    enabled:
+      'Respondents will be able to receive a status tracking link of their submission.',
+    disabled:
+      'Respondents will not be able to receive a status tracking link of their submission.',
   },
 }

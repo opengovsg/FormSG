@@ -17,9 +17,8 @@ export interface Toasts {
   }
   emailModeMigration: Toast
   respondentCopy: {
-    successBefore: string
+    enabled: string
     disabled: string
-    successAfter: string
   }
   form: {
     retrieval: {
@@ -27,8 +26,7 @@ export interface Toasts {
     }
   }
   statusTracker: {
-    successBefore: string
+    enabled: string
     disabled: string
-    successAfter: string
   }
 }
