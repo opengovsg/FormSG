@@ -23,13 +23,7 @@ export const TablesPart = forwardRef<
       aria-labelledby={id}
       _focus={{ outline: 'none' }}
     >
-      <Text
-        as="h3"
-        id={id}
-        textStyle="subhead-1"
-        color="secondary.700"
-        mb="0.75rem"
-      >
+      <Text as="h3" id={id} textStyle="h4" color="secondary.700" mb="1.5rem">
         {title}
       </Text>
       {children}
@@ -75,11 +69,16 @@ export const TablesLoadError = ({
 }) => {
   const { t } = useTranslation()
   return (
-    <Stack spacing="1rem" align="flex-start">
+    <Stack spacing="1rem">
       <InlineMessage variant="error" role="alert">
         <Text>{message}</Text>
       </InlineMessage>
-      <Button variant="outline" isLoading={isLoading} onClick={onRetry}>
+      <Button
+        alignSelf="flex-start"
+        variant="outline"
+        isLoading={isLoading}
+        onClick={onRetry}
+      >
         {t('features.adminForm.settings.webhooks.tables.tryAgain')}
       </Button>
     </Stack>
