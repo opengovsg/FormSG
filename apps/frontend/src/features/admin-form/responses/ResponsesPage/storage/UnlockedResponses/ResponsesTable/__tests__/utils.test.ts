@@ -10,6 +10,8 @@ import {
 } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
+import i18n from '~/i18n/i18n'
+
 import {
   getFieldColumnSources,
   getIsPaymentsForm,
@@ -273,16 +275,19 @@ describe('getResponseCells', () => {
     }) as FormField
 
   it('keys cell text by field, keeping the first response for a field', () => {
-    const cells = getResponseCells([
-      response({}),
-      response({ answer: 'second' }),
-      response({
-        _id: 'b',
-        fieldType: BasicField.Checkbox,
-        answer: undefined,
-        answerArray: ['x', 'y'],
-      }),
-    ])
+    const cells = getResponseCells(
+      [
+        response({}),
+        response({ answer: 'second' }),
+        response({
+          _id: 'b',
+          fieldType: BasicField.Checkbox,
+          answer: undefined,
+          answerArray: ['x', 'y'],
+        }),
+      ],
+      i18n.t,
+    )
 
     expect(cells.get('a')).toBe('first')
     expect(cells.get('b')).toBe('x; y')
@@ -291,10 +296,23 @@ describe('getResponseCells', () => {
   it('builds the cells once per responses array', () => {
     const responses = [response({})]
 
-    expect(getResponseCells(responses)).toBe(getResponseCells(responses))
-    expect(getResponseCells([response({})])).not.toBe(
-      getResponseCells(responses),
+    expect(getResponseCells(responses, i18n.t)).toBe(
+      getResponseCells(responses, i18n.t),
     )
+    expect(getResponseCells([response({})], i18n.t)).not.toBe(
+      getResponseCells(responses, i18n.t),
+    )
+  })
+  it('rebuilds the cells when the translation function changes', () => {
+    const responses = [
+      response({ fieldType: BasicField.Signature, answer: 'draw;' }),
+    ]
+    const otherT = (() => 'translated') as unknown as typeof i18n.t
+
+    expect(getResponseCells(responses, i18n.t).get('a')).toBe(
+      'Signature captured.',
+    )
+    expect(getResponseCells(responses, otherT).get('a')).toBe('translated')
   })
 })
 

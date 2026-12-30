@@ -16,6 +16,7 @@ export const enSG: ResponsesIndividualResponse = {
   statusTrackingLinkLabel: 'View',
   responsesTab: 'Responses',
   activityTab: 'Activity log',
+  signatureImageAlt: 'Signature',
   workflowActions: {
     whoIsNotifiedLabel: 'Who will be notified',
     whoIsNotifiedNone: 'No one will be notified.',

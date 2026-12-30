@@ -453,7 +453,7 @@ export const ResponsesTable = () => {
       accessor: ({ refNo }: ResponseColumnData) => {
         const responses = responsesBySubmissionId?.get(refNo)
         if (!responses) return undefined
-        return getResponseCells(responses).get(formField.id) ?? ''
+        return getResponseCells(responses, t).get(formField.id) ?? ''
       },
       Cell: ({ value }: { value?: string }) => (
         <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
@@ -477,6 +477,7 @@ export const ResponsesTable = () => {
     getFieldColumnLabel,
     isDecrypting,
     responsesBySubmissionId,
+    t,
   ])
 
   const handleRowClick = useCallback(
@@ -591,7 +592,7 @@ export const ResponsesTable = () => {
       const column = prefixColumnsById.get(columnId)
       if (!column) {
         return responses
-          ? (getResponseCells(responses).get(columnId) ?? '')
+          ? (getResponseCells(responses, t).get(columnId) ?? '')
           : undefined
       }
       const value =
@@ -602,7 +603,7 @@ export const ResponsesTable = () => {
             : undefined
       return typeof value === 'string' ? value : undefined
     })
-  }, [prefixColumns, registerRowValueGetter])
+  }, [prefixColumns, registerRowValueGetter, t])
 
   const {
     prepareRow,

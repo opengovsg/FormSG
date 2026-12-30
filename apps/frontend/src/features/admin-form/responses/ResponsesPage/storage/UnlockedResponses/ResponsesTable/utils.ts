@@ -1,4 +1,5 @@
 import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
+import type { TFunction } from 'i18next'
 
 import {
   AdminFormDto,
@@ -109,17 +110,27 @@ export const getFieldColumnSources = ({
   return [...current, ...deleted.values()]
 }
 
-const cellsByResponses = new WeakMap<FormField[], Map<string, string>>()
+// Keyed on `t` too, which changes with the language.
+const cellsByT = new WeakMap<
+  TFunction,
+  WeakMap<FormField[], Map<string, string>>
+>()
 
 export const getResponseCells = (
   responses: FormField[],
+  t: TFunction,
 ): Map<string, string> => {
+  let cellsByResponses = cellsByT.get(t)
+  if (!cellsByResponses) {
+    cellsByResponses = new WeakMap()
+    cellsByT.set(t, cellsByResponses)
+  }
   const cached = cellsByResponses.get(responses)
   if (cached) return cached
   const cells = new Map<string, string>()
   for (const response of responses) {
     if (!cells.has(response._id)) {
-      cells.set(response._id, formatResponseForCell(response))
+      cells.set(response._id, formatResponseForCell(response, { t }))
     }
   }
   cellsByResponses.set(responses, cells)

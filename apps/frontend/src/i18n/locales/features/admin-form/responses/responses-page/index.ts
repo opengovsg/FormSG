@@ -80,6 +80,7 @@ export interface ResponsesResponsesPage {
           view: string
           retry: string
         }
+        signatureCaptured: string
       }
       submissionSearchbarPlaceholder: string
       searchResponsesPlaceholder: string

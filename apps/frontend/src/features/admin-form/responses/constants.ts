@@ -4,8 +4,6 @@ export const MRF_WORKFLOW_STATUS_LABEL = 'Workflow status'
 export const MRF_REMINDERS_LABEL = 'Reminders'
 export const MRF_STATUS_TRACKING_LABEL = 'Status tracking link'
 
-export const SIGNATURE_ADDED_TEXT = 'Signature captured.'
-
 // Reserved pseudo-field ids CsvRecord injects into every CSV record. Listed
 // in canonical column order so the generator can pin them to the front of
 // the export regardless of which record introduced them.
