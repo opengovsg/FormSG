@@ -251,6 +251,17 @@ export const enSG: PublicForm = {
     },
     formFields: {
       prefillWarning: 'Some fields below have been pre-filled.',
+      // "may", because Tables decides only when the response arrives.
+      prefilledFromTables: {
+        add: 'We filled in some answers from your record with this agency. Check them before you submit.',
+        update:
+          'We filled in some answers from your record with this agency. Check them before you submit. Your answers may update that record.',
+      },
+      prefilledFromTablesAndUrl: {
+        add: 'Some fields below have been pre-filled, including answers from your record with this agency. Check them before you submit.',
+        update:
+          'Some fields below have been pre-filled, including answers from your record with this agency. Check them before you submit. Your answers may update that record.',
+      },
     },
     formFieldsContainer: {
       error: 'Something went wrong',

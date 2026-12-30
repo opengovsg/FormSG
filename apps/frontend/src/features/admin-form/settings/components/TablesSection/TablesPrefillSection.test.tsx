@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { TablesConnectionDto, TablesOnSubmit } from 'formsg-shared/types'
 
 import {
+  MOCK_TABLES,
   MOCK_TABLES_CONNECTIONS,
   MOCK_TABLES_PREFILLS,
   MOCK_TABLES_QUESTIONS,
@@ -44,6 +45,17 @@ const withRequests = (
       },
     },
     stories.default,
+  )
+
+/** The tables of a form whose responses go to the one with this ID, if any. */
+const listTables = (connectedId?: string) =>
+  http.get(`${PATH}/options`, () =>
+    HttpResponse.json(
+      MOCK_TABLES.map(({ getsResponses: _, ...table }) => ({
+        ...table,
+        ...(table.id === connectedId && { getsResponses: true }),
+      })),
+    ),
   )
 
 const onSave = (respond: () => Response | undefined = () => undefined) => {
@@ -86,6 +98,40 @@ const read = (section: HTMLElement) =>
     .map((element) => element.textContent)
 
 describe('TablesPrefillSection', () => {
+  it('starts with the table that gets the responses, which can be changed', async () => {
+    const user = userEvent.setup()
+    const { sent, handler } = onSave()
+    const Case = withRequests('NotSetUp', handler)
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+    expect(await dialog.findByText('NRIC')).toBeInTheDocument()
+    expect(dialog.getByText(/shown to whoever logs in/)).toBeInTheDocument()
+    expect(sent).not.toHaveBeenCalled()
+
+    await choose(user, 'Table', 'Team')
+    expect(await dialog.findByText('Volunteers 2026: Team')).toBeInTheDocument()
+    // The list says which one it is.
+    await choose(user, 'Table', "This form's responses go to")
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
+  it('starts with the saved table, even if another gets the responses', async () => {
+    const user = userEvent.setup()
+    const Case = withRequests('SetUp', listTables('team'))
+    render(<Case />)
+
+    const dialog = within(await openSetUp(user, 'Change'))
+    expect(
+      await dialog.findByText('Volunteers 2026: People'),
+    ).toBeInTheDocument()
+  })
+
   it('is set up by keyboard with what the names suggest', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
@@ -93,7 +139,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     expect(
       await dialog.findByText(/shown to whoever logs in with that NRIC/),
     ).toBeInTheDocument()
@@ -164,7 +209,6 @@ describe('TablesPrefillSection', () => {
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
-    await choose(user, 'Table', 'People')
     const add = await dialog.findByRole('radio', { name: /^Add a new row/ })
     const update = dialog.getByRole('radio', { name: /^Update their row/ })
     expect(add).toBeChecked()
@@ -194,20 +238,60 @@ describe('TablesPrefillSection', () => {
     expect(change.queryByRole('radio')).toBeNull()
   })
 
-  it('says why no table can be updated', async () => {
+  it.each<[keyof typeof composed, string, string?]>([
+    [
+      'TakesPayments',
+      'This form takes payments, so its responses are not sent to Tables and cannot update rows.',
+    ],
+    [
+      'OlderSingpassLogin',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose Singpass again in the Singpass settings.',
+      'Singpass settings',
+    ],
+    [
+      // Singpass looks chosen there, so choosing it again does nothing.
+      'OlderSingpassLoginInSteps',
+      'Every response adds a new row, because this form uses an older type of Singpass login. To update rows, choose No login required in the Login settings. Then open those settings again and choose Singpass.',
+      'Login settings',
+    ],
+  ])('says why no table can be updated: %s', async (story, reason, link) => {
     const user = userEvent.setup()
-    render(<composed.OnlyAddsRows />)
-    const dialog = within(await openSetUp(user, 'Change'))
-    expect(
-      await dialog.findByText(/Rows cannot be updated by a form that takes/),
-    ).toBeInTheDocument()
-    expect(dialog.queryByRole('radio')).toBeNull()
+    const Case = composed[story]
+    render(<Case />)
+
+    const expectReason = (part: HTMLElement) => {
+      expect(part).toHaveTextContent(reason)
+      expect(part.textContent?.match(/payments|older type/g)).toHaveLength(1)
+      const links = within(part).queryAllByRole('link')
+      expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+        link
+          ? [[link, '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass']]
+          : [],
+      )
+    }
+    const section = await findSection()
+    await within(section).findByRole('button', { name: 'Change' })
+    expectReason(section)
+    const dialog = await openSetUp(user, 'Change')
+    await within(dialog).findByRole('combobox', { name: /^Column with NRICs/ })
+    expectReason(dialog)
+    expect(within(dialog).queryByRole('radio')).toBeNull()
   })
 
-  it('asks for what is missing and goes there', async () => {
+  it('links to where Singpass login is turned on', async () => {
+    render(<composed.WithoutSingpass />)
+    expect(
+      await screen.findByRole('link', { name: 'Singpass settings' }),
+    ).toHaveAttribute(
+      'href',
+      '/admin/form/61540ece3d4a6e50ac0cc6ff/settings/singpass',
+    )
+  })
+
+  it('asks for a table if none gets the responses, and goes there', async () => {
     const user = userEvent.setup()
     const { sent, handler } = onSave()
-    const Case = withRequests('NotSetUp', handler)
+    const Case = withRequests('NotSetUp', handler, listTables())
     render(<Case />)
 
     const dialog = within(await openSetUp(user))
@@ -374,11 +458,6 @@ describe('TablesPrefillSection', () => {
     [
       'CannotUpdateRows',
       /^Responses no longer update rows/,
-      ['Change', 'Remove'],
-    ],
-    [
-      'OnlyAddsRows',
-      /add new rows and cannot update any, because it takes payments/,
       ['Change', 'Remove'],
     ],
     [
