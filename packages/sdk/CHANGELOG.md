@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.0.3](https://github.com/opengovsg/formsg/compare/sdk-v9.0.2...sdk-v9.0.3) (2026-12-30)
+
+
+### Tests
+
+* **sdk:** keep full adaptor round trips and typed webhook errors (#10999) ([#10999](https://github.com/opengovsg/formsg/commit/f5b044e4eb02b421716454437b44aaf856387b9e))
+
 ## [9.0.2](https://github.com/opengovsg/formsg/compare/sdk-v9.0.1...sdk-v9.0.2) (2026-12-23)
 
 
