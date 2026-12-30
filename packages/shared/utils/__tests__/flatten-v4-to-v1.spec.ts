@@ -1,6 +1,3 @@
-import { readFileSync } from 'fs'
-import { join } from 'path'
-
 import {
   BasicField,
   FormFieldDto,
@@ -115,10 +112,26 @@ describe('exhaustiveness', () => {
     )
   })
 
-  it('routes its default through the `never` check, so a new BasicField member breaks the build', () => {
-    expect(
-      readFileSync(join(__dirname, '..', 'flatten-v4-to-v1.ts'), 'utf8'),
-    ).toContain('return throwUnsupportedFieldType(field)')
+  it('emits an entry for every field type except Statement and Image', () => {
+    const fieldTypes = Object.values(BasicField)
+    const entries = flattenV4ToFormFields({
+      formLogics: [],
+      v4Responses: {},
+      formFields: fieldTypes.map((fieldType) =>
+        shortTextField({
+          fieldType,
+          columns: [{ _id: 'column', title: 'Column' }],
+          childrenSubFields: [MyInfoChildAttributes.ChildName],
+        }),
+      ),
+    })
+
+    expect(entries.map((entry) => entry.fieldType)).toEqual(
+      fieldTypes.filter(
+        (fieldType) =>
+          fieldType !== BasicField.Statement && fieldType !== BasicField.Image,
+      ),
+    )
   })
 })
 

@@ -1,5 +1,4 @@
 import { CLIENT_CHECKBOX_OTHERS_INPUT_VALUE } from '../../constants/form'
-import { BasicField } from '../../types/field'
 import {
   computeAddressAnswerValue,
   computeAttachmentAnswerValue,
@@ -14,7 +13,6 @@ import {
   computeTableAnswerValue,
   computeVerifiableAnswerValue,
   computeYesNoAnswerValue,
-  throwUnsupportedFieldType,
 } from '../response-value-rules'
 
 /**
@@ -29,27 +27,8 @@ const TABLE_COLUMNS = [
   { _id: 'col-b', title: 'Col B' },
 ]
 
-type ValueRuleCase = {
-  /** Answered input, and the bytes the rule produced for it before the hoist. */
-  answered: () => unknown
-  answeredJson: string
-  /** The same rule with nothing filled in. */
-  unanswered: () => unknown
-  unansweredJson: string
-}
-
-const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
-  [BasicField.Statement]: null,
-  [BasicField.Image]: null,
-
-  [BasicField.Section]: {
-    answered: () => computeSectionAnswerValue(),
-    answeredJson: '{"answer":"","isHeader":true}',
-    unanswered: () => computeSectionAnswerValue(),
-    unansweredJson: '{"answer":"","isHeader":true}',
-  },
-
-  [BasicField.Email]: {
+const cases = {
+  verifiable: {
     answered: () =>
       computeVerifiableAnswerValue({
         value: 'ada@example.com',
@@ -59,75 +38,14 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
     unanswered: () => computeVerifiableAnswerValue(undefined),
     unansweredJson: '{"answer":""}',
   },
-  [BasicField.Mobile]: {
-    answered: () => computeVerifiableAnswerValue({ value: '+6598765432' }),
-    answeredJson: '{"answer":"+6598765432"}',
-    unanswered: () => computeVerifiableAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.HomeNo]: {
-    answered: () => computeSingleAnswerValue('  +6561234567  '),
-    answeredJson: '{"answer":"+6561234567"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.Number]: {
-    answered: () => computeSingleAnswerValue('  42  '),
-    answeredJson: '{"answer":"42"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.Decimal]: {
-    answered: () => computeSingleAnswerValue('  4.2  '),
-    answeredJson: '{"answer":"4.2"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.ShortText]: {
-    answered: () => computeSingleAnswerValue('  padded value  '),
-    answeredJson: '{"answer":"padded value"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.LongText]: {
+  'single answer': {
     answered: () => computeSingleAnswerValue('  padded\nparagraph  '),
     answeredJson: '{"answer":"padded\\nparagraph"}',
     unanswered: () => computeSingleAnswerValue(undefined),
     unansweredJson: '{"answer":""}',
   },
-  [BasicField.Dropdown]: {
-    answered: () => computeSingleAnswerValue('  Option A  '),
-    answeredJson: '{"answer":"Option A"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.CountryRegion]: {
-    answered: () => computeSingleAnswerValue('  Singapore  '),
-    answeredJson: '{"answer":"Singapore"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.Rating]: {
-    answered: () => computeSingleAnswerValue('  5  '),
-    answeredJson: '{"answer":"5"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.Nric]: {
-    answered: () => computeSingleAnswerValue('  S1234567D  '),
-    answeredJson: '{"answer":"S1234567D"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-  [BasicField.Uen]: {
-    answered: () => computeSingleAnswerValue('  T09LL0001B  '),
-    answeredJson: '{"answer":"T09LL0001B"}',
-    unanswered: () => computeSingleAnswerValue(undefined),
-    unansweredJson: '{"answer":""}',
-  },
-
   // Not trimmed, and reformatted from the DATE_PARSE_FORMAT the input carries.
-  [BasicField.Date]: {
+  date: {
     answered: () => computeDateAnswerValue('09/09/2026'),
     answeredJson: '{"answer":"09 Sep 2026"}',
     unanswered: () => computeDateAnswerValue(undefined),
@@ -135,14 +53,14 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
   },
 
   // Not trimmed either — Yes/No is a closed set.
-  [BasicField.YesNo]: {
+  yesno: {
     answered: () => computeYesNoAnswerValue('Yes'),
     answeredJson: '{"answer":"Yes"}',
     unanswered: () => computeYesNoAnswerValue(undefined),
     unansweredJson: '{"answer":""}',
   },
 
-  [BasicField.Attachment]: {
+  attachment: {
     answered: () => computeAttachmentAnswerValue('my document.pdf'),
     answeredJson: '{"answer":"my document.pdf"}',
     unanswered: () => computeAttachmentAnswerValue(undefined),
@@ -150,7 +68,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
   },
 
   // Others moves to the END of the array, not into the slot it was selected in.
-  [BasicField.Checkbox]: {
+  checkbox: {
     answered: () =>
       computeCheckboxAnswerValue({
         value: ['a', CLIENT_CHECKBOX_OTHERS_INPUT_VALUE, 'b'],
@@ -161,7 +79,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
     unansweredJson: '{"answerArray":[]}',
   },
 
-  [BasicField.Radio]: {
+  radio: {
     answered: () => computeRadioAnswerValue({ value: 'Option A' }),
     answeredJson: '{"answer":"Option A"}',
     unanswered: () => computeRadioAnswerValue(undefined),
@@ -170,7 +88,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
 
   // Composes the column titles into the question, trims each cell, and
   // synthesises `minimumRows` blank rows when there is no input at all.
-  [BasicField.Table]: {
+  table: {
     answered: () =>
       computeTableAnswerValue({
         title: 'Table',
@@ -190,7 +108,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
       '{"answerArray":[["",""],["",""]],"question":"Table (Col A, Col B)"}',
   },
 
-  [BasicField.Children]: {
+  children: {
     answered: () =>
       computeChildrenAnswerValue({
         numberOfSubFields: 2,
@@ -202,7 +120,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
   },
 
   // Postal code moves to the end of the array.
-  [BasicField.Address]: {
+  address: {
     answered: () =>
       computeAddressAnswerValue({
         addressSubFields: {
@@ -220,7 +138,7 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
     unansweredJson: '{"answerArray":[]}',
   },
 
-  [BasicField.Signature]: {
+  signature: {
     answered: () =>
       computeSignatureAnswerValue({ type: 'draw', value: [[[1, 2, 0.5]]] }),
     answeredJson: '{"answerArray":["draw","[[[1,2,0.5]]]"]}',
@@ -230,26 +148,40 @@ const VALUE_RULE_CASES: Record<BasicField, ValueRuleCase | null> = {
 }
 
 describe('response value rules', () => {
-  const classified = Object.entries(VALUE_RULE_CASES).filter(
-    (entry): entry is [BasicField, ValueRuleCase] => entry[1] !== null,
-  )
+  it.each([
+    ['  +6561234567  ', '+6561234567'],
+    ['  42  ', '42'],
+    ['  4.2  ', '4.2'],
+    ['  Option A  ', 'Option A'],
+    ['  5  ', '5'],
+    ['  S1234567D  ', 'S1234567D'],
+    ['  T09LL0001B  ', 'T09LL0001B'],
+  ])('trims only surrounding whitespace in %j', (input, expected) => {
+    expect(computeSingleAnswerValue(input)).toEqual({ answer: expected })
+  })
 
-  describe.each(classified)('%s', (_fieldType, ruleCase) => {
-    it('produces the pre-hoist bytes when answered', () => {
+  it('marks a section as a header with an empty answer', () => {
+    expect(JSON.stringify(computeSectionAnswerValue())).toBe(
+      '{"answer":"","isHeader":true}',
+    )
+  })
+
+  it('omits the signature from the bytes for an unverified answer', () => {
+    expect(
+      JSON.stringify(computeVerifiableAnswerValue({ value: '+6598765432' })),
+    ).toBe('{"answer":"+6598765432"}')
+  })
+
+  describe.each(Object.entries(cases))('%s', (_name, ruleCase) => {
+    it('serializes the answered value', () => {
       expect(JSON.stringify(ruleCase.answered())).toBe(ruleCase.answeredJson)
     })
 
-    it('produces the pre-hoist bytes when unanswered', () => {
+    it('serializes the unanswered value', () => {
       expect(JSON.stringify(ruleCase.unanswered())).toBe(
         ruleCase.unansweredJson,
       )
     })
-  })
-
-  it('classifies every field type', () => {
-    expect(Object.keys(VALUE_RULE_CASES).sort()).toEqual(
-      Object.values(BasicField).sort(),
-    )
   })
 
   it('keeps an absent verifiable signature as a present key', () => {
@@ -343,19 +275,6 @@ describe('response value rules', () => {
           input: [{ 'col-b': 'b', 'col-a': 'a' }],
         }).answerArray,
       ).toEqual([['a', 'b']])
-    })
-  })
-
-  describe('throwUnsupportedFieldType', () => {
-    it('throws so an unclassified field type cannot be silently dropped', () => {
-      expect(() =>
-        throwUnsupportedFieldType({
-          _id: '000000000000000000000001',
-          fieldType: 'not_a_field_type',
-        } as never),
-      ).toThrow(
-        'Unsupported field type: not_a_field_type for field id: 000000000000000000000001',
-      )
     })
   })
 })

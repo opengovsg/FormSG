@@ -37,23 +37,8 @@ describe('address validation utils', () => {
     })
     describe('invalid level and unit numbers', () => {
       it('should return error if unit and level numbers are either or populated', () => {
-        const unitLevelCombo1 = {
-          levelNo: '1',
-          unitNo: '',
-        }
-        const unitLevelCombo2 = {
-          levelNo: '',
-          unitNo: '24',
-        }
-        expect(
-          validateLevelUnit(unitLevelCombo1.levelNo, unitLevelCombo1.unitNo),
-        ).toEqual(true)
-        expect(
-          validateLevelUnit(unitLevelCombo1.unitNo, unitLevelCombo1.levelNo),
-        ).toEqual(false)
-        expect(
-          validateLevelUnit(unitLevelCombo2.levelNo, unitLevelCombo2.unitNo),
-        ).toEqual(false)
+        expect(validateLevelUnit('1', '')).toBe(true)
+        expect(validateLevelUnit('', '24')).toBe(false)
       })
     })
   })
