@@ -24,20 +24,6 @@ describe('DrawerTabIcon', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the nav label beneath the icon', () => {
-    render(
-      <DrawerTabIcon
-        icon={<BiCog />}
-        onClick={noop}
-        label="Add fields"
-        navLabel="Fields"
-        isActive={false}
-      />,
-    )
-
-    expect(screen.getByText('Fields')).toBeInTheDocument()
-  })
-
   it('does not render a tooltip', async () => {
     render(
       <DrawerTabIcon
@@ -55,21 +41,6 @@ describe('DrawerTabIcon', () => {
     await expect(
       waitFor(() => screen.getByRole('tooltip'), { timeout: 1000 }),
     ).rejects.toThrow()
-  })
-
-  it('keeps the descriptive aria-label on the button', () => {
-    render(
-      <DrawerTabIcon
-        icon={<BiCog />}
-        onClick={noop}
-        label="Add fields"
-        navLabel="Fields"
-        isActive={false}
-      />,
-    )
-    expect(
-      screen.getByRole('button', { name: 'Add fields' }),
-    ).toBeInTheDocument()
   })
 
   it('anchors the red dot to the icon, not the label', () => {

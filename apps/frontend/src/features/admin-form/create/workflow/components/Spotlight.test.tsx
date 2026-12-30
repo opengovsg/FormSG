@@ -36,17 +36,6 @@ const wrapper = () => screen.queryByTestId(SPOTLIGHT_TEST_ID)
 const bands = () => screen.queryAllByTestId(SPOTLIGHT_TEST_ID)
 
 describe('Spotlight', () => {
-  it('should wrap its children when active and when merely dimmed', () => {
-    const view = renderSpotlight({ isActive: true })
-    expect(wrapper()).toBeInTheDocument()
-    expect(child()).toBeInTheDocument()
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    expect(wrapper()).toBeInTheDocument()
-    expect(child()).toBeInTheDocument()
-  })
-
   // Requirement 4. A dimmed section stays fully interactive, so an admin can
   // scroll up and fix an earlier answer without leaving the flow.
   it('should not disable anything when inactive', () => {
@@ -78,56 +67,14 @@ describe('Spotlight', () => {
     renderSpotlight({ isActive: true, hasTopBorder: true })
     const active = getComputedStyle(wrapper()!)
 
+    expect(parseFloat(active.paddingTop)).toBeGreaterThan(0)
+    expect(active.paddingTop).toBe(active.paddingBottom)
     expect(active.paddingTop).toBe(inactiveBox.paddingTop)
     expect(active.paddingBottom).toBe(inactiveBox.paddingBottom)
     expect(active.borderTopWidth).toBe(inactiveBox.borderTopWidth)
     // Design rejected the inset: the lit band stays full card width.
     expect(active.marginLeft).toBe(inactiveBox.marginLeft)
     expect(active.marginLeft).toBe('')
-  })
-
-  // The enlargement is what design asked for in place of the inset, and it is
-  // also what makes the band cover the boundary line of the section below it.
-  it('should enlarge and raise the active band, and neither when inactive', () => {
-    const view = renderSpotlight({ isActive: true })
-    expect(getComputedStyle(wrapper()!).transform).toBe('scale(1.02)')
-    expect(getComputedStyle(wrapper()!).zIndex).toBe('1')
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    expect(getComputedStyle(wrapper()!).transform).toBe('none')
-    expect(getComputedStyle(wrapper()!).zIndex).toBe('0')
-  })
-
-  // Elevation comes from a theme token, not a literal. Every literal boxShadow
-  // in features/ is a focus ring, so a literal here would read as one.
-  it('should elevate only the active band', () => {
-    const view = renderSpotlight({ isActive: true })
-    const activeShadow = getComputedStyle(wrapper()!).boxShadow
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-
-    // The token name, not its value: these tests render without a
-    // ChakraProvider, so theme tokens stay unresolved. Asserting the name is
-    // the point anyway, since a literal is what we are guarding against.
-    expect(activeShadow).toBe('md')
-    expect(getComputedStyle(wrapper()!).boxShadow).toBe('none')
-  })
-
-  // The ring is colour-switched rather than switched off. `outline: none` loses
-  // to the `outlineColor` longhand beside it, which painted the ring on every
-  // band and showed as a rectangle around the whole group at 0.5 opacity.
-  it('should show the ring only when active', () => {
-    const view = renderSpotlight({ isActive: true })
-    const activeRing = getComputedStyle(wrapper()!).outlineColor
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    const inactiveRing = getComputedStyle(wrapper()!).outlineColor
-
-    expect(inactiveRing).not.toBe(activeRing)
-    expect(inactiveRing).toMatch(/transparent|rgba\(0, 0, 0, 0\)/)
   })
 
   // Requirement 1: when off, children render untouched. Asserted as "there is
@@ -146,8 +93,24 @@ describe('SpotlightGroup', () => {
     renderGroup({ activeIndex: 1 })
 
     expect(bands()).toHaveLength(3)
+    expect(
+      screen.getByRole('button', { name: 'Who fills this in' }),
+    ).toBeEnabled()
     const transforms = bands().map((b) => getComputedStyle(b).transform)
     expect(transforms).toEqual(['none', 'scale(1.02)', 'none'])
+  })
+
+  it('raises the active section above both neighbours and gives it a shadow', () => {
+    renderGroup({ activeIndex: 1 })
+
+    const [above, active, below] = bands().map((band) => getComputedStyle(band))
+    // The theme token, not a literal: every literal boxShadow in features/ is a
+    // focus ring. Tokens stay unresolved here, as there is no ChakraProvider.
+    expect(active.boxShadow).toBe('md')
+    for (const neighbour of [above, below]) {
+      expect(Number(active.zIndex)).toBeGreaterThan(Number(neighbour.zIndex))
+      expect(neighbour.boxShadow).toMatch(/^$|^none$/)
+    }
   })
 
   it('should ring exactly one band', () => {

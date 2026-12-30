@@ -65,12 +65,6 @@ describe('completion peek card after a step is built', () => {
     await finishCreating(1)
 
     expect(screen.getByText(STEP_TWO_DONE)).toBeInTheDocument()
-  })
-
-  it('reports on the step that was built and no other', async () => {
-    await renderWorkflow(WithWorkflow)
-    await finishCreating(1)
-
     expect(screen.queryByText(STEP_ONE_DONE)).not.toBeInTheDocument()
   })
 
@@ -102,21 +96,6 @@ describe('completion peek card after a step is built', () => {
     expect(useAdminWorkflowStore.getState().createOrEditData).toEqual({
       state: AdminEditWorkflowState.EditingEmailCard,
     })
-  })
-
-  it('remembers the step it reported on, so cancelling can bring it back', async () => {
-    const user = userEvent.setup()
-    await renderWorkflow(WithWorkflow)
-    await finishCreating(0)
-
-    await act(async () => {
-      await user.click(screen.getByRole('button', DECLINE))
-    })
-    await act(async () => {
-      useAdminWorkflowStore.getState().setToInactive()
-    })
-
-    expect(await screen.findByText(STEP_ONE_DONE)).toBeInTheDocument()
   })
 
   it('stays out of the way while the step it reports on is open for editing', async () => {

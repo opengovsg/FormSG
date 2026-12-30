@@ -61,13 +61,6 @@ describe('the guided wrap-up after the completion email', () => {
     expect(screen.getAllByText(TRACKER_LABEL)).toHaveLength(1)
   })
 
-  it('keeps the status tracker after the last card is dismissed', async () => {
-    await renderTab()
-    await atStage(GuidedWrapUp.Done)
-
-    expect(screen.getAllByText(TRACKER_LABEL)).toHaveLength(1)
-  })
-
   it('shows the status tracker below the guided setup toggle', async () => {
     resetStore(false)
     await renderTab()

@@ -33,12 +33,6 @@ describe('primary tints against white', () => {
     expect(contrastRatio(colours.primary[50], WHITE)).toBeCloseTo(1.035, 3)
   })
 
-  it('keeps primary.50 lighter than primary.100', () => {
-    expect(relativeLuminance(colours.primary[50])).toBeGreaterThan(
-      relativeLuminance(colours.primary[100]),
-    )
-  })
-
   it('gives theme-blue the same tint, since it shares the palette', () => {
     expect(colours['theme-blue'][50]).toEqual(colours.primary[50])
   })

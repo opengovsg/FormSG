@@ -100,29 +100,6 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
     )
   })
 
-  it('creates the MRF form with the chosen origin as metadata', async () => {
-    setFlags({ paperTracking: true })
-    const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
-
-    act(() =>
-      result.current.formMethods.reset({
-        title: 'My form',
-        responseMode: FormResponseMode.Multirespondent,
-        formOrigin: FormOrigin.DigitalExisting,
-      }),
-    )
-    await act(async () => {
-      await result.current.handleCreateStorageModeOrMultirespondentForm()
-    })
-
-    expect(mrfMutation.mutate).toHaveBeenCalledTimes(1)
-    expect(mrfMutation.mutate.mock.calls[0][0]).toEqual(
-      expect.objectContaining({
-        metadata: { formOrigins: { value: [FormOrigin.DigitalExisting] } },
-      }),
-    )
-  })
-
   it('preserves the origin answer across a Back→Forward round-trip and submits it unchanged', async () => {
     setFlags({ paperTracking: true })
     const { result } = renderHook(() => useCreateFormWizardContext(vi.fn()))
@@ -153,6 +130,7 @@ describe('useCreateFormWizardContext — paper-forms origin step', () => {
     await act(async () => {
       await result.current.handleCreateStorageModeOrMultirespondentForm()
     })
+    expect(mrfMutation.mutate).toHaveBeenCalledTimes(1)
     expect(mrfMutation.mutate.mock.calls[0][0]).toEqual(
       expect.objectContaining({
         metadata: { formOrigins: { value: [FormOrigin.DigitalExisting] } },

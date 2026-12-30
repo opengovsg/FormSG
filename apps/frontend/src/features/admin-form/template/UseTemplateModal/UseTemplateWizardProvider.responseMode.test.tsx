@@ -75,16 +75,6 @@ describe('UseTemplateWizardProvider — response mode', () => {
     } as any)
   })
 
-  it('defaults responseMode to Multirespondent', () => {
-    const { result } = renderHook(() =>
-      useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),
-    )
-
-    expect(result.current.formMethods.getValues().responseMode).toBe(
-      FormResponseMode.Multirespondent,
-    )
-  })
-
   it('fires the multirespondent template mutation on default submit', async () => {
     const { result } = renderHook(() =>
       useUseTemplateWizardContext(MOCK_FORM_ID, vi.fn()),

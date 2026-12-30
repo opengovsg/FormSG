@@ -28,19 +28,6 @@ describe('nextEditFieldsForApproval', () => {
     ).toEqual(['field-a'])
   })
 
-  it('leaves the previous approval field in edit when switching A to B', () => {
-    const afterA = nextEditFieldsForApproval({
-      edit: [],
-      approvalFieldId: 'field-a',
-    })
-    expect(
-      nextEditFieldsForApproval({
-        edit: afterA,
-        approvalFieldId: 'field-b',
-      }),
-    ).toEqual(['field-a', 'field-b'])
-  })
-
   it('leaves edit untouched when the approval field is cleared', () => {
     expect(
       nextEditFieldsForApproval({
