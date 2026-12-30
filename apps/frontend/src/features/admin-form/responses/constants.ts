@@ -1,10 +1,14 @@
+import { enSG } from '~/i18n/locales/features/admin-form/responses/responses-page'
+
 // TODO(#8204) Use text labels in i18n files
 export const MRF_PENDING_RESPONSE_AT_LABEL = 'Pending response at'
 export const MRF_WORKFLOW_STATUS_LABEL = 'Workflow status'
 export const MRF_REMINDERS_LABEL = 'Reminders'
 export const MRF_STATUS_TRACKING_LABEL = 'Status tracking link'
 
-export const SIGNATURE_ADDED_TEXT = 'Signature captured.'
+// English on purpose: cells are filtered on this; the table translates it.
+export const SIGNATURE_ADDED_TEXT =
+  enSG.storage.unlockedResponses.responsesTable.signatureCaptured
 
 // Reserved pseudo-field ids CsvRecord injects into every CSV record. Listed
 // in canonical column order so the generator can pin them to the front of
