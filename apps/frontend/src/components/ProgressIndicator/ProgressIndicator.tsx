@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Box, BoxProps } from '@chakra-ui/react'
 
 import { MotionBox } from '~templates/MotionBox'
@@ -63,6 +64,9 @@ export const ProgressIndicator = ({
   currActiveIdx,
   onClick,
 }: ProgressIndicatorProps): JSX.Element => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'components.progressIndicator',
+  })
   const indicators = useMemo(
     () => Array(numIndicators).fill(1),
     [numIndicators],
@@ -79,7 +83,7 @@ export const ProgressIndicator = ({
           key={idx}
           isActiveIndicator={idx === currActiveIdx}
           onClick={onClick !== undefined ? () => onClick(idx) : undefined}
-          aria-label={`Page ${idx + 1} of ${numIndicators}`}
+          aria-label={t('pageOf', { current: idx + 1, total: numIndicators })}
         />
       ))}
 
