@@ -4,7 +4,6 @@ import type {
   PutObjectCommandOutput,
 } from '@aws-sdk/client-s3'
 import { Uint8ArrayBlobAdapter } from '@smithy/util-stream/dist-types/blob/Uint8ArrayBlobAdapter'
-import Bluebird from 'bluebird'
 import crypto from 'crypto'
 import {
   AttachmentPresignedPostDataMapType,
@@ -66,6 +65,7 @@ import {
   getMongoErrorMessage,
   transformMongoError,
 } from '../../utils/handle-mongo-error'
+import { resolveObjectValues } from '../../utils/promise-props'
 import {
   DatabaseDuplicateKeyError,
   DatabaseError,
@@ -1244,7 +1244,7 @@ export const transformAttachmentMetasToSignedUrls = (
   }
 
   return ResultAsync.fromPromise(
-    Bluebird.props(keyToSignedUrlPromises),
+    resolveObjectValues(keyToSignedUrlPromises),
     (error) => {
       logger.error({
         message: 'Failed to retrieve signed URLs for attachments',

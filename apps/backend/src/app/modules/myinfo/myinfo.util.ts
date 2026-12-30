@@ -187,23 +187,23 @@ export const compareHashedValues = (
   responses: ProcessedFieldResponse[],
   hashes: IHashes,
 ): MyInfoComparePromises => {
-  // Map MyInfoAttribute to response
-  const myInfoResponsesMap: MyInfoComparePromises = new Map()
+  // Comparison results keyed by field ID, or by a special key for a child
+  const comparePromises: MyInfoComparePromises = {}
   responses.forEach((field) => {
     if (hasMyInfoAnswer(field)) {
       // Children birth records have multiple possible hash values so they
       // need to be checked one by one.
       if (field.myInfo.attr === MyInfoAttribute.ChildrenBirthRecords) {
-        handleMyInfoChildHashResponse(field, hashes, myInfoResponsesMap)
+        handleMyInfoChildHashResponse(field, hashes, comparePromises)
         return
       }
       const hash = hashes[field.myInfo.attr]
       if (hash) {
-        myInfoResponsesMap.set(field._id, compareSingleHash(hash, field))
+        comparePromises[field._id] = compareSingleHash(hash, field)
       }
     }
   })
-  return myInfoResponsesMap
+  return comparePromises
 }
 
 /**
@@ -433,12 +433,12 @@ const findMyInfoChildHashesByRecord = (
  * response that it is MyInfo verified.
  * @param field the processed response
  * @param hashes a map containing all the attributes mapped to hashes
- * @param myInfoResponsesMap the response to give to the user
+ * @param comparePromises the comparison results to add to, keyed by child
  */
 export const handleMyInfoChildHashResponse = (
   field: ProcessedFieldResponse,
   hashes: IHashes,
-  myInfoResponsesMap: MyInfoComparePromises,
+  comparePromises: MyInfoComparePromises,
 ) => {
   const childField = field as ProcessedChildrenResponse
   const subFields = childField.childSubFieldsArray
@@ -497,9 +497,8 @@ export const handleMyInfoChildHashResponse = (
         childIndex,
         childName,
       )
-      myInfoResponsesMap.set(
-        key,
-        bestRecord.then(({ matches }) => matches[subFieldIndex] ?? false),
+      comparePromises[key] = bestRecord.then(
+        ({ matches }) => matches[subFieldIndex] ?? false,
       )
     })
   })

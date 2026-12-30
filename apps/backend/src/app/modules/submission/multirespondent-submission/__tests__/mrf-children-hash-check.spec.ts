@@ -110,8 +110,8 @@ describe('MRF Children MyInfo hash check parity', () => {
     ])
     const comparisonPromises = compareHashedValues(adapted, hashes)
     const results = new Map<string, boolean>()
-    for (const [key, promise] of comparisonPromises.entries()) {
-      results.set(String(key), await promise)
+    for (const [key, promise] of Object.entries(comparisonPromises)) {
+      results.set(key, await promise)
     }
     return results
   }

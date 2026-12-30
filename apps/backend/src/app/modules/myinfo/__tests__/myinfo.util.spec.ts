@@ -56,11 +56,11 @@ describe('myinfo.util', () => {
 
   describe('compareHashedValues (HMAC hashes)', () => {
     const resolve = async (
-      map: Map<string, Promise<boolean>>,
+      promises: Record<string, Promise<boolean>>,
     ): Promise<Record<string, boolean>> =>
       Object.fromEntries(
         await Promise.all(
-          [...map.entries()].map(async ([k, p]) => [k, await p] as const),
+          Object.entries(promises).map(async ([k, p]) => [k, await p] as const),
         ),
       )
 
@@ -165,11 +165,11 @@ describe('myinfo.util', () => {
       }) as unknown as ProcessedChildrenResponse
 
     const resolve = async (
-      map: Map<string, Promise<boolean>>,
+      promises: Record<string, Promise<boolean>>,
     ): Promise<Record<string, boolean>> =>
       Object.fromEntries(
         await Promise.all(
-          [...map.entries()].map(async ([k, p]) => [k, await p] as const),
+          Object.entries(promises).map(async ([k, p]) => [k, await p] as const),
         ),
       )
 
@@ -368,7 +368,7 @@ describe('myinfo.util', () => {
         hashes,
       )
 
-      expect(results.size).toBe(0)
+      expect(results).toEqual({})
     })
   })
 })
