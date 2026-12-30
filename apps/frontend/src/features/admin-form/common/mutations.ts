@@ -107,67 +107,71 @@ export const useMutateCollaborators = () => {
     [formId, queryClient],
   )
 
-  const getMappedBadRequestErrorMessage = (
-    formCollaboratorAction: FormCollaboratorAction,
-    originalErrorMessage: string,
-  ): string => {
-    let badRequestErrorMessage
-    switch (formCollaboratorAction) {
-      case FormCollaboratorAction.ADD:
-        badRequestErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.unableToAddOrEdit',
-        )
-        break
-      case FormCollaboratorAction.TRANSFER_OWNERSHIP:
-        badRequestErrorMessage = originalErrorMessage
-        break
-      default:
-        badRequestErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.sorryErrorOccurred',
-        )
-    }
+  const getMappedBadRequestErrorMessage = useCallback(
+    (
+      formCollaboratorAction: FormCollaboratorAction,
+      originalErrorMessage: string,
+    ): string => {
+      let badRequestErrorMessage
+      switch (formCollaboratorAction) {
+        case FormCollaboratorAction.ADD:
+          badRequestErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.unableToAddOrEdit',
+          )
+          break
+        case FormCollaboratorAction.TRANSFER_OWNERSHIP:
+          badRequestErrorMessage = originalErrorMessage
+          break
+        default:
+          badRequestErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.sorryErrorOccurred',
+          )
+      }
 
-    return badRequestErrorMessage
-  }
+      return badRequestErrorMessage
+    },
+    [t],
+  )
 
-  const getMappedDefaultErrorMessage = (
-    formCollaboratorAction: FormCollaboratorAction,
-  ): string => {
-    let defaultErrorMessage
-    switch (formCollaboratorAction) {
-      case FormCollaboratorAction.ADD:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorAdding',
-        )
-        break
-      case FormCollaboratorAction.UPDATE:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorUpdating',
-        )
-        break
-      case FormCollaboratorAction.REMOVE:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorRemoving',
-        )
-        break
-      case FormCollaboratorAction.REMOVE_SELF:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorRemovingSelf',
-        )
-        break
-      case FormCollaboratorAction.TRANSFER_OWNERSHIP:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorTransferringOwnership',
-        )
-        break
-      //should not reach
-      default:
-        defaultErrorMessage = t(
-          'features.adminForm.commonMutations.collaborator.errorGeneric',
-        )
-    }
-    return defaultErrorMessage
-  }
+  const getMappedDefaultErrorMessage = useCallback(
+    (formCollaboratorAction: FormCollaboratorAction): string => {
+      let defaultErrorMessage
+      switch (formCollaboratorAction) {
+        case FormCollaboratorAction.ADD:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorAdding',
+          )
+          break
+        case FormCollaboratorAction.UPDATE:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorUpdating',
+          )
+          break
+        case FormCollaboratorAction.REMOVE:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorRemoving',
+          )
+          break
+        case FormCollaboratorAction.REMOVE_SELF:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorRemovingSelf',
+          )
+          break
+        case FormCollaboratorAction.TRANSFER_OWNERSHIP:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorTransferringOwnership',
+          )
+          break
+        //should not reach
+        default:
+          defaultErrorMessage = t(
+            'features.adminForm.commonMutations.collaborator.errorGeneric',
+          )
+      }
+      return defaultErrorMessage
+    },
+    [t],
+  )
 
   const getMappedErrorMessage = useCallback(
     (
