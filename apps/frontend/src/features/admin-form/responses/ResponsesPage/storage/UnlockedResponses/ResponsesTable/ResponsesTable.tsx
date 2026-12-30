@@ -368,9 +368,6 @@ export const ResponsesTable = () => {
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
-  const signatureCapturedText = t(
-    'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.signatureCaptured',
-  )
 
   const navigate = useNavigate()
 
@@ -456,28 +453,21 @@ export const ResponsesTable = () => {
       accessor: ({ refNo }: ResponseColumnData) => {
         const responses = responsesBySubmissionId?.get(refNo)
         if (!responses) return undefined
-        return getResponseCells(responses).get(formField.id) ?? ''
+        return getResponseCells(responses, t).get(formField.id) ?? ''
       },
-      Cell: ({ value }: { value?: string }) => {
-        // Only the display is translated; filtering still reads the accessor.
-        const text =
-          isDescribedFieldType(formField.fieldType) && value
-            ? signatureCapturedText
-            : value
-        return (
-          <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
-            <Text
-              noOfLines={1}
-              title={text}
-              fontStyle={
-                isDescribedFieldType(formField.fieldType) ? 'italic' : undefined
-              }
-            >
-              {text ?? ''}
-            </Text>
-          </Skeleton>
-        )
-      },
+      Cell: ({ value }: { value?: string }) => (
+        <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
+          <Text
+            noOfLines={1}
+            title={value}
+            fontStyle={
+              isDescribedFieldType(formField.fieldType) ? 'italic' : undefined
+            }
+          >
+            {value ?? ''}
+          </Text>
+        </Skeleton>
+      ),
       width: FIELD_COLUMN_WIDTH,
       minWidth: 120,
       maxWidth: 400,
@@ -487,7 +477,7 @@ export const ResponsesTable = () => {
     getFieldColumnLabel,
     isDecrypting,
     responsesBySubmissionId,
-    signatureCapturedText,
+    t,
   ])
 
   const handleRowClick = useCallback(
@@ -602,7 +592,7 @@ export const ResponsesTable = () => {
       const column = prefixColumnsById.get(columnId)
       if (!column) {
         return responses
-          ? (getResponseCells(responses).get(columnId) ?? '')
+          ? (getResponseCells(responses, t).get(columnId) ?? '')
           : undefined
       }
       const value =
@@ -613,7 +603,7 @@ export const ResponsesTable = () => {
             : undefined
       return typeof value === 'string' ? value : undefined
     })
-  }, [prefixColumns, registerRowValueGetter])
+  }, [prefixColumns, registerRowValueGetter, t])
 
   const {
     prepareRow,

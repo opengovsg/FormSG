@@ -1,22 +1,22 @@
 import { FormField } from '@opengovsg/formsg-sdk/dist/types'
+import { TFunction } from 'i18next'
 
 import { BasicField } from 'formsg-shared/types'
 import { handleAddressResponseDisplay } from 'formsg-shared/utils/address'
 import { formatAttachmentAnswer } from 'formsg-shared/utils/attachment'
-
-import { SIGNATURE_ADDED_TEXT } from '~features/admin-form/responses/constants'
 
 /**
  * A signature's stored answer is a payload, `draw;...`, with nothing in it to
  * read, so the cell says one is there instead and stays empty when it is not.
  * An attachment's answer is its filename, which reads for itself.
  */
-const DESCRIBED_ANSWER_TEXT: Partial<Record<BasicField, string>> = {
-  [BasicField.Signature]: SIGNATURE_ADDED_TEXT,
+const DESCRIBED_ANSWER_KEY: Partial<Record<BasicField, string>> = {
+  [BasicField.Signature]:
+    'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.signatureCaptured',
 }
 
 export const isDescribedFieldType = (fieldType?: BasicField): boolean =>
-  !!fieldType && fieldType in DESCRIBED_ANSWER_TEXT
+  !!fieldType && fieldType in DESCRIBED_ANSWER_KEY
 
 /**
  * An unanswered field still arrives with a response, carrying an empty string
@@ -29,13 +29,16 @@ const hasAnswer = (response: FormField): boolean => {
   return !!response.answer?.trim()
 }
 
-export const formatResponseForCell = (response?: FormField): string => {
+export const formatResponseForCell = (
+  response: FormField | undefined,
+  { t }: { t: TFunction },
+): string => {
   if (!response) return ''
 
-  const describedText =
-    DESCRIBED_ANSWER_TEXT[response.fieldType as unknown as BasicField]
-  if (describedText) {
-    return hasAnswer(response) ? describedText : ''
+  const describedKey =
+    DESCRIBED_ANSWER_KEY[response.fieldType as unknown as BasicField]
+  if (describedKey) {
+    return hasAnswer(response) ? t(describedKey) : ''
   }
 
   if (response.fieldType === BasicField.Attachment) {
