@@ -7,6 +7,10 @@ export const enSG: ResponsesIndividualResponse = {
   },
   downloadAttachmentsAsZip:
     'Download {attachmentSize, plural, =1 {# attachment} other {# attachments}} as .zip',
+  attachmentDownloadToast: {
+    single: 'Successfully downloaded attachment {fileName}',
+    zip: '{count, plural, =1 {Successfully downloaded {count} attachment as .zip} other {Successfully downloaded {count} attachments as .zip}}',
+  },
   responseLinkLabel: 'Response link',
   responseIdLabel: 'Response ID',
   timestampLabel: 'Timestamp',
