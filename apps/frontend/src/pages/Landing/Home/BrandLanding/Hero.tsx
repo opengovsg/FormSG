@@ -1,10 +1,11 @@
 import { Trans, useTranslation } from 'react-i18next'
-import { Link as ReactLink } from 'react-router'
+import { Link as ReactLink, useLocation } from 'react-router'
 import { Box, Flex } from '@chakra-ui/react'
 
 import { LOGIN_ROUTE } from '~constants/routes'
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
+import Link from '~components/Link'
 
 import { HeroIllustration } from '~features/brand/illustrations/HeroIllustration'
 
@@ -12,6 +13,7 @@ export const Hero = () => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.brandLanding',
   })
+  const { search } = useLocation()
   const mobile = useIsMobile()
   return (
     <section className="v6b-hero">
@@ -37,6 +39,16 @@ export const Hero = () => {
           <Button isFullWidth={mobile} as={ReactLink} to={LOGIN_ROUTE}>
             {t('create')}
           </Button>
+          <Link
+            href={search + '#how-it-works'}
+            gap={1}
+            variant="standalone"
+            display="inline-flex"
+            alignItems="center"
+            minH="2.75rem"
+          >
+            {t('hero.tour')} <span aria-hidden="true">↓</span>
+          </Link>
         </Flex>
       </Box>
       <Box

@@ -12,14 +12,19 @@ import { LANDING_ROUTE } from '~constants/routes'
 
 import Wordmark from '~features/brand/logos/formsg.svg?react'
 
+import { CallToAction } from './CallToAction'
 import { Hero } from './Hero'
+import { Security } from './Security'
 import { Statistics } from './Statistics'
+import { Templates } from './Templates'
+import { Testimonial } from './Testimonial'
+import { Walkthrough } from './Walkthrough'
 
 const BrandLanding = () => {
   const { search, hash } = useLocation()
   // Native fragment navigation can run before the lazy landing bundle mounts.
   useEffect(() => {
-    if (hash === '#main') {
+    if (hash === '#how-it-works' || hash === '#main') {
       document.getElementById(hash.slice(1))?.scrollIntoView()
     }
   }, [hash])
@@ -53,6 +58,11 @@ const BrandLanding = () => {
       <main id="main" tabIndex={-1}>
         <Hero />
         <Statistics />
+        <Security />
+        <Walkthrough />
+        <Templates />
+        <Testimonial />
+        <CallToAction />
       </main>
       <AppFooter appName={t('appName')} />
     </div>
