@@ -1,4 +1,9 @@
 export interface DateRangePicker {
+  ariaLive: {
+    noDateSelected: string
+    selectedDate: string
+    selectedDateRange: string
+  }
   calendarButtonAriaLabel: {
     noDateSelected: string
     withSelectedDate: string

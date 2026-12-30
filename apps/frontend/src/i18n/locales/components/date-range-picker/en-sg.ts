@@ -1,6 +1,11 @@
 import { DateRangePicker } from '.'
 
 export const enSG: DateRangePicker = {
+  ariaLive: {
+    noDateSelected: 'No date selected',
+    selectedDate: 'Selected date: {date}',
+    selectedDateRange: 'Selected date range: {startDate} to {endDate}',
+  },
   calendarButtonAriaLabel: {
     noDateSelected: 'Select from date picker. No date range selected.',
     withSelectedDate: 'Select from date picker. Selected date is {date}.',

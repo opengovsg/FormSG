@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactInputMask from 'react-input-mask'
 import {
   Flex,
@@ -15,6 +16,7 @@ import { useDateRangePicker } from '../DateRangePickerContext'
 
 export const DateRangePickerInput = forwardRef<object, 'input'>(
   (_props, ref) => {
+    const { t } = useTranslation()
     const {
       startInputRef,
       styles,
@@ -36,14 +38,19 @@ export const DateRangePickerInput = forwardRef<object, 'input'>(
 
     const selectedDatesAriaLiveText = useMemo(() => {
       if (!startDate && !endDate) {
-        return 'No date selected'
+        return t('components.dateRangePicker.ariaLive.noDateSelected')
       }
       if (startDate && !endDate) {
-        return `Selected date: ${startDate.toLocaleDateString()}`
+        return t('components.dateRangePicker.ariaLive.selectedDate', {
+          date: startDate.toLocaleDateString(),
+        })
       }
 
-      return `Selected date range: ${startDate?.toLocaleDateString()} to ${endDate?.toLocaleDateString()}`
-    }, [endDate, startDate])
+      return t('components.dateRangePicker.ariaLive.selectedDateRange', {
+        startDate: String(startDate?.toLocaleDateString()),
+        endDate: String(endDate?.toLocaleDateString()),
+      })
+    }, [endDate, startDate, t])
 
     return (
       <Flex
