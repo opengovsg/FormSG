@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from 'react-query'
 import { useNavigate } from 'react-router'
 
@@ -188,6 +189,9 @@ export const useDuplicateFormMutations = () => {
 }
 
 export const useDeleteFormMutation = () => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.workspace.toasts',
+  })
   const queryClient = useQueryClient()
   const toast = useToast({ status: 'danger', isClosable: true })
 
@@ -198,10 +202,10 @@ export const useDeleteFormMutation = () => {
       queryClient.invalidateQueries(workspaceKeys.workspaces)
       toast({
         status: 'success',
-        description: 'The form has been successfully deleted.',
+        description: t('formDeleted'),
       })
     },
-    [queryClient, toast],
+    [queryClient, toast, t],
   )
 
   const handleError = useCallback(
@@ -243,6 +247,9 @@ export const useAdminFeedbackMutation = () => {
 }
 
 export const useWorkspaceMutations = () => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.workspace.toasts',
+  })
   const queryClient = useQueryClient()
 
   const toast = useToast({ isClosable: true })
@@ -268,7 +275,7 @@ export const useWorkspaceMutations = () => {
   const createWorkspaceMutation = useMutation(
     (params: { title: string }) => createWorkspace(params),
     {
-      onSuccess: () => handleSuccess('New folder created.'),
+      onSuccess: () => handleSuccess(t('folderCreated')),
       onError: handleError,
     },
   )
@@ -281,7 +288,7 @@ export const useWorkspaceMutations = () => {
     }) => moveFormsToWorkspace(params),
     {
       onSuccess: (_, { destWorkspaceTitle }) =>
-        handleSuccess(`Your form was moved to ${destWorkspaceTitle}`),
+        handleSuccess(t('formMoved', { folderName: destWorkspaceTitle })),
       onError: handleError,
     },
   )
@@ -290,7 +297,7 @@ export const useWorkspaceMutations = () => {
     (params: { title: string; destWorkspaceId: string }) =>
       updateWorkspaceTitle(params),
     {
-      onSuccess: () => handleSuccess('Your folder has been renamed'),
+      onSuccess: () => handleSuccess(t('folderRenamed')),
       onError: handleError,
     },
   )
@@ -298,7 +305,7 @@ export const useWorkspaceMutations = () => {
   const deleteWorkspaceMutation = useMutation(
     (params: { destWorkspaceId: string }) => deleteWorkspace(params),
     {
-      onSuccess: () => handleSuccess('Your folder has been deleted'),
+      onSuccess: () => handleSuccess(t('folderDeleted')),
       onError: handleError,
     },
   )
@@ -309,8 +316,7 @@ export const useWorkspaceMutations = () => {
     (params: { formId: FormId }) =>
       removeFormsFromWorkspaces({ formIds: [params.formId] }),
     {
-      onSuccess: () =>
-        handleSuccess('Your form has been removed from the folder'),
+      onSuccess: () => handleSuccess(t('formRemovedFromFolder')),
       onError: handleError,
     },
   )

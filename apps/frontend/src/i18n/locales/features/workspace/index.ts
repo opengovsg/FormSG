@@ -77,6 +77,14 @@ export interface Workspace {
       submitError: string
     }
   }
+  toasts: {
+    formDeleted: string
+    folderCreated: string
+    formMoved: string
+    folderRenamed: string
+    folderDeleted: string
+    formRemovedFromFolder: string
+  }
   workspacePage: {
     defaultTitle: string
   }
