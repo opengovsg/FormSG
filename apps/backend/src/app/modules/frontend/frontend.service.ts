@@ -1,4 +1,5 @@
 import { GrowthBook } from '@growthbook/growthbook'
+import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import { ClientEnvVars, FrontendRuntimeEnv } from 'formsg-shared/types/core'
 import { readFileSync } from 'fs'
 import path from 'path'
@@ -27,9 +28,21 @@ const readAppVersion = (): string => {
 }
 export const appVersion = readAppVersion()
 
+const isBrandRefreshEnabled = (growthbook?: GrowthBook): boolean => {
+  try {
+    return (
+      growthbook?.getFeatureValue<boolean>(featureFlags.brandRefresh, false) ===
+      true
+    )
+  } catch {
+    return false
+  }
+}
+
 export const getFrontendRuntimeEnv = (
   growthbook?: GrowthBook,
 ): FrontendRuntimeEnv => ({
+  brandRefresh: isBrandRefreshEnabled(growthbook),
   appUrl: config.app.appUrl,
   apiBaseUrl: '/api/v3',
   gaTrackingId: process.env.GA_TRACKING_ID ?? '',

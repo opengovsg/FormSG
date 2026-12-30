@@ -1,4 +1,5 @@
 export type FrontendRuntimeEnv = {
+  brandRefresh?: boolean
   appUrl: string
   apiBaseUrl: string
   gaTrackingId: string

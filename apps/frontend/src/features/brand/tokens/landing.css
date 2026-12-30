@@ -1,0 +1,67 @@
+@import '../illustrations/palette.css';
+
+@font-face {
+  font-family: 'FormSG Alan Sans';
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./AlanSans.woff2') format('woff2');
+}
+
+[data-brand-landing] {
+  --brand-panel-mint: #d8f8ef;
+  --brand-panel-peach: #ffe7d7;
+  --brand-ink: #1e1e1e;
+  --brand-body: #425e6a;
+  --brand-mint: #e5fbf6;
+  --brand-sky: #e6edfb;
+  --brand-peach: #fff1ed;
+  --brand-inset: clamp(10px, 3vw, 56px);
+  --brand-radius: clamp(20px, 3vw, 40px);
+  color: var(--brand-ink);
+}
+
+[data-brand-landing] [data-display] {
+  font-family: 'FormSG Alan Sans', Inter, sans-serif;
+  font-weight: 500;
+}
+[data-brand-landing] [data-display='hero'] {
+  font-size: clamp(2rem, 9vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+@media (min-width: 48em) {
+  [data-brand-landing] [data-display='hero'] {
+    font-size: clamp(3rem, 5.56vw, 5rem);
+    line-height: 1.05;
+  }
+}
+[data-brand-landing] [data-display='stat'] {
+  font-size: clamp(1.5rem, 7vw, 4rem);
+  line-height: 1.07;
+  font-weight: 600;
+}
+[data-brand-landing] [data-display='section'] {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+[data-brand-landing] [data-display='step'] {
+  font-size: clamp(1.5rem, 2.65vw, 2rem);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+[data-brand-landing] [data-display='template'] {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+[data-brand-landing] [data-display='quote'] {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.36;
+}
+[data-brand-landing] [data-display='closing'] {
+  font-size: clamp(2.5rem, 5.3vw, 4rem);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}

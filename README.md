@@ -131,6 +131,8 @@ pnpm dev:pdf-gen
 pnpm dev:virus-scanner-guardduty
 ```
 
+To preview refreshed public pages in local Vite development, set `VITE_BRAND_REFRESH=true` in `apps/frontend/.env.local` and restart `pnpm dev:frontend`. Remove the setting and restart to return to the existing design. Server-provided configuration takes precedence. Production builds ignore this local setting.
+
 After the Docker image has finished building, the following local applications can be accessed:
 
 - React application can be accessed at [http://localhost:5173](http://localhost:5173)
