@@ -127,7 +127,6 @@ services:
       # configure here: https://app.growthbook.io/sdks/sdk_19g61ollbqklip
       - GROWTHBOOK_CLIENT_KEY=sdk-TxTUolCEFDculuDw
       # env vars for virus scanner
-      - VIRUS_SCANNER_LAMBDA_FUNCTION_NAME=function
       - GUARDDUTY_LAMBDA_FUNCTION_NAME=function
       - PDF_GENERATOR_LAMBDA_FUNCTION_NAME=pdf-gen-sparticuz-dev
       - WOGAA_SECRET_KEY
