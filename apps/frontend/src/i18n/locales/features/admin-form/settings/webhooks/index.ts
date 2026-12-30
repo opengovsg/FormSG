@@ -49,6 +49,8 @@ export interface Webhooks extends HasTitle {
     disconnectModal: {
       title: string
       description: string
+      stillFillsIn: string
+      stillFillsInWithoutUpdating: string
     }
     disconnectSuccess: string
     disconnectError: string
@@ -119,6 +121,7 @@ export interface Webhooks extends HasTitle {
     removeModal: {
       title: string
       description: string
+      addsRows: string
     }
     removeSuccess: string
     removeError: string
