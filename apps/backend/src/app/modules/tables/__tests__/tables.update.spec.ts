@@ -35,6 +35,7 @@ import {
 } from 'src/app/modules/spcp/spcp.oidc.client'
 import { PublicFormsRouter } from 'src/app/routes/api/v3/forms/public-forms.routes'
 
+import noUpdateExample from './examples/prefill-values-no-update.json'
 import updateExample from './examples/update.json'
 import {
   captureLogs,
@@ -503,6 +504,17 @@ describe('responses that update a row in Tables', () => {
 
       await connect(form)
       expect(await openWithAnswers(form)).toEqual(expect.any(String))
+    })
+
+    it('when Tables says that responses go to another table', async () => {
+      const form = await insertForm()
+      tables.answerWith((_, res) => res.json(noUpdateExample))
+      logIn(NRIC)
+
+      const { record, body } = await open(form)
+
+      expect(body.prefilledAnswers).toEqual(noUpdateExample.values)
+      expect(record).toBeUndefined()
     })
 
     it('when a multi-respondent form does not use MyInfo', async () => {

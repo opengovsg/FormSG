@@ -275,15 +275,22 @@ const findUsable = async (form: IPopulatedForm) => {
     : undefined
 }
 
+type LookupAnswer = {
+  values: Record<string, string | string[]>
+  updates?: boolean
+}
+
 /**
  * Whether a response could update a row, as far as FormSG can tell. The form
- * tells its respondent so.
+ * tells its respondent so. Only Tables knows if responses go to another table.
  */
 const mayUpdateRow = async (
   form: IPopulatedForm,
   { isUpdating }: ITablesPrefill,
+  answer?: LookupAnswer,
 ): Promise<boolean> =>
   !!isUpdating &&
+  answer?.updates !== false &&
   canUpdateRows(form) &&
   (await getConnectionState(String(form._id))
     .map(({ connection }) => !!connection)
@@ -303,7 +310,7 @@ const lookUp = async (
     })
     return
   }
-  const { answer } = await ask<{ values: Record<string, string | string[]> }>(
+  const { answer } = await ask<LookupAnswer>(
     form,
     { type: 'lookup', prefillId: prefill.prefillId, nric },
     Joi.object({
@@ -316,6 +323,7 @@ const lookUp = async (
           ),
         )
         .required(),
+      updates: Joi.boolean(),
     }),
     TABLES_LOOKUP_TIMEOUT_MS,
   )
@@ -324,7 +332,7 @@ const lookUp = async (
   if (!prefilledAnswers) return
   return {
     prefilledAnswers,
-    ...((await mayUpdateRow(form, prefill)) && {
+    ...((await mayUpdateRow(form, prefill, answer)) && {
       prefilledRecord: makePrefillRecord(
         { formId, prefillId: prefill.prefillId, nric },
         Object.keys(prefilledAnswers),
