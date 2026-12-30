@@ -1,6 +1,7 @@
 import { DatePicker } from '.'
 
 export const enSG: DatePicker = {
+  header: 'Select a date',
   ariaLive: {
     noDateSelected: 'No date selected',
     selectedDate: 'Selected date: {date}',

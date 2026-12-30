@@ -1,5 +1,6 @@
 // Pure component for reusability
 import ReactFocusLock from 'react-focus-lock'
+import { useTranslation } from 'react-i18next'
 import {
   Drawer,
   DrawerContent,
@@ -30,6 +31,8 @@ export const DatePickerContentBase = ({
   onClose,
   initialFocusRef,
 }: DatePickerContentBaseProps): JSX.Element => {
+  const { t } = useTranslation()
+
   if (isMobile) {
     return (
       <Drawer
@@ -52,7 +55,7 @@ export const DatePickerContentBase = ({
             borderColor="neutral.300"
           >
             <Text textStyle="subhead-2" color="secondary.500">
-              Select a date
+              {t('components.datePicker.header')}
             </Text>
             <DrawerCloseButton colorScheme="secondary" position="initial" />
           </DrawerHeader>
@@ -75,7 +78,7 @@ export const DatePickerContentBase = ({
             textStyle="subhead-2"
             color="secondary.500"
           >
-            Select a date
+            {t('components.datePicker.header')}
             <PopoverCloseButton position="initial" />
           </PopoverHeader>
           <PopoverBody p={0}>{children}</PopoverBody>

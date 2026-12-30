@@ -1,4 +1,5 @@
 export interface DatePicker {
+  header: string
   ariaLive: {
     noDateSelected: string
     selectedDate: string
