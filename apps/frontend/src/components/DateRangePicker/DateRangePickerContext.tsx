@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CSSObject,
   FormControlProps,
@@ -106,6 +107,7 @@ const useProvideDateRangePicker = ({
   refocusOnClose = true,
   ...props
 }: DateRangePickerProps): DateRangePickerContextReturn => {
+  const { t } = useTranslation()
   const initialFocusRef = useRef<HTMLInputElement>(null)
   const startInputRef = useRef<HTMLInputElement>(null)
   const endInputRef = useRef<HTMLInputElement>(null)
@@ -245,20 +247,31 @@ const useProvideDateRangePicker = ({
   )
 
   const calendarButtonAria = useMemo(() => {
-    let ariaLabel = 'Select from date picker. '
-    if (!startDate && !endDate) return ariaLabel + 'No date range selected.'
+    if (!startDate && !endDate) {
+      return t(
+        'components.dateRangePicker.calendarButtonAriaLabel.noDateSelected',
+      )
+    }
     if (startDate && !endDate) {
       if (isValid(startDate)) {
-        ariaLabel += `Selected date is ${startDate.toDateString()}.`
-      } else {
-        ariaLabel += 'Selected start date is invalid.'
+        return t(
+          'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDate',
+          { date: startDate.toDateString() },
+        )
       }
-      // Both date range exists
-    } else {
-      ariaLabel += `Selected date range is ${startDate?.toDateString()} to ${endDate?.toDateString()}.`
+      return t(
+        'components.dateRangePicker.calendarButtonAriaLabel.withInvalidStartDate',
+      )
     }
-    return ariaLabel
-  }, [endDate, startDate])
+    // Both date range exists
+    return t(
+      'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDateRange',
+      {
+        startDate: String(startDate?.toDateString()),
+        endDate: String(endDate?.toDateString()),
+      },
+    )
+  }, [endDate, startDate, t])
 
   const handleStartDateChange: ChangeEventHandler<HTMLInputElement> = (
     event,
