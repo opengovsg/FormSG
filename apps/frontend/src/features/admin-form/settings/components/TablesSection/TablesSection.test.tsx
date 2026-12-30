@@ -47,6 +47,9 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
   })
 }
 
+const WHAT_IT_DOES =
+  'New responses are sent to this database, and are still saved in FormSG.'
+
 describe('TablesSection', () => {
   it('offers to connect, with the form chosen', async () => {
     render(<NotConnected />)
@@ -77,6 +80,18 @@ describe('TablesSection', () => {
       '2 Jan 2026, 11:04 AM',
     ])
     expect(screen.queryByRole('link', { name: /^Connect to/ })).toBeNull()
+  })
+
+  it('says what the connection does while the form is connected', async () => {
+    const { unmount } = render(<Connected />)
+    expect(
+      await within(await findSection()).findByText(WHAT_IT_DOES),
+    ).toBeInTheDocument()
+    unmount()
+
+    render(<Disconnected />)
+    await screen.findByText(/was disconnected from the database/)
+    expect(screen.queryByText(WHAT_IT_DOES)).toBeNull()
   })
 
   it('disconnects by keyboard after asking, and says so', async () => {
@@ -209,6 +224,7 @@ describe('TablesSection', () => {
     expect(
       await screen.findByText(/its responses are not sent to Tables/),
     ).toBeInTheDocument()
+    expect(screen.queryByText(WHAT_IT_DOES)).toBeNull()
     unmount()
 
     render(<NotConnectedWithPayments />)

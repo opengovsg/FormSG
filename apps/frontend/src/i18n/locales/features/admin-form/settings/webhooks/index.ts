@@ -32,6 +32,7 @@ export interface Webhooks extends HasTitle {
     title: string
     loading: string
     description: string
+    connectedDescription: string
     connect: string
     connectAriaLabel: string
     cannotConnect: string
