@@ -7,7 +7,7 @@ import {
 
 const logger = createLoggerWithLabel(module)
 
-export const MAX_V1_WORKFLOW_STEP_COUNT = 1
+const MAX_V1_WORKFLOW_STEP_COUNT = 1
 
 export const shouldSendMrfWebhook = ({
   webhookConsumerType,

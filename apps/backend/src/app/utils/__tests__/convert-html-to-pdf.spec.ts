@@ -4,10 +4,7 @@ import {
   PdfGenerationLambdaInvocationError,
   PdfGenerationLambdaJsonParseError,
 } from 'src/app/modules/core/core.errors'
-import {
-  _generatePdfFromHtmlLambdaForTest,
-  generatePdfFromHtml,
-} from 'src/app/utils/convert-html-to-pdf'
+import { generatePdfFromHtml } from 'src/app/utils/convert-html-to-pdf'
 
 jest.mock('../../config/config')
 jest.mock('../../modules/datadog/datadog.utils', () => ({
@@ -19,131 +16,50 @@ jest.mock('../../modules/datadog/datadog.utils', () => ({
   submitErrorCountMetric: jest.fn(),
 }))
 
-describe('convert-html-to-pdf', () => {
-  const MOCK_HTML = '<html><body>Test</body></html>'
-  const MOCK_PDF_BUFFER = Buffer.from('pdf content')
+describe('generatePdfFromHtml', () => {
+  const html = '<html><body>Test</body></html>'
+  const invoke = jest.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    invoke.mockReset()
+    AwsConfig.pdfGeneratorLambda.invoke = invoke
+    AwsConfig.pdfGeneratorLambdaFunctionName = 'pdf-generator'
   })
 
-  describe('generatePdfFromHtmlLambda', () => {
-    beforeEach(() => {
-      AwsConfig.pdfGeneratorLambda.invoke = jest.fn()
+  it('sends HTML to the configured Lambda and decodes the PDF', async () => {
+    invoke.mockResolvedValueOnce({
+      Payload: JSON.stringify({ statusCode: 200, body: 'JVBERg==' }),
     })
 
-    it('should successfully generate PDF using lambda', async () => {
-      // Arrange
-      const mockLambdaResponse = {
-        Payload: JSON.stringify({
-          statusCode: 200,
-          body: MOCK_PDF_BUFFER.toString('base64'),
-        }),
-      }
-      ;(AwsConfig.pdfGeneratorLambda.invoke as jest.Mock).mockResolvedValueOnce(
-        mockLambdaResponse,
-      )
-
-      // Act
-      const result = await _generatePdfFromHtmlLambdaForTest(MOCK_HTML).map(
-        (buffer) => buffer,
-      )
-
-      // Assert
-      expect(AwsConfig.pdfGeneratorLambda.invoke).toHaveBeenCalledWith({
-        FunctionName: AwsConfig.pdfGeneratorLambdaFunctionName,
-        Payload: JSON.stringify({ html: MOCK_HTML }),
-      })
-      expect(result._unsafeUnwrap()).toEqual(MOCK_PDF_BUFFER)
-    })
-
-    it('should return error when lambda invocation fails', async () => {
-      // Arrange
-      const mockError = new Error('Lambda invocation failed')
-      ;(AwsConfig.pdfGeneratorLambda.invoke as jest.Mock).mockRejectedValueOnce(
-        mockError,
-      )
-
-      // Act
-      const result = await _generatePdfFromHtmlLambdaForTest(MOCK_HTML)
-
-      // Assert
-      expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-        PdfGenerationLambdaInvocationError,
-      )
-    })
-
-    it('should return error when lambda response has no payload', async () => {
-      // Arrange
-      const mockLambdaResponse = { Payload: null }
-      ;(AwsConfig.pdfGeneratorLambda.invoke as jest.Mock).mockResolvedValueOnce(
-        mockLambdaResponse,
-      )
-
-      // Act
-      const result = await _generatePdfFromHtmlLambdaForTest(MOCK_HTML)
-
-      // Assert
-      expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-        PdfGenerationLambdaJsonParseError,
-      )
-    })
-
-    it('should return error when lambda response is not successful', async () => {
-      // Arrange
-      const mockLambdaResponse = {
-        Payload: JSON.stringify({ statusCode: 500 }),
-      }
-      ;(AwsConfig.pdfGeneratorLambda.invoke as jest.Mock).mockResolvedValueOnce(
-        mockLambdaResponse,
-      )
-
-      // Act
-      const result = await _generatePdfFromHtmlLambdaForTest(MOCK_HTML)
-
-      // Assert
-      expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-        PdfGenerationLambdaFailureError,
-      )
+    await expect(generatePdfFromHtml(html)).resolves.toEqual(
+      Buffer.from('%PDF'),
+    )
+    expect(invoke).toHaveBeenCalledWith({
+      FunctionName: 'pdf-generator',
+      Payload: JSON.stringify({ html }),
     })
   })
 
-  describe('generatePdfFromHtml', () => {
-    beforeEach(() => {
-      AwsConfig.pdfGeneratorLambda.invoke = jest.fn()
+  it('rejects with an invocation error when Lambda is unreachable', async () => {
+    invoke.mockRejectedValueOnce(new Error('Lambda invocation failed'))
+    await expect(generatePdfFromHtml(html)).rejects.toBeInstanceOf(
+      PdfGenerationLambdaInvocationError,
+    )
+  })
+
+  it('rejects with a parse error if Lambda returns no payload', async () => {
+    invoke.mockResolvedValueOnce({ Payload: null })
+    await expect(generatePdfFromHtml(html)).rejects.toBeInstanceOf(
+      PdfGenerationLambdaJsonParseError,
+    )
+  })
+
+  it('rejects with a generation error when Lambda reports failure', async () => {
+    invoke.mockResolvedValueOnce({
+      Payload: JSON.stringify({ statusCode: 500 }),
     })
-
-    it('should call generatePdfFromHtmlLambda and use its output', async () => {
-      // Arrange
-      const mockLambdaBuffer = Buffer.from('lambda pdf content')
-
-      const DUMMY_PDF_GENERATOR_FUNCTION_NAME =
-        'dummy-pdf-generator-function-name'
-      AwsConfig.pdfGeneratorLambdaFunctionName =
-        DUMMY_PDF_GENERATOR_FUNCTION_NAME
-
-      // Mock lambda response
-      const mockLambdaResponse = {
-        Payload: JSON.stringify({
-          statusCode: 200,
-          body: mockLambdaBuffer.toString('base64'),
-        }),
-      }
-      ;(AwsConfig.pdfGeneratorLambda.invoke as jest.Mock).mockResolvedValueOnce(
-        mockLambdaResponse,
-      )
-
-      // Act
-      const result = await generatePdfFromHtml(MOCK_HTML)
-
-      // Assert
-      // Verify the lambda is invoked with correct parameters
-      expect(AwsConfig.pdfGeneratorLambda.invoke).toHaveBeenCalledWith({
-        FunctionName: DUMMY_PDF_GENERATOR_FUNCTION_NAME,
-        Payload: JSON.stringify({ html: MOCK_HTML }),
-      })
-      // Verify the result from lambda is returned
-      expect(result).toEqual(mockLambdaBuffer)
-    })
+    await expect(generatePdfFromHtml(html)).rejects.toBeInstanceOf(
+      PdfGenerationLambdaFailureError,
+    )
   })
 })

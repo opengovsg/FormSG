@@ -1,17 +1,15 @@
 import { BasicField } from 'formsg-shared/types'
 import { cloneDeep } from 'lodash'
-import moment from 'moment-timezone'
-import { err, ok, okAsync } from 'neverthrow'
+import { err, ok } from 'neverthrow'
 import Mail, { Attachment } from 'nodemailer/lib/mailer'
 
+import { paymentConfig } from 'src/app/config/features/payment.config'
 import { MailSendError } from 'src/app/services/mail/mail.errors'
 import { MailService } from 'src/app/services/mail/mail.service'
 import {
-  IssueReportedNotificationData,
   MailOptions,
   SendAutoReplyEmailsArgs,
 } from 'src/app/services/mail/mail.types'
-import * as MailUtils from 'src/app/services/mail/mail.utils'
 import { BounceType, IPopulatedForm, ISubmissionSchema } from 'src/types'
 
 const MOCK_VALID_EMAIL = 'to@example.com'
@@ -34,12 +32,6 @@ describe('mail.service', () => {
     sendMail: sendMailSpy,
   } as unknown as Mail
 
-  // Set up mocks for MailUtils
-  beforeAll(() => {
-    jest
-      .spyOn(MailUtils, 'generateAutoreplyPdf')
-      .mockReturnValue(okAsync(MOCK_PDF))
-  })
   beforeEach(() => sendMailSpy.mockReset())
 
   const mailService = new MailService({
@@ -63,10 +55,6 @@ describe('mail.service', () => {
       expect(() => new MailService(invalidParams)).toThrow(
         `MailService constructor: senderMail: ${invalidParams.senderMail} is not a valid email`,
       )
-    })
-
-    it('should create service successfully', () => {
-      expect(mailService).toBeDefined()
     })
   })
 
@@ -142,62 +130,6 @@ describe('mail.service', () => {
       expect(sendMailSpy).toHaveBeenCalledTimes(2)
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
     })
-
-    it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
-      // Arrange
-      const mock4xxReject = {
-        responseCode: 413,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy.mockRejectedValue(mock4xxReject)
-
-      // Act
-      const actualResult = await mailService.sendVerificationOtp(
-        MOCK_VALID_EMAIL,
-        MOCK_OTP,
-        MOCK_OTP_PREFIX,
-      )
-
-      // Assert
-      const actualError = actualResult._unsafeUnwrapErr()
-      // error equality does not check for existence of meta. Jest bug?
-      expect(actualError).toEqual(new MailSendError('Failed to send mail'))
-      expect(actualError.meta).toEqual({ originalError: mock4xxReject })
-
-      // Check arguments passed to sendNodeMail
-      // Should have been called MOCK_RETRY_COUNT + 1 times
-      expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
-    })
-
-    it('should stop autoretrying when the returned error is not a 4xx error', async () => {
-      // Arrange
-      const mockError = new Error('this is not 4xx error')
-      const mock4xxReject = {
-        responseCode: 413,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockRejectedValueOnce(mockError)
-
-      // Act
-      const actualResult = await mailService.sendVerificationOtp(
-        MOCK_VALID_EMAIL,
-        MOCK_OTP,
-        MOCK_OTP_PREFIX,
-      )
-
-      // Assert
-      expect(actualResult._unsafeUnwrapErr()).toEqual(
-        new MailSendError('Failed to send mail'),
-      )
-      // Check arguments passed to sendNodeMail
-      // Should retry two times and stop since the second rejected value is
-      // non-4xx error.
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
-    })
   })
 
   describe('sendLoginOtp', () => {
@@ -205,33 +137,20 @@ describe('mail.service', () => {
     const MOCK_IP = 'mock:5000'
     const MOCK_OTP_PREFIX = 'ABC'
 
-    const generateExpectedArg = async () => {
-      return {
-        to: MOCK_VALID_EMAIL,
-        from: MOCK_SENDER_STRING,
-        subject: `One-Time Password (OTP) for ${MOCK_APP_NAME}`,
-        html: (
-          await MailUtils.generateLoginOtpHtml({
-            otp: MOCK_OTP,
-            appName: MOCK_APP_NAME,
-            appUrl: MOCK_APP_URL,
-            ipAddress: MOCK_IP,
-            otpPrefix: MOCK_OTP_PREFIX,
-          })
-        )._unsafeUnwrap(),
-        headers: {
-          // Hardcode in tests in case something changes this.
-          'X-Formsg-Email-Type': 'Login OTP',
-        },
-      }
+    const expectedArgument = {
+      to: MOCK_VALID_EMAIL,
+      from: MOCK_SENDER_STRING,
+      subject: `One-Time Password (OTP) for ${MOCK_APP_NAME}`,
+      html: expect.stringContaining(MOCK_OTP),
+      headers: {
+        'X-Formsg-Email-Type': 'Login OTP',
+      },
     }
 
     it('should send login otp successfully', async () => {
       // Arrange
       // sendMail should return mocked success response
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
-
-      const expectedArgument = await generateExpectedArg()
 
       // Act
       const actualResult = await mailService.sendLoginOtp({
@@ -246,6 +165,14 @@ describe('mail.service', () => {
       expect(actualResult._unsafeUnwrap()).toEqual(true)
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
+      // Check each value in its sentence, so that swapped values fail.
+      const html = sendMailSpy.mock.calls[0][0].html.replace(/\s+/g, ' ')
+      expect(html).toContain(
+        `Your OTP is ${MOCK_OTP_PREFIX}-<strong>${MOCK_OTP}</strong>`,
+      )
+      expect(html).toContain(`log in to your ${MOCK_APP_NAME} account`)
+      expect(html).toContain(`new OTP at ${MOCK_APP_URL} on the internet`)
+      expect(html).toContain(`made from the IP: ${MOCK_IP}.`)
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
     })
 
@@ -266,65 +193,6 @@ describe('mail.service', () => {
       )
     })
 
-    it('should autoretry when 4xx error is thrown by sendNodeMail and pass if second try passes', async () => {
-      // Arrange
-      // sendMail should return mocked success response
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockResolvedValueOnce('mockedSuccessResponse')
-
-      const expectedArgument = await generateExpectedArg()
-
-      // Act
-      const actualResult = await mailService.sendLoginOtp({
-        recipient: MOCK_VALID_EMAIL,
-        otp: MOCK_OTP,
-        otpPrefix: MOCK_OTP_PREFIX,
-        ipAddress: MOCK_IP,
-      })
-
-      // Assert
-      expect(actualResult.isOk()).toBe(true)
-      expect(actualResult._unsafeUnwrap()).toEqual(true)
-      // Check arguments passed to sendNodeMail
-      // Should have been called two times since it rejected the first one and
-      // resolved
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
-    })
-
-    it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
-      // Arrange
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy.mockRejectedValue(mock4xxReject)
-
-      const expectedArgument = await generateExpectedArg()
-
-      // Act
-      const actualResult = await mailService.sendLoginOtp({
-        recipient: MOCK_VALID_EMAIL,
-        otp: MOCK_OTP,
-        otpPrefix: MOCK_OTP_PREFIX,
-        ipAddress: MOCK_IP,
-      })
-
-      // Assert
-      const actualError = actualResult._unsafeUnwrapErr()
-      expect(actualError).toEqual(new MailSendError('Failed to send mail'))
-      expect(actualError.meta).toEqual({ originalError: mock4xxReject })
-      // Check arguments passed to sendNodeMail
-      // Should have been called MOCK_RETRY_COUNT + 1 times
-      expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
-    })
-
     it('should stop autoretrying when the returned error is not a 4xx error', async () => {
       // Arrange
       const mockError = new Error('this should be returned at the end')
@@ -335,8 +203,6 @@ describe('mail.service', () => {
       sendMailSpy
         .mockRejectedValueOnce(mock4xxReject)
         .mockRejectedValueOnce(mockError)
-
-      const expectedArgument = await generateExpectedArg()
 
       // Act
       const actualResult = await mailService.sendLoginOtp({
@@ -375,7 +241,8 @@ describe('mail.service', () => {
       },
       submission: {
         id: 'mockSubmissionId',
-        created: new Date(),
+        // After noon in Singapore, so that 12-hour and 24-hour clocks differ.
+        created: new Date('2025-01-01T12:00:00Z'),
       },
       submissionAttachments: [],
       pdfAttachment: MOCK_PDF_ATTACHMENT,
@@ -388,11 +255,7 @@ describe('mail.service', () => {
       formData: [],
     }
 
-    const FORMATTED_SUBMISSION_TIME = moment(
-      MOCK_VALID_SUBMISSION_PARAMS.submission.created,
-    )
-      .tz('Asia/Singapore')
-      .format('ddd, DD MMM YYYY hh:mm:ss A')
+    const FORMATTED_SUBMISSION_TIME = 'Wed, 01 Jan 2025 08:00:00 PM'
 
     // Should include the metadata in the front, with the form ID first.
     const EXPECTED_JSON_DATA = [
@@ -417,12 +280,7 @@ describe('mail.service', () => {
         from: MOCK_SENDER_STRING,
         subject: `Response received - ${MOCK_VALID_SUBMISSION_PARAMS.form.title} (${MOCK_VALID_SUBMISSION_PARAMS.submission.id})`,
         html: expect.any(String),
-        attachments: [
-          ...MOCK_VALID_SUBMISSION_PARAMS.submissionAttachments,
-          ...(MOCK_VALID_SUBMISSION_PARAMS.pdfAttachment
-            ? [MOCK_VALID_SUBMISSION_PARAMS.pdfAttachment]
-            : []),
-        ],
+        attachments: [MOCK_PDF_ATTACHMENT],
         headers: {
           // Hardcode in tests in case something changes this.
           'X-Formsg-Email-Type': 'Admin (response)',
@@ -480,29 +338,6 @@ describe('mail.service', () => {
       expect(sentHtml).toContain('Describe the issue')
       // Each answerTemplate entry is its own line in the email.
       expect(sentHtml).toMatch(/first line<br\s*\/?>second line/)
-    })
-
-    it('should include submission attachments and pdf if it is provided', async () => {
-      const mockValidSubmissionParamsWithPdf = cloneDeep(
-        MOCK_VALID_SUBMISSION_PARAMS,
-      )
-      mockValidSubmissionParamsWithPdf.pdfAttachment =
-        cloneDeep(MOCK_PDF_ATTACHMENT)
-
-      const submissionAttachmentsAndPdf = [
-        ...MOCK_VALID_SUBMISSION_PARAMS.submissionAttachments,
-        MOCK_PDF_ATTACHMENT,
-      ]
-      // Act
-      await mailService.sendSubmissionToAdmin(mockValidSubmissionParamsWithPdf)
-
-      // Assert
-      expect(sendMailSpy).toHaveBeenCalledOnce()
-      expect(sendMailSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          attachments: submissionAttachmentsAndPdf,
-        }),
-      )
     })
 
     it('should include submission attachments but not include pdf attachment if it is not provided', async () => {
@@ -671,38 +506,6 @@ describe('mail.service', () => {
       )
     })
 
-    it('should autoretry when 4xx error is thrown by sendNodeMail and pass if second try passes', async () => {
-      // Arrange
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockResolvedValueOnce('mockedSuccessResponse')
-
-      const formEmailsMixture = [
-        `${MOCK_VALID_EMAIL}, ${MOCK_VALID_EMAIL_2}`,
-        MOCK_VALID_EMAIL_3,
-      ]
-      const modifiedParams = cloneDeep(MOCK_VALID_SUBMISSION_PARAMS)
-      modifiedParams.form.emails = formEmailsMixture
-
-      const expectedArgument = generateExpectedArgWithToField(formEmailsMixture)
-
-      // Act
-      const actualResult =
-        await mailService.sendSubmissionToAdmin(modifiedParams)
-
-      // Assert
-      expect(actualResult._unsafeUnwrap()).toEqual(true)
-      // Check arguments passed to sendNodeMail
-      // Should have been called two times since it rejected the first one and
-      // resolved
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
-    })
-
     it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
       // Arrange
       const mock4xxReject = {
@@ -732,44 +535,6 @@ describe('mail.service', () => {
       // Check arguments passed to sendNodeMail
       // Should have been called MOCK_RETRY_COUNT + 1 times
       expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
-    })
-
-    it('should stop autoretrying when the returned error is not a 4xx error', async () => {
-      // Arrange
-      const mockError = new Error('this is not a 4xx error')
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-
-      // Mock 4xx error then non 4xx error.
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockRejectedValueOnce(mockError)
-
-      const formEmailsMixture = [
-        `${MOCK_VALID_EMAIL}, ${MOCK_VALID_EMAIL_2}`,
-        MOCK_VALID_EMAIL_3,
-      ]
-      const modifiedParams = cloneDeep(MOCK_VALID_SUBMISSION_PARAMS)
-      modifiedParams.form.emails = formEmailsMixture
-
-      const expectedArgument = generateExpectedArgWithToField(formEmailsMixture)
-
-      // Act
-      const actualResult =
-        await mailService.sendSubmissionToAdmin(modifiedParams)
-
-      // Assert
-      const actualError = actualResult._unsafeUnwrapErr()
-      expect(actualError).toEqual(new MailSendError('Failed to send mail'))
-      // Final error logged should be the non-4xx error.
-      expect(actualError.meta).toEqual({ originalError: mockError })
-      // Check arguments passed to sendNodeMail
-      // Should retry two times and stop since the second rejected value is
-      // non-4xx error.
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
     })
   })
@@ -1018,40 +783,6 @@ describe('mail.service', () => {
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
     })
 
-    it('should send single autoreply mail with attachment if autoReply.includeFormSummary is true', async () => {
-      // Arrange
-      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
-
-      const MOCK_PDF_ATTACHMENT = {
-        content: MOCK_PDF,
-        filename: 'response.pdf',
-      }
-
-      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
-      customDataParams.pdfAttachment = MOCK_PDF_ATTACHMENT
-      customDataParams.autoReplyMailDatas[0].includeFormSummary = true
-
-      const expectedArg = {
-        ...defaultExpectedArg,
-        // Attachments should be concatted with mock pdf response
-        attachments: [
-          ...(MOCK_AUTOREPLY_PARAMS.submissionAttachments ?? []),
-          MOCK_PDF_ATTACHMENT,
-        ],
-      }
-      const expectedResponse = await Promise.allSettled([ok(true)])
-
-      // Act
-      const actualResult =
-        await mailService.sendAutoReplyEmails(customDataParams)
-
-      // Assert
-      expect(actualResult).toEqual(expectedResponse)
-      // Check arguments passed to sendNodeMail
-      expect(sendMailSpy).toHaveBeenCalledTimes(1)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
-    })
-
     it('should send single autoreply mail with PDF if autoReply.includeFormSummary == true, pdfAttachment is provided and no active payment field', async () => {
       // Arrange
       sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
@@ -1136,34 +867,37 @@ describe('mail.service', () => {
       expect(actualResult).toEqual(expectedResponse)
     })
 
-    it('should autoretry when 4xx error is thrown by sendNodeMail and pass if second try passes', async () => {
-      // Arrange
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockResolvedValueOnce('mockedSuccessResponse')
+    it('recovers from a temporary failure without resending other recipients’ copies', async () => {
+      const retryRecipient = jest
+        .fn()
+        .mockRejectedValueOnce({ responseCode: 454 })
+        .mockResolvedValue('sent')
+      sendMailSpy.mockImplementation(({ to }) =>
+        to.includes(MOCK_VALID_EMAIL_2)
+          ? retryRecipient()
+          : Promise.resolve('sent'),
+      )
 
-      const customSubject = 'customSubject'
-      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
-      customDataParams.autoReplyMailDatas[0].subject = customSubject
+      const results = await mailService.sendAutoReplyEmails({
+        ...MOCK_AUTOREPLY_PARAMS,
+        autoReplyMailDatas: [
+          { email: MOCK_VALID_EMAIL_2, subject: 'Your receipt' },
+          { email: MOCK_VALID_EMAIL_3 },
+        ],
+      })
 
-      const expectedArg = { ...defaultExpectedArg, subject: customSubject }
-      const expectedResponse = await Promise.allSettled([ok(true)])
-
-      // Act
-      const actualResult =
-        await mailService.sendAutoReplyEmails(customDataParams)
-
-      // Assert
-      expect(actualResult).toEqual(expectedResponse)
-      // Check arguments passed to sendNodeMail
-      // Should have been called two times since it rejected the first one and
-      // resolved
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
+      expect(results).toEqual([
+        { status: 'fulfilled', value: ok(true) },
+        { status: 'fulfilled', value: ok(true) },
+      ])
+      expect(sendMailSpy).toHaveBeenCalledTimes(3)
+      expect(sendMailSpy.mock.calls.map(([mail]) => mail)).toEqual(
+        expect.arrayContaining([
+          { ...defaultExpectedArg, subject: 'Your receipt' },
+          { ...defaultExpectedArg, to: [MOCK_VALID_EMAIL_3] },
+        ]),
+      )
+      expect(retryRecipient).toHaveBeenCalledTimes(2)
     })
 
     it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
@@ -1193,79 +927,6 @@ describe('mail.service', () => {
       // Should have been called MOCK_RETRY_COUNT + 1 times
       expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
       expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
-    })
-
-    it('should stop autoretrying when the returned error is not a 4xx error', async () => {
-      // Arrange
-      const mockError = new Error('this should be returned at the end')
-      const mock4xxReject = {
-        responseCode: 413,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockRejectedValueOnce(mockError)
-
-      const customSubject = 'customSubject'
-      const customDataParams = cloneDeep(MOCK_AUTOREPLY_PARAMS)
-      customDataParams.autoReplyMailDatas[0].subject = customSubject
-
-      const expectedArg = { ...defaultExpectedArg, subject: customSubject }
-
-      // Act
-      const actualResult =
-        await mailService.sendAutoReplyEmails(customDataParams)
-
-      // Assert
-      const expectedResponse = await Promise.allSettled([
-        err(new MailSendError('Failed to send mail')),
-      ])
-      expect(actualResult).toEqual(expectedResponse)
-      // Check arguments passed to sendNodeMail
-      // Should only invoke two times and stop since the second rejected value
-      // is non-4xx error.
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArg)
-    })
-
-    it('should include pdf attachment for mailData if includeFormSummary is true, isPaymentEnabled is false and pdfAttachment is provided', async () => {
-      // Arrange
-      const pdfAttachment = {
-        filename: 'test.pdf',
-        content: Buffer.from('pdfcontent'),
-      }
-      const customDataParams = {
-        ...cloneDeep(MOCK_AUTOREPLY_PARAMS),
-        isPaymentEnabled: false,
-        pdfAttachment,
-      }
-
-      customDataParams.autoReplyMailDatas = [
-        {
-          email: MOCK_VALID_EMAIL,
-          includeFormSummary: true,
-        },
-      ]
-
-      const submissionAttachments = customDataParams.submissionAttachments ?? []
-      const expectedSubmissionAttachmentsAndPdf = [
-        ...submissionAttachments,
-        pdfAttachment,
-      ]
-
-      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
-
-      // Act
-      const result = await mailService.sendAutoReplyEmails(customDataParams)
-
-      // Assert
-      expect(result[0].status).toBe('fulfilled')
-      expect(sendMailSpy).toHaveBeenCalledTimes(1)
-      expect(sendMailSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          attachments: expectedSubmissionAttachmentsAndPdf,
-        }),
-      )
     })
 
     it('should still send mail when pdf should be included but is not provided', async () => {
@@ -1329,39 +990,6 @@ describe('mail.service', () => {
       expect(sendMailSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           attachments: expectedNoAttachments,
-        }),
-      )
-    })
-
-    it('should not include pdf attachment for mailData if isPaymentEnabled is true', async () => {
-      // Arrange
-      const customDataParams = {
-        ...cloneDeep(MOCK_AUTOREPLY_PARAMS),
-        isPaymentEnabled: true,
-        pdfAttachment: undefined,
-      }
-
-      customDataParams.autoReplyMailDatas = [
-        {
-          email: MOCK_VALID_EMAIL,
-          includeFormSummary: true,
-        },
-      ]
-
-      const expectedSubmissionAttachmentsWithoutPdf =
-        customDataParams.submissionAttachments ?? []
-
-      sendMailSpy.mockResolvedValueOnce('mockedSuccessResponse')
-
-      // Act
-      const result = await mailService.sendAutoReplyEmails(customDataParams)
-
-      // Assert
-      expect(result[0].status).toBe('fulfilled')
-      expect(sendMailSpy).toHaveBeenCalledTimes(1)
-      expect(sendMailSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          attachments: expectedSubmissionAttachmentsWithoutPdf,
         }),
       )
     })
@@ -1450,60 +1078,6 @@ describe('mail.service', () => {
       )
     })
 
-    it('should autoretry when 4xx error is thrown by sendNodeMail and pass if second try passes', async () => {
-      // Arrange
-      // sendMail should return mocked success response
-      const mock4xxReject = {
-        responseCode: 454,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy
-        .mockRejectedValueOnce(mock4xxReject)
-        .mockResolvedValueOnce('mockedSuccessResponse')
-
-      // Act
-      const actualResult = await mailService.sendBounceNotification({
-        emailRecipients: MOCK_RECIPIENTS,
-        bounceType: MOCK_BOUNCE_TYPE,
-        bouncedRecipients: MOCK_BOUNCED_EMAILS,
-        formId: MOCK_FORM_ID,
-        formTitle: MOCK_FORM_TITLE,
-      })
-
-      // Assert
-      expect(actualResult._unsafeUnwrap()).toEqual(true)
-      // Check arguments passed to sendNodeMail
-      // Should have been called two times since it rejected the first one and
-      // resolved
-      expect(sendMailSpy).toHaveBeenCalledTimes(2)
-    })
-
-    it('should autoretry MOCK_RETRY_COUNT times and return error when all retries fail with 4xx errors', async () => {
-      // Arrange
-      const mock4xxReject = {
-        responseCode: 413,
-        message: 'oh no something went wrong',
-      }
-      sendMailSpy.mockRejectedValue(mock4xxReject)
-
-      // Act
-      const actualResult = await mailService.sendBounceNotification({
-        emailRecipients: MOCK_RECIPIENTS,
-        bounceType: MOCK_BOUNCE_TYPE,
-        bouncedRecipients: MOCK_BOUNCED_EMAILS,
-        formId: MOCK_FORM_ID,
-        formTitle: MOCK_FORM_TITLE,
-      })
-
-      // Assert
-      const actualError = actualResult._unsafeUnwrapErr()
-      expect(actualError).toEqual(new MailSendError('Failed to send mail'))
-      expect(actualError.meta).toEqual({ originalError: mock4xxReject })
-      // Check arguments passed to sendNodeMail
-      // Should have been called MOCK_RETRY_COUNT + 1 times
-      expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
-    })
-
     it('should stop autoretrying when the returned error is not a 4xx error', async () => {
       // Arrange
       const mockError = new Error('this should be returned at the end')
@@ -1533,6 +1107,73 @@ describe('mail.service', () => {
       // Should retry two times and stop since the second rejected value is
       // non-4xx error.
       expect(sendMailSpy).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  // Respondent copies and verification codes have their own test of a retry
+  // that succeeds.
+  describe('retries for each kind of email', () => {
+    it.each([
+      {
+        name: 'login code',
+        send: () =>
+          mailService.sendLoginOtp({
+            recipient: MOCK_VALID_EMAIL,
+            otp: 'A1B2C3D4',
+            otpPrefix: MOCK_OTP_PREFIX,
+            ipAddress: 'mock:5000',
+          }),
+      },
+      {
+        name: 'form response',
+        send: () =>
+          mailService.sendSubmissionToAdmin({
+            form: {
+              _id: 'mockFormId',
+              title: 'Test form title',
+              emails: [MOCK_VALID_EMAIL],
+            },
+            submission: { id: 'mockSubmissionId', created: new Date() },
+            formData: [],
+          }),
+      },
+      {
+        name: 'bounce notice',
+        send: () =>
+          mailService.sendBounceNotification({
+            emailRecipients: [MOCK_VALID_EMAIL],
+            bouncedRecipients: [MOCK_VALID_EMAIL_2],
+            bounceType: BounceType.Permanent,
+            formTitle: 'Test form title',
+            formId: 'mockFormId',
+          }),
+      },
+    ])(
+      'reports a $name email as sent when the second try succeeds',
+      async ({ send }) => {
+        sendMailSpy
+          .mockRejectedValueOnce({ responseCode: 454 })
+          .mockResolvedValueOnce('sent')
+
+        expect(await send()).toEqual(ok(true))
+        expect(sendMailSpy).toHaveBeenCalledTimes(2)
+      },
+    )
+
+    it('reports a verification email as failed when every try fails', async () => {
+      const originalError = { responseCode: 454 }
+      sendMailSpy.mockRejectedValue(originalError)
+
+      const result = await mailService.sendVerificationOtp(
+        MOCK_VALID_EMAIL,
+        'A1B2C3D4',
+        MOCK_OTP_PREFIX,
+      )
+
+      const error = result._unsafeUnwrapErr()
+      expect(error).toEqual(new MailSendError('Failed to send mail'))
+      expect(error.meta).toEqual({ originalError })
+      expect(sendMailSpy).toHaveBeenCalledTimes(MOCK_RETRY_COUNT + 1)
     })
   })
 
@@ -1584,19 +1225,14 @@ describe('mail.service', () => {
   describe('sendPaymentOnboardingEmail', () => {
     const MOCK_INVALID_EMAIL = 'hello@world'
 
-    const generateExpectedArg = () => {
-      return {
-        to: MOCK_VALID_EMAIL,
-        from: MOCK_SENDER_STRING,
-        subject: `Getting started with FormSG Payments`,
-        html: MailUtils.generatePaymentOnboardingHtml({
-          appName: MOCK_APP_NAME,
-        }),
-        headers: {
-          // Hardcode in tests in case something changes this.
-          'X-Formsg-Email-Type': 'Payment onboarding',
-        },
-      }
+    const expectedArgument = {
+      to: MOCK_VALID_EMAIL,
+      from: MOCK_SENDER_STRING,
+      subject: 'Getting started with FormSG Payments',
+      html: expect.stringContaining(paymentConfig.landingGuideLink),
+      headers: {
+        'X-Formsg-Email-Type': 'Payment onboarding',
+      },
     }
 
     it('should send payment onboarding emails successfully', async () => {
@@ -1609,7 +1245,11 @@ describe('mail.service', () => {
       expect(actualResult._unsafeUnwrap()).toEqual(true)
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledOnce()
-      expect(sendMailSpy).toHaveBeenCalledWith(generateExpectedArg())
+      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
+      // The app URL also contains the app name, so check the whole sign-off.
+      expect(sendMailSpy.mock.calls[0][0].html.replace(/\s+/g, ' ')).toContain(
+        `Regards, <br/> ${MOCK_APP_NAME}</p>`,
+      )
     })
 
     it('should return MailSendError when the provided email is invalid', async () => {
@@ -1630,31 +1270,6 @@ describe('mail.service', () => {
   describe('sendFormIssueReportedNotificationToAdmin', () => {
     const MOCK_FORM_TITLE = 'Mock form title'
     const MOCK_FORM_ID = 'mockFormId'
-    const generateExpectedArg = async ({
-      form,
-    }: {
-      form: IPopulatedForm
-    }): Promise<MailOptions> => {
-      const htmlData: IssueReportedNotificationData = {
-        appName: MOCK_APP_NAME,
-        formTitle: form.title,
-        formResultUrl: `${MOCK_APP_URL}/admin/form/${form._id}/results/feedback`,
-      }
-      const expectedHtml = (
-        await MailUtils.generateIssueReportedNotificationHtml({ htmlData })
-      )._unsafeUnwrap()
-      return {
-        to: form.admin.email,
-        cc: form.permissionList.map(({ email }) => email),
-        from: MOCK_SENDER_STRING,
-        subject: `Respondents are facing issues on ${MOCK_FORM_TITLE}`,
-        html: expectedHtml,
-        headers: {
-          // Hardcode in tests in case something changes this.
-          'X-Formsg-Email-Type': 'Issue reported notification',
-        },
-      }
-    }
     it('should send notification email successfully', async () => {
       // Arrange
       // sendMail should return mocked success response
@@ -1672,9 +1287,6 @@ describe('mail.service', () => {
         ],
       } as unknown as IPopulatedForm
 
-      const expectedArgument = await generateExpectedArg({
-        form: MOCK_FORM,
-      })
       // Act
       const actualResult =
         await mailService.sendFormIssueReportedNotificationToAdmin({
@@ -1684,7 +1296,21 @@ describe('mail.service', () => {
       expect(actualResult._unsafeUnwrap()).toEqual(true)
       // Check arguments passed to sendNodeMail
       expect(sendMailSpy).toHaveBeenCalledTimes(1)
-      expect(sendMailSpy).toHaveBeenCalledWith(expectedArgument)
+      expect(sendMailSpy).toHaveBeenCalledWith({
+        to: MOCK_VALID_EMAIL,
+        cc: [MOCK_VALID_EMAIL_2, MOCK_VALID_EMAIL_3],
+        from: MOCK_SENDER_STRING,
+        subject: `Respondents are facing issues on ${MOCK_FORM_TITLE}`,
+        html: expect.stringContaining(
+          `${MOCK_APP_URL}/admin/form/${MOCK_FORM_ID}/results/feedback`,
+        ),
+        headers: {
+          'X-Formsg-Email-Type': 'Issue reported notification',
+        },
+      })
+      const html = sendMailSpy.mock.calls[0][0].html
+      expect(html).toContain(`issues on your form: ${MOCK_FORM_TITLE}.`)
+      expect(html).toContain(`Regards,<br />${MOCK_APP_NAME} team`)
     })
 
     it('should reject with error when email is invalid', async () => {

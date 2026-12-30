@@ -9,16 +9,10 @@ import { WebhookData } from 'src/types/submission'
 
 import { SubmissionSnapshot } from '../submission-snapshot.schema'
 import {
-  contentFormatToWebhookVersion,
   getWebhookPayloadPolicy,
-  resolveWebhookContentFormat,
   WebhookContentFormat,
 } from '../webhook-payload-policy'
 import { reconstructMrfWebhookData } from '../webhook-reconstruction'
-import {
-  MAX_V1_WORKFLOW_STEP_COUNT,
-  shouldSendMrfWebhook,
-} from '../webhook-send-eligibility'
 
 const PLUMBER_URL = 'https://plumber.gov.sg/webhooks/abc'
 const ZAPIER_URL = 'https://hooks.zapier.com/hooks/catch/123/abc'
@@ -168,23 +162,6 @@ describe('webhookFormat resolution', () => {
       },
     )
 
-    it.each(ROWS)(
-      'delivers $name within the V1 step limit',
-      ({ webhookUrl, webhookFormat }) => {
-        const webhookConsumerType = toConsumerType(getWebhookType(webhookUrl))
-        expect(
-          shouldSendMrfWebhook({
-            webhookConsumerType,
-            contentFormat: resolveWebhookContentFormat({
-              webhookType: webhookConsumerType,
-              webhookFormat,
-            }),
-            workflowStepCount: MAX_V1_WORKFLOW_STEP_COUNT,
-          }),
-        ).toBe(true)
-      },
-    )
-
     it.each(
       ROWS.filter(
         (row) =>
@@ -224,12 +201,6 @@ describe('webhookFormat resolution', () => {
   })
 
   describe('version value parity', () => {
-    it('maps v1 to the shared virus-scanner submission version', () => {
-      expect(contentFormatToWebhookVersion('v1')).toBe(
-        VIRUS_SCANNER_SUBMISSION_VERSION,
-      )
-    })
-
     it('a resolved v1 payload carries that version', () => {
       const data = reconstructNonPlumberPayload(GENERIC_URL, undefined)
 

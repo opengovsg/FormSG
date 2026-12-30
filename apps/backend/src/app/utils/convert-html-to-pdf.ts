@@ -140,5 +140,3 @@ export const generatePdfFromHtml = async (
   })
   return lambdaResult.value
 }
-
-export const _generatePdfFromHtmlLambdaForTest = generatePdfFromHtmlLambda
