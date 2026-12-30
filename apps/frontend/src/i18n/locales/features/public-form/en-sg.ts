@@ -225,6 +225,11 @@ export const enSG: PublicForm = {
       },
       commentPlaceholder: 'Tell us more about your experience',
       submitButton: 'Submit feedback',
+      toast: {
+        preview:
+          'Thank you for submitting your feedback! Since you are in preview mode, the feedback is not stored.',
+        success: 'Thank you for submitting your feedback!',
+      },
     },
     instructions: {
       title: 'Instructions',

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BiDownload } from 'react-icons/bi'
 import { Box, Divider, Flex, Stack, Text } from '@chakra-ui/react'
 import { format } from 'date-fns'
@@ -118,6 +119,7 @@ export const DownloadReceiptBlock = ({
   endPage,
   onClick,
 }: DownloadReceiptBlockProps) => {
+  const { t } = useTranslation()
   const toast = useToast({ status: 'success', isClosable: true })
 
   const totalAmount = useMemo(() => `S$${centsToDollars(amount)}`, [amount])
@@ -132,7 +134,9 @@ export const DownloadReceiptBlock = ({
 
   const handleInvoiceClick = () => {
     toast({
-      description: 'Proof of payment download started',
+      description: t(
+        'features.publicForm.components.payment.receipt.downloadStarted',
+      ),
     })
     window.location.href = getPaymentInvoiceDownloadUrl(formId, paymentId)
   }

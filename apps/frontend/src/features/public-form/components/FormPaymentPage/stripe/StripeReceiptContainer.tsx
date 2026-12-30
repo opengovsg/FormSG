@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Box, Stack, useToast } from '@chakra-ui/react'
 
 import { FormPaymentsField, ProductItemForReceipt } from 'formsg-shared/types'
@@ -38,6 +39,9 @@ export const StripeReceiptContainer = ({
 
   const { form } = usePublicFormContext()
   const toast = useToast()
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.feedbackBlock.toast',
+  })
   const [isFeedbackSubmitted, setIsFeedbackSubmitted] = useState(false)
 
   const { submitFormFeedbackMutation } = useSubmitFormFeedbackMutation(
@@ -50,7 +54,7 @@ export const StripeReceiptContainer = ({
       return submitFormFeedbackMutation.mutateAsync(inputs, {
         onSuccess: () => {
           toast({
-            description: 'Thank you for submitting your feedback!',
+            description: t('success'),
             status: 'success',
             isClosable: true,
           })
@@ -58,7 +62,7 @@ export const StripeReceiptContainer = ({
         },
       })
     },
-    [submitFormFeedbackMutation, toast],
+    [submitFormFeedbackMutation, toast, t],
   )
 
   if (isLoading || error || !paymentReceiptStatus?.isReady || !form) {
