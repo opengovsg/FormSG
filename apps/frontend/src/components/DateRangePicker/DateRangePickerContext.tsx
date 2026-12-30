@@ -261,30 +261,36 @@ const useProvideDateRangePicker = ({
           })
         : date.toDateString()
 
-    if (!startDate && !endDate) {
-      return t(
-        'components.dateRangePicker.calendarButtonAriaLabel.noDateSelected',
-      )
-    }
-    if (startDate && !endDate) {
-      if (isValid(startDate)) {
+    const describeSelection = () => {
+      if (!startDate && !endDate) {
         return t(
-          'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDate',
-          { date: formatDate(startDate) },
+          'components.dateRangePicker.calendarButtonAriaLabel.noDateSelected',
         )
       }
+      if (startDate && !endDate) {
+        if (isValid(startDate)) {
+          return t(
+            'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDate',
+            {
+              date: formatDate(startDate),
+            },
+          )
+        }
+        return t(
+          'components.dateRangePicker.calendarButtonAriaLabel.withInvalidStartDate',
+        )
+      }
+      // Both date range exists
       return t(
-        'components.dateRangePicker.calendarButtonAriaLabel.withInvalidStartDate',
+        'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDateRange',
+        {
+          startDate: String(startDate ? formatDate(startDate) : undefined),
+          endDate: String(endDate ? formatDate(endDate) : undefined),
+        },
       )
     }
-    // Both date range exists
-    return t(
-      'components.dateRangePicker.calendarButtonAriaLabel.withSelectedDateRange',
-      {
-        startDate: String(startDate ? formatDate(startDate) : undefined),
-        endDate: String(endDate ? formatDate(endDate) : undefined),
-      },
-    )
+
+    return `${t('components.dateRangePicker.calendarButtonAriaLabel.prefix')} ${describeSelection()}`
   }, [announcementLocale, endDate, startDate, t])
 
   const handleStartDateChange: ChangeEventHandler<HTMLInputElement> = (

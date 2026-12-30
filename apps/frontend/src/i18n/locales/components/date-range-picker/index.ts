@@ -9,6 +9,7 @@ export interface DateRangePicker {
     selectedDateRange: string
   }
   calendarButtonAriaLabel: {
+    prefix: string
     noDateSelected: string
     withSelectedDate: string
     withInvalidStartDate: string

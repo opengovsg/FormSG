@@ -11,11 +11,10 @@ export const enSG: DateRangePicker = {
     selectedDateRange: 'Selected date range: {startDate} to {endDate}',
   },
   calendarButtonAriaLabel: {
-    noDateSelected: 'Select from date picker. No date range selected.',
-    withSelectedDate: 'Select from date picker. Selected date is {date}.',
-    withInvalidStartDate:
-      'Select from date picker. Selected start date is invalid.',
-    withSelectedDateRange:
-      'Select from date picker. Selected date range is {startDate} to {endDate}.',
+    prefix: 'Select from date picker.',
+    noDateSelected: 'No date range selected.',
+    withSelectedDate: 'Selected date is {date}.',
+    withInvalidStartDate: 'Selected start date is invalid.',
+    withSelectedDateRange: 'Selected date range is {startDate} to {endDate}.',
   },
 }
