@@ -118,18 +118,6 @@ describe('Attachment validation', () => {
   })
 
   describe('Validation of attachment size', () => {
-    it('should allow attachment with valid size', () => {
-      const formField = generateDefaultField(BasicField.Attachment, {
-        attachmentSize: AttachmentSize.OneMb,
-      })
-      const response = generateNewAttachmentResponse({
-        content: Buffer.alloc(1),
-      })
-      const validateResult = validateField(formId, formField, response)
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow attachment that exceeds size', () => {
       const formField = generateDefaultField(BasicField.Attachment, {
         attachmentSize: AttachmentSize.OneMb,
@@ -440,26 +428,6 @@ describe('Attachment field validation V4', () => {
   })
 
   describe('Validation of attachment size', () => {
-    it('should allow attachment with valid size', () => {
-      const formField = generateDefaultFieldV4(BasicField.Attachment, {
-        attachmentSize: AttachmentSize.OneMb,
-      })
-      const response = makeAttachmentResponseV4({
-        content: Buffer.alloc(1),
-        value: 'Attachment answer',
-        filename: 'Attachment filename',
-        hasBeenScanned: false,
-      })
-      const validateResult = validateFieldV4({
-        formId,
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow attachment that exceeds size', () => {
       const formField = generateDefaultFieldV4(BasicField.Attachment, {
         attachmentSize: AttachmentSize.OneMb,

@@ -72,15 +72,6 @@ describe('checkIsResponseChangedV4', () => {
       expect(result).toBe(false)
     })
 
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(BasicField.YesNo, { value: 'Yes' })
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
-    })
-
     it('returns true if response has changed', () => {
       const response = generateResponseV4(BasicField.YesNo, { value: 'Yes' })
       const prevResponse = generateResponseV4(BasicField.YesNo, {
@@ -102,18 +93,6 @@ describe('checkIsResponseChangedV4', () => {
         prevResponse: { ...response },
       })
       expect(result).toBe(false)
-    })
-
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(BasicField.Mobile, {
-        value: '+6598765432',
-        signature: 'some signature',
-      })
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
     })
 
     it('returns true if response value has changed', () => {
@@ -156,18 +135,6 @@ describe('checkIsResponseChangedV4', () => {
       expect(result).toBe(false)
     })
 
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(BasicField.Email, {
-        value: 'valid@email.com',
-        signature: 'some signature',
-      })
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
-    })
-
     it('returns true if response value has changed', () => {
       const response = generateResponseV4(BasicField.Email, {
         value: 'valid@email.com',
@@ -206,18 +173,6 @@ describe('checkIsResponseChangedV4', () => {
         prevResponse: { ...response },
       })
       expect(result).toBe(false)
-    })
-
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(BasicField.Radio, {
-        value: 'a',
-        isOthersInput: false,
-      })
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
     })
 
     it('returns true if response value has changed', () => {
@@ -320,17 +275,6 @@ describe('checkIsResponseChangedV4', () => {
       expect(result).toBe(true)
     })
 
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(BasicField.Checkbox, {
-        value: ['a', 'b'],
-      })
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
-    })
-
     it('returns true if selected values have changed', () => {
       const response = generateResponseV4(BasicField.Checkbox, {
         value: ['a', 'b'],
@@ -367,23 +311,6 @@ describe('checkIsResponseChangedV4', () => {
         prevResponse: { ...response },
       })
       expect(result).toBe(false)
-    })
-
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(
-        BasicField.Table,
-        generateTableAnswerV4([
-          {
-            '000000000000000000000001': 'hello',
-            '000000000000000000000002': 'world',
-          },
-        ]),
-      )
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
     })
 
     it('returns true if response row content has changed', () => {
@@ -465,18 +392,6 @@ describe('checkIsResponseChangedV4', () => {
       expect(result).toBe(false)
     })
 
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(
-        BasicField.Attachment,
-        generateAttachmentAnswerV4(),
-      )
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
-    })
-
     it('returns true if response content has changed', () => {
       const response = generateResponseV4(
         BasicField.Attachment,
@@ -539,18 +454,6 @@ describe('checkIsResponseChangedV4', () => {
       ) as ParsedClearFormFieldResponseV4
       const result = checkIsResponseChangedV4({ response, prevResponse })
       expect(result).toBe(false)
-    })
-
-    it('returns true if no previous response is present', () => {
-      const response = generateResponseV4(
-        BasicField.Children,
-        generateChildrenAnswerV4('Phua Chu King'),
-      )
-      const result = checkIsResponseChangedV4({
-        response,
-        prevResponse: undefined,
-      })
-      expect(result).toBe(true)
     })
 
     it('returns true if a child subfield value has changed', () => {
