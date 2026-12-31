@@ -133,7 +133,7 @@
   "devDependencies": {
     "@argos-ci/cli": "^6.9.6",
     "@argos-ci/storybook": "^6.4.2",
-    "@chakra-ui/cli": "^2.4.1",
+    "@opengovsg/chakra-cli": "^2.5.8",
     "@storybook/addon-a11y": "10.6.2",
     "@storybook/addon-docs": "10.6.2",
     "@storybook/addon-links": "10.6.2",
