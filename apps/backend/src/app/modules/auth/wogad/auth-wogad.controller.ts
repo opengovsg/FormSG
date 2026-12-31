@@ -12,6 +12,7 @@ import { okAsync } from 'neverthrow'
 import config from '../../../config/config'
 import { wogad } from '../../../config/features/wogad.config'
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import { resolveAppUrl } from '../../../utils/urls'
 import { ControllerHandler } from '../../core/core.types'
@@ -63,6 +64,7 @@ const validateWogadConfig: ControllerHandler = (_req, res, next) => {
     return res.status(StatusCodes.METHOD_NOT_ALLOWED).json({
       message:
         'WOG AD is not supported. Please use another authentication method.',
+      messageKey: i18nKey(ErrorPrefix.Auth, 'wogadUnsupported'),
     })
   }
   return next()

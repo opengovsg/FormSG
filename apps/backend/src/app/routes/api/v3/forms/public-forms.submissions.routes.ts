@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import { rateLimitConfig } from '../../../../config/config'
+import { withUserAuthentication } from '../../../../modules/auth/auth.middlewares'
 import * as EncryptSubmissionController from '../../../../modules/submission/encrypt-submission/encrypt-submission.controller'
 import * as MultirespondentSubmissionController from '../../../../modules/submission/multirespondent-submission/multirespondent-submission.controller'
 import * as MrfStepAuthController from '../../../../modules/submission/multirespondent-submission/step-auth.controller'
@@ -11,6 +12,14 @@ import { limitRate } from '../../../../utils/limit-rate'
 import { authAndInjectFeedbackFormUrl } from './public-form.middleware'
 
 export const PublicFormsSubmissionsRouter = Router()
+
+PublicFormsSubmissionsRouter.use(
+  '/:formId([a-fA-F0-9]{24})/submissions',
+  limitRate({
+    max: rateLimitConfig.publicSubmissionFailedRequests,
+    skipSuccessfulRequests: true,
+  }),
+)
 
 /**
  * Submit a form response before public key encryption, performs pre-encryption
@@ -36,6 +45,7 @@ PublicFormsSubmissionsRouter.route(
   '/submissions/storage/email-mode-feedback',
 ).post(
   limitRate({ max: rateLimitConfig.submissions }),
+  withUserAuthentication,
   authAndInjectFeedbackFormUrl,
   EncryptSubmissionController.handleStorageSubmission,
 )
@@ -72,6 +82,7 @@ PublicFormsSubmissionsRouter.route(
   '/:formId([a-fA-F0-9]{24})/submissions/:submissionId([a-fA-F0-9]{24})',
 )
   .get(
+    limitRate({ max: rateLimitConfig.publicApi }),
     MultirespondentSubmissionController.handleGetMultirespondentSubmissionForRespondent,
   )
   .put(

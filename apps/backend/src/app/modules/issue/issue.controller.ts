@@ -3,6 +3,7 @@ import { ErrorDto, PrivateFormErrorDto } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { buildErrorDto } from '../../utils/i18n'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import { PrivateFormError } from '../form/form.errors'
@@ -75,7 +76,7 @@ const submitFormIssue: ControllerHandler<
         .json({ message: 'Successfully submitted issue.' })
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       logger.error({
         message: 'Error occurred while submitting form issue',
         meta: logMeta,
@@ -91,7 +92,7 @@ const submitFormIssue: ControllerHandler<
           formTitle: error.formTitle,
         })
       }
-      return res.status(statusCode).json({ message: errorMessage })
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 

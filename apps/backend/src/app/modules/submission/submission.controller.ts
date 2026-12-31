@@ -17,17 +17,22 @@ import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
 import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
+import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { getFormAfterPermissionChecks } from '../auth/auth.service'
 import { DatabaseError } from '../core/core.errors'
 import { ControllerHandler } from '../core/core.types'
 import { PermissionLevel } from '../form/admin-form/admin-form.types'
+import * as FormService from '../form/form.service'
 import { PaymentNotFoundError } from '../payments/payments.errors'
 import { getPopulatedUserById } from '../user/user.service'
 
 import { createStorageModeSubmissionDto } from './encrypt-submission/encrypt-submission.utils'
 import { createMultirespondentSubmissionDto } from './multirespondent-submission/multirespondent-submission.utils'
+import { MAX_PRESIGNED_POST_ATTACHMENTS } from './submission.constants'
 import { InvalidSubmissionTypeError } from './submission.errors'
 import {
   addMrfMetadata,
@@ -45,6 +50,7 @@ import {
   checkFormIsEncryptModeOrMultirespondent,
   fileSizeLimit,
   fileSizeLimitBytes,
+  isValidAttachmentId,
   mapRouteError,
 } from './submission.utils'
 
@@ -74,7 +80,7 @@ export const getMetadata: ControllerHandler<
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const { formId } = req.params
-  const { page, pageSize, submissionId, startDate, endDate } = req.query
+  const { page, pageSize, submissionId, startDate, endDate, before } = req.query
 
   const logMeta = {
     action: 'handleGetMetadata',
@@ -119,7 +125,7 @@ export const getMetadata: ControllerHandler<
           formId,
           page,
           pageSize,
-          { startDate, endDate },
+          { startDate, endDate, before },
         )
       })
       .map((metadataList) => {
@@ -136,10 +142,8 @@ export const getMetadata: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -161,6 +165,7 @@ export const handleGetMetadata = [
         .optional(),
       startDate: Joi.date().raw().optional(),
       endDate: Joi.date().raw().min(Joi.ref('startDate')).optional(),
+      before: Joi.date().iso().raw().optional(),
     },
   }),
   getMetadata,
@@ -273,10 +278,8 @@ export const handleGetEncryptedResponse: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -290,6 +293,7 @@ const validateStreamEncryptedResponsesParams = celebrate({
       downloadAttachments: Joi.boolean().default(false),
       isSortByLatest: Joi.boolean().default(false),
       limit: Joi.number().integer().min(1).optional(),
+      before: Joi.date().iso().raw().optional(),
     })
     .and('startDate', 'endDate'),
 })
@@ -319,11 +323,12 @@ export const streamEncryptedResponses: ControllerHandler<
     downloadAttachments: boolean
     isSortByLatest?: boolean
     limit?: number
+    before?: string
   }
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
   const { formId } = req.params
-  const { startDate, endDate, isSortByLatest, limit } = req.query
+  const { startDate, endDate, isSortByLatest, limit, before } = req.query
 
   const logMeta = {
     action: 'handleStreamEncryptedResponses',
@@ -357,6 +362,7 @@ export const streamEncryptedResponses: ControllerHandler<
         {
           startDate,
           endDate,
+          before,
         },
         isSortByLatest,
         limit,
@@ -370,10 +376,8 @@ export const streamEncryptedResponses: ControllerHandler<
       error: cursorResult.error,
     })
 
-    const { statusCode, errorMessage } = mapRouteError(cursorResult.error)
-    return res.status(statusCode).json({
-      message: errorMessage,
-    })
+    const { statusCode, ...errorResponse } = mapRouteError(cursorResult.error)
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   const cursor = cursorResult.value
@@ -387,12 +391,18 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving from database.',
+        messageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'exports.databaseRetrieval',
+        ),
       })
     })
     .pipe(
       transformAttachmentMetaStream({
         enabled: req.query.downloadAttachments,
-        urlValidDuration: (req.session?.cookie.maxAge ?? 0) / 1000,
+        urlValidDuration:
+          (req.session?.cookie?.maxAge ?? config.cookieSettings?.maxAge ?? 0) /
+          1000,
       }),
     )
     .pipe(addMrfMetadata())
@@ -407,6 +417,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error retrieving URL for attachments',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.attachmentUrls'),
       })
     })
     // If you call JSONStream.stringify(false) the elements will only be
@@ -420,6 +431,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error converting submissions to JSON',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.jsonConversion'),
       })
     })
     .pipe(res.type('application/x-ndjson'))
@@ -431,6 +443,7 @@ export const streamEncryptedResponses: ControllerHandler<
       })
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: 'Error writing submissions to HTTP stream',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'exports.stream'),
       })
     })
     .on('close', () => {
@@ -453,7 +466,9 @@ export const handleStreamEncryptedResponses = [
  * Handler for POST /:formId/submissions/get-s3-presigned-post-data
  * Used by handleGetS3PresignedPostData after joi validation
  * @returns 200 with array of presigned post data
- * @returns 400 if ids are invalid or total file size exceeds 20MB
+ * @returns 400 if ids are not attachment fields of the form or total file size exceeds 20MB
+ * @returns 404 if the form does not exist or is not public
+ * @returns 410 if the form has been archived
  * @returns 500 if presigned post data cannot be retrieved or any other errors occur
  * Exported for testing
  */
@@ -469,7 +484,9 @@ export const getS3PresignedPostData: ControllerHandler<
     ...createReqMeta(req),
   }
 
-  return getQuarantinePresignedPostData(req.body)
+  return FormService.retrieveFullFormById(formId)
+    .andThen((form) => FormService.isFormPublic(form).map(() => form))
+    .andThen((form) => getQuarantinePresignedPostData(form, req.body))
     .map((presignedUrls) => {
       logger.info({
         message: 'Successfully retrieved quarantine presigned post data.',
@@ -483,9 +500,9 @@ export const getS3PresignedPostData: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const { statusCode, errorMessage } = mapRouteError(error)
+      const { statusCode, ...errorResponse } = mapRouteError(error)
       return res.status(statusCode).send({
-        message: errorMessage,
+        ...buildErrorDto(errorResponse),
       })
     })
 }
@@ -510,13 +527,20 @@ const validateFileSizeSum = (
 // Handler for POST /:formId/submissions/storage/get-s3-presigned-post-data
 export const handleGetS3PresignedPostData = [
   celebrate({
+    [Segments.BODY]: Joi.array().max(MAX_PRESIGNED_POST_ATTACHMENTS),
+  }),
+  celebrate({
     [Segments.BODY]: Joi.array()
       .items(
         Joi.object().keys({
-          id: Joi.string()
-            .regex(/^[0-9a-fA-F]{24}$/) // IDs should be MongoDB ObjectIDs
+          id: BaseJoi.string()
+            .custom((id: string, helpers) =>
+              isValidAttachmentId(id) ? id : helpers.error('any.invalid'),
+            )
             .required(),
           size: Joi.number()
+            .integer()
+            .min(1)
             .max(fileSizeLimitBytes(FormResponseMode.Encrypt)) // Max attachment size is 20MB
             .required(),
         }),

@@ -5,8 +5,6 @@ import { addDays, isBefore, lightFormat } from 'date-fns'
 
 import { DATE_DISPLAY_FORMAT } from 'formsg-shared/constants/dates'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './DateField.stories'
 
 const {
@@ -34,7 +32,7 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 })
 

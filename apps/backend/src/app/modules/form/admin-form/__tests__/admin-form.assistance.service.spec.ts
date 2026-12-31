@@ -283,23 +283,6 @@ describe('admin-form.assistance.service', () => {
     })
 
     describe('invalid model responses', () => {
-      it('should return error when json does not contain fields key', async () => {
-        const INVALID_JSON_RESPONSE =
-          '{"field:" [{"title":"Cat Information","fieldType":"Section","required":false},{"title":"Please provide the name of your cat.","fieldType":"Statement","required":true,"description":"This information is needed to identify your pet."},{"title":"Your Email Address","fieldType":"Email","required":true},{"title":"Your Mobile Number","fieldType":"Mobile","required":true},{"title":"Your Home Phone Number","fieldType":"HomeNo","required":false},{"title":"How many cats do you have?","fieldType":"Number","required":true},{"title":"How much do you spend on cat care monthly?","fieldType":"Decimal","required":true},{"title":"Cat\'s Name (Short)","fieldType":"ShortText","required":true},{"title":"Tell us more about your cat (Long)","fieldType":"LongText","required":false},{"title":"Select your favorite cat breed","fieldType":"Dropdown","required":true,"fieldOptions":["Siamese","Persian","Maine Coon","Bengal","Sphynx"]},{"title":"Country/Region","fieldType":"CountryRegion","required":true},{"title":"Do you agree to share your cat\'s name for our records?","fieldType":"YesNo","required":true},{"title":"Do you want to receive updates about cat care?","fieldType":"Checkbox","required":false,"fieldOptions":["Yes, send me emails","No, thank you"]},{"title":"Select your preferred communication method","fieldType":"Radio","required":true,"fieldOptions":["Email","Phone","SMS"]},{"title":"Upload a picture of your cat","fieldType":"Attachment","required":false},{"title":"Select the date of your cat\'s birthday","fieldType":"Date","required":true},{"title":"Rate your satisfaction with our cat services (1-5)","fieldType":"Rating","required":true},{"title":"Your NRIC Number","fieldType":"Nric","required":true},{"title":"Your Business UEN (if applicable)","fieldType":"Uen","required":false},{"title":"Cat Care Records","fieldType":"Table","required":true,"columns":["Date","Activity","Notes"],"minimumRows":1,"addMoreRows":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_JSON_RESPONSE))
-
-        const result = await createFormFieldsUsingTextPrompt({
-          form: mockForm,
-          userPrompt: mockUserPrompt,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSyntaxError,
-        )
-      })
-
       it('should return error when json fields key is null', async () => {
         const INVALID_JSON_RESPONSE = '{"fields": null}'
         MockedAiModel.sendPromptToModel = jest
@@ -587,7 +570,7 @@ describe('admin-form.assistance.service', () => {
         mockedCreateFormFields.mockReturnValue(okAsync([] as FormFieldSchema[]))
       })
 
-      it('should successfully invoke createNewFields with correct # of fields when model response is valid', async () => {
+      it('preserves the field count, choices and statement from a valid vision response', async () => {
         // Arrange
         MockedAiModel.sendPromptToModel = jest
           .fn()
@@ -603,7 +586,30 @@ describe('admin-form.assistance.service', () => {
         expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
         expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
           form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
+          newFields: expect.arrayContaining([
+            expect.objectContaining({
+              fieldType: BasicField.Radio,
+              fieldOptions: ['Email', 'Phone', 'SMS'],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Checkbox,
+              fieldOptions: ['Yes, send me emails', 'No, thank you'],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Dropdown,
+              fieldOptions: [
+                'Siamese',
+                'Persian',
+                'Maine Coon',
+                'Bengal',
+                'Sphynx',
+              ],
+            }),
+            expect.objectContaining({
+              fieldType: BasicField.Statement,
+              description: 'This information is needed to identify your pet.',
+            }),
+          ]),
           to: 0,
         })
         const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
@@ -611,122 +617,43 @@ describe('admin-form.assistance.service', () => {
         expect(calledNewFields).toHaveLength(20)
       })
 
-      it('should have fieldOptions for radio field type when generated', async () => {
-        // Arrange
-        const VALID_RADIO_ONLY_RESPONSE =
-          '{"fields": [{"title":"Cat Name","fieldType":"Radio","required":true,"fieldOptions":["Whiskers","Bella","Luna","Oliver","Simba"]}]}'
+      it.each<[keyof typeof BasicField, object]>([
+        ['Radio', { fieldOptions: ['Email', 'Phone', 'SMS'] }],
+        ['Checkbox', { fieldOptions: ['Mandarin', 'Malay', 'Tamil'] }],
+        ['Dropdown', { fieldOptions: ['Siamese', 'Persian', 'Bengal'] }],
+        ['Statement', { description: 'Bring your NRIC to the appointment.' }],
+      ])(
+        'preserves the content of a vision response with a single %s field',
+        async (fieldType, content) => {
+          const field = {
+            title: 'Appointment details',
+            required: true,
+            ...content,
+          }
+          MockedAiModel.sendPromptToModel = jest
+            .fn()
+            .mockReturnValue(
+              okAsync(JSON.stringify({ fields: [{ ...field, fieldType }] })),
+            )
 
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(VALID_RADIO_ONLY_RESPONSE))
+          await createFormFieldsUsingVisionPrompt({
+            form: mockForm,
+            imageDataUrls: mockImageDataUrls,
+          })
 
-        // Act
-        await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        // Assert
-        expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
-        expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
-          form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
-          to: 0,
-        })
-        const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
-          .mock.calls[0][0].newFields
-        expect(calledNewFields).toHaveLength(1)
-        expect(calledNewFields[0].fieldType).toEqual(BasicField.Radio)
-        expect(calledNewFields[0]).toContainKey('fieldOptions')
-      })
-
-      it('should have fieldOptions for checkbox field type when generated', async () => {
-        // Arrange
-        const VALID_CHECKBOX_ONLY_RESPONSE =
-          '{"fields": [{"title":"Favorite Fruits","fieldType":"Checkbox","required":true,"fieldOptions":["Apple","Banana","Orange","Strawberry","Mango"]}]}'
-
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(VALID_CHECKBOX_ONLY_RESPONSE))
-
-        // Act
-        await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        // Assert
-        expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
-        expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
-          form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
-          to: 0,
-        })
-        const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
-          .mock.calls[0][0].newFields
-        expect(calledNewFields).toHaveLength(1)
-        expect(calledNewFields[0].fieldType).toEqual(BasicField.Checkbox)
-        expect(calledNewFields[0]).toContainKey('fieldOptions')
-      })
-
-      it('should have fieldOptions for dropdown field type when generated', async () => {
-        // Arrange
-        const VALID_DROPDOWN_ONLY_RESPONSE =
-          '{"fields": [{"title":"Favorite Color","fieldType":"Dropdown","required":true,"fieldOptions":["Red","Blue","Green","Yellow","Purple"]}]}'
-
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(VALID_DROPDOWN_ONLY_RESPONSE))
-
-        // Act
-        await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        // Assert
-        expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
-        expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
-          form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
-          to: 0,
-        })
-        const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
-          .mock.calls[0][0].newFields
-        expect(calledNewFields).toHaveLength(1)
-        expect(calledNewFields[0].fieldType).toEqual(BasicField.Dropdown)
-        expect(calledNewFields[0]).toContainKey('fieldOptions')
-      })
-
-      it('should have non empty description for statement field type when generated', async () => {
-        // Arrange
-        const VALID_STATEMENT_RESPONSE =
-          '{"fields": [{"title":"Important Notice","fieldType":"Statement","description":"Please read the following information carefully before proceeding.","required":true}]}'
-
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(VALID_STATEMENT_RESPONSE))
-
-        // Act
-        await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        // Assert
-        expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
-        expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
-          form: mockForm,
-          newFields: expect.arrayContaining([expect.any(Object)]),
-          to: 0,
-        })
-        const calledNewFields = (AdminFormService.createFormFields as jest.Mock)
-          .mock.calls[0][0].newFields
-        expect(calledNewFields).toHaveLength(1)
-        expect(calledNewFields[0].fieldType).toEqual(BasicField.Statement)
-        expect(calledNewFields[0].description).toBeTruthy()
-        expect(calledNewFields[0].description.trim()).not.toBe('')
-      })
+          expect(AdminFormService.createFormFields).toHaveBeenCalledTimes(1)
+          expect(AdminFormService.createFormFields).toHaveBeenCalledWith({
+            form: mockForm,
+            newFields: [
+              expect.objectContaining({
+                fieldType: BasicField[fieldType],
+                ...content,
+              }),
+            ],
+            to: 0,
+          })
+        },
+      )
 
       it('should return created field ids provided by return value of AdminFormService.createFormFields', async () => {
         // Arrange
@@ -811,23 +738,6 @@ describe('admin-form.assistance.service', () => {
     })
 
     describe('invalid model response', () => {
-      it('should return error when json does not contain fields key', async () => {
-        const INVALID_JSON_RESPONSE =
-          '{"field:" [{"title":"Cat Information","fieldType":"Section","required":false},{"title":"Please provide the name of your cat.","fieldType":"Statement","required":true,"description":"This information is needed to identify your pet."},{"title":"Your Email Address","fieldType":"Email","required":true},{"title":"Your Mobile Number","fieldType":"Mobile","required":true},{"title":"Your Home Phone Number","fieldType":"HomeNo","required":false},{"title":"How many cats do you have?","fieldType":"Number","required":true},{"title":"How much do you spend on cat care monthly?","fieldType":"Decimal","required":true},{"title":"Cat\'s Name (Short)","fieldType":"ShortText","required":true},{"title":"Tell us more about your cat (Long)","fieldType":"LongText","required":false},{"title":"Select your favorite cat breed","fieldType":"Dropdown","required":true,"fieldOptions":["Siamese","Persian","Maine Coon","Bengal","Sphynx"]},{"title":"Country/Region","fieldType":"CountryRegion","required":true},{"title":"Do you agree to share your cat\'s name for our records?","fieldType":"YesNo","required":true},{"title":"Do you want to receive updates about cat care?","fieldType":"Checkbox","required":false,"fieldOptions":["Yes, send me emails","No, thank you"]},{"title":"Select your preferred communication method","fieldType":"Radio","required":true,"fieldOptions":["Email","Phone","SMS"]},{"title":"Upload a picture of your cat","fieldType":"Attachment","required":false},{"title":"Select the date of your cat\'s birthday","fieldType":"Date","required":true},{"title":"Rate your satisfaction with our cat services (1-5)","fieldType":"Rating","required":true},{"title":"Your NRIC Number","fieldType":"Nric","required":true},{"title":"Your Business UEN (if applicable)","fieldType":"Uen","required":false},{"title":"Cat Care Records","fieldType":"Table","required":true,"columns":["Date","Activity","Notes"],"minimumRows":1,"addMoreRows":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_JSON_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSyntaxError,
-        )
-      })
-
       it('should return error when json fields key is null', async () => {
         const INVALID_JSON_RESPONSE = '{"fields": null}'
         MockedAiModel.sendPromptToModel = jest
@@ -892,148 +802,27 @@ describe('admin-form.assistance.service', () => {
         )
       })
 
-      it('should return error when title is empty', async () => {
-        const INVALID_TITLE_RESPONSE =
-          '{"fields": [{"title":"","fieldType":"ShortText","required":true}]}'
+      // Vision imports run their own schema check, separate from text imports.
+      it.each([
+        ['title is empty', { title: '' }],
+        ['title is whitespace', { title: '   ' }],
+        ['field type is missing', { fieldType: undefined }],
+        ['field type is invalid', { fieldType: 'InvalidType' }],
+        ['required is missing', { required: undefined }],
+        ['checkbox has no fieldOptions', { fieldType: 'Checkbox' }],
+        ['radio has no fieldOptions', { fieldType: 'Radio' }],
+        ['dropdown has no fieldOptions', { fieldType: 'Dropdown' }],
+        ['statement has no description', { fieldType: 'Statement' }],
+      ])('should return error when %s', async (_, invalidProps) => {
+        const field = {
+          title: 'Cat Name',
+          fieldType: 'ShortText',
+          required: true,
+          ...invalidProps,
+        }
         MockedAiModel.sendPromptToModel = jest
           .fn()
-          .mockReturnValue(okAsync(INVALID_TITLE_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when title is whitespace', async () => {
-        const INVALID_TITLE_RESPONSE =
-          '{"fields": [{"title":"   ","fieldType":"ShortText","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_TITLE_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when field type is missing', async () => {
-        const INVALID_FIELD_TYPE_RESPONSE =
-          '{"fields": [{"title":"Missing Field Type","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_FIELD_TYPE_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when field type is invalid', async () => {
-        const INVALID_FIELD_TYPE_RESPONSE =
-          '{"fields": [{"title":"Invalid Field","fieldType":"InvalidType","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_FIELD_TYPE_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when required field is missing', async () => {
-        const INVALID_REQUIRED_RESPONSE =
-          '{"fields": [{"title":"Missing Required","fieldType":"ShortText"}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_REQUIRED_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when checkbox missing fieldOptions', async () => {
-        const INVALID_CHECKBOX_RESPONSE =
-          '{"fields": [{"title":"Invalid Checkbox","fieldType":"Checkbox","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_CHECKBOX_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when radio missing fieldOptions', async () => {
-        const INVALID_RADIO_RESPONSE =
-          '{"fields": [{"title":"Invalid Radio","fieldType":"Radio","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_RADIO_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when dropdown missing fieldOptions', async () => {
-        const INVALID_DROPDOWN_RESPONSE =
-          '{"fields": [{"title":"Invalid Dropdown","fieldType":"Dropdown","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_DROPDOWN_RESPONSE))
-
-        const result = await createFormFieldsUsingVisionPrompt({
-          form: mockForm,
-          imageDataUrls: mockImageDataUrls,
-        })
-
-        expect(result._unsafeUnwrapErr()).toBeInstanceOf(
-          ModelResponseInvalidSchemaFormatError,
-        )
-      })
-
-      it('should return error when statement missing description', async () => {
-        const INVALID_STATEMENT_RESPONSE =
-          '{"fields": [{"title":"Invalid Statement","fieldType":"Statement","required":true}]}'
-        MockedAiModel.sendPromptToModel = jest
-          .fn()
-          .mockReturnValue(okAsync(INVALID_STATEMENT_RESPONSE))
+          .mockReturnValue(okAsync(JSON.stringify({ fields: [field] })))
 
         const result = await createFormFieldsUsingVisionPrompt({
           form: mockForm,

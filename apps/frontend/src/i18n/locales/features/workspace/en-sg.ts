@@ -4,6 +4,15 @@ import { enSG as sideMenu } from './side-menu'
 import { Workspace } from '.'
 
 export const enSG: Workspace = {
+  backendErrors: {
+    unexpected: 'Something went wrong. Please try again.',
+    deleteFailed:
+      'Sorry something went wrong, we are unable to delete the workspace',
+    moveFormsFailed:
+      'Sorry something went wrong, we are unable to move the forms to another workspace',
+    renameFailed:
+      'Sorry something went wrong, we are unable to update the workspace title',
+  },
   common: {
     createForm: 'Create form',
   },
@@ -28,7 +37,6 @@ export const enSG: Workspace = {
       title: 'No forms found',
       subText: 'Try another search or remove filters',
     },
-    // TODO [MRF-CUTOVER]: Remove after cutover.
     legacyFilterLabel: 'Legacy forms',
   },
   actions: {
@@ -43,11 +51,18 @@ export const enSG: Workspace = {
     metadata: 'Also loading metadata...',
   },
   feedback: {
+    ease: {
+      building: 'How easy was it to build your form?',
+      publishing: 'How easy was it to publish your form?',
+      workflow: 'How easy was it to set up your workflow?',
+      responses: 'How easy was it to access your form’s responses?',
+    },
     rating: {
       prompt: 'How is your experience using FormSG?',
       fieldTitle: 'Rate your experience',
     },
     comment: {
+      pairedLabel: 'Tell us more',
       label: {
         low: 'What went wrong?',
         mid: 'What could we improve?',
@@ -65,12 +80,6 @@ export const enSG: Workspace = {
   },
   workspacePage: {
     defaultTitle: 'All forms',
-    // TODO [MRF-CUTOVER]: Remove after cutover.
-    migrationInfobox: {
-      message:
-        "We're streamlining form set-up and bringing workflows to all. Legacy forms will be migrated automatically and no action is required from you.",
-      learnMore: 'Learn more.',
-    },
   },
   sideMenu,
   header,

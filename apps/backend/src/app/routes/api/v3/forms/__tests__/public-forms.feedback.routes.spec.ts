@@ -184,6 +184,7 @@ describe('public-form.feedback.routes', () => {
         JSON.stringify({
           message:
             'This form has been deleted, so feedback submissions are no longer accepted',
+          messageKey: 'features.publicForm.backendErrors.feedback.deleted',
         }),
       )
 

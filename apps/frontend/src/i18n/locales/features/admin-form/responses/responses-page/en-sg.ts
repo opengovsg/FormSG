@@ -21,44 +21,67 @@ export const enSG: ResponsesResponsesPage = {
           backToResponses: 'Back to responses',
         },
         confirmationScreen: {
-          pdfsDescription:
-            'For PDFs, all files will be bundled into a <strong>single zip</strong>.',
+          pdfsDescription: 'All PDFs will be saved in a single .zip file.',
           attachmentsDescription:
-            'For attachments, <strong>a separate zip file</strong> will be downloaded for each response.',
-          downloadTitle: 'Download {downloadItems}',
-          csvTitle: 'Download CSV',
-          csvAppliesTableView:
-            'The CSV includes the filters, sorting and columns applied to the table.',
-          responsesText: 'responses',
-          pdfsText: 'PDFs',
-          attachmentsText: 'attachments',
-          andText: 'and',
+            'Attachments will be saved in a separate .zip file for each response.',
+          downloadVersionLabel: 'Download version',
+          zipDescription:
+            'All files will be saved in a single .zip file, with a folder for each response.',
+          zipWithoutFoldersDescription:
+            'All files will be saved in a single .zip file.',
+          howFilesAreSaved: 'How files are saved',
+          downloadTitle: 'Download files',
+          filtersApplyToDownload:
+            'Only responses matching your filters will be downloaded.',
+          csvDescription: 'The CSV will be saved as a separate file.',
           numberOfResponses: 'Number of responses',
-          estimatedTime: 'Estimated time',
-          estimatedTimeReference: '30-50 mins per 1,000 responses',
-          filterResponsesCountHelperText:
-            'You can reduce the number of downloads at one go by adjusting the date range.',
-          intensiveOperationWarning: {
-            title: 'Downloading many files can be an intensive operation.',
-            doNotUseIE: 'Do not use Internet Explorer',
-            ensureStrongNetworkConnectivity:
-              'Ensure network connectivity is strong',
-            ensureEnoughDiskSpace:
-              'Ensure device has sufficient disk space for the download',
-          },
+          intensiveOperationWarning:
+            'Large downloads can take a while. Filter responses and use a stable connection.',
           noResponsesInSelectedDateRange:
             'The date range you selected does not contain any responses. Please select a date range containing responses and try again.',
           startDownload: 'Start download',
+          folderNameLabel: 'Name folders by field',
+          folderNameDescription:
+            "Names will start with each person's answer to this field. You can use {fieldTypes} fields.",
+          folderNamePlaceholder: 'Select a field',
+          fileNamePreview: {
+            formTitle: 'Form title',
+            formId: 'Form ID',
+            responseId: 'Response ID',
+            questionNumber: 'Number',
+            fileName: 'File name',
+          },
+          pdfNameLabel: 'Name PDFs by field',
         },
         modal: {
           progressMessage:
-            'Up to {responsesCount} files are being downloaded into your destination folder. Navigating away from this page will stop the download.',
+            'Downloading files for {responsesCount} responses. Keep this page open until the download finishes.',
+          zipProgressMessage:
+            'Adding {responsesCount} responses to a .zip file. Keep this page open until the download finishes, or nothing will be saved.',
         },
       },
       progressModal: {
         completeScreen: {
           downloadComplete: 'Download complete',
+          allFilesDownloaded: 'All files have been downloaded successfully.',
           backToResponses: 'Back to responses',
+          allResponsesSomeFilesFailed:
+            'All responses have been downloaded. Some files could not be downloaded and are marked in the zip.',
+          someResponsesSomeFilesFailed:
+            '**{count, number}** {count, plural, =1 {response has} other {responses have}} been downloaded. Files that could not be downloaded are marked in the zip.',
+          someResponsesDownloaded:
+            '**{count, number}** {count, plural, =1 {response has} other {responses have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
+          someResponsesAndAttachmentsDownloaded:
+            '**{count, number}** {count, plural, =1 {response and attachment has} other {responses and attachments have}} been downloaded successfully, refer to the downloaded CSV file for more details.',
+          someResponsesFailed:
+            '**{count}** {count, plural, =1 {response} other {responses}} could not be downloaded.',
+          someResponsesAndAttachmentsFailed:
+            '**{count}** {count, plural, =1 {response and attachment} other {responses and attachments}} could not be downloaded.',
+          failedFilesTitle:
+            '{count, plural, =1 {# file} other {# files}} could not be downloaded:',
+          failedFileItem: 'RefNo {refNo} · {name}',
+          otherFailedFiles:
+            'and {count, plural, =1 {# other file} other {# other files}}',
         },
         content: {
           title: 'Downloading...',
@@ -71,12 +94,18 @@ export const enSG: ResponsesResponsesPage = {
           sendReminder: 'Send reminder',
           reminderSent: 'Reminder sent',
         },
+        rowActions: {
+          heading: 'Actions',
+          menuButton: 'More options for response {responseNumber}',
+          view: 'View',
+          retry: "Couldn't load actions. Try again",
+        },
       },
       submissionSearchbarPlaceholder: 'Search by response ID',
       searchResponsesPlaceholder: 'Search responses...',
       filterMenu: {
-        dateRange: 'Date range',
-        columns: 'Filter by column',
+        dateRange: 'By date range',
+        columns: 'By column',
         filterApplied: 'Filter applied',
         filterPlaceholder: 'Contains...',
         clearFilter: 'Clear filter',
@@ -102,11 +131,13 @@ export const enSG: ResponsesResponsesPage = {
         saveViewSuccess: 'Your view has been successfully saved.',
       },
       sortMenu: {
-        column: 'Column',
+        column: 'By column',
         direction: 'Direction',
         responseNumber: 'Response #',
         ascending: 'Ascending',
         descending: 'Descending',
+        sortUnavailable:
+          'Sort is not available for more than {MAX_RESPONSES} responses. Narrow the date range to sort.',
       },
       toolbar: {
         filter: 'Filter',
@@ -116,6 +147,8 @@ export const enSG: ResponsesResponsesPage = {
       },
       downloadButton: {
         label: 'Download options',
+        startDownload: 'Start download',
+        next: 'Next',
         navigateAwayPrompt: {
           title: 'Stop downloading responses?',
           description:
@@ -125,20 +158,31 @@ export const enSG: ResponsesResponsesPage = {
         progressModalContent:
           'All responses are being processed. Navigating away from this page will stop the download.',
         menuItem: {
+          all: 'All',
           csv: 'Spreadsheet of responses (.csv)',
           attachments: 'Respondent-uploaded attachments',
           pdfs: 'PDF copies of responses (.pdf)',
         },
+        toast: {
+          storageFull:
+            'Not enough storage space. Free up space or download a shorter date range.',
+          startFailed: 'Failed to start download. Please try again later.',
+          noResponses: 'No responses to download',
+          partialSuccess:
+            'Partial success. {successCount}/{expectedCount} {successCount, plural, =1 {response was} other {responses were}} decrypted. {errorCount} failed.',
+          success:
+            'Success. {successCount}/{expectedCount} {successCount, plural, =1 {response was} other {responses were}} decrypted.',
+          canceled: 'Responses download has been canceled.',
+        },
       },
       unlockedResponses: {
-        resultsFound: '{count, plural, =1 {result} other {results}} found',
-        responsesToDate:
-          '{count, plural, =1 {response} other {responses}} to date',
         noMatchingResponses: 'No responses match your search or filters.',
         recentOnly: 'Only showing the most recent {limit} responses',
         recentOnlyWithView:
           'Only applying filters and sorting to the most recent {limit} responses',
         showMore: 'Show more',
+        scanCapped:
+          'Showing the first {limit} of {matches} matching responses. Download a CSV to get all of them.',
       },
     },
     storageResponsesTab: {

@@ -1,8 +1,4 @@
-import { ReactNode } from 'react'
-import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { render, screen } from '@testing-library/react'
-
-import { featureFlags } from 'formsg-shared/constants'
 
 import {
   Spotlight,
@@ -13,49 +9,26 @@ import {
 
 const CHILD_LABEL = 'Pick a field'
 
-const withFlag = (isFlagOn: boolean, children: ReactNode) => (
-  <GrowthBookProvider
-    growthbook={
-      new GrowthBook({
-        features: {
-          [featureFlags.workflowBuilderRedesign]: { defaultValue: isFlagOn },
-        },
-      })
-    }
-  >
-    {children}
-  </GrowthBookProvider>
-)
-
-const renderSpotlight = (
-  props: Omit<SpotlightProps, 'children'>,
-  { isFlagOn = true }: { isFlagOn?: boolean } = {},
-) =>
+const renderSpotlight = (props: Omit<SpotlightProps, 'children'>) =>
   render(
-    withFlag(
-      isFlagOn,
-      <Spotlight {...props}>
-        <button type="button">{CHILD_LABEL}</button>
-      </Spotlight>,
-    ),
+    <Spotlight {...props}>
+      <button type="button">{CHILD_LABEL}</button>
+    </Spotlight>,
   )
 
-const renderGroup = (
-  {
-    activeIndex,
-    isEnabled,
-  }: { activeIndex: number | null; isEnabled?: boolean },
-  { isFlagOn = true }: { isFlagOn?: boolean } = {},
-) =>
+const renderGroup = ({
+  activeIndex,
+  isEnabled,
+}: {
+  activeIndex: number | null
+  isEnabled?: boolean
+}) =>
   render(
-    withFlag(
-      isFlagOn,
-      <SpotlightGroup activeIndex={activeIndex} isEnabled={isEnabled}>
-        <button type="button">Step name</button>
-        <button type="button">Who fills this in</button>
-        <button type="button">What they can see</button>
-      </SpotlightGroup>,
-    ),
+    <SpotlightGroup activeIndex={activeIndex} isEnabled={isEnabled}>
+      <button type="button">Step name</button>
+      <button type="button">Who fills this in</button>
+      <button type="button">What they can see</button>
+    </SpotlightGroup>,
   )
 
 const child = () => screen.getByRole('button', { name: CHILD_LABEL })
@@ -63,17 +36,6 @@ const wrapper = () => screen.queryByTestId(SPOTLIGHT_TEST_ID)
 const bands = () => screen.queryAllByTestId(SPOTLIGHT_TEST_ID)
 
 describe('Spotlight', () => {
-  it('should wrap its children when active and when merely dimmed', () => {
-    const view = renderSpotlight({ isActive: true })
-    expect(wrapper()).toBeInTheDocument()
-    expect(child()).toBeInTheDocument()
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    expect(wrapper()).toBeInTheDocument()
-    expect(child()).toBeInTheDocument()
-  })
-
   // Requirement 4. A dimmed section stays fully interactive, so an admin can
   // scroll up and fix an earlier answer without leaving the flow.
   it('should not disable anything when inactive', () => {
@@ -105,56 +67,14 @@ describe('Spotlight', () => {
     renderSpotlight({ isActive: true, hasTopBorder: true })
     const active = getComputedStyle(wrapper()!)
 
+    expect(parseFloat(active.paddingTop)).toBeGreaterThan(0)
+    expect(active.paddingTop).toBe(active.paddingBottom)
     expect(active.paddingTop).toBe(inactiveBox.paddingTop)
     expect(active.paddingBottom).toBe(inactiveBox.paddingBottom)
     expect(active.borderTopWidth).toBe(inactiveBox.borderTopWidth)
     // Design rejected the inset: the lit band stays full card width.
     expect(active.marginLeft).toBe(inactiveBox.marginLeft)
     expect(active.marginLeft).toBe('')
-  })
-
-  // The enlargement is what design asked for in place of the inset, and it is
-  // also what makes the band cover the boundary line of the section below it.
-  it('should enlarge and raise the active band, and neither when inactive', () => {
-    const view = renderSpotlight({ isActive: true })
-    expect(getComputedStyle(wrapper()!).transform).toBe('scale(1.02)')
-    expect(getComputedStyle(wrapper()!).zIndex).toBe('1')
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    expect(getComputedStyle(wrapper()!).transform).toBe('none')
-    expect(getComputedStyle(wrapper()!).zIndex).toBe('0')
-  })
-
-  // Elevation comes from a theme token, not a literal. Every literal boxShadow
-  // in features/ is a focus ring, so a literal here would read as one.
-  it('should elevate only the active band', () => {
-    const view = renderSpotlight({ isActive: true })
-    const activeShadow = getComputedStyle(wrapper()!).boxShadow
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-
-    // The token name, not its value: these tests render without a
-    // ChakraProvider, so theme tokens stay unresolved. Asserting the name is
-    // the point anyway, since a literal is what we are guarding against.
-    expect(activeShadow).toBe('md')
-    expect(getComputedStyle(wrapper()!).boxShadow).toBe('none')
-  })
-
-  // The ring is colour-switched rather than switched off. `outline: none` loses
-  // to the `outlineColor` longhand beside it, which painted the ring on every
-  // band and showed as a rectangle around the whole group at 0.5 opacity.
-  it('should show the ring only when active', () => {
-    const view = renderSpotlight({ isActive: true })
-    const activeRing = getComputedStyle(wrapper()!).outlineColor
-    view.unmount()
-
-    renderSpotlight({ isActive: false })
-    const inactiveRing = getComputedStyle(wrapper()!).outlineColor
-
-    expect(inactiveRing).not.toBe(activeRing)
-    expect(inactiveRing).toMatch(/transparent|rgba\(0, 0, 0, 0\)/)
   })
 
   // Requirement 1: when off, children render untouched. Asserted as "there is
@@ -166,16 +86,6 @@ describe('Spotlight', () => {
     expect(wrapper()).not.toBeInTheDocument()
     expect(child()).toBeInTheDocument()
   })
-
-  // Requirement 7, and the one that matters most: this is live for the whole
-  // Singapore government, so flag-off must leave every section exactly as it
-  // was, including one the flow would otherwise have spotlit.
-  it('should render children with no wrapper at all when the flag is off', () => {
-    renderSpotlight({ isActive: true }, { isFlagOn: false })
-
-    expect(wrapper()).not.toBeInTheDocument()
-    expect(child()).toBeInTheDocument()
-  })
 })
 
 describe('SpotlightGroup', () => {
@@ -183,8 +93,24 @@ describe('SpotlightGroup', () => {
     renderGroup({ activeIndex: 1 })
 
     expect(bands()).toHaveLength(3)
+    expect(
+      screen.getByRole('button', { name: 'Who fills this in' }),
+    ).toBeEnabled()
     const transforms = bands().map((b) => getComputedStyle(b).transform)
     expect(transforms).toEqual(['none', 'scale(1.02)', 'none'])
+  })
+
+  it('raises the active section above both neighbours and gives it a shadow', () => {
+    renderGroup({ activeIndex: 1 })
+
+    const [above, active, below] = bands().map((band) => getComputedStyle(band))
+    // The theme token, not a literal: every literal boxShadow in features/ is a
+    // focus ring. Tokens stay unresolved here, as there is no ChakraProvider.
+    expect(active.boxShadow).toBe('md')
+    for (const neighbour of [above, below]) {
+      expect(Number(active.zIndex)).toBeGreaterThan(Number(neighbour.zIndex))
+      expect(neighbour.boxShadow).toMatch(/^$|^none$/)
+    }
   })
 
   it('should ring exactly one band', () => {
@@ -266,23 +192,17 @@ describe('SpotlightGroup', () => {
     ])
   })
 
-  // Flag-off and spotlight-off keep the pre-redesign structure: sibling
-  // dividers, no bands. Asserted as structure rather than styling, because
-  // "looks the same" is exactly what a band with neutral styling would pass.
-  it.each([
-    ['disabled', { activeIndex: 0, isEnabled: false }, { isFlagOn: true }],
-    ['the flag is off', { activeIndex: 0 }, { isFlagOn: false }],
-  ])(
-    'should render sibling dividers and no bands when %s',
-    (_, props, opts) => {
-      renderGroup(props, opts)
+  // Spotlight-off keeps the plain structure: sibling dividers, no bands.
+  // Asserted as structure rather than styling, because "looks the same" is
+  // exactly what a band with neutral styling would pass.
+  it('should render sibling dividers and no bands when disabled', () => {
+    renderGroup({ activeIndex: 0, isEnabled: false })
 
-      expect(bands()).toHaveLength(0)
-      // Two between the three sections, plus the group's trailing boundary.
-      expect(screen.getAllByRole('separator')).toHaveLength(3)
-      expect(
-        screen.getByRole('button', { name: 'Who fills this in' }),
-      ).toBeInTheDocument()
-    },
-  )
+    expect(bands()).toHaveLength(0)
+    // Two between the three sections, plus the group's trailing boundary.
+    expect(screen.getAllByRole('separator')).toHaveLength(3)
+    expect(
+      screen.getByRole('button', { name: 'Who fills this in' }),
+    ).toBeInTheDocument()
+  })
 })

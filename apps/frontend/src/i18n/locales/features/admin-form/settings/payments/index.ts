@@ -34,7 +34,6 @@ export interface Payments extends HasTitle {
     bulkTransactionText: {
       bulkTransactionRate: string
       useBulkTransactionRates: string
-      thisForm: string
       contactForAssistance: string
       defaultTransactionRatesWarning: string
       acknowledgeWarningText: string
@@ -62,12 +61,8 @@ export interface Payments extends HasTitle {
   paymentUnsupportedMsg: {
     shortDescription: string
     longDescription: string
-    learnMore: string
-    // TODO [MRF-CUTOVER]: Remove cutover copy after cutover.
-    cutoverShortDescription: string
-    cutoverLongDescription: string
-    cutoverDuplicateLink: string
-    cutoverDuplicateSuffix: string
+    duplicateLink: string
+    duplicateSuffix: string
   }
   stripeConnectBtn: {
     connect: string

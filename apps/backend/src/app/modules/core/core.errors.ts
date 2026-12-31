@@ -1,3 +1,5 @@
+import { I18nMessageParams } from 'formsg-shared/types'
+
 import { setErrorCode, submitErrorCountMetric } from '../datadog/datadog.utils'
 
 /**
@@ -46,7 +48,7 @@ export enum ErrorCodes {
   ADMIN_FORM_MODEL_RESPONSE_INVALID_SCHEMA_FORMAT = 100113,
   ADMIN_FORM_MODEL_RESPONSE_FAILURE = 100114,
   ADMIN_FORM_MODEL_GET_CLIENT_FAILURE = 100115,
-  ADMIN_FORM_WORKFLOW_DELETION_DISABLED = 100116,
+  ADMIN_FORM_WORKFLOW_DELETION_DISABLED = 100116, // Unused since the workflow-builder-redesign flag was removed
   ADMIN_FORM_DELETE_FIRST_WORKFLOW_STEP = 100117,
   ADMIN_FORM_CHANGED_WHILE_EDITING = 100118,
   ADMIN_FORM_SAVED_VIEW_LIMIT = 100119,
@@ -108,6 +110,10 @@ export enum ErrorCodes {
   SUBMISSION_MRF_STEP_LINK_SUPERSEDED = 100252,
   SUBMISSION_MRF_SNAPSHOT_SUPERSEDED = 100253,
   SUBMISSION_MRF_STALE = 100254,
+  SUBMISSION_MRF_STEP_LOGIN_SUSPENDED = 100255,
+  SUBMISSION_MRF_SEND_BACK_CLEAR_FAILED = 100256,
+  SUBMISSION_MRF_FIX_CHANGES_WORKFLOW_PATH = 100257,
+  SUBMISSION_INVALID_MULTI_ATTACHMENT = 100258,
   // [100300 - 100399] Receiver Errors (/modules/submission/receiver)
   RECEIVER_INITIALISE_MULTIPART_RECEIVER = 100301,
   RECEIVER_MULTIPART_CONTENT_LIMIT = 100302,
@@ -217,6 +223,9 @@ export enum ErrorCodes {
   PAYMENT_STRIPE_ACCOUNT_ERROR = 130108,
   PAYMENT_STRIPE_COMPUTE_PAYMENT_STATE = 130109,
   PAYMENT_STRIPE_METADATA_NOT_FORMSG = 130110,
+  PAYMENT_STRIPE_SERVER_CONFIRMATION_UNAVAILABLE = 130111,
+  PAYMENT_STRIPE_INTENT_NOT_CONFIRMABLE = 130112,
+  PAYMENT_STRIPE_CARD_CONFIRMATION = 130113,
   // [130200 - 130299] Payment Proof Errors (/modules/payments)
   PAYMENT_PROOF_INVOICE_PDF_GENERATION = 130200,
   PAYMENT_PROOF_UPLOAD_S3 = 130201,
@@ -291,6 +300,8 @@ export enum ErrorCodes {
   // [190200 - 190299] Verified Content Errors (/modules/verified-content)
   VERIFIED_CONTENT_MALFORMED = 190200,
   VERIFIED_CONTENT_ENCRYPT_FAILURE = 190201,
+  // [190300 - 190399] OneMap Errors (/modules/onemap)
+  ONEMAP_REQUEST_FAILURE = 190300,
   // End of Other Errors -------------------------------------------------------
 }
 
@@ -305,6 +316,12 @@ export class ApplicationError extends Error {
   meta?: unknown
   // FormSG Business Logic errors, not to be confused with HTTP Status Codes
   code?: number
+  /**
+   * i18n key and interpolation params for the frontend to translate
+   * `message`, if any.
+   */
+  messageKey?: string
+  messageParams?: I18nMessageParams
 
   constructor(message?: string, meta?: unknown, errorCode?: number) {
     super()

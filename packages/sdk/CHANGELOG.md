@@ -2,6 +2,89 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.0.2](https://github.com/opengovsg/formsg/compare/sdk-v9.0.1...sdk-v9.0.2) (2026-12-23)
+
+
+### Builds
+
+* upgrade to TypeScript 7.1 (#10920) ([#10920](https://github.com/opengovsg/formsg/commit/47b7fd32a29a577d388d372bd843a7a7b8810d67))
+
+## [9.0.1](https://github.com/opengovsg/formsg/compare/sdk-v9.0.0...sdk-v9.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **sdk:** bound adaptV3ToV4 work per call and gate the V3 MRF shim (#10904) ([#10904](https://github.com/opengovsg/formsg/commit/bfb2264cac8f9a09557999e8699a2f3126051bd1))
+
+## [9.0.0](https://github.com/opengovsg/formsg/compare/sdk-v8.6.2...sdk-v9.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGE
+
+* **sdk:** V4 `decryptWithAttachments` returns each multi-file
+question's files as a record keyed by file ID, matching the record of
+download URLs in `attachmentDownloadUrls`. Its result is now typed
+`DecryptedAttachmentsV4`. Single-file questions are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+
+* feat(sdk): expose allowMultiple in V4 webhook field metadata
+
+* feat(sdk): include allowMultiple on decrypted V4 attachment responses
+
+### Features
+
+* **sdk:** decrypt individual files for multi-file questions (#10819) ([#10819](https://github.com/opengovsg/formsg/commit/be411b5183151a92a04bc2483298ced27761055c))
+
+## [8.6.2](https://github.com/opengovsg/formsg/compare/sdk-v8.6.1...sdk-v8.6.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **sdk:** omit unknown submission time when adapting V3 responses (#10842) ([#10842](https://github.com/opengovsg/formsg/commit/ebfe2d758be5d8e120018cdcf79f18df1f088190))
+
+## [8.6.1](https://github.com/opengovsg/formsg/compare/sdk-v8.6.0...sdk-v8.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from webhook payloads (#10805) ([#10805](https://github.com/opengovsg/formsg/commit/db412cba46257521c2ad84fd6be695af473bdcdb))
+
+## [8.6.0](https://github.com/opengovsg/formsg/compare/sdk-v8.5.3...sdk-v8.6.0) (2026-12-11)
+
+
+### Features
+
+* **webhook:** include fieldType in V4 webhook formFields (#10740) ([#10740](https://github.com/opengovsg/formsg/commit/52dae63515218a05e61e1549f26a8f624dda7a34))
+
+## [8.5.3](https://github.com/opengovsg/formsg/compare/sdk-v8.5.2...sdk-v8.5.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **sdk:** validate table and children answers in adaptV3ToV4 (#10729) ([#10729](https://github.com/opengovsg/formsg/commit/a996353267db4907694a4f89c8292dddfe5b4f11))
+
+## [8.5.2](https://github.com/opengovsg/formsg/compare/sdk-v8.5.1...sdk-v8.5.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
+## [8.5.1](https://github.com/opengovsg/formsg/compare/sdk-v8.5.0...sdk-v8.5.1) (2026-12-01)
+
+
+### Documentation
+
+* **sdk:** migration guide says V4 keeps the [Myinfo] prefix (#10698) ([#10698](https://github.com/opengovsg/formsg/commit/8c7081cc2e641e6586f9bf6a1ce90182f74558d5))
+
+## [8.5.0](https://github.com/opengovsg/formsg/compare/sdk-v8.4.0...sdk-v8.5.0) (2026-11-24)
+
+
+### Features
+
+* **workflow:** let a step send to typed emails, Email fields and Dropdowns together (#10593) ([#10593](https://github.com/opengovsg/formsg/commit/12b2ff54a12090508efeb8cb62fd8540643a4c3c))
+
 ## [8.4.0](https://github.com/opengovsg/formsg/compare/sdk-v8.3.0...sdk-v8.4.0) (2026-10-28)
 
 

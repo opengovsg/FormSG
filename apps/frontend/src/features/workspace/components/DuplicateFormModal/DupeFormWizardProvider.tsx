@@ -48,11 +48,9 @@ export const useDupeFormWizardContext = (
     direction,
     keypair,
     setCurrentStep,
-    isMrfCutoverEnabled,
     isPaperTrackingSetUpPageEnabled,
     isLegacySetup,
     proceedCtaLabel,
-    goToStorageModeDetails,
     goToMrfDetails,
     goToFormDetails,
     makeHandleProceedFromDetails,
@@ -63,11 +61,6 @@ export const useDupeFormWizardContext = (
   const prefillStep = source.initialStep ?? CreateFormFlowStates.Details
 
   const { reset, getValues } = formMethods
-
-  const isSingpass = !!previewFormData?.spcpSession
-  const hasMyInfoChildren = !!previewFormData?.form.form_fields.some(
-    (field) => field.fieldType === 'children',
-  )
 
   // Async set defaultValues onto modal inputs.
   useEffect(() => {
@@ -115,8 +108,7 @@ export const useDupeFormWizardContext = (
     title,
     responseMode,
     emails,
-    formOriginProcess,
-    formOrigins,
+    formOrigin,
   }: CreateFormWizardInputProps) => {
     if (!sourceFormId) {
       return
@@ -124,9 +116,7 @@ export const useDupeFormWizardContext = (
 
     const metadata = buildFormClientMetadata({
       isPaperTrackingSetUpPageEnabled,
-      isMrfCutoverEnabled,
-      formOriginProcess,
-      formOrigins,
+      formOrigin,
       formResponseMode: responseMode,
     })
 
@@ -246,12 +236,8 @@ export const useDupeFormWizardContext = (
     handleEmailFeedbackSubmit,
     handleCreateEmailModeForm,
     submitEmailModeFeedback,
-    isSingpass,
-    hasMyInfoChildren,
     modalHeader: t('features.workspace.modals.forms.create.title.duplicate'),
     onClose,
-    isMrfCutoverEnabled,
-    goToStorageModeDetails,
     goToMrfDetails,
   }
 }

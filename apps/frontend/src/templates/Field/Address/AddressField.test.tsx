@@ -6,8 +6,6 @@ import { vi } from 'vitest'
 import { enSG as fieldValidationTranslation } from '~/i18n/locales/utils/field-validation/en-sg'
 import { verifyAddress } from '~/services/OneMapService'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './AddressField.stories'
 
 const {
@@ -35,7 +33,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getAllByText(REQUIRED_ERROR)
+    const error = screen.getAllByText('This field is required')
     expect(error).toHaveLength(3)
   })
 
@@ -77,6 +75,7 @@ describe('validation required', () => {
   it('renders failed api resp when api fails to grab address info', async () => {
     ;(verifyAddress as jest.Mock).mockResolvedValue({
       success: false,
+      isUnavailable: false,
     })
     const user = userEvent.setup()
     render(<ValidPostalCodeApiFail />)
@@ -85,6 +84,22 @@ describe('validation required', () => {
     await user.click(verifyButton)
     const error = screen.getAllByText(
       fieldValidationTranslation.validPostalCodeNoAddress,
+    )
+    expect(error).toHaveLength(2)
+  })
+
+  it('renders lookup unavailable when the address lookup is down', async () => {
+    ;(verifyAddress as jest.Mock).mockResolvedValue({
+      success: false,
+      isUnavailable: true,
+    })
+    const user = userEvent.setup()
+    render(<ValidPostalCodeApiFail />)
+    const verifyButton = screen.getByRole('button', { name: /Find Address/i })
+
+    await user.click(verifyButton)
+    const error = screen.getAllByText(
+      fieldValidationTranslation.postalCodeLookupUnavailable,
     )
     expect(error).toHaveLength(2)
   })

@@ -171,6 +171,21 @@ describe('user.controller', () => {
       expect(MockUserService.verifyContactOtp).not.toHaveBeenCalled()
       expect(MockUserService.updateUserContact).not.toHaveBeenCalled()
     })
+
+    it('includes a translation key for a generic OTP creation failure', async () => {
+      const mockRes = expressHandler.mockResponse()
+      MockUserService.createContactOtp.mockReturnValueOnce(
+        errAsync(new DatabaseError()),
+      )
+
+      await UserController._handleContactSendOtp(MOCK_REQ, mockRes, jest.fn())
+
+      expect(mockRes.status).toHaveBeenCalledWith(500)
+      expect(mockRes.json).toHaveBeenCalledWith({
+        message: 'Something went wrong. Please try again.',
+        messageKey: 'features.user.backendErrors.unexpected',
+      })
+    })
   })
 
   describe('handleContactVerifyOtp', () => {

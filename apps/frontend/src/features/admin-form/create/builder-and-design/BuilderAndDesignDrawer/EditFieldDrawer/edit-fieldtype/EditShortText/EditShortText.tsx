@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Controller, RegisterOptions } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
+  Box,
   FormControl,
   InputGroup,
   InputRightElement,
@@ -15,7 +16,7 @@ import {
 } from 'formsg-shared/types/field'
 
 import { GUIDE_PREFILL } from '~constants/links'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -107,13 +108,12 @@ export const EditShortText = ({ field }: EditShortTextProps): JSX.Element => {
   })
   const { t } = useTranslation()
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditShortTextInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditShortTextInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const watchedSelectedValidation = watch(
     'ValidationOptions.selectedValidation',
@@ -236,64 +236,68 @@ export const EditShortText = ({ field }: EditShortTextProps): JSX.Element => {
           {errors?.ValidationOptions?.customVal?.message}
         </FormErrorMessage>
       </FormControl>
-      <FormControl isReadOnly={isLoading}>
-        <Toggle
-          {...register('allowPrefill')}
-          label={t('features.adminForm.sidebar.fields.shortText.prefill.label')}
-          description={t(
-            'features.adminForm.sidebar.fields.shortText.prefill.description',
-            { guidePrefill: GUIDE_PREFILL },
-          )}
-        />
-        {watchAllowPrefill ? (
-          <>
-            <InputGroup mt="0.5rem">
-              <Input
-                isReadOnly
-                isDisabled={!field._id}
-                value={
-                  field._id ??
-                  t(
-                    'features.adminForm.sidebar.fields.shortText.prefill.fieldIdPlaceholder',
-                  )
-                }
-                hasInputRightElement={Boolean(field._id)}
-              />
-              {field._id ? (
-                <InputRightElement>
-                  <CopyButton
-                    stringToCopy={field._id}
-                    aria-label={t(
-                      'features.adminForm.sidebar.fields.shortText.prefill.copyFieldIdAriaLabel',
-                    )}
-                  />
-                </InputRightElement>
-              ) : null}
-            </InputGroup>
-          </>
-        ) : null}
-      </FormControl>
-      {watchAllowPrefill ? (
+      <Box>
         <FormControl isReadOnly={isLoading}>
-          <Controller
-            name="lockPrefill"
-            control={control}
-            render={({ field: { value, onChange, ...rest } }) => (
-              <Toggle
-                {...rest}
-                isChecked={!!value}
-                onChange={onChange}
-                label={t(
-                  'features.adminForm.sidebar.fields.shortText.prefill.lock.label',
-                )}
-                description={t(
-                  'features.adminForm.sidebar.fields.shortText.prefill.lock.description',
-                )}
-              />
+          <Toggle
+            {...register('allowPrefill')}
+            label={t(
+              'features.adminForm.sidebar.fields.shortText.prefill.label',
+            )}
+            description={t(
+              'features.adminForm.sidebar.fields.shortText.prefill.description',
+              { guidePrefill: GUIDE_PREFILL },
             )}
           />
+          {watchAllowPrefill ? (
+            <>
+              <InputGroup mt="0.5rem">
+                <Input
+                  isReadOnly
+                  isDisabled={!field._id}
+                  value={
+                    field._id ??
+                    t(
+                      'features.adminForm.sidebar.fields.shortText.prefill.fieldIdPlaceholder',
+                    )
+                  }
+                  hasInputRightElement={Boolean(field._id)}
+                />
+                {field._id ? (
+                  <InputRightElement>
+                    <CopyButton
+                      stringToCopy={field._id}
+                      aria-label={t(
+                        'features.adminForm.sidebar.fields.shortText.prefill.copyFieldIdAriaLabel',
+                      )}
+                    />
+                  </InputRightElement>
+                ) : null}
+              </InputGroup>
+            </>
+          ) : null}
         </FormControl>
-      ) : null}
+        {watchAllowPrefill ? (
+          <FormControl isReadOnly={isLoading} mt="1.5rem">
+            <Controller
+              name="lockPrefill"
+              control={control}
+              render={({ field: { value, onChange, ...rest } }) => (
+                <Toggle
+                  {...rest}
+                  isChecked={!!value}
+                  onChange={onChange}
+                  label={t(
+                    'features.adminForm.sidebar.fields.shortText.prefill.lock.label',
+                  )}
+                  description={t(
+                    'features.adminForm.sidebar.fields.shortText.prefill.lock.description',
+                  )}
+                />
+              )}
+            />
+          </FormControl>
+        ) : null}
+      </Box>
       <FormFieldDrawerActions
         isLoading={isLoading}
         buttonText={buttonText}

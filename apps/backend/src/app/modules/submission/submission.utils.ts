@@ -5,6 +5,7 @@ import type { Response } from 'express'
 import {
   AdminEmailPdfFeatureValue,
   featureFlags,
+  MAX_ATTACHMENTS_PER_FIELD,
 } from 'formsg-shared/constants'
 import { FIELDS_TO_REJECT } from 'formsg-shared/constants/field/basic'
 import { MYINFO_ATTRIBUTE_MAP } from 'formsg-shared/constants/field/myinfo'
@@ -14,19 +15,18 @@ import {
   FormField,
   FormResponseMode,
   MyInfoAttribute,
-  SubmissionAttachment,
   SubmissionAttachmentsMap,
   SubmissionMrfMetadata,
   SubmittedApprovalStep,
   SubmittedStep,
   WorkflowStatus,
 } from 'formsg-shared/types'
+import { parseAttachmentId } from 'formsg-shared/utils/attachment'
 import * as FileValidation from 'formsg-shared/utils/file-validation'
 import StatusCodes from 'http-status-codes'
 import {
   chain,
   differenceBy,
-  flattenDeep,
   intersectionBy,
   keyBy,
   omit,
@@ -35,6 +35,7 @@ import {
 } from 'lodash'
 import mongoose from 'mongoose'
 import { err, ok, Result } from 'neverthrow'
+import { z } from 'zod'
 
 import {
   FieldResponse,
@@ -76,6 +77,8 @@ import {
 } from '../../services/turnstile/turnstile.errors'
 import { CreatePresignedPostError } from '../../utils/aws-s3'
 import { genericMapRouteErrorTransform } from '../../utils/error'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import {
   DatabaseConflictError,
   DatabaseError,
@@ -125,6 +128,7 @@ import {
   V1ContentMappingError,
 } from './multirespondent-submission/webhook/submission-snapshot.errors'
 import {
+  AttachmentIdCollisionError,
   AttachmentSizeLimitExceededError,
   AttachmentTooLargeError,
   AttachmentUploadError,
@@ -142,14 +146,18 @@ import {
   InvalidFieldIdError,
   InvalidFileExtensionError,
   InvalidFileKeyError,
+  InvalidMultiAttachmentError,
   InvalidWorkflowTypeError,
   MissingSubmitterIdError,
   MrfAssigneeAlreadyAssignedError,
+  MrfFixChangesWorkflowPathError,
   MrfReminderInvalidWorkflowStepError,
   MrfReminderLimitReachedError,
   MrfReminderRecipientEmailsEmptyError,
+  MrfSendBackClearFailedError,
   MrfSendBackInvalidStepError,
   MrfStepLinkSupersededError,
+  MrfStepLoginSuspendedError,
   MrfSubmissionStaleError,
   MrfWorkflowActionsUnavailableError,
   MrfWorkflowNotPendingError,
@@ -181,21 +189,6 @@ type ResponseModeFilterParam = {
 }
 
 const MB_MULTIPLIER = 1000000
-const PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX =
-  'features.publicForm.backendErrors.submission'
-
-const submissionErrorKey = (suffix: string) =>
-  `${PUBLIC_FORM_BACKEND_ERROR_KEY_PREFIX}.${suffix}`
-
-const buildErrorDto = ({
-  errorMessage,
-  errorMessageKey,
-  errorMessageParams,
-}: ErrorResponseData) => ({
-  message: errorMessage,
-  ...(errorMessageKey ? { messageKey: errorMessageKey } : {}),
-  ...(errorMessageParams ? { messageParams: errorMessageParams } : {}),
-})
 
 export const sendRouteError = (
   res: Response,
@@ -223,7 +216,7 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: submissionErrorKey('files.uploadFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'files.uploadFailed'),
       }
     case SnapshotWriteError:
     case V1ContentMappingError:
@@ -231,13 +224,13 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('saveFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
       }
     case CreateRedirectUrlError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: coreErrorMessage,
-        errorMessageKey: submissionErrorKey('loginFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case FormRespondentNotWhitelistedError:
       return {
@@ -255,6 +248,11 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage: error.message,
       }
+    case MrfStepLoginSuspendedError:
+      return {
+        statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
+        errorMessage: error.message,
+      }
     case FormRespondentSingleSubmissionValidationError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
@@ -270,27 +268,27 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage:
           'Something went wrong with your login. Please try logging in and submitting again.',
-        errorMessageKey: submissionErrorKey('loginFailed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'loginFailed'),
       }
     case MyInfoMissingHashError:
       return {
         statusCode: StatusCodes.GONE,
         errorMessage:
           'MyInfo verification expired, please refresh and try again.',
-        errorMessageKey: submissionErrorKey('myInfo.expired'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.expired'),
       }
     case MyInfoHashDidNotMatchError:
       return {
         statusCode: StatusCodes.UNAUTHORIZED,
         errorMessage: 'MyInfo verification failed.',
-        errorMessageKey: submissionErrorKey('myInfo.failed'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.failed'),
       }
     case MyInfoHashingError:
       return {
         statusCode: StatusCodes.SERVICE_UNAVAILABLE,
         errorMessage:
           'MyInfo verification unavailable, please try again later.',
-        errorMessageKey: submissionErrorKey('myInfo.unavailable'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'myInfo.unavailable'),
       }
     case MissingUserError:
       return {
@@ -301,7 +299,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage: error.message,
-        errorMessageKey: 'features.publicForm.errors.notFound',
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'notFound'),
       }
     case ResponseModeError:
     case InvalidPaymentProductsError:
@@ -319,54 +317,63 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.GONE,
         errorMessage: error.message,
-        errorMessageKey: 'features.publicForm.errors.deleted',
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'deleted'),
       }
     case PrivateFormError:
       return {
         statusCode: StatusCodes.NOT_FOUND,
         errorMessage:
           'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
-        errorMessageKey: 'features.publicForm.errors.takenDown',
+        errorMessageKey: i18nKey(ErrorPrefix.PublicFormPage, 'takenDown'),
       }
     case CaptchaConnectionError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Could not verify captcha. Please submit again in a few minutes.',
-        errorMessageKey: submissionErrorKey('captcha.connection'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.connection'),
       }
     case VerifyCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was incorrect. Please submit again.',
-        errorMessageKey: submissionErrorKey('captcha.incorrect'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.incorrect'),
       }
     case MissingCaptchaError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Captcha was missing. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('captcha.missing'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'captcha.missing'),
       }
     case TurnstileConnectionError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage:
           'Error connecting to Turnstile server. Please submit again in a few minutes.',
-        errorMessageKey: submissionErrorKey('turnstile.connection'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.connection',
+        ),
       }
     case VerifyTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Incorrect Turnstile parameters. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('turnstile.incorrectParameters'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.incorrectParameters',
+        ),
       }
     case MissingTurnstileError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Missing Turnstile challenge. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('turnstile.missingChallenge'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'turnstile.missingChallenge',
+        ),
       }
     case MalformedParametersError:
       return {
@@ -377,6 +384,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
+        errorMessageKey: error.messageKey,
       }
     case SubmissionNotFoundError:
       return {
@@ -388,26 +396,36 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'Invalid data was found. Please check your responses and submit again.',
-        errorMessageKey: submissionErrorKey('validation.invalidData'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       }
     case DatabasePayloadSizeError:
       return {
         statusCode: StatusCodes.REQUEST_TOO_LONG,
         errorMessage:
           'Submission too large to be saved. Please reduce the size of your submission and try again.',
-        errorMessageKey: submissionErrorKey('validation.submissionTooLarge'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.submissionTooLarge',
+        ),
       }
     case ValidateFieldError:
     case ValidateFieldErrorV4:
     case DatabaseValidationError:
     case InvalidFileExtensionError:
+    case InvalidMultiAttachmentError:
     case AttachmentTooLargeError:
     case ProcessingError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'There is something wrong with your form submission. Please check your responses and try again. If the problem persists, please refresh the page.',
-        errorMessageKey: submissionErrorKey('validation.invalidSubmission'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidSubmission',
+        ),
       }
     case DatabaseConflictError:
     case ConflictError:
@@ -415,27 +433,39 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'The form has been updated. Please refresh and submit again.',
-        errorMessageKey: submissionErrorKey('validation.formUpdated'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.formUpdated',
+        ),
       }
     case MissingSubmitterIdError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.missingSubmitterId'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.missingSubmitterId',
+        ),
       }
     case VirusScanFailedError:
     case GuardDutyVirusScanFailedError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.virusScanFailed'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.virusScanFailed',
+        ),
       }
     case DownloadCleanFileFailedError:
     case GuardDutyDownloadCleanFileFailedError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.cleanFileDownloadFailed'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.cleanFileDownloadFailed',
+        ),
       }
     case FormWhitelistSettingNotFoundError:
     case PaymentNotFoundError:
@@ -462,19 +492,28 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('files.totalSizeExceeded'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'files.totalSizeExceeded',
+        ),
       }
     case ExpectedResponseNotFoundError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.expectedResponseNotFound'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.expectedResponseNotFound',
+        ),
       }
     case InvalidWorkflowTypeError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('mrf.invalidWorkflowType'),
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'mrf.invalidWorkflowType',
+        ),
       }
     case MrfReminderInvalidWorkflowStepError:
     case MrfReminderLimitReachedError:
@@ -488,9 +527,11 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'This workflow has been stopped. Please contact the form admin that gave you this link.',
-        errorMessageKey: submissionErrorKey('mrf.workflowStopped'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.workflowStopped'),
       }
     case MrfSendBackInvalidStepError:
+    case MrfSendBackClearFailedError:
+    case MrfFixChangesWorkflowPathError:
     case MrfAssigneeAlreadyAssignedError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
@@ -506,19 +547,21 @@ const errorMapper: MapRouteError = (
         statusCode: StatusCodes.CONFLICT,
         errorMessage:
           'This workflow is no longer pending. Refresh to see its latest status.',
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.noLongerPending'),
       }
     case MrfWorkflowOverflowError:
       return {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'The link you used is no longer valid. Please contact the form admin that gave you this link.',
-        errorMessageKey: submissionErrorKey('mrf.invalidLink'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'mrf.invalidLink'),
       }
+    case AttachmentIdCollisionError:
     case MailSendError:
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: error.message,
-        errorMessageKey: submissionErrorKey('generic'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'generic'),
       }
     default:
       logger.error({
@@ -532,7 +575,7 @@ const errorMapper: MapRouteError = (
       return {
         statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
         errorMessage: 'Something went wrong. Please try again.',
-        errorMessageKey: submissionErrorKey('generic'),
+        errorMessageKey: i18nKey(ErrorPrefix.Submission, 'generic'),
       }
   }
 }
@@ -769,13 +812,12 @@ export const isQuarantinedAttachmentResponse = (
  * @param attachments - Array of file objects
  * @returns Whether all attachments are valid
  */
-export const getInvalidFileExtensions = (
+export const getInvalidFileExtensions = async (
   attachments: IAttachmentInfo[],
+  zipBudget: FileValidation.ZipBudget,
 ): Promise<string[]> => {
-  // Turn it into an array of promises that each resolve
-  // to an array of file extensions that are invalid (if any)
-  const promises = attachments.map((attachment) => {
-    const { filename } = attachment
+  const invalidExtensions: string[] = []
+  for (const { filename, content } of attachments) {
     // Special case where we found instances where the filename was not a string
     // See https://www.notion.so/opengov/TypeError-Cannot-read-properties-of-undefined-reading-split-in-file-validation-js-6f4dcc17e6fc48319d8f7f0f997685c2?pvs=4
     // We can remove this handling when the issue is found and fixed
@@ -787,20 +829,30 @@ export const getInvalidFileExtensions = (
           filename,
         },
       })
-      return Promise.reject(new Error('filename is required'))
+      throw new Error('filename is required')
     }
     const extension = FileValidation.getFileExtension(filename)
     if (FileValidation.isInvalidFileExtension(extension)) {
-      return Promise.resolve([extension])
+      invalidExtensions.push(extension)
+    } else if (extension === '.zip') {
+      invalidExtensions.push(
+        ...(await FileValidation.getInvalidFileExtensionsInZip(
+          content,
+          zipBudget,
+        )),
+      )
     }
-    if (extension !== '.zip') return Promise.resolve([])
-    return FileValidation.getInvalidFileExtensionsInZip(
-      'nodebuffer',
-      attachment.content,
-    )
-  })
+  }
+  return invalidExtensions
+}
 
-  return Promise.all(promises).then((results) => flattenDeep(results))
+export const isValidAttachmentId = (id: string) => {
+  const parsed = parseAttachmentId(id)
+  return (
+    !!parsed &&
+    mongoose.isObjectIdOrHexString(parsed.fieldId) &&
+    (parsed.index ?? 0) < MAX_ATTACHMENTS_PER_FIELD
+  )
 }
 
 export const fileSizeLimitBytes = (responseMode: FormResponseMode) => {
@@ -830,18 +882,34 @@ export const mapAttachmentsFromResponses = (
 ): IAttachmentInfo[] => {
   // look for attachments in parsedResponses
   // Could be undefined if it is not required, or hidden
-  return responses.filter(isAttachmentResponse).map((response) => ({
-    fieldId: response._id,
-    filename: response.filename,
-    content: response.content,
-  }))
+  const seen = new Set<string>()
+  return responses
+    .filter(isAttachmentResponse)
+    .filter(({ _id }) => {
+      if (seen.has(_id)) return false
+      seen.add(_id)
+      return true
+    })
+    .flatMap(({ _id: fieldId, filename, content }) =>
+      Buffer.isBuffer(content)
+        ? [{ fieldId, filename, content }]
+        : content.map((file) => ({ ...file, fieldId })),
+    )
 }
+
+export const storedAttachmentSchema = z.object({
+  encryptedFile: z.object({
+    submissionPublicKey: z.string(),
+    nonce: z.string(),
+    binary: z.string(),
+  }),
+})
 
 const encryptAttachment = async (
   attachment: Buffer,
   { id, publicKey }: { id: string; publicKey: string },
   version: number,
-): Promise<SubmissionAttachment & { id: string }> => {
+): Promise<z.infer<typeof storedAttachmentSchema> & { id: string }> => {
   let label
 
   try {
@@ -976,6 +1044,15 @@ export const generateHashedSubmitterId = (id: string, salt: string) => {
     .digest('hex')
 }
 
+export const generateLegacyHashedSubmitterId = (id: string) =>
+  generateHashedSubmitterId(id, 'undefined')
+
+export const matchSubmitterId = (
+  submitterId: string,
+  legacySubmitterId?: string,
+) =>
+  legacySubmitterId ? { $in: [submitterId, legacySubmitterId] } : submitterId
+
 /**
  * Returns the cookie name based on auth type
  * Valid AuthTypes are SP / CP / MyInfo
@@ -1074,6 +1151,23 @@ export const buildMrfMetadata = ({
     ...(stoppedAt ? { stoppedAt: new Date(stoppedAt).toISOString() } : {}),
   }
 }
+
+// TODO (settings-integrations-json): return !isEmailJsonDisabled alone when GA
+export const shouldIncludeEmailJson = ({
+  growthbook,
+  isEmailJsonDisabled,
+}: {
+  growthbook?: GrowthBook
+  isEmailJsonDisabled?: boolean
+}): boolean =>
+  !(
+    growthbook?.isOn(featureFlags.settingsIntegrationsJson) &&
+    isEmailJsonDisabled
+  )
+
+// TODO (keep-v4-response-format): remove once no admin relies on the old format
+export const isKeepV4ResponseFormatOn = (growthbook?: GrowthBook): boolean =>
+  growthbook?.isOn(featureFlags.keepV4ResponseFormat) ?? false
 
 export const isAdminEmailPdfEnabled = ({
   growthbook,

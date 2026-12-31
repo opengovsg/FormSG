@@ -1,6 +1,3 @@
-import { readFileSync } from 'fs'
-import { join } from 'path'
-
 import {
   BasicField,
   FormFieldDto,
@@ -115,10 +112,26 @@ describe('exhaustiveness', () => {
     )
   })
 
-  it('routes its default through the `never` check, so a new BasicField member breaks the build', () => {
-    expect(
-      readFileSync(join(__dirname, '..', 'flatten-v4-to-v1.ts'), 'utf8'),
-    ).toContain('return throwUnsupportedFieldType(field)')
+  it('emits an entry for every field type except Statement and Image', () => {
+    const fieldTypes = Object.values(BasicField)
+    const entries = flattenV4ToFormFields({
+      formLogics: [],
+      v4Responses: {},
+      formFields: fieldTypes.map((fieldType) =>
+        shortTextField({
+          fieldType,
+          columns: [{ _id: 'column', title: 'Column' }],
+          childrenSubFields: [MyInfoChildAttributes.ChildName],
+        }),
+      ),
+    })
+
+    expect(entries.map((entry) => entry.fieldType)).toEqual(
+      fieldTypes.filter(
+        (fieldType) =>
+          fieldType !== BasicField.Statement && fieldType !== BasicField.Image,
+      ),
+    )
   })
 })
 
@@ -279,6 +292,45 @@ describe('Children fields explode like encrypt mode stores them', () => {
         ],
       }).map((entry) => Object.keys(entry)),
     ).toEqual([['_id', 'fieldType', 'question', 'myInfo', 'answer']])
+  })
+})
+
+describe('a multi-file attachment answer', () => {
+  it('lists attachment filenames by order in answerArray only', () => {
+    expect(
+      flattenV4ToFormFields({
+        formLogics: [],
+        v4Responses: {
+          [FIELD_ID]: {
+            fieldType: BasicField.Attachment,
+            answer: {
+              fileB: {
+                order: 1,
+                value: { filename: 'b.jpg', hasBeenScanned: true },
+              },
+              fileA: {
+                order: 0,
+                value: { filename: 'a.pdf', hasBeenScanned: true },
+              },
+            },
+          },
+        },
+        formFields: [
+          shortTextField({
+            fieldType: BasicField.Attachment,
+            allowMultiple: true,
+          }),
+        ],
+      }),
+    ).toEqual([
+      {
+        _id: FIELD_ID,
+        question: 'the question in the form definition',
+        answerArray: ['a.pdf', 'b.jpg'],
+        fieldType: BasicField.Attachment,
+        isVisible: true,
+      },
+    ])
   })
 })
 

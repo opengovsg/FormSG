@@ -65,10 +65,10 @@ is invoked per environment the same way pdf-gen is:
 
 | Environment | Trigger | Artifact bucket |
 | --- | --- | --- |
-| `stg-alt`, `stg-alt2`, `stg-alt3`, `uat` | push to the branch of that name | provisioned |
+| `stg-alt`, `uat` | push to the branch of that name | provisioned |
 | `stg`, `production` | `release.yml` (manual dispatch), which fans out to both | provisioned |
 
-To try a feature branch end to end, push it to `stg-alt3`.
+To try a feature branch end to end, push it to `stg-alt`.
 
 The deploy step checks `samconfig.yaml` for its environment's bucket and skips
 with a notice if it is still a `TODO-` placeholder, rather than failing. Every
@@ -101,7 +101,7 @@ Both are created by `src/scheduledClosure.ts` in the formsg-infra repo. The
 secret's value is set per stack with:
 
 ```bash
-pulumi config set --secret CRON_SCHEDULED_CLOSURE_API_SECRET "$(openssl rand -hex 32)" --stack stg-alt3
+pulumi config set --secret CRON_SCHEDULED_CLOSURE_API_SECRET "$(openssl rand -hex 32)" --stack stg-alt
 ```
 
 This is the *same* parameter the backend reads for its own
@@ -117,8 +117,9 @@ expose the other.
 
 `SsmEnvSiteName` is passed separately from `Environment` in `samconfig.yaml`
 because they are not always the same string. formsg-infra's `src/constants.ts`
-maps the `stg-alt2` stack to the site name `stg-alt21`, so deriving the SSM path
-from `Environment` would look in the wrong place for that one environment.
+maps the `prod` stack to the site name `prod` while the SAM environment is
+`production`, so deriving the SSM path from `Environment` would look in the
+wrong place.
 
 ## Testing locally
 

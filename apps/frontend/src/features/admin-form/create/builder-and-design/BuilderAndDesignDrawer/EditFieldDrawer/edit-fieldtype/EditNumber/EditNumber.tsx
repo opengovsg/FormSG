@@ -10,7 +10,7 @@ import {
   NumberSelectedValidation,
 } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -162,13 +162,12 @@ export const EditNumber = ({ field }: EditNumberProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditNumberInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditNumberInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const watchedSelectedValidation = watch(
     'ValidationOptions.selectedValidation',

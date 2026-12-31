@@ -1,1 +1,3 @@
 export const CHARTS_FALLBACK_MAX_RESPONSE_COUNT = 1000
+
+export const CHARTS_CACHE_TIME_MS = 30 * 60 * 1000

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { BiLinkExternal } from 'react-icons/bi'
 import { RemoveScroll } from 'react-remove-scroll'
-import { useNavigate } from 'react-router-dom'
 import {
   Box,
   Divider,
@@ -30,18 +29,14 @@ import dedent from 'dedent'
 import { StatusCodes } from 'http-status-codes'
 
 import {
-  featureFlags,
   GO_ALREADY_EXIST_ERROR_MESSAGE,
   GO_VALIDATION_ERROR_MESSAGE,
 } from 'formsg-shared/constants'
+import { FormStatus } from 'formsg-shared/types'
 
 import { BxsCheckCircle, BxsErrorCircle } from '~/assets/icons'
 
-import {
-  ADMINFORM_ROUTE,
-  ADMINFORM_SETTINGS_SUBROUTE,
-  ADMINFORM_USETEMPLATE_ROUTE,
-} from '~constants/routes'
+import { ADMINFORM_ROUTE, ADMINFORM_USETEMPLATE_ROUTE } from '~constants/routes'
 import { HttpError } from '~services/ApiService'
 import Button from '~components/Button'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -54,8 +49,13 @@ import { Tab } from '~components/Tabs'
 import Textarea from '~components/Textarea'
 import { CopyButton } from '~templates/CopyButton'
 
+import { useAdminFormCollaborators } from '~features/admin-form/common/queries'
+import { FormStatusLoadError } from '~features/admin-form/settings/components/FormStatusLoadError'
+import {
+  FormStatusBanner,
+  FormStatusToggle,
+} from '~features/admin-form/settings/components/FormStatusToggle'
 import { useEnv } from '~features/env/queries'
-import { useFeatureFlags } from '~features/feature-flags/queries'
 import { useListShortenerMutations } from '~features/link-shortener/mutations'
 import { useGoLink } from '~features/link-shortener/queries'
 import { useUser } from '~features/user/queries'
@@ -66,9 +66,7 @@ type goLinkHelperTextType = {
   text: JSX.Element
 }
 
-const getGoLinkClaimSuccessHelperText = (
-  t: (key: string) => string,
-): goLinkHelperTextType => {
+const getGoLinkClaimSuccessHelperText = (): goLinkHelperTextType => {
   return {
     color: 'success.700',
     icon: <BxsCheckCircle fontSize="1rem" />,
@@ -106,47 +104,11 @@ export interface ShareFormModalProps {
   isFormPrivate: boolean | undefined
 }
 
-const FormActivationMessage = ({
-  isFormPrivate,
-  formId,
-  onClose,
-}: {
-  isFormPrivate: boolean | undefined
-  onClose: () => void
-  formId: string | undefined
-}) => {
-  const { t } = useTranslation('translation', {
-    keyPrefix: 'features.adminForm.share',
-  })
-  const navigate = useNavigate()
-  const handleRedirectToSettings = useCallback(() => {
-    onClose()
-    navigate(`${ADMINFORM_ROUTE}/${formId}/${ADMINFORM_SETTINGS_SUBROUTE}`)
-  }, [formId, navigate, onClose])
-
-  if (!isFormPrivate) return null
-
-  return (
-    <InlineMessage variant="warning" mb="1rem">
-      <Box>
-        <Trans
-          i18nKey="features.adminForm.share.formActivation.message"
-          components={{
-            settingsLink: (
-              <Button p={0} variant="link" onClick={handleRedirectToSettings} />
-            ),
-          }}
-        />
-      </Box>
-    </InlineMessage>
-  )
-}
-
 export const ShareFormModal = ({
   isOpen,
   onClose,
   formId,
-  isFormPrivate,
+  isFormPrivate: initialIsFormPrivate,
 }: ShareFormModalProps): JSX.Element => {
   const { t } = useTranslation('translation', {
     keyPrefix: 'features.adminForm.share',
@@ -157,10 +119,15 @@ export const ShareFormModal = ({
     md: 'md',
   })
 
-  const { data: { goGovBaseUrl } = {} } = useEnv()
+  const { form, formQuery, hasEditAccess } = useAdminFormCollaborators(
+    formId ?? '',
+    isOpen && !!formId,
+  )
+  const isFormPrivate = form
+    ? form.status !== FormStatus.Public
+    : initialIsFormPrivate
 
-  const { data: flags } = useFeatureFlags()
-  const displayGoLink = flags?.has(featureFlags.goLinks)
+  const { data: { goGovBaseUrl } = {} } = useEnv()
 
   // Hard-coded .gov.sg whitelist for GoGov integration
   const gogovWhiteListed = '.gov.sg'
@@ -226,7 +193,7 @@ export const ShareFormModal = ({
     if (goLinkSuffixData?.goLinkSuffix) {
       setGoLinkSaved(true)
       setGoLinkSuffixInput(goLinkSuffixData?.goLinkSuffix ?? '')
-      setGoLinkHelperText(getGoLinkClaimSuccessHelperText(t))
+      setGoLinkHelperText(getGoLinkClaimSuccessHelperText())
     }
     return () => {
       // before unmount or after any changes to goLinkSuffix, will reset the states first
@@ -234,7 +201,7 @@ export const ShareFormModal = ({
       setGoLinkSuffixInput('')
       setGoLinkHelperText(undefined)
     }
-  }, [goLinkSuffixData?.goLinkSuffix, t])
+  }, [goLinkSuffixData?.goLinkSuffix])
 
   const { claimGoLinkMutation } = useListShortenerMutations(formId ?? '')
 
@@ -253,7 +220,7 @@ export const ShareFormModal = ({
       })
       setClaimGoLoading(false)
       setGoLinkSaved(true)
-      setGoLinkHelperText(getGoLinkClaimSuccessHelperText(t))
+      setGoLinkHelperText(getGoLinkClaimSuccessHelperText())
       return
     } catch (err) {
       setClaimGoLoading(false)
@@ -295,6 +262,7 @@ export const ShareFormModal = ({
                 <CopyButton
                   colorScheme="secondary"
                   stringToCopy={shareLink}
+                  data-form-status-form-id={formId}
                   aria-label={t('formLink.copyAriaLabel')}
                 />
               </InputRightElement>
@@ -322,7 +290,7 @@ export const ShareFormModal = ({
             // The link will always change between snapshots so this should be ignored.
             data-visual-test="transparent"
             isReadOnly
-            isDisabled={isFormPrivate}
+            isDisabled={isFormPrivate !== false}
             value={`${templateLink}`}
             hasInputRightElement={Boolean(formId)}
           />
@@ -332,7 +300,7 @@ export const ShareFormModal = ({
                 colorScheme="secondary"
                 stringToCopy={`${templateLink}`}
                 aria-label={t('template.copyAriaLabel')}
-                isDisabled={isFormPrivate}
+                isDisabled={isFormPrivate !== false}
               />
             </InputRightElement>
           ) : null}
@@ -379,6 +347,25 @@ export const ShareFormModal = ({
           <ModalCloseButton />
           <ModalHeader color="secondary.700">{t('modal.header')}</ModalHeader>
           <ModalBody whiteSpace="pre-wrap">
+            <Box mb="1rem">
+              {formId && hasEditAccess ? (
+                <FormStatusToggle
+                  formId={formId}
+                  source="Share"
+                  onNavigateToFix={onClose}
+                />
+              ) : formId && isFormPrivate !== undefined ? (
+                <FormStatusBanner isFormPublic={!isFormPrivate} />
+              ) : (
+                !formQuery.isError && <Skeleton height="3.5rem" />
+              )}
+              {!hasEditAccess && formQuery.isError && (
+                <FormStatusLoadError
+                  isFetching={formQuery.isFetching}
+                  onRetry={() => void formQuery.refetch()}
+                />
+              )}
+            </Box>
             <Tabs
               pos="relative"
               h="100%"
@@ -396,15 +383,9 @@ export const ShareFormModal = ({
               </Box>
               <TabPanels mt="1.5rem" pb="2rem" flex={1} overflowY="auto">
                 <TabPanel>
-                  <FormActivationMessage
-                    isFormPrivate={isFormPrivate}
-                    formId={formId}
-                    onClose={onClose}
-                  />
                   <FormLinkSection />
                   {/* GoLinkSection */}
-                  {(displayGoLink && whitelisted) ||
-                  goLinkSuffixData?.goLinkSuffix ? (
+                  {whitelisted || goLinkSuffixData?.goLinkSuffix ? (
                     <FormControl mt="1rem">
                       <FormLabel
                         isRequired
@@ -430,6 +411,7 @@ export const ShareFormModal = ({
                                 <CopyButton
                                   colorScheme="secondary"
                                   stringToCopy={`${goGovBaseUrl}/${goLinkSuffixInput}`}
+                                  data-form-status-form-id={formId}
                                   aria-label={t('goLink.copyAriaLabel')}
                                 />
                               </InputRightElement>
@@ -460,19 +442,19 @@ export const ShareFormModal = ({
                   ) : null}
                 </TabPanel>
                 <TabPanel>
-                  <FormActivationMessage
-                    isFormPrivate={isFormPrivate}
-                    formId={formId}
-                    onClose={onClose}
-                  />
+                  {isFormPrivate && (
+                    <InlineMessage mb="1rem" variant="warning">
+                      {t('template.closed')}
+                    </InlineMessage>
+                  )}
                   <TemplateSection />
                 </TabPanel>
                 <TabPanel>
-                  <FormActivationMessage
-                    isFormPrivate={isFormPrivate}
-                    formId={formId}
-                    onClose={onClose}
-                  />
+                  {isFormPrivate && (
+                    <InlineMessage mb="1rem" variant="warning">
+                      {t('embed.closed')}
+                    </InlineMessage>
+                  )}
                   <EmbedSection />
                 </TabPanel>
               </TabPanels>

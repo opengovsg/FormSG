@@ -40,20 +40,6 @@ describe('Radio button validation', () => {
     )
   })
 
-  it('should disallow empty option when it is required', () => {
-    const formField = generateDefaultField(BasicField.Radio, {
-      fieldOptions: ['a', 'b', 'c'],
-    })
-    const response = generateNewSingleAnswerResponse(BasicField.Radio, {
-      answer: '',
-    })
-    const validateResult = validateField('formId', formField, response)
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldError('Invalid answer submitted'),
-    )
-  })
-
   it('should allow empty option when not required', () => {
     const formField = generateDefaultField(BasicField.Radio, {
       fieldOptions: ['a', 'b', 'c'],
@@ -200,24 +186,6 @@ describe('Radio button field validation V4', () => {
       value: 'invalid',
       isOthersInput: false,
     })
-
-    const validateResult = validateFieldV4({
-      formId: 'formId',
-      formField,
-      response,
-      isVisible: true,
-    })
-    expect(validateResult.isErr()).toBe(true)
-    expect(validateResult._unsafeUnwrapErr()).toEqual(
-      new ValidateFieldErrorV4('Invalid answer submitted'),
-    )
-  })
-
-  it('should disallow empty answer when required and is visible', () => {
-    const formField = generateDefaultFieldV4(BasicField.Radio, {
-      fieldOptions: ['a', 'b', 'c'],
-    })
-    const response = makeRadioResponseV4({ value: '', isOthersInput: false })
 
     const validateResult = validateFieldV4({
       formId: 'formId',

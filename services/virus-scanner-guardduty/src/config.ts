@@ -11,8 +11,6 @@ export const config = convict({
       'development',
       'stg',
       'stg-alt',
-      'stg-alt2',
-      'stg-alt3',
       'uat',
       'vapt',
       'production',

@@ -1,3 +1,5 @@
+import { NextFunction } from 'express'
+import { SubmissionErrorDto, SubmissionResponseDto } from 'formsg-shared/types'
 import { CaptchaTypes } from 'formsg-shared/types/captcha'
 
 import { IPopulatedForm } from '../../../../types'
@@ -7,9 +9,11 @@ import {
 } from '../../../config/logger'
 import * as CaptchaService from '../../../services/captcha/captcha.service'
 import * as TurnstileService from '../../../services/turnstile/turnstile.service'
-import { Middleware } from '../../../utils/pipeline-middleware'
-import { getRequestIp } from '../../../utils/request'
+import { Middleware, Pipeline } from '../../../utils/pipeline-middleware'
+import { createReqMeta, getRequestIp } from '../../../utils/request'
+import { ControllerHandler } from '../../core/core.types'
 import * as FormService from '../../form/form.service'
+import { SubmissionFailedError } from '../submission.errors'
 import { mapRouteError, sendRouteError } from '../submission.utils'
 
 const logger = createLoggerWithLabel(module)
@@ -119,5 +123,45 @@ export const ensurePublicForm: Middleware<FormSubmissionPipelineContext> = (
     sendRouteError(res, mapRouteError(formPublicResult.error))
     return
   }
+  return next()
+}
+
+type EnsureFormSubmittableHandlerType = ControllerHandler<
+  { formId: string; submissionId?: string },
+  SubmissionResponseDto | SubmissionErrorDto,
+  unknown,
+  { captchaResponse?: unknown; captchaType?: unknown }
+>
+
+export type EnsureFormSubmittableHandlerRequest =
+  Parameters<EnsureFormSubmittableHandlerType>[0] & {
+    formsg: { formDef: IPopulatedForm }
+  }
+
+export const ensureFormSubmittable = async (
+  req: EnsureFormSubmittableHandlerRequest,
+  res: Parameters<EnsureFormSubmittableHandlerType>[1],
+  next: NextFunction,
+) => {
+  const form = req.formsg.formDef
+  const logMeta = {
+    action: 'ensureFormSubmittable',
+    ...createReqMeta(req),
+    formId: String(form._id),
+  }
+
+  const hasEnsuredAll = await new Pipeline(
+    ensurePublicForm,
+    ensureValidCaptcha,
+    ensureFormWithinSubmissionLimits,
+  ).execute({ form, logMeta, req, res })
+
+  if (!hasEnsuredAll) {
+    if (!res.headersSent) {
+      return sendRouteError(res, mapRouteError(new SubmissionFailedError()))
+    }
+    return
+  }
+
   return next()
 }

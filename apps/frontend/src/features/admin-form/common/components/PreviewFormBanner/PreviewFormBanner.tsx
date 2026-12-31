@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiArrowBack, BiDotsHorizontalRounded, BiShow } from 'react-icons/bi'
-import { Link as ReactLink } from 'react-router-dom'
+import { Link as ReactLink } from 'react-router'
 import { Waypoint } from 'react-waypoint'
 import {
   Divider,
@@ -31,11 +31,6 @@ import Link from '~components/Link'
 
 import { getPreviewStepLabel } from '~features/admin-form/preview/usePreviewStep'
 import { UseTemplateModal } from '~features/admin-form/template/UseTemplateModal'
-// Explicit deep import to avoid circular dependency warnings by rollup.
-import {
-  USE_TEMPLATE_TOUR_STICKY_TARGET_ID,
-  USE_TEMPLATE_TOUR_TARGET_ID,
-} from '~features/admin-form/template/UseTemplateNudges/UseTemplateTour.constants'
 import { useEnv } from '~features/env/queries'
 import { usePublicFormContext } from '~features/public-form/PublicFormContext'
 // Explicit import to avoid circular dependency warnings by rollup
@@ -72,11 +67,12 @@ const textProps: TextProps = {
   mb: '0.5rem',
 }
 
-const PreviewStepSelect = ({
+export const PreviewStepSelect = ({
   isSticky,
 }: {
   isSticky?: boolean
 }): JSX.Element | null => {
+  const { t } = useTranslation()
   const workflow = usePreviewWorkflow()
   const { previewWorkflowStepNumber, onPreviewWorkflowStepChange } =
     usePublicFormContext()
@@ -84,9 +80,9 @@ const PreviewStepSelect = ({
     () =>
       workflow?.map((workflowStep, index) => ({
         value: String(index),
-        label: getPreviewStepLabel(workflowStep, index),
+        label: getPreviewStepLabel(t, workflowStep, index),
       })) ?? [],
-    [workflow],
+    [workflow, t],
   )
 
   if (
@@ -112,13 +108,36 @@ const PreviewStepSelect = ({
   )
 }
 
+export const PaymentPreviewNotice = () => {
+  const { isPaymentEnabled } = usePublicFormContext()
+  const { data: { secretEnv } = {} } = useEnv()
+  if (!isPaymentEnabled) return null
+  return (
+    <Flex backgroundColor="neutral.900">
+      {secretEnv === 'production' ? (
+        <Text {...textProps}>
+          To test your payment form, replicate this form on our{' '}
+          <Link isExternal color="white" href={FORMSG_UAT}>
+            testing platform.
+          </Link>
+        </Text>
+      ) : (
+        <Text {...textProps}>
+          You will not be able to make a test payment, or view submitted answers
+          or attachments in Form Preview mode. Open your form to make a test
+          payment or form submission.
+        </Text>
+      )}
+    </Flex>
+  )
+}
+
 export const PreviewFormBanner = ({
   isTemplate,
   isSticky,
 }: PreviewFormBannerProps): JSX.Element => {
   const { t } = useTranslation()
-  const { formId, isPaymentEnabled } = usePublicFormContext()
-  const { data: { secretEnv } = {} } = useEnv()
+  const { formId } = usePublicFormContext()
   const {
     isOpen: isModalOpen,
     onOpen: onModalOpen,
@@ -149,8 +168,15 @@ export const PreviewFormBanner = ({
         display="flex"
         width="100%"
       >
-        <Flex align="center" flex={1} justify="space-between" flexDir="row">
-          <Flex align="center" gap="1rem">
+        <Flex
+          align="center"
+          flex={1}
+          justify="space-between"
+          flexDir="row"
+          flexWrap="wrap"
+          gap="1rem"
+        >
+          <Flex align="center" gap="1rem" flexWrap="wrap">
             <Flex align="center" flexShrink={0}>
               <Icon
                 aria-hidden
@@ -161,7 +187,7 @@ export const PreviewFormBanner = ({
               <Text textStyle="subhead-3">
                 {isTemplate
                   ? t('features.adminForm.template.previewLabel')
-                  : 'Form Preview'}
+                  : t('features.adminForm.template.formPreview')}
               </Text>
             </Flex>
             {isTemplate ? null : <PreviewStepSelect isSticky={isSticky} />}
@@ -182,11 +208,6 @@ export const PreviewFormBanner = ({
                   {t('features.adminForm.template.backToFormsg')}
                 </Link>
                 <Button
-                  id={
-                    isSticky
-                      ? USE_TEMPLATE_TOUR_STICKY_TARGET_ID
-                      : USE_TEMPLATE_TOUR_TARGET_ID
-                  }
                   aria-label={t(
                     'features.adminForm.template.useTemplateAriaLabel',
                   )}
@@ -255,24 +276,7 @@ export const PreviewFormBanner = ({
           </DrawerContent>
         </Drawer>
       </Flex>
-      {isPaymentEnabled && (
-        <Flex backgroundColor="neutral.900">
-          {secretEnv === 'production' ? (
-            <Text {...textProps}>
-              To test your payment form, replicate this form on our{' '}
-              <Link isExternal color="white" href={FORMSG_UAT}>
-                testing platform.
-              </Link>
-            </Text>
-          ) : (
-            <Text {...textProps}>
-              You will not be able to make a test payment, or view submitted
-              answers or attachments in Form Preview mode. Open your form to
-              make a test payment or form submission.
-            </Text>
-          )}
-        </Flex>
-      )}
+      <PaymentPreviewNotice />
       <Divider />
     </>
   )

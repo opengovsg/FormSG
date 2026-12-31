@@ -62,6 +62,7 @@ type FormDefaultableKey =
   | 'isSaveDraftEnabled'
   | 'hasCaptcha'
   | 'hasIssueNotification'
+  | 'isEmailJsonDisabled'
   | 'hasRespondentCopy'
   | 'authType'
   | 'isSubmitterIdCollectionEnabled'
@@ -109,6 +110,7 @@ export type PickDuplicateForm =
       | 'isSubmitterIdCollectionEnabled'
       | 'isSingleSubmission'
       | 'isSaveDraftEnabled'
+      | 'isEmailJsonDisabled'
       | 'inactiveMessage'
       | 'submissionLimit'
       | 'responseMode'
@@ -123,6 +125,7 @@ export type PickDuplicateForm =
       | 'isSubmitterIdCollectionEnabled'
       | 'isSingleSubmission'
       | 'isSaveDraftEnabled'
+      | 'isEmailJsonDisabled'
       | 'inactiveMessage'
       | 'submissionLimit'
       | 'responseMode'
@@ -379,6 +382,7 @@ export interface IMultirespondentForm extends IForm {
   workflow: FormWorkflowDto
   stepsToNotify: string[]
   stepOneEmailNotificationFieldId: string
+  stepOneEmailNotificationFieldIds?: string[]
   hasStatusTracker: boolean
   hasUsedGuidedMode?: boolean
   whitelistedSubmitterIds?: WhitelistedSubmitterIds

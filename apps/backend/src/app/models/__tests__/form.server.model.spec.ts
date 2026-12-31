@@ -30,9 +30,13 @@ import {
   WhitelistedSubmitterIdsWithReferenceOid,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { getAuthEsrvcId } from 'formsg-shared/utils/step-login'
 import { cloneDeep, map, merge, omit, orderBy, pick } from 'lodash'
+import MockDate from 'mockdate'
 import mongoose, { Types } from 'mongoose'
+import nacl from 'tweetnacl'
+import { encodeBase64 } from 'tweetnacl-util'
 
 import { aws } from 'src/app/config/config'
 import getFormModel, {
@@ -193,6 +197,23 @@ describe('Form Model', () => {
         ])
         const expectedObject = merge({}, FORM_DEFAULTS, MOCK_FORM_PARAMS)
         expect(actualSavedObject).toEqual(expectedObject)
+      })
+
+      it('should not write isEmailJsonDisabled when saving a form that never set it', async () => {
+        // Arrange
+        const { insertedId: _id } = await Form.collection.insertOne({
+          ...MOCK_FORM_PARAMS,
+        })
+
+        // Act
+        const form = await Form.findById(_id)
+        form!.title = 'edited title'
+        await form!.save()
+
+        // Assert
+        const raw = await Form.collection.findOne({ _id })
+        expect(raw?.title).toEqual('edited title')
+        expect(raw).not.toHaveProperty('isEmailJsonDisabled')
       })
 
       it('should keep saved view column filters, without old search fields', async () => {
@@ -880,6 +901,42 @@ describe('Form Model', () => {
         )
       })
 
+      it('should save merchant category codes configured per card brand', async () => {
+        // Arrange
+        const validFormParams = merge({}, MOCK_ENCRYPTED_FORM_PARAMS, {
+          payments_channel: {
+            mcc_by_card_brand: { mastercard: '5411' },
+          },
+        })
+
+        // Act
+        const validForm = new Form(validFormParams)
+        const saved = await validForm.save()
+
+        // Assert
+        const savedForm = saved.toObject() as unknown as IEncryptedForm
+        expect(
+          savedForm.payments_channel?.mcc_by_card_brand?.mastercard,
+        ).toEqual('5411')
+      })
+
+      it('should reject a merchant category code that is not four digits', async () => {
+        // Arrange
+        const invalidFormParams = merge({}, MOCK_ENCRYPTED_FORM_PARAMS, {
+          payments_channel: {
+            mcc_by_card_brand: { mastercard: '54a1' },
+          },
+        })
+
+        // Act
+        const invalidForm = new Form(invalidFormParams)
+
+        // Assert
+        await expect(invalidForm.save()).rejects.toThrow(
+          'mcc_by_card_brand.mastercard must be a four-digit merchant category code.',
+        )
+      })
+
       it('should reject when amount is negative', async () => {
         // Arrange
         const invalidFormParams = merge({}, MOCK_ENCRYPTED_FORM_PARAMS, {
@@ -1127,6 +1184,25 @@ describe('Form Model', () => {
           await expect(invalidForm.save()).rejects.toThrow(
             'Payments cannot be enabled on a multirespondent form with a respondent email notification',
           )
+        })
+
+        it('should keep every picked respondent email notification field', async () => {
+          // Arrange
+          const fieldIds = [
+            new ObjectId().toHexString(),
+            new ObjectId().toHexString(),
+          ]
+
+          // Act
+          const saved = await new MultirespondentForm({
+            ...MOCK_MULTIRESPONDENT_FORM_PARAMS,
+            stepOneEmailNotificationFieldId: fieldIds[0],
+            stepOneEmailNotificationFieldIds: fieldIds,
+          }).save()
+
+          // Assert
+          const found = await MultirespondentForm.findById(saved._id).lean()
+          expect(found?.stepOneEmailNotificationFieldIds).toEqual(fieldIds)
         })
 
         it('should reject payments enabled with single submission enforcement', async () => {
@@ -2771,6 +2847,8 @@ describe('Form Model', () => {
     })
 
     describe('updateStartPageById', () => {
+      afterEach(() => MockDate.reset())
+
       it('should update start page and return updated form when successful', async () => {
         // Arrange
         const formParams = merge({}, MOCK_EMAIL_FORM_PARAMS, {
@@ -2779,8 +2857,10 @@ describe('Form Model', () => {
             title: 'old title',
           },
         })
+        MockDate.set('2020-01-01')
         const form = (await Form.create(formParams)).toObject<IFormDocument>()
         const prevModifiedDate = form.lastModified
+        MockDate.reset()
         const updatedStartPage: FormStartPage = {
           paragraph: 'some description paragraph',
           colorTheme: FormColorTheme.Blue,
@@ -3226,6 +3306,30 @@ describe('Form Model', () => {
         )
         // Admin should be plain admin id since form is not populated.
         expect(actual.admin).toBeInstanceOf(ObjectId)
+      })
+
+      it('should return a fingerprint of the public key on storage and multirespondent forms', async () => {
+        const publicKey = encodeBase64(nacl.box.keyPair().publicKey)
+        const forms = await Promise.all(
+          [FormResponseMode.Encrypt, FormResponseMode.Multirespondent].map(
+            (responseMode) =>
+              Form.create({
+                admin: populatedAdmin._id,
+                responseMode,
+                title: 'mock fingerprint form',
+                publicKey,
+              }),
+          ),
+        )
+
+        for (const form of forms) {
+          const actual = form.getPublicView()
+          expect(actual).toHaveProperty(
+            'publicKeyFingerprint',
+            getPublicKeyFingerprint(publicKey),
+          )
+          expect(actual.publicKeyFingerprint).toBeDefined()
+        }
       })
 
       it('should correctly return public view of populated encrypt mode form', async () => {

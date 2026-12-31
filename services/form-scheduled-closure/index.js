@@ -7,7 +7,7 @@
  *
  * Required env vars (both set by template.yaml):
  * - AWS_REGION
- * - SSM_ENV_SITE_NAME: ['prod', 'uat', 'stg', 'stg-alt', 'stg-alt2', 'stg-alt3']
+ * - SSM_ENV_SITE_NAME: ['prod', 'uat', 'stg', 'stg-alt']
  * - SSM_SECRET_PARAMETER_NAME: full SSM path of the shared API secret
  *
  * The secret is the same parameter the backend reads, provisioned by pulumi in

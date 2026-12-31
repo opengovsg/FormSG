@@ -1,7 +1,7 @@
 name: CI
 
 env:
-  NODE_VERSION: '22.23'
+  NODE_VERSION: '26.15'
   PNPM_VERSION: '10.30.3'
 
 on:
@@ -9,16 +9,14 @@ on:
     branches-ignore:
       - stg
       - stg-alt
-      - stg-alt2
-      - stg-alt3
       - uat
+      - gh-readonly-queue/**
+  merge_group:
   pull_request:
     types: [opened, reopened]
     branches-ignore:
       - stg
       - stg-alt
-      - stg-alt2
-      - stg-alt3
       - uat
 
 jobs:
@@ -43,11 +41,13 @@ jobs:
               - __tests__/**
               - apps/frontend/**
               - pnpm-lock.yaml
+              - .npmrc
             backend:
               - apps/backend/src/**
               - apps/backend/__tests__/**
               - apps/backend/package.json
               - pnpm-lock.yaml
+              - .npmrc
               - .github/workflows/ci.yml
             shared:
               - packages/shared/constants/**
@@ -56,6 +56,7 @@ jobs:
               - packages/shared/utils/**
               - packages/shared/package.json
               - pnpm-lock.yaml
+              - .npmrc
             sdk:
               - packages/sdk/src/**
               - packages/sdk/spec/**
@@ -63,27 +64,9 @@ jobs:
               - packages/sdk/tsconfig*.json
               - packages/sdk/jest.config.js
               - pnpm-lock.yaml
-
-  install:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Use Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install
+              - .npmrc
 
   build:
-    needs: install
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -129,10 +112,14 @@ jobs:
             services/virus-scanner-guardduty/build
           key: ${{ runner.os }}-build-${{ github.sha }}
 
-  frontend_test:
-    needs: [changes, install, build]
+  frontend_test_shards:
+    needs: [changes, build]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -173,13 +160,30 @@ jobs:
           api-key: ${{ secrets.DD_API_KEY }}
       - name: Run frontend test
         env:
+          SHARD: ${{ matrix.shard }}
           DD_TAGS: layer:frontend
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}
           AWS_SDK_JS_SUPPRESS_MAINTENANCE_MODE_MESSAGE: 1
-        run: pnpm test:frontend
+        run: pnpm test:frontend --shard="$SHARD/3"
+
+  frontend_test:
+    # Aggregator preserving the stable `frontend_test` check name for branch
+    # protection, same as `backend_test` below.
+    if: always()
+    needs: frontend_test_shards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify frontend test shards
+        env:
+          SHARDS_RESULT: ${{ needs.frontend_test_shards.result }}
+        run: |
+          if [ "$SHARDS_RESULT" != "success" ] && [ "$SHARDS_RESULT" != "skipped" ]; then
+            echo "Frontend test shards finished with: $SHARDS_RESULT"
+            exit 1
+          fi
 
   frontend_lint:
-    needs: [changes, install]
+    needs: changes
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -200,7 +204,7 @@ jobs:
       - run: pnpm lint:frontend
 
   backend_test_shards:
-    needs: [changes, install, build]
+    needs: [changes, build]
     if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     strategy:
@@ -272,7 +276,7 @@ jobs:
           fi
 
   backend_lint:
-    needs: [changes, install]
+    needs: changes
     if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -293,7 +297,7 @@ jobs:
       - run: pnpm lint-ci:backend
 
   shared_lint:
-    needs: [changes, install]
+    needs: changes
     if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -314,7 +318,7 @@ jobs:
       - run: pnpm lint-ci:shared
   
   shared_test:
-    needs: [changes, install]
+    needs: changes
     if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -347,7 +351,7 @@ jobs:
     # Mirrors the old formsg-javascript-sdk ci.yml `test` job — jest against
     # packages/sdk/spec/**, no build step required (ts-jest compiles at test
     # time). Gated on changes in packages/sdk so unrelated PRs are unaffected.
-    needs: [changes, install]
+    needs: changes
     if: ${{ needs.changes.outputs.sdk == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -374,4 +378,5 @@ jobs:
       - run: pnpm test:sdk:coverage
         env:
           DD_TAGS: layer:sdk
+          DD_CIVISIBILITY_ITR_ENABLED: 'false'
           NODE_OPTIONS: --max-old-space-size=4096 -r ${{ env.DD_TRACE_PACKAGE }}

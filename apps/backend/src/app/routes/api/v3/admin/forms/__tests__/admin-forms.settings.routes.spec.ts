@@ -10,6 +10,7 @@ import mongoose from 'mongoose'
 import { errAsync } from 'neverthrow'
 import supertest, { Session } from 'supertest-session'
 
+import getFormModel from 'src/app/models/form.server.model'
 import getUserModel from 'src/app/models/user.server.model'
 import { DatabaseError } from 'src/app/modules/core/core.errors'
 
@@ -20,6 +21,7 @@ import { AdminFormsRouter } from '../admin-forms.routes'
 jest.mock('src/app/modules/spcp/spcp.oidc.client.ts')
 
 const UserModel = getUserModel(mongoose)
+const FormModel = getFormModel(mongoose)
 
 const app = setupApp('/admin/forms', AdminFormsRouter, {
   setupWithAuth: true,
@@ -156,6 +158,87 @@ describe('admin-form.settings.routes', () => {
       )
     })
 
+    it('should return 400 and leave the form unarchived when a write collaborator sets status to archived', async () => {
+      // Arrange
+      const collaboratorEmail = 'collaborator@test.gov.sg'
+      const { form, agency } = await dbHandler.insertEncryptForm({
+        formOptions: {
+          permissionList: [{ email: collaboratorEmail, write: true }],
+        },
+      })
+      await dbHandler.insertUser({
+        mailName: 'collaborator',
+        agencyId: agency._id,
+      })
+      const session = await createAuthedSession(collaboratorEmail, request)
+
+      // Act
+      const response = await session
+        .patch(`/admin/forms/${form._id}/settings`)
+        .send({ status: FormStatus.Archived })
+
+      // Assert
+      expect(response.status).toEqual(400)
+      expect(response.body).toEqual(
+        buildCelebrateError({
+          body: {
+            key: 'status',
+            message: '"status" must be one of [PUBLIC, PRIVATE]',
+          },
+        }),
+      )
+      const storedForm = await FormModel.findById(form._id)
+      expect(storedForm?.status).toEqual(FormStatus.Private)
+    })
+
+    it('should return 400 and leave the form unarchived when the owner sets status to archived', async () => {
+      // Arrange
+      const { form, user } = await dbHandler.insertEncryptForm()
+      const session = await createAuthedSession(user.email, request)
+
+      // Act
+      const response = await session
+        .patch(`/admin/forms/${form._id}/settings`)
+        .send({ status: FormStatus.Archived })
+
+      // Assert
+      expect(response.status).toEqual(400)
+      expect(response.body).toEqual(
+        buildCelebrateError({
+          body: {
+            key: 'status',
+            message: '"status" must be one of [PUBLIC, PRIVATE]',
+          },
+        }),
+      )
+      const storedForm = await FormModel.findById(form._id)
+      expect(storedForm?.status).toEqual(FormStatus.Private)
+    })
+
+    it('should return 200 and persist status when toggling between public and private', async () => {
+      // Arrange
+      const { form, user } = await dbHandler.insertEncryptForm()
+      const session = await createAuthedSession(user.email, request)
+
+      // Act
+      const publicResponse = await session
+        .patch(`/admin/forms/${form._id}/settings`)
+        .send({ status: FormStatus.Public })
+      const publicForm = await FormModel.findById(form._id)
+      const privateResponse = await session
+        .patch(`/admin/forms/${form._id}/settings`)
+        .send({ status: FormStatus.Private })
+      const privateForm = await FormModel.findById(form._id)
+
+      // Assert
+      expect(publicResponse.status).toEqual(200)
+      expect(publicResponse.body.status).toEqual(FormStatus.Public)
+      expect(publicForm?.status).toEqual(FormStatus.Public)
+      expect(privateResponse.status).toEqual(200)
+      expect(privateResponse.body.status).toEqual(FormStatus.Private)
+      expect(privateForm?.status).toEqual(FormStatus.Private)
+    })
+
     it('should return 400 when patching with empty form settings', async () => {
       // Arrange
       // Log in user.
@@ -210,6 +293,7 @@ describe('admin-form.settings.routes', () => {
       expect(response.status).toEqual(401)
       expect(response.body).toEqual({
         message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
       })
     })
 
@@ -593,6 +677,53 @@ describe('admin-form.settings.routes', () => {
       // Assert
       expect(response.status).toEqual(500)
       expect(response.body).toEqual(expectedResponse)
+    })
+  })
+
+  describe('PUT /admin/forms/:formId/form-origins', () => {
+    it('saves the origin on a form that has none', async () => {
+      const { form, user } = await dbHandler.insertEncryptForm()
+      const session = await createAuthedSession(user.email, request)
+
+      const response = await session
+        .put(`/admin/forms/${form._id}/form-origins`)
+        .send({ formOrigins: { value: ['paper'] } })
+
+      expect(response.status).toEqual(200)
+      const saved = await session.get(`/admin/forms/${form._id}`)
+      expect(saved.body.form.metadata.formOrigins).toEqual({
+        value: ['paper'],
+      })
+    })
+
+    it('rejects an answer that is not a form origin', async () => {
+      const { form, user } = await dbHandler.insertEncryptForm()
+      const session = await createAuthedSession(user.email, request)
+
+      const response = await session
+        .put(`/admin/forms/${form._id}/form-origins`)
+        .send({ formOrigins: { value: ['notAnOrigin'] } })
+
+      expect(response.status).toEqual(400)
+      const saved = await session.get(`/admin/forms/${form._id}`)
+      expect(saved.body.form.metadata?.formOrigins).toBeUndefined()
+    })
+
+    it("keeps the form's other metadata when saving the origin", async () => {
+      const { form, user } = await dbHandler.insertEncryptForm({
+        formOptions: { metadata: { mfb_vision_prompt_count: 2 } },
+      })
+      const session = await createAuthedSession(user.email, request)
+
+      await session
+        .put(`/admin/forms/${form._id}/form-origins`)
+        .send({ formOrigins: { value: ['digitalExisting'] } })
+
+      const saved = await session.get(`/admin/forms/${form._id}`)
+      expect(saved.body.form.metadata).toEqual({
+        mfb_vision_prompt_count: 2,
+        formOrigins: { value: ['digitalExisting'] },
+      })
     })
   })
 })

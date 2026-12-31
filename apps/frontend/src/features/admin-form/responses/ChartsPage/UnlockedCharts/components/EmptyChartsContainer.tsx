@@ -1,3 +1,4 @@
+import { ReactNode } from 'react'
 import { Box, Divider, Flex, Stack, Text } from '@chakra-ui/react'
 
 import { useResultsNavLayout } from '../../../components/FormResultsNavbar'
@@ -8,9 +9,11 @@ import { ChartsSupportedFieldsInfoBox } from './ChartsSupportedFieldsInfoBox'
 export const EmptyChartsContainer = ({
   title,
   subtitle,
+  children,
 }: {
   title: string
   subtitle: string
+  children?: ReactNode
 }): JSX.Element => {
   const { bleed: resultsNavBleed } = useResultsNavLayout()
   return (
@@ -28,6 +31,7 @@ export const EmptyChartsContainer = ({
         <Text textStyle="body-1" color="secondary.500" mb="0.5rem">
           {subtitle}
         </Text>
+        {children}
         <Box pb="2.5rem" pt="0.5rem">
           <ChartsSvgr />
         </Box>

@@ -65,6 +65,8 @@ import {
   YesNoFieldValue,
 } from '~templates/Field/types'
 
+import { attachmentPartName } from './attachmentUploads'
+
 export const pickBaseOutputFromSchema = <F extends FormFieldDto>(
   schema: F,
 ): BaseFieldOutput<F> => {
@@ -134,11 +136,11 @@ const transformToTableOutput = (
 
 const transformToAttachmentOutput = (
   schema: AttachmentFieldSchema,
-  input?: File,
+  input?: File | File[],
 ): AttachmentResponse => {
   return {
     ...pickBaseOutputFromSchema(schema),
-    ...computeAttachmentAnswerValue(input?.name),
+    ...computeAttachmentAnswerValue(attachmentPartName(input, schema._id)),
   }
 }
 

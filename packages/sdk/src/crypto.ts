@@ -10,6 +10,7 @@ import { determineIsFormFields } from './util/validate'
 import CryptoBase from './crypto-base'
 import { MissingPublicKeyError } from './errors'
 import {
+  DecryptedAttachments,
   DecryptedContent,
   DecryptedContentAndAttachments,
   DecryptParams,
@@ -149,21 +150,26 @@ export default class Crypto extends CryptoBase {
     formSecretKey: string,
     decryptParams: DecryptParams
   ): Promise<DecryptedContentAndAttachments | null> => {
-    const filenames: Record<string, string> = {}
+    const filenames: Record<string, string | string[]> = Object.create(null)
 
     const decryptedContent = this.decrypt(formSecretKey, decryptParams)
     if (decryptedContent === null) return null
 
-    // Retrieve all original filenames for attachments for easy lookup
-    decryptedContent.responses.forEach((response) => {
-      if (response.fieldType === 'attachment' && response.answer) {
-        filenames[response._id] = response.answer
+    for (const response of decryptedContent.responses) {
+      if (response.fieldType !== 'attachment') continue
+      const names = response.answerArray ?? response.answer
+      if (
+        typeof names === 'string' ||
+        (Array.isArray(names) &&
+          names.every((name) => typeof name === 'string'))
+      ) {
+        filenames[response._id] = names
       }
-    })
+    }
 
-    const attachments = await this.decryptAttachments(
+    const attachments = await this.decryptAttachments<DecryptedAttachments>(
       formSecretKey,
-      decryptParams.attachmentDownloadUrls ?? {},
+      decryptParams.attachmentDownloadUrls,
       filenames
     )
     return attachments ? { content: decryptedContent, attachments } : null

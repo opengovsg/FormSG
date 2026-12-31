@@ -1,4 +1,4 @@
-import { FormResponseMode } from 'formsg-shared/types'
+import { FormFieldDto, FormResponseMode } from 'formsg-shared/types'
 
 import { ApplicationError, ErrorCodes } from '../core/core.errors'
 
@@ -82,6 +82,26 @@ export class MrfSendBackInvalidStepError extends ApplicationError {
   }
 }
 
+export class MrfSendBackClearFailedError extends ApplicationError {
+  constructor(
+    message = 'The form fields could not be cleared. Refresh the page and try again.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_SEND_BACK_CLEAR_FAILED)
+  }
+}
+
+export class MrfFixChangesWorkflowPathError extends ApplicationError {
+  constructor(
+    message = 'These changes would change who handles later steps or which questions they answer. Undo them, or ask the form admin to send this response back instead.',
+  ) {
+    super(
+      message,
+      undefined,
+      ErrorCodes.SUBMISSION_MRF_FIX_CHANGES_WORKFLOW_PATH,
+    )
+  }
+}
+
 export class MrfWorkflowNotPendingError extends ApplicationError {
   constructor(message = 'This workflow is no longer pending.') {
     super(message, undefined, ErrorCodes.SUBMISSION_MRF_WORKFLOW_NOT_PENDING)
@@ -125,6 +145,13 @@ export class ValidateFieldErrorV4 extends ApplicationError {
   ) {
     super(message, status, ErrorCodes.SUBMISSION_VALIDATE_FIELD_V4)
   }
+
+  fieldMeta?: { fieldId: string; fieldType: FormFieldDto['fieldType'] }
+
+  withField(field: Pick<FormFieldDto, '_id' | 'fieldType'>): this {
+    this.fieldMeta = { fieldId: String(field._id), fieldType: field.fieldType }
+    return this
+  }
 }
 
 /**
@@ -153,8 +180,9 @@ export class ResponseModeError extends ApplicationError {
 }
 
 export class UnsupportedSettingsError extends ApplicationError {
-  constructor(reason: string) {
+  constructor(reason: string, messageKey?: string) {
     super(`Unsupported form setting found: ${reason}`)
+    this.messageKey = messageKey
   }
 }
 
@@ -164,6 +192,14 @@ export class UnsupportedSettingsError extends ApplicationError {
 export class AttachmentTooLargeError extends ApplicationError {
   constructor(message = 'Attachment size limit exceeded') {
     super(message, undefined, ErrorCodes.SUBMISSION_ATTACHMENT_TOO_LARGE)
+  }
+}
+
+export class AttachmentIdCollisionError extends ApplicationError {}
+
+export class InvalidMultiAttachmentError extends ApplicationError {
+  constructor(message = 'Invalid multi-file attachment') {
+    super(message, undefined, ErrorCodes.SUBMISSION_INVALID_MULTI_ATTACHMENT)
   }
 }
 
@@ -430,5 +466,17 @@ export class StepTokenVerificationError extends ApplicationError {
     message = 'You cannot submit this form because the link is invalid. Please check the link and try again.',
   ) {
     super(message, undefined, ErrorCodes.SUBMISSION_MRF_STEP_TOKEN_INVALID)
+  }
+}
+
+/**
+ * Returned while the mrf-step-login-kill-switch flag blocks forms and
+ * submissions that use a later-step login.
+ */
+export class MrfStepLoginSuspendedError extends ApplicationError {
+  constructor(
+    message = 'This form is temporarily unavailable. Please try again later, or contact the form admin.',
+  ) {
+    super(message, undefined, ErrorCodes.SUBMISSION_MRF_STEP_LOGIN_SUSPENDED)
   }
 }

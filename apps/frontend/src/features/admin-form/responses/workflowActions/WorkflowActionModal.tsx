@@ -14,6 +14,7 @@ import {
   Text,
   ThemingProps,
   useBreakpointValue,
+  useMenuContext,
   Wrap,
 } from '@chakra-ui/react'
 
@@ -29,6 +30,7 @@ export interface WorkflowActionModalProps {
   isOpen: boolean
   onClose: () => void
   title: string
+  banner?: ReactNode
   description: string
   isBeta?: boolean
   children?: ReactNode
@@ -44,6 +46,7 @@ export const WorkflowActionModal = ({
   isOpen,
   onClose,
   title,
+  banner,
   description,
   isBeta,
   children,
@@ -60,9 +63,16 @@ export const WorkflowActionModal = ({
     xs: 'mobile',
     md: 'md',
   })
+  // Opened from a row menu, whose item is hidden once the menu closes.
+  const menu = useMenuContext()
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size={modalSize}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size={modalSize}
+      finalFocusRef={menu?.buttonRef}
+    >
       <ModalOverlay />
       <ModalContent>
         <ModalCloseButton />
@@ -84,6 +94,7 @@ export const WorkflowActionModal = ({
         <ModalBody>
           <DropdownMenuLayerProvider value="popover">
             <Stack spacing="1.5rem">
+              {banner}
               <Text textStyle="body-2" color="secondary.500">
                 {description}
               </Text>

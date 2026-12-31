@@ -6,7 +6,7 @@ import { extend, pick } from 'lodash'
 import { WorkflowType } from 'formsg-shared/types'
 import { DropdownFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import InlineMessage from '~components/InlineMessage'
@@ -71,19 +71,20 @@ export const EditDropdown = ({ field }: EditDropdownProps): JSX.Element => {
     mode: 'onBlur',
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditDropdownInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditDropdownInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const isFieldUsedForConditionalRouting = useMemo(() => {
     return formWorkflow?.some(
       (workflow) =>
-        workflow.workflow_type === WorkflowType.Conditional &&
-        workflow.conditional_field === field._id,
+        (workflow.workflow_type === WorkflowType.Conditional &&
+          workflow.conditional_field === field._id) ||
+        (workflow.workflow_type === WorkflowType.Hybrid &&
+          workflow.dropdown_fields.some((id) => id === field._id)),
     )
   }, [formWorkflow, field._id])
 

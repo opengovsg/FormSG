@@ -32,6 +32,25 @@ export const createQueryWithDateParam = (
   return {}
 }
 
+export const createQueryWithDateParamBefore = (
+  startDate?: string,
+  endDate?: string,
+  before?: string,
+): { created?: { $gte?: Date; $lte: Date } } => {
+  const range = createQueryWithDateParam(startDate, endDate) as {
+    created?: { $gte: Date; $lte: Date }
+  }
+  if (!before) return range
+  const beforeDate = new Date(before)
+  const end = range.created?.$lte
+  return {
+    created: {
+      ...range.created,
+      $lte: end && end < beforeDate ? end : beforeDate,
+    },
+  }
+}
+
 /**
  * Returns start of day. If date is not given, the start
  * of day will be calculated based on current date.

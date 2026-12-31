@@ -107,7 +107,7 @@ export const WebhookUrlInput = ({
           protocols: ['https'],
           require_protocol: true,
         }) ||
-        'Please enter a valid URL (starting with https://)'
+        t('features.adminForm.settings.webhooks.input.invalidUrl')
       )
     },
   })

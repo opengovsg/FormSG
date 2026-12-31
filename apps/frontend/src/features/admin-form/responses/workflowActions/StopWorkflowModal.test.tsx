@@ -23,11 +23,17 @@ vi.mock('~features/admin-form/settings/queries', () => ({
   }),
 }))
 
-const showModal = (onConfirm: (emails: string[]) => void) =>
+const emailInput = () =>
+  screen.getByRole('textbox', { name: /stopModal\.label/ })
+
+const remarksInput = () =>
+  screen.getByRole('textbox', { name: /remarks\.label/ })
+
+const showModal = (onConfirm: (emails: string[], remarks?: string) => void) =>
   render(<StopWorkflowModal isOpen onClose={vi.fn()} onConfirm={onConfirm} />)
 
 const typeEmails = async (text: string) => {
-  await userEvent.type(screen.getByRole('textbox'), text)
+  await userEvent.type(emailInput(), text)
 }
 
 describe('StopWorkflowModal', () => {
@@ -43,7 +49,7 @@ describe('StopWorkflowModal', () => {
     expect(screen.getByText('records@agency.gov.sg')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
 
-    expect(onConfirm).toHaveBeenCalledWith(['records@agency.gov.sg'])
+    expect(onConfirm).toHaveBeenCalledWith(['records@agency.gov.sg'], undefined)
   })
 
   it('stops without notifying anyone when the field is empty', async () => {
@@ -52,7 +58,7 @@ describe('StopWorkflowModal', () => {
 
     await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
 
-    expect(onConfirm).toHaveBeenCalledWith([])
+    expect(onConfirm).toHaveBeenCalledWith([], undefined)
   })
 
   it('lowercases and dedupes typed emails', async () => {
@@ -62,7 +68,7 @@ describe('StopWorkflowModal', () => {
     await typeEmails('Lead@Agency.gov.sg,lead@agency.gov.sg,')
     await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
 
-    expect(onConfirm).toHaveBeenCalledWith(['lead@agency.gov.sg'])
+    expect(onConfirm).toHaveBeenCalledWith(['lead@agency.gov.sg'], undefined)
   })
 
   it('shows the Assign error and blocks stopping for an invalid email', async () => {
@@ -72,6 +78,25 @@ describe('StopWorkflowModal', () => {
     await typeEmails('not-an-email,')
 
     expect(screen.getByText(INVALID)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: CONFIRM })).toBeDisabled()
+  })
+
+  it('sends trimmed remarks with the stop', async () => {
+    const onConfirm = vi.fn()
+    showModal(onConfirm)
+
+    await userEvent.type(remarksInput(), '  Duplicate application  ')
+    await userEvent.click(screen.getByRole('button', { name: CONFIRM }))
+
+    expect(onConfirm).toHaveBeenCalledWith([], 'Duplicate application')
+  })
+
+  it('blocks stopping when the remarks are too long', async () => {
+    showModal(vi.fn())
+
+    await userEvent.click(remarksInput())
+    await userEvent.paste('x'.repeat(1001))
+
     expect(screen.getByRole('button', { name: CONFIRM })).toBeDisabled()
   })
 })

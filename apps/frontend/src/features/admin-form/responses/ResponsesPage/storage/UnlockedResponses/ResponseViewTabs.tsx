@@ -99,7 +99,9 @@ export const ResponseViewTabs = ({
                     (
                     {countState.status === 'ready'
                       ? countState.count.toLocaleString()
-                      : countUnavailable}
+                      : countState.status === 'scanning'
+                        ? `${countState.count.toLocaleString()}+`
+                        : countUnavailable}
                     )
                   </Text>
                 )

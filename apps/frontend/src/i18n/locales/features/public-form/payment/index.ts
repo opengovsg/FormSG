@@ -29,6 +29,13 @@ export interface Payment {
     quantity: string
     change: string
   }
+  preview: {
+    title: string
+    emailField: {
+      title: string
+      description: string
+    }
+  }
   error: {
     header: string
     body: string

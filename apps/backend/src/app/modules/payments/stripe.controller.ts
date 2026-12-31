@@ -1,11 +1,14 @@
 // Use 'stripe-event-types' for better type discrimination.
 /// <reference types="stripe-event-types" />
+import { GrowthBook } from '@growthbook/growthbook'
 import { celebrate, Joi, Segments } from 'celebrate'
 import {
   DISALLOW_CONNECT_NON_WHITELIST_STRIPE_ACCOUNT,
   ERROR_QUERY_PARAM_KEY,
+  featureFlags,
 } from 'formsg-shared/constants'
 import {
+  ConfirmPaymentDto,
   ErrorDto,
   GetPaymentInfoDto,
   IncompletePaymentsDto,
@@ -17,6 +20,7 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 import querystring from 'querystring'
 import Stripe from 'stripe'
 
+import { IPopulatedForm } from '../../../types'
 import config from '../../config/config'
 import { createLoggerWithLabel } from '../../config/logger'
 import { stripe } from '../../loaders/stripe'
@@ -31,6 +35,7 @@ import { getPaymentLogMeta } from './payment.service.utils'
 import { PaymentAccountInformationError } from './payments.errors'
 import * as PaymentService from './payments.service'
 import {
+  PaymentServerConfirmationUnavailableError,
   StripeFetchError,
   StripeMetadataIncorrectEnvError,
   StripeMetadataInvalidError,
@@ -155,6 +160,18 @@ export const handleConnectOauthCallback = [
   _handleConnectOauthCallback,
 ] as ControllerHandler[]
 
+const setPaymentGrowthbookAttributes = (
+  form: IPopulatedForm,
+  growthbook?: GrowthBook,
+): void => {
+  void growthbook?.setAttributes({
+    ...growthbook.getAttributes(),
+    formId: form._id.toString(),
+    adminEmail: form.admin.email,
+    adminAgency: form.admin.agency?.shortName,
+  })
+}
+
 export const getPaymentInfo: ControllerHandler<
   { paymentId: string },
   GetPaymentInfoDto | ErrorDto
@@ -209,10 +226,29 @@ export const getPaymentInfo: ControllerHandler<
               return new StripeFetchError(String(error))
             },
           ).map((paymentIntent) => {
+            const paymentIsActionable = !['succeeded', 'canceled'].includes(
+              paymentIntent.status,
+            )
+            setPaymentGrowthbookAttributes(form, req.growthbook)
+            const fullInfoFormat =
+              req.growthbook?.getFeatureValue<boolean>(
+                featureFlags.paymentInfoFormat,
+                true,
+              ) ?? true
+            const useServerConfirmation =
+              req.growthbook?.getFeatureValue<boolean>(
+                featureFlags.paymentServerConfirmation,
+                false,
+              ) ?? false
             return res.status(StatusCodes.OK).json({
-              client_secret: paymentIntent.client_secret || '',
+              ...((paymentIsActionable || fullInfoFormat) &&
+              paymentIntent.client_secret
+                ? { client_secret: paymentIntent.client_secret }
+                : {}),
+              status: paymentIntent.status,
+              description: paymentIntent.description,
+              use_server_confirmation: useServerConfirmation,
               publishableKey: form.payments_channel.publishable_key,
-              payment_intent_id: payment.paymentIntentId,
               submissionId: payment.pendingSubmissionId,
               products: payment.products,
               amount: payment.amount,
@@ -222,6 +258,112 @@ export const getPaymentInfo: ControllerHandler<
             })
           })
         })
+    })
+    .mapErr((error) => {
+      const { errorMessage, statusCode } = mapRouteError(error)
+      return res.status(statusCode).json({ message: errorMessage })
+    })
+}
+
+export const validateConfirmPaymentParams = celebrate({
+  [Segments.BODY]: Joi.object().keys({
+    paymentMethodId: Joi.string()
+      .required()
+      .pattern(/^pm_[a-zA-Z0-9]+$/),
+  }),
+})
+
+/**
+ * Handler for POST /payments/:paymentId/confirm
+ * Confirms the payment intent for this payment on the server with the given
+ * payment method.
+ *
+ * @returns 200 with the resulting payment intent status
+ * @returns 400 if the payment method was declined or invalid
+ * @returns 404 if the payment does not exist or server confirmation is disabled
+ * @returns 409 if the payment intent can no longer be confirmed
+ * @returns 500 if an unexpected error occurs
+ */
+export const handleConfirmPayment: ControllerHandler<
+  { paymentId: string },
+  ConfirmPaymentDto | ErrorDto,
+  { paymentMethodId: string }
+> = (req, res) => {
+  const { paymentId } = req.params
+  const { paymentMethodId } = req.body
+
+  const logMeta = {
+    action: 'handleConfirmPayment',
+    paymentId,
+  }
+
+  logger.info({
+    message: 'handleConfirmPayment endpoint called',
+    meta: logMeta,
+  })
+
+  return PaymentService.findPaymentById(paymentId)
+    .andThen((payment) =>
+      PendingSubmissionModel.findPendingSubmissionById(
+        payment.pendingSubmissionId,
+      )
+        .andThen((submission) =>
+          FormService.retrieveFullFormById(submission.form),
+        )
+        .andThen(checkFormIsEncryptModeOrMultirespondent)
+        .andThen((form) => {
+          const stripeAccount = payment.targetAccountId
+          if (stripeAccount !== form.payments_channel.target_account_id) {
+            logger.error({
+              message:
+                'Target stripe account for this form has changed, unable to confirm payment',
+              meta: logMeta,
+            })
+            return errAsync(new PaymentAccountInformationError())
+          }
+
+          setPaymentGrowthbookAttributes(form, req.growthbook)
+          const useServerConfirmation =
+            req.growthbook?.getFeatureValue<boolean>(
+              featureFlags.paymentServerConfirmation,
+              false,
+            ) ?? false
+          if (!useServerConfirmation) {
+            logger.warn({
+              message:
+                'Server-side confirmation requested while the feature is disabled',
+              meta: logMeta,
+            })
+            return errAsync(new PaymentServerConfirmationUnavailableError())
+          }
+
+          const applyFormMcc =
+            req.growthbook?.getFeatureValue<boolean>(
+              featureFlags.paymentFormMcc,
+              false,
+            ) ?? false
+
+          return StripeService.confirmPaymentIntentWithPaymentMethod({
+            paymentIntentId: payment.paymentIntentId,
+            paymentMethodId,
+            stripeAccount,
+            mccByCardBrand: applyFormMcc
+              ? (form.payments_channel.mcc_by_card_brand ?? {})
+              : {},
+            returnUrl: `${config.app.appUrl}/${form._id}/payment/${paymentId}`,
+          })
+        }),
+    )
+    .map((paymentIntent) => {
+      const paymentIsActionable = !['succeeded', 'canceled'].includes(
+        paymentIntent.status,
+      )
+      return res.status(StatusCodes.OK).json({
+        status: paymentIntent.status,
+        ...(paymentIsActionable && paymentIntent.client_secret
+          ? { client_secret: paymentIntent.client_secret }
+          : {}),
+      })
     })
     .mapErr((error) => {
       const { errorMessage, statusCode } = mapRouteError(error)

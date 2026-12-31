@@ -1,14 +1,12 @@
 import { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link as ReactLink } from 'react-router-dom'
+import { Link as ReactLink } from 'react-router'
 import { Box, Text, useDisclosure } from '@chakra-ui/react'
 import { Droppable } from '@hello-pangea/dnd'
 
+import { MyInfoAttribute } from 'formsg-shared/types/field'
 import { FormStatus } from 'formsg-shared/types/form'
-import {
-  getLoginIdentityAttrsForAuthType,
-  LoginIdentityAttribute,
-} from 'formsg-shared/utils/login-identity'
+import { LoginIdentityAttribute } from 'formsg-shared/utils/login-identity'
 
 import { ADMINFORM_SETTINGS_SINGPASS_SUBROUTE } from '~constants/routes'
 import InlineMessage from '~components/InlineMessage'
@@ -21,11 +19,13 @@ import { useCreateTabForm } from '../../../useCreateTabForm'
 import { DraggableLoginIdentityFieldListOption } from '../FieldListOption'
 
 import { FieldSection } from './FieldSection'
+import { LoginFieldSetupModal } from './LoginFieldSetupModal'
+import { useFormUsesLogin } from './useFormUsesLogin'
 import { useLoginFieldLimit } from './useLoginFieldLimit'
 import { useOfferedLoginIdentityAttrs } from './useOfferedLoginIdentityAttrs'
 
 // Trans fills in the link text from the translation.
-const SettingsLink = ({ children }: { children?: ReactNode }) => (
+export const SettingsLink = ({ children }: { children?: ReactNode }) => (
   <Link as={ReactLink} to={ADMINFORM_SETTINGS_SINGPASS_SUBROUTE}>
     {children}
   </Link>
@@ -69,11 +69,10 @@ export const LoginIdentityMessage = ({
   })
   const { data: form } = useCreateTabForm()
   const { isAtLimit } = useLoginFieldLimit()
+  const { offersIdentityAttr, setupDestination } = useFormUsesLogin()
   if (!form) return null
 
-  const isLoginMissing = !getLoginIdentityAttrsForAuthType(
-    form.authType,
-  ).includes(attrs[0])
+  const isLoginMissing = !offersIdentityAttr(attrs[0])
   const isConvertFirst = !isLoginMissing && form.isSubmitterIdCollectionEnabled
 
   if (isConvertFirst) return null
@@ -84,7 +83,9 @@ export const LoginIdentityMessage = ({
         isAtLimit && !isLoginMissing && !isConvertFirst ? 'error' : 'info'
       }
     >
-      {isLoginMissing ? (
+      {isLoginMissing && setupDestination ? (
+        t('setup.chooseField', { loginName })
+      ) : isLoginMissing ? (
         <Trans
           t={t}
           i18nKey="loginMissing"
@@ -117,20 +118,23 @@ export const LoginIdentityFieldSection = ({
   })
   const { t: tCommon } = useTranslation()
   const convertModal = useDisclosure()
+  const setupModal = useDisclosure()
   const { data: form, isLoading } = useCreateTabForm()
   const { isAtLimit } = useLoginFieldLimit()
 
   const filteredAttrs = useOfferedLoginIdentityAttrs(attrs, searchValue)
+  const { offersIdentityAttr, setupDestination } = useFormUsesLogin()
   if (!form || filteredAttrs.length === 0) return null
 
-  const isLoginMissing = !getLoginIdentityAttrsForAuthType(
-    form.authType,
-  ).includes(attrs[0])
+  const isLoginMissing = !offersIdentityAttr(attrs[0])
   const isCollectedBySettings = form.isSubmitterIdCollectionEnabled
   const mustCloseToConvert =
     isCollectedBySettings && form.status === FormStatus.Public
   const isSectionDisabled =
-    isLoading || isLoginMissing || isAtLimit || mustCloseToConvert
+    isLoading ||
+    (isLoginMissing && !setupDestination) ||
+    isAtLimit ||
+    mustCloseToConvert
 
   const options = filteredAttrs.map(({ attr, originalIndex }) => (
     <DraggableLoginIdentityFieldListOption
@@ -138,13 +142,25 @@ export const LoginIdentityFieldSection = ({
       index={originalIndex}
       attr={attr}
       isDisabled={isSectionDisabled}
-      isDragDisabled={isCollectedBySettings}
+      isDragDisabled={isCollectedBySettings || isLoginMissing}
+      onSetup={
+        isLoginMissing && setupDestination ? setupModal.onOpen : undefined
+      }
       onConvert={isCollectedBySettings ? convertModal.onOpen : undefined}
     />
   ))
 
   return (
     <>
+      {setupModal.isOpen && setupDestination && (
+        <LoginFieldSetupModal
+          provider={
+            attrs[0] === MyInfoAttribute.UinFin ? 'singpass' : 'corppass'
+          }
+          destination={setupDestination}
+          onClose={setupModal.onClose}
+        />
+      )}
       <SubmitterIdConversionModal
         authType={form.authType}
         isOpen={convertModal.isOpen}

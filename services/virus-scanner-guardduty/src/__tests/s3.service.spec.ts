@@ -7,7 +7,7 @@ import { S3Service } from '../s3.service'
 
 const VersionId = 'mockObjectVersionId'
 // Mock S3Client
-let getResult = {
+let mockGetResult = {
   ContentLength: 100,
   VersionId,
 }
@@ -27,7 +27,7 @@ jest.mock('@aws-sdk/client-s3', () => {
       return
     }),
     HeadObjectCommand: jest.fn().mockImplementation(() => {
-      return getResult
+      return mockGetResult
     }),
   }
 })
@@ -107,6 +107,9 @@ describe('S3Service', () => {
     })
   })
   describe('getS3ObjectVersionId', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
     it('should return version id', async () => {
       // Arrange
       const mockS3Service = new S3Service(true, mockLogger)
@@ -124,54 +127,74 @@ describe('S3Service', () => {
     it('should throw error and log if body is empty', async () => {
       // Arrange
       const mockS3Service = new S3Service(true, mockLogger)
-      getResult = {
+      mockGetResult = {
         ContentLength: 0,
         VersionId: 'mockObjectVersionId',
       }
 
       // Act + assert
-      await expect(
-        mockS3Service.getS3ObjectVersionId({
-          bucketName: 'bucketName',
-          objectKey: 'objectKey',
-        }),
-      ).rejects.toThrow('Body is empty')
+      await Promise.all([
+        expect(
+          mockS3Service.getS3ObjectVersionId({
+            bucketName: 'bucketName',
+            objectKey: 'objectKey',
+          }),
+        ).rejects.toThrow('Body is empty'),
+        jest.runAllTimersAsync(),
+      ])
 
       expect(mockLoggerError).toHaveBeenCalledTimes(1)
       expect(mockLoggerError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          bucketName: 'bucketName',
-          objectKey: 'objectKey',
-          err: new Error('Body is empty'),
-        }),
-        'Failed to get object version ID from s3',
+        {
+          meta: {
+            action: 'getS3ObjectVersionId',
+            bucketName: 'bucketName',
+            objectKey: 'objectKey',
+            status: 'failed',
+            attempts: 4,
+          },
+          err: new Error(
+            'All retries failed. Last error: Error: Body is empty',
+          ),
+        },
+        'Failed to get object version ID from s3 after retries',
       )
     })
 
     it('should throw error and log if version id is empty', async () => {
       // Arrange
       const mockS3Service = new S3Service(true, mockLogger)
-      getResult = {
+      mockGetResult = {
         ContentLength: 100,
         VersionId: '',
       }
 
       // Act + assert
-      await expect(
-        mockS3Service.getS3ObjectVersionId({
-          bucketName: 'bucketName',
-          objectKey: 'objectKey',
-        }),
-      ).rejects.toThrow('VersionId is empty')
+      await Promise.all([
+        expect(
+          mockS3Service.getS3ObjectVersionId({
+            bucketName: 'bucketName',
+            objectKey: 'objectKey',
+          }),
+        ).rejects.toThrow('VersionId is empty'),
+        jest.runAllTimersAsync(),
+      ])
 
       expect(mockLoggerError).toHaveBeenCalledTimes(1)
       expect(mockLoggerError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          bucketName: 'bucketName',
-          objectKey: 'objectKey',
-          err: new Error('VersionId is empty'),
-        }),
-        'Failed to get object version ID from s3',
+        {
+          meta: {
+            action: 'getS3ObjectVersionId',
+            bucketName: 'bucketName',
+            objectKey: 'objectKey',
+            status: 'failed',
+            attempts: 4,
+          },
+          err: new Error(
+            'All retries failed. Last error: Error: VersionId is empty',
+          ),
+        },
+        'Failed to get object version ID from s3 after retries',
       )
     })
   })

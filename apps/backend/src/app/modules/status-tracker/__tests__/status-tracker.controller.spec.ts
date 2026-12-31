@@ -18,7 +18,7 @@ const getStatusTrackerSubmissionData = handleGetStatusTracker[
 describe('status-tracker.controller', () => {
   afterEach(() => jest.restoreAllMocks())
 
-  it('omits the internal snapshotTokens and respondent emails from the response body', async () => {
+  it('omits submitterId, snapshotTokens and emails from the response', async () => {
     // Arrange: a real (unsaved) mongoose document, so the controller sees the
     // subdocument shape it sees in production.
     const submission = new MultirespondentSubmission({
@@ -62,11 +62,11 @@ describe('status-tracker.controller', () => {
         isApproval: true,
         submittedAt: '2026-07-22T00:00:00.000Z',
         status: WorkflowStatus.APPROVED,
-        submitterId: 'SUBMITTER_ID_HASH',
       },
     ])
     const serialised = JSON.stringify(body)
     expect(serialised).not.toContain('SNAPSHOT_TOKEN_LEAF_VALUE')
+    expect(serialised).not.toContain('SUBMITTER_ID_HASH')
     expect(serialised).not.toContain('next@example.com')
   })
 

@@ -6,9 +6,11 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { featureFlags } from 'formsg-shared/constants'
 import {
   BasicField,
+  FormStatus,
   PaymentChannel,
   PaymentType,
   UserId,
+  WorkflowType,
 } from 'formsg-shared/types'
 import {
   AdminFormDto,
@@ -26,6 +28,7 @@ import {
   MOCK_FORM_FIELDS,
   MOCK_FORM_FIELDS_WITH_MYINFO,
   MOCK_FORM_LOGICS,
+  MOCK_MYINFO_NAME_FIELD,
   TABLE_FIELD_ADDITIONAL_ROWS_FIELD,
 } from '~/mocks/msw/handlers/admin-form'
 import { getUser, MOCK_USER } from '~/mocks/msw/handlers/user'
@@ -391,38 +394,88 @@ AdminFormBuilderWithAdditionalRowsTableField.play = async ({
   })
 }
 
-const legacyNavGrowthbook = new GrowthBook({
-  features: { [featureFlags.sidebarNavLabels]: { defaultValue: false } },
-})
-
-const labelledNavGrowthbook = new GrowthBook({
-  features: {
-    [featureFlags.sidebarNavLabels]: { defaultValue: true },
-    charts: { defaultValue: true },
-  },
-})
 export const LabelledNavigation = Template.bind({})
 LabelledNavigation.parameters = {
   ...DesktopEmpty.parameters,
   sideNavViewport: true,
   argos: { modes: viewportModes('tablet', 'mobile') },
 }
-LabelledNavigation.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={labelledNavGrowthbook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-export const LegacyNavigation = Template.bind({})
-LegacyNavigation.parameters = {
-  ...DesktopEmpty.parameters,
-  sideNavViewport: true,
+
+const reviewName = { ...MOCK_MYINFO_NAME_FIELD, title: 'Name' }
+const reviewRemarks = {
+  _id: '620115cf3bc125001349f910',
+  fieldType: BasicField.LongText as const,
+  title: 'Remarks',
+  description: '',
+  required: false,
+  disabled: false,
+  ValidationOptions: { selectedValidation: null, customVal: null },
 }
-LegacyNavigation.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={legacyNavGrowthbook}>
+const reviewReference = {
+  ...reviewRemarks,
+  _id: '620115cf3bc125001349f911',
+  title: 'Vendor reference',
+}
+const stepLoginReviewFlags = new GrowthBook({
+  features: {
+    [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.workflowBuilderRedesignAccordion]: { defaultValue: true },
+    [featureFlags.isNricFieldEnabled]: { defaultValue: true },
+  },
+})
+
+export const WorkflowFieldSetup = Template.bind({})
+WorkflowFieldSetup.decorators = [
+  (Story: StoryFn) => (
+    <GrowthBookProvider growthbook={stepLoginReviewFlags}>
       <Story />
     </GrowthBookProvider>
   ),
 ]
+WorkflowFieldSetup.parameters = {
+  sideNavViewport: true,
+  msw: {
+    handlers: {
+      default: [
+        getAdminFormSettings({
+          mode: FormResponseMode.Multirespondent,
+          overrides: {
+            status: FormStatus.Private,
+            authType: FormAuthType.MyInfo,
+          },
+        }),
+        ...buildMswRoutes({
+          title: 'Vendor registration',
+          responseMode: FormResponseMode.Multirespondent,
+          authType: FormAuthType.MyInfo,
+          status: FormStatus.Private,
+          isSubmitterIdCollectionEnabled: false,
+          form_fields: [reviewName, reviewRemarks, reviewReference],
+          workflow: [
+            {
+              _id: '620115cf3bc125001349f920',
+              step_name: 'Applicant',
+              workflow_type: WorkflowType.Static,
+              emails: [],
+              edit: [reviewName._id, reviewRemarks._id],
+            },
+            {
+              _id: '620115cf3bc125001349f921',
+              step_name: 'Vendor',
+              workflow_type: WorkflowType.Static,
+              emails: ['vendor@example.com'],
+              edit: [],
+            },
+            {
+              _id: '620115cf3bc125001349f922',
+              step_name: 'Officer',
+              workflow_type: WorkflowType.Static,
+              emails: ['officer@example.com'],
+              edit: [reviewRemarks._id],
+            },
+          ],
+        }),
+      ],
+    },
+  },
+}

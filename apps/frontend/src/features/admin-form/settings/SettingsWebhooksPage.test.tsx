@@ -16,6 +16,7 @@ import {
 import * as stories from './SettingsWebhooksPage.stories'
 
 const {
+  IntegrationsStorageMode,
   MultiStepV4Webhook,
   V4Webhook,
   V4WebhookRolloutOff,
@@ -25,10 +26,8 @@ const {
   SingleStepGenericWebhook,
   Error: ErrorStory,
   StorageModePlumberConnected,
-  UnsupportedEmailMode,
 } = composeStories(stories)
 
-const UNSUPPORTED_MSG = /webhooks are only available in storage mode/i
 const PLUMBER_CONNECTED_MSG = /this form is connected to plumber/i
 const ERROR_MSG = /couldn't load webhook settings/i
 
@@ -44,54 +43,7 @@ describe('SettingsWebhooksPage', () => {
     expect(
       screen.getByRole('button', { name: /try again/i }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(UNSUPPORTED_MSG)).not.toBeInTheDocument()
   })
-
-  it('still shows the unsupported-mode message for a form whose mode genuinely lacks webhook support', async () => {
-    await act(async () => {
-      render(<UnsupportedEmailMode />)
-    })
-
-    await screen.findByText(UNSUPPORTED_MSG)
-    expect(screen.queryByText(ERROR_MSG)).not.toBeInTheDocument()
-    expect(screen.queryByText(PLUMBER_CONNECTED_MSG)).not.toBeInTheDocument()
-  })
-
-  it.each(['plumber.gov.sg', 'staging.plumber.gov.sg', 'uat.plumber.gov.sg'])(
-    'shows the Plumber message for the %s webhook',
-    async (hostname) => {
-      const PlumberEnvironment = composeStory(
-        {
-          ...stories.PlumberConnectedEmailMode,
-          parameters: {
-            msw: {
-              handlers: {
-                default: [
-                  getAdminFormSettings({
-                    overrides: {
-                      responseMode: FormResponseMode.Email,
-                      webhook: {
-                        url: `https://${hostname}/webhooks/abc`,
-                        isRetryEnabled: false,
-                      },
-                    },
-                  }),
-                ],
-              },
-            },
-          },
-        },
-        stories.default,
-      )
-      await act(async () => {
-        render(<PlumberEnvironment />)
-      })
-
-      await screen.findByText(PLUMBER_CONNECTED_MSG)
-      expect(screen.getByRole('link', { name: /plumber/i })).toBeInTheDocument()
-      expect(screen.queryByText(UNSUPPORTED_MSG)).not.toBeInTheDocument()
-    },
-  )
 
   it('keeps the webhook editor when a storage-mode form has a Plumber webhook', async () => {
     await act(async () => {
@@ -100,7 +52,6 @@ describe('SettingsWebhooksPage', () => {
 
     await screen.findByText(/endpoint url/i)
     expect(screen.queryByText(PLUMBER_CONNECTED_MSG)).not.toBeInTheDocument()
-    expect(screen.queryByText(UNSUPPORTED_MSG)).not.toBeInTheDocument()
   })
 })
 
@@ -131,7 +82,6 @@ describe('legacy storage webhook notice', () => {
   ])('hides the notice with rollout disabled and $name', async ({ story }) => {
     const growthbook = new GrowthBook({
       features: {
-        [featureFlags.enableMrfWebhooks]: { defaultValue: true },
         [featureFlags.mrfWebhooksV4]: { defaultValue: false },
       },
     })
@@ -174,7 +124,7 @@ describe('legacy storage webhook notice', () => {
   it('opens duplication for the current form and returns to unchanged settings on close', async () => {
     const user = userEvent.setup()
     const previewRequested = vi.fn()
-    const story = stories.StorageModeV4RolloutOnMrfCutover
+    const story = stories.StorageModeV4RolloutOnWithWebhook
     const Case = composeStory(
       {
         ...story,
@@ -419,7 +369,6 @@ const renderToggleCase = async ({
 }) => {
   const growthbook = new GrowthBook({
     features: {
-      [featureFlags.enableMrfWebhooks]: { defaultValue: true },
       [featureFlags.mrfWebhooksV4]: { defaultValue: enabled },
     },
   })
@@ -503,11 +452,14 @@ describe('legacy toggle decisions', () => {
       const toggle = screen.queryByRole('checkbox', {
         name: 'Use legacy webhooks',
       })
+      // An unset format with a URL is delivered as v1.
+      const effectiveFormat = format ?? (enabled && !url ? 'v4' : 'v1')
       if (!url.includes('plumber.gov.sg') && (enabled || format === 'v4')) {
         expect(toggle).toBeInTheDocument()
-        expect(toggle).toHaveProperty('checked', format === 'v1')
+        expect(toggle).toHaveProperty('checked', effectiveFormat === 'v1')
         // Multi-step forms can leave legacy but not enter it.
-        if (steps === 2 && format !== 'v1') expect(toggle).toBeDisabled()
+        if (steps === 2 && effectiveFormat !== 'v1')
+          expect(toggle).toBeDisabled()
         else expect(toggle).toBeEnabled()
       } else expect(toggle).not.toBeInTheDocument()
     },
@@ -557,12 +509,11 @@ it('hides format selection after switching V4 to legacy while rollout is off', a
   )
 })
 
-it.each([stories.StorageModeEmpty, stories.UnsupportedEmailMode])(
+it.each([stories.StorageModeEmpty])(
   'never offers legacy selection on non-MRF forms even with rollout enabled',
   async (story) => {
     const growthbook = new GrowthBook({
       features: {
-        [featureFlags.enableMrfWebhooks]: { defaultValue: true },
         [featureFlags.mrfWebhooksV4]: { defaultValue: true },
       },
     })
@@ -587,3 +538,22 @@ it.each([stories.StorageModeEmpty, stories.UnsupportedEmailMode])(
     ).not.toBeInTheDocument()
   },
 )
+
+it('leaves the JSON toggle to the Emails page', async () => {
+  await act(async () => {
+    render(<IntegrationsStorageMode />)
+  })
+  await screen.findByRole('heading', { name: 'Integrations' })
+  expect(
+    screen.queryByRole('checkbox', { name: 'Enable JSON' }),
+  ).not.toBeInTheDocument()
+})
+
+it('titles the Plumber card as its own section', async () => {
+  await act(async () => {
+    render(<IntegrationsStorageMode />)
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Connect to other tools' }),
+  ).toBeInTheDocument()
+})

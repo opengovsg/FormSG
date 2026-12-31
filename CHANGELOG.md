@@ -2,6 +2,1063 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [9.112.0](https://github.com/opengovsg/formsg/compare/v9.111.0...v9.112.0) (2026-12-30)
+
+
+### Features
+
+* **i18n:** extract text from Address, Attachment, Image and phone number inputs (#10976) ([#10976](https://github.com/opengovsg/formsg/commit/ab3009108e44a631289ec629356afe8d77b06b29))
+* **i18n:** extract text from email and mobile verification (#10975) ([#10975](https://github.com/opengovsg/formsg/commit/89faeb95132bf5c46289dbaba9a1277f48b36f86))
+* **i18n:** extract text from FeatureBanner (#10973) ([#10973](https://github.com/opengovsg/formsg/commit/773a4ce9956c78da4e33eb9fefe2314b04a19717))
+* **i18n:** extract text from Radio, Checkbox, Yes/No and Rating fields (#10978) ([#10978](https://github.com/opengovsg/formsg/commit/1f967111b3e1534f343e813c7bdd3e445a6527fd))
+* **i18n:** extract text from Signature and Children fields (#10977) ([#10977](https://github.com/opengovsg/formsg/commit/8665b83418e0c71296d56d805f292672b7358281))
+* **i18n:** extract text from the Cloudflare security check (#10974) ([#10974](https://github.com/opengovsg/formsg/commit/25ad7165715027be001ecbeb9f932765bd749168))
+* **submission:** throttle failed requests on public submission routes (#10995) ([#10995](https://github.com/opengovsg/formsg/commit/ad988c67da937d629300e76a58df3e51cd405344))
+
+
+### CI
+
+* skip automatic Render previews for PRs without app changes (#10987) ([#10987](https://github.com/opengovsg/formsg/commit/7991512160a159e0a634a1de6150e1acc1167046))
+
+
+### Tests
+
+* **backend:** check submission and mail output at delivery boundaries (#11002) ([#11002](https://github.com/opengovsg/formsg/commit/c3e5d0d449ddcf7229f1d9eef89977e4506a143b))
+* **backend:** prune duplicate form and field validation cases (#11001) ([#11001](https://github.com/opengovsg/formsg/commit/4bad5f3280589d55ba68b18d1079e06b4d1f2885))
+* **backend:** verify Helmet headers on real Express responses (#11003) ([#11003](https://github.com/opengovsg/formsg/commit/2c62f31320fc454a43373d34e096e1eee1575185))
+* **frontend:** prune repeated form creation and workflow cases (#11005) ([#11005](https://github.com/opengovsg/formsg/commit/27defda3b86e7417b05e5c752733877a7866e315))
+* **frontend:** verify CSV output and response controls through public behavior (#11004) ([#11004](https://github.com/opengovsg/formsg/commit/4d1f59a3e88ee2f2d19fa2da0e89dc2bd868cac3))
+* **shared:** check response value rules once per input shape (#10998) ([#10998](https://github.com/opengovsg/formsg/commit/58fc3df1b6007a32166365fa812dcba358243d09))
+* **spcp:** exercise shared OIDC behavior once across login providers (#11000) ([#11000](https://github.com/opengovsg/formsg/commit/2b3d15237d726ea0bfc85058c06231ab30888358))
+
+## [9.111.0](https://github.com/opengovsg/formsg/compare/v9.110.0...v9.111.0) (2026-12-29)
+
+
+### Features
+
+* **download:** make it clearer how downloaded files are named (#10984) ([#10984](https://github.com/opengovsg/formsg/commit/4bbae008e18d12d6d324fec6c17dd60a2f0715f0))
+* **i18n:** add defaults to NavigationPrompt (#10951) ([#10951](https://github.com/opengovsg/formsg/commit/41cec681e4c3a0929555d68c446f7ecba842e6a0))
+* **i18n:** extract from Rating and Table, replacing simplur (#10939) ([#10939](https://github.com/opengovsg/formsg/commit/73e59a0d713321345821482eb8965bdb8f56d8de))
+* **i18n:** extract text from shared validation errors (#10950) ([#10950](https://github.com/opengovsg/formsg/commit/8e28f3da14a305437b27ce431c4b4854e9081318))
+* **i18n:** extract text from the Required toggle in field editors (#10945) ([#10945](https://github.com/opengovsg/formsg/commit/b63a27c82812b9e2598ad884c93f61c7973961f8))
+
+
+### Dependencies
+
+* **deps:** upgrade ws for GHSA-25qv-j4h4-x525 (#10938) ([#10938](https://github.com/opengovsg/formsg/commit/5668910fa24cfbd1b4f05ad3633512b100ba2843))
+
+
+### Refactors
+
+* **i18n/misc:** translate remaining backend errors (#10946) ([#10946](https://github.com/opengovsg/formsg/commit/7ebc915e10b8690f0a3e0e49189f6c1a4f5f5e5f))
+
+## [9.110.0](https://github.com/opengovsg/formsg/compare/v9.109.0...v9.110.0) (2026-12-23)
+
+
+### Features
+
+* **attachment:** mark file type and multiple attachment toggles as beta (#10924) ([#10924](https://github.com/opengovsg/formsg/commit/5aa5af28db01dedaffe053e4c22f58a6c7f7129d))
+* **builder:** keep drawer save buttons in view while scrolling (#10923) ([#10923](https://github.com/opengovsg/formsg/commit/410b1d20473bf47b5802e44f8912bd4852f0aa26))
+* **i18n:** extract text from BillCharges, replacing simplur (#10929) ([#10929](https://github.com/opengovsg/formsg/commit/166813d2a7d4f0a4fc3647da8fa9eaa5831a3317))
+* **i18n:** extract text from form preview and template providers (#10930) ([#10930](https://github.com/opengovsg/formsg/commit/98807a486e27cfd2ce009830c594630d59f27d66))
+* **i18n:** extract text from MagicFormBuilder component (#10931) ([#10931](https://github.com/opengovsg/formsg/commit/272b06e1d02b90a77d6f78721913149264268545))
+* **i18n:** extract text from response download button and completion screen, replacing simplur (#10937) ([#10937](https://github.com/opengovsg/formsg/commit/0777448d56bc94e9b105f6f3da3d1fae7895a91a))
+* **i18n:** extract text from some Templates components & fields (#10935) ([#10935](https://github.com/opengovsg/formsg/commit/77b4594c3da8375318a85592ea9873a7cb027598))
+
+
+### Bug Fixes
+
+* **attachments:** focus the file types picker when none are picked (#10926) ([#10926](https://github.com/opengovsg/formsg/commit/7473aad3619d337cfedac53d705cfb0990a0c052))
+* **auth:** stop mixed-case public api paths from crashing on express-session (#10934) ([#10934](https://github.com/opengovsg/formsg/commit/b12a6b7ee85985216ff0db8ddc494b70cb27000b))
+
+
+### Chores
+
+* retire the stg-alt2 and stg-alt3 deploy targets (#10936) ([#10936](https://github.com/opengovsg/formsg/commit/edaba7652d30aca1e86df91f9b50eb120b76947f))
+
+## [9.109.0](https://github.com/opengovsg/formsg/compare/v9.108.0...v9.109.0) (2026-12-23)
+
+
+### Features
+
+* **attachment:** block multiple attachments on forms connected to Plumber and other platforms (#10928) ([#10928](https://github.com/opengovsg/formsg/commit/07f1261dc4673217ca7593acdf0d716c90d0d5a4))
+
+
+### Bug Fixes
+
+* **attachments:** reject photos whose EXIF can't be read (#10899) ([#10899](https://github.com/opengovsg/formsg/commit/eb23f4a0581c72477af38fcb543242adbd1a1a94))
+* **attachments:** wait for file processing before submit, save draft or pay (#10875) ([#10875](https://github.com/opengovsg/formsg/commit/f124faa3f42acfdff38c80c613f055acce6db7de))
+
+
+### Tests
+
+* fix flaky backend tests and revive the virus scanner suite (#10925) ([#10925](https://github.com/opengovsg/formsg/commit/616884b09b9b0be4f347bd8781c653bf9adde0c7))
+
+
+### Builds
+
+* upgrade to TypeScript 7.1 (#10920) ([#10920](https://github.com/opengovsg/formsg/commit/47b7fd32a29a577d388d372bd843a7a7b8810d67))
+
+## [9.108.0](https://github.com/opengovsg/formsg/compare/v9.107.0...v9.108.0) (2026-12-22)
+
+
+### Features
+
+* **i18n:** extract text from PreviewFormBanner, mutations (#10911) ([#10911](https://github.com/opengovsg/formsg/commit/448786d8b84e06387b6fa580fba95cb57836c5e6))
+* **i18n:** missing translation in some files (#10914) ([#10914](https://github.com/opengovsg/formsg/commit/6b939980ff85bcd0b76b664305cc055b04763ecf))
+
+
+### Bug Fixes
+
+* **admin-form:** refuse ARCHIVED status through the settings endpoint (#10901) ([#10901](https://github.com/opengovsg/formsg/commit/b3250545539f520897d12eb0eb5da0a6e9609e73))
+* **attachment:** draw an unbroken underline under "Choose file(s)" (#10912) ([#10912](https://github.com/opengovsg/formsg/commit/dce5b0be20c45ac4335485fbb957e9fcec65743a))
+* **attachments:** bound zip inspection per request (#10908) ([#10908](https://github.com/opengovsg/formsg/commit/1453be5c478efbe1df0b293727b010204ea0edd2))
+* **attachments:** show an error when image compression fails (#10890) ([#10890](https://github.com/opengovsg/formsg/commit/7b0a112428ae2e42010f915b52ec828ff1aeef7a))
+* **auth:** enforce the sgID profile expiry when selecting a profile (#10900) ([#10900](https://github.com/opengovsg/formsg/commit/590f70ff0e9cb0f92ff2559328c64b17ef4ebcbf))
+* **auth:** stop minting admin session cookies for API key requests (#10906) ([#10906](https://github.com/opengovsg/formsg/commit/c4ac47a85cb38c17139134210d20706500f3638c))
+* **express:** forward rejections from thenable handler results (#10902) ([#10902](https://github.com/opengovsg/formsg/commit/a5e7f6de84431781514793f3f8fdef38f3d16dab))
+* **logging:** redact mrf key, token and step token from logs and APM (#10905) ([#10905](https://github.com/opengovsg/formsg/commit/0cc0f58636fff922176ebfbc48a11c32a7e57b22))
+* **mrf:** return 400 when an answer has the wrong field type for logic (#10910) ([#10910](https://github.com/opengovsg/formsg/commit/10e5fc58f4a306ff20e0342c3c22f66313bfe9a8))
+* **sdk:** bound adaptV3ToV4 work per call and gate the V3 MRF shim (#10904) ([#10904](https://github.com/opengovsg/formsg/commit/bfb2264cac8f9a09557999e8699a2f3126051bd1))
+* **submission:** bound pre-auth virus scans per submission request (#10909) ([#10909](https://github.com/opengovsg/formsg/commit/1452bafea2ac43e51e4344fdc16ff466ab39ff22))
+
+
+### CI
+
+* deploy releases by image digest instead of mutable GHCR tags (#10903) ([#10903](https://github.com/opengovsg/formsg/commit/47b6c302f69d8af38ccea22b931cfae8e729f2c3))
+* shorten merge queue runs (#10913) ([#10913](https://github.com/opengovsg/formsg/commit/d59df9aebde45f6367a2365925ab096ab682cc1b))
+
+## [9.107.0](https://github.com/opengovsg/formsg/compare/v9.106.1...v9.107.0) (2026-12-22)
+
+
+### Features
+
+* **attachment:** offer every size from 1 to 20 MB (#10891) ([#10891](https://github.com/opengovsg/formsg/commit/61143272ae614b98839b7a885bebf90cc157386a))
+* **attachment:** put file type categories in two columns (#10895) ([#10895](https://github.com/opengovsg/formsg/commit/ef8ab359612be06f5f01a36248920f0bcafb25ec))
+* **attachment:** say file(s) on fields that take several files (#10894) ([#10894](https://github.com/opengovsg/formsg/commit/c464c992bac55405a10243a9527f1060a273b8ea))
+* **i18n:** extract remaining text from results page (#10885) ([#10885](https://github.com/opengovsg/formsg/commit/0324d8eafc2109d546086497fe37f5f49b435135))
+* **i18n:** extract text from AuthSettingsSection (#10892) ([#10892](https://github.com/opengovsg/formsg/commit/c2861d23e98131717aa27abe29b982088127168b))
+* **i18n:** extract text from design drawers (#10898) ([#10898](https://github.com/opengovsg/formsg/commit/919f2c33ed1ac43e4abccc16cd7ba18b4068fbbc))
+* **i18n:** extract text from Dropdown component (#10889) ([#10889](https://github.com/opengovsg/formsg/commit/0b86eef8664d9f380c3474e9a9fa83a6ab8c564a))
+* **i18n:** extract text from workflow section (#10887) ([#10887](https://github.com/opengovsg/formsg/commit/2d2130e83d257bd99db8759ed3d020e011bb3f22))
+
+
+### Bug Fixes
+
+* **calendar:** keep every month six weeks tall (#10886) ([#10886](https://github.com/opengovsg/formsg/commit/06b7496cf55cdde59307f480ab4fadbd04c0f632))
+* **calendar:** keep focus when arrow keys cross into another month (#10888) ([#10888](https://github.com/opengovsg/formsg/commit/77e7f64edfe49630d55257288842157e46cd13e1))
+* **EditShortText:** remove divider between pre-fill toggles (#10883) ([#10883](https://github.com/opengovsg/formsg/commit/4cdd1bb19d3b7ff5892fbf09be3f16eefa3c5c1e))
+* **EditTable:** match row settings spacing to other fields (#10884) ([#10884](https://github.com/opengovsg/formsg/commit/7372aef3e5772fbee554232b60da00b3a09467e0))
+* **mrf:** return 400 for malformed answers (#10897) ([#10897](https://github.com/opengovsg/formsg/commit/caf8086484911a669f3f62d7199be048a274b4db))
+* **settings:** say who gets each email on the Emails page (#10790) ([#10790](https://github.com/opengovsg/formsg/commit/4f55020eec3922c815c8ed2b26f087830fedb8be))
+* **submission:** bind presigned POST grants to the form's attachment fields (#10893) ([#10893](https://github.com/opengovsg/formsg/commit/37fdd3cbd63113920d12614a01933e94dc0b8f66))
+
+
+### CI
+
+* remove the Codex AI code review (#10881) ([#10881](https://github.com/opengovsg/formsg/commit/e910aa006f1ace28562da87d9a7e596686117df4))
+
+## [9.106.1](https://github.com/opengovsg/formsg/compare/v9.106.0...v9.106.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **settings:** stop saving isEmailJsonDisabled false nobody chose (#10879) ([#10879](https://github.com/opengovsg/formsg/commit/09c81f16e1af6cb74d80d652b8ca6e5edd8bfa2b))
+
+
+### CI
+
+* install only the browser each Playwright project uses (#10869) ([#10869](https://github.com/opengovsg/formsg/commit/46644d5406d1b45230c7fa4b4933ff8ef162c012))
+
+
+### Tests
+
+* **e2e:** speed up Playwright with parallel tests, API-created forms and direct sessions (#10724) ([#10724](https://github.com/opengovsg/formsg/commit/b99183a31524b97757588235d8c4a7825c96e90e))
+
+## [9.106.0](https://github.com/opengovsg/formsg/compare/v9.105.0...v9.106.0) (2026-12-21)
+
+
+### Features
+
+* **attachments:** let respondents attach several files to one question (#10597) ([#10597](https://github.com/opengovsg/formsg/commit/f293153eb1b356df12fc32cafb9ae842c77a00f4))
+* **attachments:** read multi-file answers in FormSG (#10866) ([#10866](https://github.com/opengovsg/formsg/commit/51eff2d5c4325dad65efcbf542f7b26b32b853b5))
+* **attachments:** store and deliver each uploaded file separately (#10809) ([#10809](https://github.com/opengovsg/formsg/commit/d22ca3ee01551b701b9f9450465f9f2cbdcfca08))
+* **mrf:** accept files kept from an earlier step without scanning them again (#10807) ([#10807](https://github.com/opengovsg/formsg/commit/572b5752a54ab024e95b67e2797f3509fda90e1c))
+* **mrf:** upload and scan only new files on later steps (#10816) ([#10816](https://github.com/opengovsg/formsg/commit/741e2bd88a37f241e2a3f78cee737ece6bd923bc))
+
+## [9.105.0](https://github.com/opengovsg/formsg/compare/v9.104.0...v9.105.0) (2026-12-21)
+
+
+### Features
+
+* **download:** preview how files are saved in the Download files modal (#10806) ([#10806](https://github.com/opengovsg/formsg/commit/fb8291727d8df89608b2bea973c61c417ed79bb7))
+* **responses:** add a row actions menu to the responses table (#10764) ([#10764](https://github.com/opengovsg/formsg/commit/876c2853318263897e7dcfe49fa26907c317a77d))
+
+
+### Bug Fixes
+
+* **checkbox:** store selections in option order, not click order (#10843) ([#10843](https://github.com/opengovsg/formsg/commit/5918f76aad74667bbe8d1b11d9106e607ce14a88))
+* **shared:** skip blank address parts when displaying an address (#10854) ([#10854](https://github.com/opengovsg/formsg/commit/3c725b33a42abc99d5037860afa65834ae474f32))
+
+
+### Refactors
+
+* **growthbook:** remove `enableMrfWebhooks`, now permanent (#10844) ([#10844](https://github.com/opengovsg/formsg/commit/73b9a16ab9e50d2ead5db4020186b18f97124d49))
+* **i18n/auth:** map messages to key (#10864) ([#10864](https://github.com/opengovsg/formsg/commit/2456d38cffbf95bf08735f209b4f13c4b3659d16))
+
+## [9.104.0](https://github.com/opengovsg/formsg/compare/v9.103.3...v9.104.0) (2026-12-21)
+
+
+### Features
+
+* **workflow:** allow send back for Plumber with a warning, block other webhooks (#10849) ([#10849](https://github.com/opengovsg/formsg/commit/2a72a3b425f8808126996bf647f38c55ea98f513))
+
+
+### Bug Fixes
+
+* **date-picker:** line up the X with "Select a date" on mobile (#10860) ([#10860](https://github.com/opengovsg/formsg/commit/85cd93d8cacd512ed03b65df8af630b812394b22))
+* **fields:** colour Find address, signature Clear and Add another row with the form theme (#10857) ([#10857](https://github.com/opengovsg/formsg/commit/368453965727fa4e46f25838b40059f6eaf5b155))
+* **mrf:** lock email field response summary on payment forms (#10841) ([#10841](https://github.com/opengovsg/formsg/commit/b20164a6e6cfd04d55beb93343243cd04fff851e))
+* **navbar:** stop clipping the All forms breadcrumb's focus ring (#10856) ([#10856](https://github.com/opengovsg/formsg/commit/339ee44707e4cab4331098d4e4414ace302e57b4))
+* **public-form:** don't focus the X when Report an issue opens (#10859) ([#10859](https://github.com/opengovsg/formsg/commit/794593a96657fa35cd67dbf8895cf8267e44591b))
+* **public-form:** show the Myinfo error toast only once (#10855) ([#10855](https://github.com/opengovsg/formsg/commit/395ed7d6d03cf7f5d301dfc13ce9d0e5fa1a41c3))
+* **results:** keep workflow data visible after every step is deleted (#10766) ([#10766](https://github.com/opengovsg/formsg/commit/1e43e112f008a2672f5110f29daaf7ef0ef57e7b))
+* **theme:** draw the menu item focus ring inside the item (#10852) ([#10852](https://github.com/opengovsg/formsg/commit/a272e4236503412d3345de83fdc71ccc36a7f90d))
+* **theme:** grey out disabled unselected radios and checkboxes (#10858) ([#10858](https://github.com/opengovsg/formsg/commit/860bf9a7059e0ec77cb30ccd2bea9e822cc6a851))
+
+## [9.103.3](https://github.com/opengovsg/formsg/compare/v9.103.2...v9.103.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **mrf:** omit section headers hidden by logic from emails and PDFs (#10861) ([#10861](https://github.com/opengovsg/formsg/commit/c3065f881fb8d25340358a76b8dd12e0a2816347))
+
+
+### Refactors
+
+* **utils/i18n:** centralize key prefixes (#10850) ([#10850](https://github.com/opengovsg/formsg/commit/486aa5d55fe2d16003409b437fa938b6cd242e0f))
+
+## [9.103.2](https://github.com/opengovsg/formsg/compare/v9.103.1...v9.103.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **docker:** install libjpeg-turbo in runtime-base (#10848) ([#10848](https://github.com/opengovsg/formsg/commit/38dc3bb3242dcd3143c1691480dfb7727b07e5c7))
+
+## [9.103.1](https://github.com/opengovsg/formsg/compare/v9.103.0...v9.103.1) (2026-12-17)
+
+
+### Dependencies
+
+* **deps:** bump .npmrc node to 26.15.1 (#10847) ([#10847](https://github.com/opengovsg/formsg/commit/7e50100b7dbee48ad3c915d829765a77e7b91074))
+
+## [9.103.0](https://github.com/opengovsg/formsg/compare/v9.102.0...v9.103.0) (2026-12-17)
+
+
+### Features
+
+* **workflow:** hide the guided setup toggle behind mrf-guided-mode (#10837) ([#10837](https://github.com/opengovsg/formsg/commit/0f797396579608a133a1aa2a2d5dad53da099862))
+
+
+### Bug Fixes
+
+* **mrf:** show section headers in MRF emails and PDFs again (#10835) ([#10835](https://github.com/opengovsg/formsg/commit/cb2da8190fc845aa969a80671f83c90f51920933))
+
+
+### Dependencies
+
+* **deps:** bump node to 26.15.1 (#10846) ([#10846](https://github.com/opengovsg/formsg/commit/6976381b8644da4d95828a0a0d98dbef3c3b3505))
+
+
+### Chores
+
+* **mail:** retire standardised-email-template and formid-json flags (#10834) ([#10834](https://github.com/opengovsg/formsg/commit/b09d007eb2fc59afda5413c7969324198bccce65))
+
+## [9.102.0](https://github.com/opengovsg/formsg/compare/v9.101.0...v9.102.0) (2026-12-17)
+
+
+### Features
+
+* **i18n:** extract text from Calendar, DatePicker and SecretKeyVerificationInput (#10818) ([#10818](https://github.com/opengovsg/formsg/commit/40d3ee0344f2979d13818f2210a7cbe4f4111f7b))
+* **login:** clarify which login methods one.gov.sg supports (#10831) ([#10831](https://github.com/opengovsg/formsg/commit/d55cc72621d0c4a300584c000a6f391e91d1ddec))
+* add a public key fingerprint to the public form view (#10829) ([#10829](https://github.com/opengovsg/formsg/commit/6624a5fecd165c0db46aae1df7cf66fcbeadcfc4))
+
+
+### Chores
+
+* **flags:** give one-zip downloads their own flag (#10836) ([#10836](https://github.com/opengovsg/formsg/commit/ebcf7dce955d3cd45c4292172de939406cbcdfdb))
+
+
+### Refactors
+
+* **i18n/submission:** map msgs to keys (#10830) ([#10830](https://github.com/opengovsg/formsg/commit/a2cfbb7908fe13766b319f310a8041ff6ddd5a78))
+* **webhooks:** remove references to email mode (#10833) ([#10833](https://github.com/opengovsg/formsg/commit/ae093398bb747132b4d88b83a078661274fece94))
+
+## [9.101.0](https://github.com/opengovsg/formsg/compare/v9.100.0...v9.101.0) (2026-12-16)
+
+
+### Features
+
+* **ci:** AI code review on same-repo PRs (#10755) ([#10755](https://github.com/opengovsg/formsg/commit/d40686866990c78e056f5fba33498e2c6d66ec94))
+
+
+### Bug Fixes
+
+* **attachments:** check .ZIP uploads and show file size against the limit (#10814) ([#10814](https://github.com/opengovsg/formsg/commit/7f88a8942c06826fdf922695e34145982940775a))
+* **ci:** load AI review tooling from the default branch (#10821) ([#10821](https://github.com/opengovsg/formsg/commit/c14234b29bd75df56f71fcde4fa04290b54808e1))
+* **responses:** space the dash in V2 download names (#10808) ([#10808](https://github.com/opengovsg/formsg/commit/6789c397b7c2dbf945fc0e694194a1098c7e7da0))
+* **signature:** accept strokes that cross the edge of the signature pad (#10832) ([#10832](https://github.com/opengovsg/formsg/commit/da6c8f320b943dcace14824f492b2cef46f0cc38))
+
+## [9.100.0](https://github.com/opengovsg/formsg/compare/v9.99.0...v9.100.0) (2026-12-15)
+
+
+### Features
+
+* **analytics:** measure paired admin survey response rates (#10811) ([#10811](https://github.com/opengovsg/formsg/commit/73f068f1ff08110daaaed5af6eb8b6a596d4693a))
+* **feedback:** capture task ease alongside admin satisfaction (#10787) ([#10787](https://github.com/opengovsg/formsg/commit/1c5a20b8c2950ff0b398afa1a5dc6ad1def23537))
+* **payments:** apply form-configured card merchant category codes at confirmation (#10616) ([#10616](https://github.com/opengovsg/formsg/commit/3784ee3e7ce0422013dc5539ace8047f592c7c54))
+* **responses:** add an All checkbox to the Download menu (#10804) ([#10804](https://github.com/opengovsg/formsg/commit/413dbcfd1f51d6ec00a86f95f8e5737cdc4423b2))
+
+
+### Bug Fixes
+
+* **copy:** call login "login settings", drop "authentication" (#10803) ([#10803](https://github.com/opengovsg/formsg/commit/f87e16eb3adfae7c423c55ce46cf52dc65993f76))
+
+
+### Refactors
+
+* **backend:** migrate err, success messages in admin, public (#10792) ([#10792](https://github.com/opengovsg/formsg/commit/ae6fc9dd9bb88a9d031eccaa794ac1cd79bbf8ae))
+
+## [9.99.0](https://github.com/opengovsg/formsg/compare/v9.98.1...v9.99.0) (2026-12-14)
+
+
+### Features
+
+* **builder:** pick allowed file types from a dropdown (#10788) ([#10788](https://github.com/opengovsg/formsg/commit/1ac7ca823f37c3a715bb838e3df4d14a357a6f71))
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from webhook payloads (#10805) ([#10805](https://github.com/opengovsg/formsg/commit/db412cba46257521c2ad84fd6be695af473bdcdb))
+* **submission:** validate signatures and bound PDF rendering (#10800) ([#10800](https://github.com/opengovsg/formsg/commit/f506235cafceaa38725cfcac716f0d2034bb32e6))
+
+## [9.98.1](https://github.com/opengovsg/formsg/compare/v9.98.0...v9.98.1) (2026-12-14)
+
+## [9.98.0](https://github.com/opengovsg/formsg/compare/v9.97.5...v9.98.0) (2026-12-14)
+
+
+### Features
+
+* **settings:** show Enable JSON only once completion emails have a recipient (#10791) ([#10791](https://github.com/opengovsg/formsg/commit/edea1faecbb4075ad3efb9fc7cec1a349cdb55b6))
+* **workflow:** offer guided setup on the intro behind mrf-guided-mode (#10799) ([#10799](https://github.com/opengovsg/formsg/commit/6adcd98af7d46bb30a4f5fe4339cce848dd1b9c8))
+
+
+### Bug Fixes
+
+* **mrf:** log field ID and type for V4 validation failures (#10801) ([#10801](https://github.com/opengovsg/formsg/commit/b7e8c5a5907b956f1966a937f19798278b2b16ad))
+
+## [9.97.5](https://github.com/opengovsg/formsg/compare/v9.97.4...v9.97.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mrf:** omit submitterId from public status updates (#10798) ([#10798](https://github.com/opengovsg/formsg/commit/550942c2f4436f5b1f9b87fc1e573562cf9a18b5))
+
+## [9.97.4](https://github.com/opengovsg/formsg/compare/v9.97.3...v9.97.4) (2026-12-14)
+
+
+### Tests
+
+* **attachments:** speed up the 20 MB nested ZIP test (#10797) ([#10797](https://github.com/opengovsg/formsg/commit/652ad0031f36d69c68303699df9e25b0ff137799))
+
+
+### Dependencies
+
+* **deps:** upgrade ws to 8.23.2 for GHSA-w7p6-25gg-jppr (#10796) ([#10796](https://github.com/opengovsg/formsg/commit/16d4f61b5c2a312c4037c1e0f557bb9c7db098a4))
+
+## [9.97.3](https://github.com/opengovsg/formsg/compare/v9.97.2...v9.97.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **frontend:** upgrade PapaParse to 5.7.1 for CVE-2026-127056 (#10795) ([#10795](https://github.com/opengovsg/formsg/commit/14afdad9fb950f461735b3f8ea0142660444724c))
+* **payments:** acknowledge Stripe test events on live endpoints (#10789) ([#10789](https://github.com/opengovsg/formsg/commit/04c4f07b1e8f4e867d64e2ff199d056506c3bc94))
+
+
+### Tests
+
+* **frontend:** wait for ResponsesTab results before Storybook capture (#10794) ([#10794](https://github.com/opengovsg/formsg/commit/1d755d39c336b391624dcf189b0c3f31985bafe9))
+
+
+### Dependencies
+
+* **deps:** upgrade canvas to 3.2.5 to patch GIF decoder (#10793) ([#10793](https://github.com/opengovsg/formsg/commit/567e6c5cd4d4921c15be685db3a841259912c3ff))
+
+## [9.97.2](https://github.com/opengovsg/formsg/compare/v9.97.1...v9.97.2) (2026-12-14)
+
+## [9.97.1](https://github.com/opengovsg/formsg/compare/v9.97.0...v9.97.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **attachments:** limit nested zips to 70MB unzipped (#10785) ([#10785](https://github.com/opengovsg/formsg/commit/407ef2f431d7ca3dc00986d914364d001aae437b))
+* derive client ip from X-Forwarded-For with a fixed trust proxy hop count (#10784) ([#10784](https://github.com/opengovsg/formsg/commit/a3d9d55fa2f582dec8c0a8dba67ceab593ee906a))
+
+## [9.97.0](https://github.com/opengovsg/formsg/compare/v9.96.3...v9.97.0) (2026-12-11)
+
+
+### Features
+
+* **i18n:** extract text from AdminForbiddenErrorPage (#10758) ([#10758](https://github.com/opengovsg/formsg/commit/365ca56a5958d179df7e53bfcdcfe3c6cd5b2577))
+* **preview:** name the emails in preview menus by type and question number (6/7) (#10780) ([#10780](https://github.com/opengovsg/formsg/commit/0889ba1a7d6e2ec30ba016786d4cc77b21f31f2c))
+* **settings:** call confirmation emails acknowledgement emails (5/7) (#10779) ([#10779](https://github.com/opengovsg/formsg/commit/0f8fd7e3172abc2b0847f99e957d2df74e0e38d7))
+* **settings:** email preview follows the email being edited (4/7) (#10775) ([#10775](https://github.com/opengovsg/formsg/commit/f965fddcca4be5308b0ff13a61cddb57b4146f6b))
+* **settings:** full-height email preview beside the settings (2/7) (#10774) ([#10774](https://github.com/opengovsg/formsg/commit/abc09d59c8d43b5764e165d034ba182be0a7c475))
+* **settings:** give the Plumber card its own section on Integrations (#10760) ([#10760](https://github.com/opengovsg/formsg/commit/7bff8bb3ebf4d7fcf1af9d622d4be73d273f4985))
+* **settings:** let admins change email recipients on open forms (#10769) ([#10769](https://github.com/opengovsg/formsg/commit/d82ff5340c53164f4f4bc9c1187b2dc7b5bb9286))
+* **settings:** let completion emails go to several Email fields (7/7) (#10777) ([#10777](https://github.com/opengovsg/formsg/commit/d5825d905aeae3c89fc7be12e391f3fa2c6560ca))
+* **settings:** move the JSON toggle from Integrations to Emails (#10761) ([#10761](https://github.com/opengovsg/formsg/commit/9a564608660c56d2a9632237363e593f4bc49920))
+* **settings:** show the response PDF as an attachment in the email preview (3/7) (#10778) ([#10778](https://github.com/opengovsg/formsg/commit/79bae563356cc3ac138a4c2154dacda70f5ac2e0))
+* **webhook:** include fieldType in V4 webhook formFields (#10740) ([#10740](https://github.com/opengovsg/formsg/commit/52dae63515218a05e61e1549f26a8f624dda7a34))
+* **workflow:** show admin remarks in stop, reminder, and reassign emails (#10781) ([#10781](https://github.com/opengovsg/formsg/commit/498b81f6d67f8eb4de7e7b08c0b9665c3ffbb0d8))
+
+
+### Bug Fixes
+
+* **responses:** say Send back is currently unavailable with Plumber (#10772) ([#10772](https://github.com/opengovsg/formsg/commit/d766ae7e075c5d3e0f356e60dd26e4eb1755c9f2))
+* **settings:** small email preview fixes (1/7) (#10773) ([#10773](https://github.com/opengovsg/formsg/commit/df643300d7c4caf7f5e00971b67a2f73ac26942d))
+* **settings:** tidy the copy on the Singpass settings page (#10759) ([#10759](https://github.com/opengovsg/formsg/commit/6a1a51dd87bd8c4c495d7880c9d1cbfae506d1aa))
+* **workflow:** simpler copy for the delete workflow and login switch modals (#10763) ([#10763](https://github.com/opengovsg/formsg/commit/debc9c4b6a41830ca3b5132a9f4d80e3895f2e08))
+
+## [9.96.3](https://github.com/opengovsg/formsg/compare/v9.96.2...v9.96.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* lock prefilled short answers after Singpass login (#10770) ([#10770](https://github.com/opengovsg/formsg/commit/e5ef3ddd90e242b06de2eaf4ee5be0c7d2d0d8a9))
+
+## [9.96.2](https://github.com/opengovsg/formsg/compare/v9.96.1...v9.96.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **responses:** cap response folder names at 100 UTF-8 bytes (#10765) ([#10765](https://github.com/opengovsg/formsg/commit/e5d61ddc94be10fb4d1a98aed9db0ae758eea57c))
+
+## [9.96.1](https://github.com/opengovsg/formsg/compare/v9.96.0...v9.96.1) (2026-12-09)
+
+
+### Reverts
+
+* "feat: show Myinfo sources on respondent forms and in preview (#10706)" (#10756) ([#10706](https://github.com/opengovsg/formsg/commit/a1e536793c20d3fd492cfb0e33c67227b11b5cfe))
+
+## [9.96.0](https://github.com/opengovsg/formsg/compare/v9.95.0...v9.96.0) (2026-12-09)
+
+
+### Features
+
+* **responses:** name each response folder by a chosen answer (#10686) ([#10686](https://github.com/opengovsg/formsg/commit/f40e5a42df42985d44f73f8f5f02cb640d126a0e))
+* centralise email settings and add a shared preview (#10719) ([#10719](https://github.com/opengovsg/formsg/commit/9559a2e5023ffacd6a625c2a6dc89ac9336365b3))
+* guide admins from fields to workflow login setup (#10697) ([#10697](https://github.com/opengovsg/formsg/commit/f5e74de42541adbdb80222350cfed1278f982ac2))
+
+
+### Bug Fixes
+
+* **synthetics:** locate form status banner by test id (#10754) ([#10754](https://github.com/opengovsg/formsg/commit/5ef67dc423d16c6fee6b6d02b37630e0d3129cf1))
+
+## [9.95.0](https://github.com/opengovsg/formsg/compare/v9.94.0...v9.95.0) (2026-12-09)
+
+
+### Features
+
+* **results:** disable sort above 1,000 responses (#10741) ([#10741](https://github.com/opengovsg/formsg/commit/6e8e19f646e59179c15fa32e5aa7ee7dade9cef1))
+* **results:** load the table in chunks and scan filters above 1,000 responses (#10747) ([#10747](https://github.com/opengovsg/formsg/commit/3862be6345fde24ca2dd26823668fc6b0df4dd57))
+* **workflow:** turn guided setup off and offer one Create workflow button (#10749) ([#10749](https://github.com/opengovsg/formsg/commit/ba4f71bf28ecebdf38b97340c893cc8f802e2c61))
+* open and close forms from Share (#10730) ([#10730](https://github.com/opengovsg/formsg/commit/b1395d84c1a37c5e498ddac3258417b569f02118))
+* show Myinfo sources on respondent forms and in preview (#10706) ([#10706](https://github.com/opengovsg/formsg/commit/4c174e383ddde7043ca51fcedb13f04fcdb0edb7))
+
+
+### Bug Fixes
+
+* **payments:** target payment flags by form and admin (#10731) ([#10731](https://github.com/opengovsg/formsg/commit/2eb745da27725071be38c3ee33c86be3061bbaa5))
+
+
+### Performance
+
+* **charts:** stop re-aggregating and re-decrypting on every visit (#10742) ([#10742](https://github.com/opengovsg/formsg/commit/c391ff1c88ba7c0e31b13ab65bf955abf3d83126))
+* **results:** compute table cells once per response (#10743) ([#10743](https://github.com/opengovsg/formsg/commit/a1a928fe1a68b7cdc25b7ba69e958a8cc5b39796))
+
+
+### Refactors
+
+* **admin-form:** map backend errors to i18n message keys (#10735) ([#10735](https://github.com/opengovsg/formsg/commit/8fd4cba91f5ec798ea82c352b531b2268c7f8771))
+
+## [9.94.0](https://github.com/opengovsg/formsg/compare/v9.93.0...v9.94.0) (2026-12-08)
+
+
+### Features
+
+* **workflow:** disable send back for forms with a Plumber webhook (#10739) ([#10739](https://github.com/opengovsg/formsg/commit/e66a27fdf7e36efc47ae9d58ea6ca3695180948d))
+* **workflow:** remarks on stop, remind and reassign (#10737) ([#10737](https://github.com/opengovsg/formsg/commit/d973906cdce33f6044453b2fc34da3de590c6f48))
+
+
+### Bug Fixes
+
+* **frontend:** show Chinese as 华文 and fix focus ring in language picker (#10733) ([#10733](https://github.com/opengovsg/formsg/commit/f6449176b02d6676e25e3ac22b1af0905e04080b))
+* **workflow:** encrypt send back remarks (#10736) ([#10736](https://github.com/opengovsg/formsg/commit/2797c01505c65d9d040201d8a0ff30a2c4ebb7ea))
+
+## [9.93.0](https://github.com/opengovsg/formsg/compare/v9.92.0...v9.93.0) (2026-12-08)
+
+
+### Features
+
+* **responses:** save PDF-only downloads without response folders (#10708) ([#10708](https://github.com/opengovsg/formsg/commit/827f18348e482f4593603ba620114eb62a1382d1))
+
+## [9.92.0](https://github.com/opengovsg/formsg/compare/v9.91.3...v9.92.0) (2026-12-07)
+
+
+### Features
+
+* **frontend:** remove AI button from empty form placeholder (#10725) ([#10725](https://github.com/opengovsg/formsg/commit/f7f886cf113f840c01157ed651752b936e6fe20a))
+* **workflow:** clarify activity labels and identify form admins (#10700) ([#10700](https://github.com/opengovsg/formsg/commit/bf360e0b22ec2a5b2bf06ec9e149847d055aa34e))
+* **workflow:** group recipients and remarks under each action (#10699) ([#10699](https://github.com/opengovsg/formsg/commit/aad900431b34448e064f055c27113390a564434c))
+* **workflow:** group response status with its tracking link (#10701) ([#10701](https://github.com/opengovsg/formsg/commit/b35654285c41463d899d43f350c28c66823aef68))
+
+## [9.91.3](https://github.com/opengovsg/formsg/compare/v9.91.2...v9.91.3) (2026-12-07)
+
+
+### Dependencies
+
+* **deps:** bump node to 26.14.0 (#10720) ([#10720](https://github.com/opengovsg/formsg/commit/ae11ed703c45706b01fd394f0efac9a8e0e95f37))
+
+## [9.91.2](https://github.com/opengovsg/formsg/compare/v9.91.1...v9.91.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** only move the -latest base image tags on develop (#10728) ([#10728](https://github.com/opengovsg/formsg/commit/5c7068734b4636862230ffd83b3e5a073f06dcb6))
+* **ci:** pin the release image's runtime base to develop's (#10727) ([#10727](https://github.com/opengovsg/formsg/commit/832e576223f986c53e8c7c99ff343ca0412ff218))
+
+
+### Chores
+
+* retire the mrf-cutover feature flags and the mode selector (#10716) ([#10716](https://github.com/opengovsg/formsg/commit/65fa59b5ecde8e3ec9346dde0bcc599aab851fdd))
+
+## [9.91.1](https://github.com/opengovsg/formsg/compare/v9.91.0...v9.91.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **frontend:** open forms in the link, remembered or device language (#10715) ([#10715](https://github.com/opengovsg/formsg/commit/db944656936f2bb41a94c214ec7898f95dfba246))
+
+## [9.91.0](https://github.com/opengovsg/formsg/compare/v9.90.2...v9.91.0) (2026-12-07)
+
+
+### Features
+
+* **workflow:** gate the step accordions on their own flag (#10707) ([#10707](https://github.com/opengovsg/formsg/commit/3962ab75408ce778c0b2fe99aa69925b0efcaa27))
+
+## [9.90.2](https://github.com/opengovsg/formsg/compare/v9.90.1...v9.90.2) (2026-12-04)
+
+
+### Dependencies
+
+* **deps:** bump jest to 30 (#10672) ([#10672](https://github.com/opengovsg/formsg/commit/85a1b5753091b61a35a88cb881c849c1c2177717))
+
+
+### Chores
+
+* **DX:** speed up backend Jest (#10063) ([#10063](https://github.com/opengovsg/formsg/commit/b4f86e17a48ef0e34a2155563b87633eb23c6691))
+
+
+### Refactors
+
+* **express:** parse request paths with URL instead of url.parse (#10673) ([#10673](https://github.com/opengovsg/formsg/commit/d7ae0dce0f76905e676c21f612defd7af4f27877))
+
+## [9.90.1](https://github.com/opengovsg/formsg/compare/v9.90.0...v9.90.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **public-form:** post iframe submitted state for multirespondent forms (#10717) ([#10717](https://github.com/opengovsg/formsg/commit/182b88dbde4d4867d5ddf780ac078ab6d336b70e))
+
+## [9.90.0](https://github.com/opengovsg/formsg/compare/v9.89.0...v9.90.0) (2026-12-03)
+
+
+### Features
+
+* **backend:** let load tests past the rate limiters with a shared key (#10663) ([#10663](https://github.com/opengovsg/formsg/commit/2d1f21e6fa4798f4319cb94133dd08854ba6cad4))
+* **backend:** seed load test fixture forms (#10664) ([#10664](https://github.com/opengovsg/formsg/commit/ce0f8548b88136c59f955fd9f05234e937041f4a))
+* **load-tests:** add k6 scenarios for public form paths (#10665) ([#10665](https://github.com/opengovsg/formsg/commit/3dd13e5f21b45728c9ea5b27b48ae54f54e8e0c7))
+* **payments:** confirm card payments on the server behind a feature flag (#10615) ([#10615](https://github.com/opengovsg/formsg/commit/f2232c07606ea60cb879b346f7e31d3ffe4846f1))
+
+
+### CI
+
+* run k6 nightly against UAT (#10666) ([#10666](https://github.com/opengovsg/formsg/commit/bb835bb49942fe129c769b551191e4a4c1ed028c))
+
+## [9.89.0](https://github.com/opengovsg/formsg/compare/v9.88.2...v9.89.0) (2026-12-02)
+
+
+### Features
+
+* **submission:** log when single submission matches a previous-format id (#10713) ([#10713](https://github.com/opengovsg/formsg/commit/2202d38d1b288223dacbdcb4d6fa436cd33f51b1))
+
+
+### Bug Fixes
+
+* **submission:** match submitter ids stored in the previous hash format (#10712) ([#10712](https://github.com/opengovsg/formsg/commit/e559b28ea6e9b39db79ebf1217d5bee9606228e7))
+
+## [9.88.2](https://github.com/opengovsg/formsg/compare/v9.88.1...v9.88.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **public-form:** load forms when the browser blocks session storage (#10704) ([#10704](https://github.com/opengovsg/formsg/commit/655fcfd933185aa674b45dc7712b4a494f129c24))
+
+
+### CI
+
+* **release:** post the release thread to #form when a release is cut (#10702) ([#10702](https://github.com/opengovsg/formsg/commit/68c7cb6f19031e32a6dcb74395a0de1046b4c66e))
+
+## [9.88.1](https://github.com/opengovsg/formsg/compare/v9.88.0...v9.88.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **mrf:** keep guided steps, typed e-service IDs and one close-form notice (#10692) ([#10692](https://github.com/opengovsg/formsg/commit/402391cce181bdbc9e4970c3154da506b4b8fe8b))
+
+## [9.88.0](https://github.com/opengovsg/formsg/compare/v9.87.0...v9.88.0) (2026-11-30)
+
+
+### Features
+
+* **login:** simplify the login page to email and one.gov.sg behind ogp-suite-sso (#10639) ([#10639](https://github.com/opengovsg/formsg/commit/89f46906aa18dd01027dc3304819b20021f000f1))
+
+
+### CI
+
+* **release:** ping #form when production is waiting for approval (#10694) ([#10694](https://github.com/opengovsg/formsg/commit/27b4e93ca316b2a9d32108eea9f86c87b84ace23))
+
+
+### Chores
+
+* add product tag for Datadog usage attribution (browser logs) (#10659) ([#10659](https://github.com/opengovsg/formsg/commit/463940cff3f50cb2ca226961842e8acb1e3b658f))
+
+## [9.87.0](https://github.com/opengovsg/formsg/compare/v9.86.0...v9.87.0) (2026-11-30)
+
+
+### Features
+
+* **responses:** show the dashboard toggle only to allowlisted admins (#10690) ([#10690](https://github.com/opengovsg/formsg/commit/b4261dbd0832a9b409c9a93cd3539fd4ca640161))
+
+
+### Chores
+
+* **flags:** remove the delightful-dashboard flag (#10689) ([#10689](https://github.com/opengovsg/formsg/commit/158765166c076fff51442ac58570dac0953d3e2e))
+
+## [9.86.0](https://github.com/opengovsg/formsg/compare/v9.85.0...v9.86.0) (2026-11-30)
+
+
+### Features
+
+* **settings:** save step logins as you go and point the field list to login setup (#10682) ([#10682](https://github.com/opengovsg/formsg/commit/c9620deee86e52f3a8f4b43d3bb36ef10ebc62e6))
+* **workflow:** clarify step headings, approval roles and recipients (#10681) ([#10681](https://github.com/opengovsg/formsg/commit/6b80f33e24e9ee041076cb0309536c880c234fb8))
+* **workflow:** guide step setup through accordions (#10683) ([#10683](https://github.com/opengovsg/formsg/commit/0512954645cd9a8bee5c9dedfc6090b6d3e0b1b3))
+
+## [9.85.0](https://github.com/opengovsg/formsg/compare/v9.84.8...v9.85.0) (2026-11-30)
+
+
+### Features
+
+* **mrf:** store V1 attachment copies in the shared attachment bucket (#10685) ([#10685](https://github.com/opengovsg/formsg/commit/34e2e2ee10a059ce26f4a9d4a860c8139357e7dc))
+
+
+### Bug Fixes
+
+* **express:** forward async handler rejections to the error handler (#10688) ([#10688](https://github.com/opengovsg/formsg/commit/3e6c40c2ddb97ad9ae2c8a0734fc4014f62f4e56))
+
+## [9.84.8](https://github.com/opengovsg/formsg/compare/v9.84.7...v9.84.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bounce:** ignore Undetermined bounces when flagging recipients (#10687) ([#10687](https://github.com/opengovsg/formsg/commit/c87bb336c6bedcfb6ad3b334a6a9a5dc13892199))
+* **mrf:** reject non-editable field with no previous response (#10667) ([#10667](https://github.com/opengovsg/formsg/commit/e954e169c842eb3adf85428eb0a2be9fb4739b8f))
+
+
+### CI
+
+* **sdk:** run every sdk suite so the coverage threshold holds (#10678) ([#10678](https://github.com/opengovsg/formsg/commit/9ed609e62e8d3d8ae6e1178f3a3c13520fba7824))
+
+## [9.84.7](https://github.com/opengovsg/formsg/compare/v9.84.6...v9.84.7) (2026-11-27)
+
+## [9.84.6](https://github.com/opengovsg/formsg/compare/v9.84.5...v9.84.6) (2026-11-26)
+
+## [9.84.5](https://github.com/opengovsg/formsg/compare/v9.84.4...v9.84.5) (2026-11-26)
+
+
+### Tests
+
+* **mrf:** expect legacy toggle on for unset format with a URL (#10675) ([#10675](https://github.com/opengovsg/formsg/commit/6044da6c1de411604b851994038a56ca6d5f4554))
+
+## [9.84.4](https://github.com/opengovsg/formsg/compare/v9.84.3...v9.84.4) (2026-11-26)
+
+
+### Bug Fixes
+
+* **mrf:** show legacy webhook toggle as on for unset format with a URL (#10674) ([#10674](https://github.com/opengovsg/formsg/commit/158603aa6af1912d5ad6894e06583bb9aed1ec2c))
+* **storage:** send email notifications even when the webhook fails (#10650) ([#10650](https://github.com/opengovsg/formsg/commit/1a57433d82b7ce5fb99528404e32f0f9757975af))
+
+## [9.84.3](https://github.com/opengovsg/formsg/compare/v9.84.2...v9.84.3) (2026-11-26)
+
+
+### Bug Fixes
+
+* **mrf:** reject submissions that leave out required fields (#10671) ([#10671](https://github.com/opengovsg/formsg/commit/3aa2a7ceb0a53bd02633fcff603513a91f7a99d9))
+
+## [9.84.2](https://github.com/opengovsg/formsg/compare/v9.84.1...v9.84.2) (2026-11-26)
+
+
+### Bug Fixes
+
+* **public-form:** look up postal codes through a backend OneMap proxy (#10670) ([#10670](https://github.com/opengovsg/formsg/commit/9d492c9256c8a164bdd6b7c9e9cc5880b5c97935))
+
+
+### CI
+
+* **preview:** build a Render preview on every team PR (#10660) ([#10660](https://github.com/opengovsg/formsg/commit/bc29e3cc2b93d3dbd732a2c1a83b9167c19092e3))
+
+## [9.84.1](https://github.com/opengovsg/formsg/compare/v9.84.0...v9.84.1) (2026-11-25)
+
+
+### Bug Fixes
+
+* **public-form:** keep URL prefill after Singpass login (#10668) ([#10668](https://github.com/opengovsg/formsg/commit/05c13d4b91037fbefb97c44a1a6eb3ac34349f91))
+
+
+### CI
+
+* move develop merges to GitHub's native merge queue (#10658) ([#10658](https://github.com/opengovsg/formsg/commit/59e008d6529b16ef0eb66a580c5e5de1e97d7c32))
+
+## [9.84.0](https://github.com/opengovsg/formsg/compare/v9.83.0...v9.84.0) (2026-11-25)
+
+
+### Features
+
+* **attachments:** let admins restrict the file types an attachment question accepts (#10598) ([#10598](https://github.com/opengovsg/formsg/commit/ab2a73952019f22fa8520176b38bd565e5336915))
+
+
+### Dependencies
+
+* **deps:** upgrade react-email and keep its CLI out of production (#10651) ([#10651](https://github.com/opengovsg/formsg/commit/ba7f7dc057f14e652d09764a0f85c15c7e36ddb6))
+
+## [9.83.0](https://github.com/opengovsg/formsg/compare/v9.82.0...v9.83.0) (2026-11-24)
+
+
+### Features
+
+* force refresh modal when backend crosses a major version (#9840) ([#9840](https://github.com/opengovsg/formsg/commit/404823e3c6c013628bc156b720f73065e6856c18))
+
+
+### Dependencies
+
+* **deps:** bump nodemailer to 10.4.1 (#10564) ([#10564](https://github.com/opengovsg/formsg/commit/c47821f160a41acd8f23a2939fc33ec925ccf275))
+
+## [9.82.0](https://github.com/opengovsg/formsg/compare/v9.81.0...v9.82.0) (2026-11-24)
+
+
+### Dependencies
+
+* **deps:** upgrade react-router to 7 (#10578) ([#10578](https://github.com/opengovsg/formsg/commit/03101492c8bbeec3cf431d8136bda41509daa34e))
+
+
+### Chores
+
+* **frontend:** enable react-router v6 future flags (#10570) ([#10570](https://github.com/opengovsg/formsg/commit/2adbe06c9359f0744c8a9767969ac489336c41c4))
+* add product tag for Datadog usage attribution (paths 2 and 3) (#10643) ([#10643](https://github.com/opengovsg/formsg/commit/da31e077227435a4ca7159dbdb21ef27d9580f31))
+
+## [9.81.0](https://github.com/opengovsg/formsg/compare/v9.80.0...v9.81.0) (2026-11-24)
+
+
+### Dependencies
+
+* **deps:** bump zod to 4.6.6 and point imports back at zod (#10572) ([#10572](https://github.com/opengovsg/formsg/commit/3eead90a814eaec0defba23bcb3cd359d8279ab5))
+
+
+### Chores
+
+* **flags:** remove the enable-auth-callback-forwarding flag (#10644) ([#10644](https://github.com/opengovsg/formsg/commit/fdaab146a6914d1d8fe17b055bac178f33624a34))
+* **flags:** remove the ogp-awareness flag (#10645) ([#10645](https://github.com/opengovsg/formsg/commit/e15700bc11647f6a87c3a019f23f7c967c23bf32))
+
+
+### Refactors
+
+* **backend:** move backend zod schemas to the zod/v4 API (#10568) ([#10568](https://github.com/opengovsg/formsg/commit/2656223aabbee2d18aaf803ed8f9bd0ac05f9f1f))
+* **shared:** move shared zod schemas to the zod/v4 API (#10569) ([#10569](https://github.com/opengovsg/formsg/commit/2108fe5fc8a6481c664fd52d0f54967c17894be4))
+
+## [9.80.0](https://github.com/opengovsg/formsg/compare/v9.79.1...v9.80.0) (2026-11-24)
+
+
+### Features
+
+* **workflow-actions:** ask what happens after a send back correction (#10636) ([#10636](https://github.com/opengovsg/formsg/commit/861fd0b4e74fcb413df1fa494bee430b480a3a55))
+
+
+### Bug Fixes
+
+* **workflow:** ask to close the form before starting workflow setup (#10640) ([#10640](https://github.com/opengovsg/formsg/commit/26d5b8dbdcbf7b50488945e082dff1879449c56f))
+* **workflow:** refuse to add workflow steps while the form is open (#10641) ([#10641](https://github.com/opengovsg/formsg/commit/427d3ea6d956bc9fb33c83c0b629c93931e47b17))
+* **workflow:** start the send back modal with no step selected (#10635) ([#10635](https://github.com/opengovsg/formsg/commit/6a549625ea851c794eb7aabfb46a0ba3e2080816))
+
+## [9.79.1](https://github.com/opengovsg/formsg/compare/v9.79.0...v9.79.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* **mrf:** match Storage email JSON for signatures, addresses and checkbox Others (#10629) ([#10629](https://github.com/opengovsg/formsg/commit/cfb9f18bdb5703bf753147782ac322f2f952393b))
+
+## [9.79.0](https://github.com/opengovsg/formsg/compare/v9.78.1...v9.79.0) (2026-11-24)
+
+
+### Features
+
+* **responses:** plain-English copy for the attachments download modal (#10634) ([#10634](https://github.com/opengovsg/formsg/commit/24b4c1f14fdfcc2a35c2e0cc01884849ee966655))
+* **workflow:** let a step send to typed emails, Email fields and Dropdowns together (#10593) ([#10593](https://github.com/opengovsg/formsg/commit/12b2ff54a12090508efeb8cb62fd8540643a4c3c))
+
+## [9.78.1](https://github.com/opengovsg/formsg/compare/v9.78.0...v9.78.1) (2026-11-23)
+
+
+### Chores
+
+* **flags:** remove five low-risk feature flags (#10630) ([#10630](https://github.com/opengovsg/formsg/commit/a949c25f3873629e0a62d0f5a748c26ba95c03fd))
+* **flags:** remove the wogad-login flag (#10631) ([#10631](https://github.com/opengovsg/formsg/commit/0b6534d9984bfd956f538a2e9d612d1df85b57ca))
+
+## [9.78.0](https://github.com/opengovsg/formsg/compare/v9.77.0...v9.78.0) (2026-11-23)
+
+
+### Features
+
+* **responses:** download responses as one zip (#10512) ([#10512](https://github.com/opengovsg/formsg/commit/c8c316b086c33eccabf84a14c11c78dafaada596))
+* **responses:** track download version and how each download ends (#10620) ([#10620](https://github.com/opengovsg/formsg/commit/afb37d9b26fe228e652ed75a5c8abe4975793b89))
+
+## [9.77.0](https://github.com/opengovsg/formsg/compare/v9.76.0...v9.77.0) (2026-11-23)
+
+
+### Features
+
+* **settings:** add Integrations tab with a JSON toggle for email notifications (#10626) ([#10626](https://github.com/opengovsg/formsg/commit/3e8c3a8002ad5b9e4ba67339c979db58bc42b2e7))
+* **settings:** show Beta badge on the Multi-lang side nav tab (#10627) ([#10627](https://github.com/opengovsg/formsg/commit/b4beefc3a82e3c42f576c089a7686c5bfef2678d))
+
+
+### Bug Fixes
+
+* **end-page:** align thank-you paragraph typography with other admin content (#9756) ([#9756](https://github.com/opengovsg/formsg/commit/2fcdec11e67751b89b1d094e967fa94c95d23b5e))
+* **payments:** update payments settings copy (#10612) ([#10612](https://github.com/opengovsg/formsg/commit/305d9d0b454b898f708c84f959aedc45825b6a74))
+
+## [9.76.0](https://github.com/opengovsg/formsg/compare/v9.75.1...v9.76.0) (2026-11-19)
+
+
+### Features
+
+* **mrf:** format email tables like Storage behind keep-v4-table (#10623) ([#10623](https://github.com/opengovsg/formsg/commit/00504c99cb0f7970acc7d9ceb8895441dea9ce07))
+
+
+### Bug Fixes
+
+* **forms:** require login on email mode feedback routes (#10565) ([#10565](https://github.com/opengovsg/formsg/commit/3bd37a45da129b1d010eb53b6f9c2de7dfa67415))
+* **mrf:** format email dates like Storage behind keep-v4-date (#10624) ([#10624](https://github.com/opengovsg/formsg/commit/7d9722ab58dc1bc8df17b4889e985846eb3d10dd))
+
+
+### Tests
+
+* **payments:** fix payments controller tests broken by the previous payment lookup flag (#10618) ([#10618](https://github.com/opengovsg/formsg/commit/0b17dcd13e08b52b6c917d092e43b01ac1bca548))
+
+## [9.75.1](https://github.com/opengovsg/formsg/compare/v9.75.0...v9.75.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **corppass:** explain Entity ID in UEN field details (#10611) ([#10611](https://github.com/opengovsg/formsg/commit/bb34c7881c5bdc874359c674a67c7cf8002f7f33))
+* **create:** list workflow and logic fields in question order (#10607) ([#10607](https://github.com/opengovsg/formsg/commit/7d71dff878b8d7830ad04d6c2d22eacc2ecaf21a))
+* **responses:** make filter and sort menu headings consistent (#10610) ([#10610](https://github.com/opengovsg/formsg/commit/7ca6c05ba7bbf6886c0e88d90727377888d25d32))
+* **results:** save the v1/v2 dashboard choice per form (#10604) ([#10604](https://github.com/opengovsg/formsg/commit/db3f830ddad5164f84c3744afd20fc007ad39215))
+
+
+### Refactors
+
+* **payments:** serve payment page state from the payment info response (#10614) ([#10614](https://github.com/opengovsg/formsg/commit/04dffdec483e6366378e6a9b11d8c889474c75f2))
+
+## [9.75.0](https://github.com/opengovsg/formsg/compare/v9.74.2...v9.75.0) (2026-11-18)
+
+
+### Features
+
+* **myinfo:** gate children fields by GrowthBook flags, remove beta flag (#10603) ([#10603](https://github.com/opengovsg/formsg/commit/112316833d3dac2276d98e727c312208157d2dc0))
+
+## [9.74.2](https://github.com/opengovsg/formsg/compare/v9.74.1...v9.74.2) (2026-11-18)
+
+
+### Bug Fixes
+
+* **e2e:** update encrypt-submission helpers for #10599 (#10602) ([#10599](https://github.com/opengovsg/formsg/commit/ca64732c7f4138e8a66530a7e72e6bbef20557f9))
+* **results:** v1 header like v2, even Filter gaps, Workflow status All (#10605) ([#10605](https://github.com/opengovsg/formsg/commit/f29a1415da5b2bcea53a2b6ef8d80f23e57e30be))
+* **workflow:** restart the guided wrap-up when the workflow is deleted (#10606) ([#10606](https://github.com/opengovsg/formsg/commit/0565a8f3dca8e9ed3d3cbe9229e00d3826480577))
+
+
+### Chores
+
+* **flags:** drop three registry keys nothing reads (#10589) ([#10589](https://github.com/opengovsg/formsg/commit/ee13d4bad5aa57a3f33b5f3fe72914dc2a10db09))
+* **flags:** remove 12 launched UI feature flags (#10599) ([#10599](https://github.com/opengovsg/formsg/commit/441129100beb5e3846548b49421022fcc3d0a11d))
+
+## [9.74.1](https://github.com/opengovsg/formsg/compare/v9.74.0...v9.74.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **workflow:** show Fields to fill on a step card with no fields (#10596) ([#10596](https://github.com/opengovsg/formsg/commit/785474406e4e8533baba1f650e93164923ce7333))
+
+
+### Chores
+
+* **flags:** remove four never-launched feature flags (#10587) ([#10587](https://github.com/opengovsg/formsg/commit/7d2af386feaa18889a022352cf8ec3e2fc9b4441))
+
+## [9.74.0](https://github.com/opengovsg/formsg/compare/v9.73.0...v9.74.0) (2026-11-17)
+
+
+### Features
+
+* **login:** pick login from one radio and show Login first in workflow steps (#10588) ([#10588](https://github.com/opengovsg/formsg/commit/5b8107ecdd18053ee0e4f4245ab1db1082af3487))
+* **paper-forms-tracking:** v4.1 ask a form's origin when it's opened from the dashboard (#10591) ([#10591](https://github.com/opengovsg/formsg/commit/131c3df23ff7cfc8cedbc8c98b9ec18916235bfc))
+
+
+### Bug Fixes
+
+* **preview:** show Myinfo fields as a Singaporean sees them (#10571) ([#10571](https://github.com/opengovsg/formsg/commit/884171af86b60135a25c9ef79dcc1cd70fec4d0d))
+
+
+### CI
+
+* **deploy:** give the prod deploy job 2 hour AWS credentials (#10585) ([#10585](https://github.com/opengovsg/formsg/commit/a53b05c10af7d7668396d91dfc633ca5b9597a5c))
+* **render:** load UAT GrowthBook flags on PR previews (#10590) ([#10590](https://github.com/opengovsg/formsg/commit/d443e6c5e89983cf1a57360b9e007913bf56201c))
+
+## [9.73.0](https://github.com/opengovsg/formsg/compare/v9.72.0...v9.73.0) (2026-11-16)
+
+
+### Features
+
+* **attachments:** accept the same file types as Highway (#9829) ([#9829](https://github.com/opengovsg/formsg/commit/ef4e3eb9b8f15071d1e04a8d7a4f59d5adb86b32))
+* **responses:** label attachments [attachment] in every output (#10508) ([#10508](https://github.com/opengovsg/formsg/commit/b4fe34d1158349d6ccf99345d6ba9f9b3181f242))
+
+## [9.72.0](https://github.com/opengovsg/formsg/compare/v9.71.4...v9.72.0) (2026-11-13)
+
+
+### Features
+
+* **bounce:** add flag to stop bounced-submission SMSes and update copy (#10581) ([#10581](https://github.com/opengovsg/formsg/commit/80bc9efa654c302ef911b1721205aa389c8768f0))
+
+## [9.71.4](https://github.com/opengovsg/formsg/compare/v9.71.3...v9.71.4) (2026-11-13)
+
+
+### Bug Fixes
+
+* **step-login:** show activation blockers below the status banner (#10562) ([#10562](https://github.com/opengovsg/formsg/commit/c8f079c20e9dd78858272a6107c731fc48146a8f))
+
+## [9.71.3](https://github.com/opengovsg/formsg/compare/v9.71.2...v9.71.3) (2026-11-12)
+
+
+### Bug Fixes
+
+* **synthetics:** pick the form-origin option by its real value (#10577) ([#10577](https://github.com/opengovsg/formsg/commit/a110a118ead4523a0fa33b919f20f67c5c782f0b))
+
+
+### Chores
+
+* **ci:** merge PRs through a Mergify queue (#10576) ([#10576](https://github.com/opengovsg/formsg/commit/11ef5debcdf3e65ae8b8fd7079cf3fc3cf632e62))
+
+## [9.71.2](https://github.com/opengovsg/formsg/compare/v9.71.1...v9.71.2) (2026-11-12)
+
+
+### Bug Fixes
+
+* **frontend:** repair SettingsGeneralPage stories imports and flag (#10575) ([#10575](https://github.com/opengovsg/formsg/commit/914a653e32a08889cb4be1dadc36ac8ec6c8df10))
+
+## [9.71.1](https://github.com/opengovsg/formsg/compare/v9.71.0...v9.71.1) (2026-11-12)
+
+
+### Dependencies
+
+* **deps:** bump node to 22.23.5 for Nov 2026 security release (#10574) ([#10574](https://github.com/opengovsg/formsg/commit/4216d23cb28d5b9b1f57c7f5ee946a5f9ffc8668))
+
+## [9.71.0](https://github.com/opengovsg/formsg/compare/v9.70.1...v9.71.0) (2026-11-12)
+
+
+### Features
+
+* **myinfo:** stop accepting bcrypt MyInfo field hashes (#10526) ([#10526](https://github.com/opengovsg/formsg/commit/f5dea3e84ca09521ded2d165f6dab8e9a414253b))
+* **paper-forms-tracking:** v4 ask one origin question when creating or opening a form (#10557) ([#10557](https://github.com/opengovsg/formsg/commit/021b8202d9f91f7f9f7b7b34732a917720579eff))
+
+## [9.70.1](https://github.com/opengovsg/formsg/compare/v9.70.0...v9.70.1) (2026-11-11)
+
+
+### CI
+
+* **deploy:** let a new ECS deploy take over an in-progress one (#10567) ([#10567](https://github.com/opengovsg/formsg/commit/e509a27b5ec39f4026599f30a0be3652804c99d5))
+* **synthetics:** accept the redesigned workflow intro in the MRF journey (#10551) ([#10551](https://github.com/opengovsg/formsg/commit/2a65be198b5a53d4b586f2c5af66f439f0cc6b25))
+
+
+### Refactors
+
+* **workflow:** remove the workflow-builder-redesign flag (#10566) ([#10566](https://github.com/opengovsg/formsg/commit/6725c7afc4d439acb228ab2cd8020d1a51c932ff))
+
+## [9.70.0](https://github.com/opengovsg/formsg/compare/v9.69.0...v9.70.0) (2026-11-11)
+
+
+### Features
+
+* **analytics:** log which filters were applied on results download (#10560) ([#10560](https://github.com/opengovsg/formsg/commit/47c1f1d8f8b63b6180d10180566029def3032f5f))
+* **myinfo:** write MyInfo field hashes as HMAC (#10525) ([#10525](https://github.com/opengovsg/formsg/commit/4b8c4a6cc1446818a215ea935ba560a896630ab1))
+
+
+### Bug Fixes
+
+* **step-login:** save step before adding fields, tidy Settings cards (#10556) ([#10556](https://github.com/opengovsg/formsg/commit/e2fe91f4402838a9c9379276c13886ca91079c83))
+
+## [9.69.0](https://github.com/opengovsg/formsg/compare/v9.68.0...v9.69.0) (2026-11-11)
+
+
+### Features
+
+* **myinfo:** accept HMAC hashes when checking MyInfo fields (#10524) ([#10524](https://github.com/opengovsg/formsg/commit/a071d85625db365fca6e09e0fd3a8165ad24ab7e))
+* **settings:** remove the response deadline flag and beta badge (#10553) ([#10553](https://github.com/opengovsg/formsg/commit/5fa64d8a9ccfd1093191deaf7a502331d7d58bfd))
+
+## [9.68.0](https://github.com/opengovsg/formsg/compare/v9.67.1...v9.68.0) (2026-11-10)
+
+
+### Features
+
+* **workflow-actions:** hide Reassign once sent back to step 1 (#10543) ([#10543](https://github.com/opengovsg/formsg/commit/95cd3817f63aed8a8ccd5d6daab5bd9a250463a4))
+
+
+### CI
+
+* **synthetics:** drop the liveness tests from the smoke gate (#10527) ([#10527](https://github.com/opengovsg/formsg/commit/cc80fd90c88769ce9343f57623df80568a54aa53))
+
+## [9.67.1](https://github.com/opengovsg/formsg/compare/v9.67.0...v9.67.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **responses:** drop workflow CSV columns for submissions with no workflow (#10550) ([#10550](https://github.com/opengovsg/formsg/commit/b0f05c0b9a567171513543acf5ab46cf9dde1f14))
+
+## [9.67.0](https://github.com/opengovsg/formsg/compare/v9.66.1...v9.67.0) (2026-11-10)
+
+
+### Features
+
+* **admin-form:** step logins in Settings, deletion, palette and preview (#10454) ([#10454](https://github.com/opengovsg/formsg/commit/a316aaa141c8a8e74026b06549f5d467a6c781c4))
+* **mrf:** respondent kill switch for later-step login (#10531) ([#10531](https://github.com/opengovsg/formsg/commit/5f4c9e059857456251d4780c9b082014937240b7))
+* **workflow:** edit a step's login in the workflow editor (#10453) ([#10453](https://github.com/opengovsg/formsg/commit/dd3c084fee76a055a04af596dac82f90f7d93055))
+
 ## [9.66.1](https://github.com/opengovsg/formsg/compare/v9.66.0...v9.66.1) (2026-11-06)
 
 

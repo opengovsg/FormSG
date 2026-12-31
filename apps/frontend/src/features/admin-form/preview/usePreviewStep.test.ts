@@ -1,3 +1,5 @@
+import i18n from '~/i18n/i18n'
+
 import {
   getPreviewStepLabel,
   parsePreviewStep,
@@ -49,12 +51,12 @@ describe('withPreviewStep', () => {
 
 describe('getPreviewStepLabel', () => {
   it('shows the one-indexed step and its name', () => {
-    expect(getPreviewStepLabel({ step_name: 'Approver' }, 1)).toBe(
+    expect(getPreviewStepLabel(i18n.t, { step_name: 'Approver' }, 1)).toBe(
       'Step 2: Approver',
     )
   })
 
   it('shows only the step number when the step is unnamed', () => {
-    expect(getPreviewStepLabel({}, 0)).toBe('Step 1')
+    expect(getPreviewStepLabel(i18n.t, {}, 0)).toBe('Step 1')
   })
 })

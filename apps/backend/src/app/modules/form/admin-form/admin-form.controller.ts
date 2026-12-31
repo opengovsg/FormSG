@@ -7,6 +7,7 @@ import { AuthedSessionData } from 'express-session'
 import {
   featureFlags,
   FORM_ORIGIN_OTHER_DETAIL_MAX_LENGTH,
+  getMultipleAttachmentsBlockedPlatform,
 } from 'formsg-shared/constants'
 import {
   KB,
@@ -18,6 +19,7 @@ import {
   AdminDashboardFormMetaDto,
   BasicField,
   CreateFormBodyDto,
+  DeleteWorkflowAuthDto,
   DeserializeTransform,
   DuplicateFormBodyDto,
   EndPageUpdateDto,
@@ -29,6 +31,7 @@ import {
   FormFeedbackMetaDto,
   FormFieldDto,
   FormLogoState,
+  FormMetadata,
   FormOrigin,
   FormResponseMode,
   FormSavedView,
@@ -52,6 +55,7 @@ import {
   SmsCountsDto,
   StartPageUpdateDto,
   SubmissionCountQueryDto,
+  SuccessMessageDto,
   WebhookSettingsUpdateDto,
 } from 'formsg-shared/types'
 import {
@@ -61,7 +65,7 @@ import {
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
 import JSONStream from 'JSONStream'
-import { errAsync, ResultAsync } from 'neverthrow'
+import { errAsync, okAsync, ResultAsync } from 'neverthrow'
 
 import {
   IFormDocument,
@@ -73,6 +77,12 @@ import { goGovConfig } from '../../../config/features/gogov.config'
 import { smsConfig } from '../../../config/features/sms.config'
 import { createLoggerWithLabel } from '../../../config/logger'
 import * as SmsService from '../../../services/sms/sms.service'
+import {
+  attachErrorI18n,
+  attachErrorI18nByCode,
+  buildErrorDto,
+} from '../../../utils/i18n'
+import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
 import {
@@ -91,16 +101,17 @@ import * as UserService from '../../user/user.service'
 import { removeFormsFromAllWorkspaces } from '../../workspace/workspace.service'
 import { ForbiddenFormError, PrivateFormError } from '../form.errors'
 import * as FormService from '../form.service'
-import { isFormMultirespondent } from '../form.utils'
+import { getFormFieldById, isFormMultirespondent } from '../form.utils'
 
 import {
   DeleteFirstWorkflowStepError,
   EditFieldError,
   GoGovServerError,
-  WorkflowDeletionDisabledError,
 } from './admin-form.errors'
 import {
   createWorkflowStepValidator,
+  deleteWorkflowStepValidator,
+  deleteWorkflowValidator,
   getWebhookSettingsValidator,
   updateSettingsValidator,
   updateWebhookSettingsValidator,
@@ -248,13 +259,26 @@ const copyTemplateFormValidator = celebrate({
   }).unknown(true),
 })
 
+const collaboratorEmailValidator = attachErrorI18nByCode(
+  Joi.string()
+    .required()
+    .email()
+    .message('Please enter a valid email')
+    .lowercase(),
+  (code) =>
+    code === 'string.email'
+      ? {
+          messageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'collaborators.invalidEmail',
+          ),
+        }
+      : undefined,
+)
+
 const transferFormOwnershipValidator = celebrate({
   [Segments.BODY]: {
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
+    email: collaboratorEmailValidator,
   },
 })
 
@@ -294,8 +318,8 @@ export const handleListDashboardForms: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -339,8 +363,8 @@ export const handleGetAdminForm: ControllerHandler<{ formId: string }> = (
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -387,8 +411,8 @@ export const handleGetFormCollaborators: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -437,8 +461,8 @@ export const handlePreviewAdminForm: ControllerHandler<{ formId: string }> = (
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -500,8 +524,8 @@ export const createPresignedPostUrlForImages: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -568,8 +592,8 @@ export const createPresignedPostUrlForLogos: ControllerHandler<
           error,
         })
 
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -636,8 +660,8 @@ export const countFormSubmissions: ControllerHandler<
       meta: logMeta,
       error: formResult.error,
     })
-    const { errorMessage, statusCode } = mapRouteError(formResult.error)
-    return res.status(statusCode).json({ message: errorMessage })
+    const { statusCode, ...errorResponse } = mapRouteError(formResult.error)
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   // Step 3: Has permissions, continue to retrieve submission counts.
@@ -661,8 +685,8 @@ export const countFormSubmissions: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -716,8 +740,8 @@ export const handleCountFormFeedback: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -764,10 +788,10 @@ export const handleStreamFormFeedback: ControllerHandler<{
       meta: logMeta,
       error: hasReadPermissionResult.error,
     })
-    const { errorMessage, statusCode } = mapRouteError(
+    const { statusCode, ...errorResponse } = mapRouteError(
       hasReadPermissionResult.error,
     )
-    return res.status(statusCode).json({ message: errorMessage })
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   // No errors, start stream.
@@ -780,9 +804,15 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error retrieving from database.',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error retrieving from database.',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.databaseRetrieval',
+          ),
+        }),
+      )
     })
     .pipe(JSONStream.stringify())
     .on('error', (error) => {
@@ -791,9 +821,15 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error converting feedback to JSON',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error converting feedback to JSON',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.jsonConversion',
+          ),
+        }),
+      )
     })
     .pipe(res.type('json'))
     .on('error', (error) => {
@@ -802,9 +838,15 @@ export const handleStreamFormFeedback: ControllerHandler<{
         meta: logMeta,
         error,
       })
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        message: 'Error writing feedback to HTTP stream',
-      })
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+        buildErrorDto({
+          errorMessage: 'Error writing feedback to HTTP stream',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.AdminForm,
+            'exports.feedback.stream',
+          ),
+        }),
+      )
     })
     .on('close', () => {
       logger.info({
@@ -855,8 +897,8 @@ export const handleGetFormFeedback: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -908,7 +950,12 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
           userId: sessionUserId,
         })
       })
-      .map(() => res.json({ message: 'Form has been archived' }))
+      .map(() =>
+        res.json({
+          message: 'Form has been archived',
+          messageKey: i18nKey(SuccessPrefix.AdminForm, 'archived'),
+        }),
+      )
       .mapErr((error) => {
         logger.warn({
           message: 'Error occurred when archiving form',
@@ -920,8 +967,8 @@ export const handleArchiveForm: ControllerHandler<{ formId: string }> = async (
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1015,8 +1062,8 @@ export const duplicateAdminForm: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1065,7 +1112,7 @@ export const handleGetTemplateForm: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
+        const { statusCode, ...errorResponse } = mapRouteError(error)
 
         // Specialized error response for PrivateFormError.
         if (error instanceof PrivateFormError) {
@@ -1077,7 +1124,7 @@ export const handleGetTemplateForm: ControllerHandler<
             formTitle: error.formTitle,
           })
         }
-        return res.status(statusCode).json({ message: errorMessage })
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1140,15 +1187,21 @@ export const copyTemplateForm: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
+        const { statusCode, ...errorResponse } = mapRouteError(error)
 
         // Specialized error response for PrivateFormError.
         if (error instanceof PrivateFormError) {
-          return res.status(statusCode).json({
-            message: 'Form must be public to be copied',
-          })
+          return res.status(statusCode).json(
+            buildErrorDto({
+              errorMessage: 'Form must be public to be copied',
+              errorMessageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'template.mustBePublic',
+              ),
+            }),
+          )
         }
-        return res.status(statusCode).json({ message: errorMessage })
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1197,8 +1250,8 @@ export const transferAllFormsOwnership: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1260,8 +1313,8 @@ export const transferFormOwnership: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1270,6 +1323,19 @@ export const handleTransferFormOwnership = [
   transferFormOwnershipValidator,
   transferFormOwnership,
 ] as ControllerHandler[]
+
+// TODO (settings-integrations-json): remove when GA
+const isEmailJsonSettingOnFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+): boolean => {
+  void growthbook?.setAttributes({
+    ...growthbook.getAttributes(),
+    adminEmail: user.email,
+    adminAgency: user.agency?.shortName,
+  })
+  return growthbook?.isOn(featureFlags.settingsIntegrationsJson) ?? false
+}
 
 /**
  * Handler for POST /adminform.
@@ -1293,7 +1359,7 @@ export const createForm: ControllerHandler<
 
   return (
     // Step 1: Retrieve currently logged in user.
-    UserService.findUserById(sessionUserId)
+    UserService.getPopulatedUserById(sessionUserId)
       // Step 2: Create form with given params and set admin to logged in user.
       .andThen((user) => {
         // Step 2a: For multirespondent forms, add user's email to emails array if not provided
@@ -1310,6 +1376,7 @@ export const createForm: ControllerHandler<
             admin: user._id,
           },
           workspaceId,
+          isEmailJsonSettingOnFor(req.growthbook, user),
         )
       })
       .map((createdForm) => {
@@ -1327,8 +1394,8 @@ export const createForm: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1404,8 +1471,8 @@ export const handleUpdateForm: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1457,8 +1524,8 @@ export const handleDuplicateFormField: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1509,8 +1576,8 @@ export const _handleUpdateSettings: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1534,14 +1601,78 @@ export const handleUpdateSettings = [
   _handleUpdateSettings,
 ] as ControllerHandler[]
 
+type FormOriginsDto = Pick<FormMetadata, 'formOrigins'>
+
+export const _handleUpdateFormOrigins: ControllerHandler<
+  { formId: string },
+  FormOriginsDto | ErrorDto,
+  FormOriginsDto
+> = (req, res) => {
+  const { formId } = req.params
+  const sessionUserId = (req.session as AuthedSessionData).user._id
+
+  return UserService.getPopulatedUserById(sessionUserId)
+    .andThen((user) =>
+      AuthService.getFormAfterPermissionChecks({
+        user,
+        formId,
+        level: PermissionLevel.Write,
+      }),
+    )
+    .andThen((form) =>
+      AdminFormService.updateFormMetadata(form, {
+        formOrigins: req.body.formOrigins,
+      }),
+    )
+    .map((metadata) =>
+      res.status(StatusCodes.OK).json({ formOrigins: metadata?.formOrigins }),
+    )
+    .mapErr((error) => {
+      logger.error({
+        message: 'Error occurred when updating form origins',
+        meta: {
+          action: 'handleUpdateFormOrigins',
+          ...createReqMeta(req),
+          userId: sessionUserId,
+          formId,
+        },
+        error,
+      })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
+    })
+}
+
+/**
+ * Handler for PUT /forms/:formId/form-origins.
+ * Saves the answer to the form origin question on an existing form, e.g.
+ * when an admin opens a form that was never asked.
+ * @security session
+ *
+ * @returns 200 with the saved form origins
+ * @returns 400 when body is malformed
+ * @returns 403 when current user does not have write permission
+ * @returns 404 when form cannot be found
+ * @returns 410 when form is archived
+ * @returns 500 when database error occurs
+ */
+export const handleUpdateFormOrigins = [
+  celebrate({
+    [Segments.BODY]: clientMetadataValidator.fork(['formOrigins'], (schema) =>
+      schema.required(),
+    ),
+  }),
+  _handleUpdateFormOrigins,
+] as ControllerHandler[]
+
 const LOGIN_IDENTITY_FIELDS_DISABLED =
   'NRIC/FIN/UEN login fields are not enabled.'
 
-const isNricFieldEnabledFor = (
+const setAdminFlagAttributes = (
   growthbook: GrowthBook | undefined,
   user: IPopulatedUser,
   formId: string,
-): boolean => {
+): void => {
   // Match frontend targeting for the signed-in admin, including collaborators.
   void growthbook?.setAttributes({
     ...growthbook.getAttributes(),
@@ -1549,7 +1680,68 @@ const isNricFieldEnabledFor = (
     adminEmail: user.email,
     adminAgency: user.agency?.shortName,
   })
-  return growthbook?.isOn(featureFlags.isNricFieldEnabled) ?? false
+}
+
+const isAdminFlagOn = (
+  flag: string,
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean => {
+  setAdminFlagAttributes(growthbook, user, formId)
+  return growthbook?.isOn(flag) ?? false
+}
+
+const isNricFieldEnabledFor = (
+  growthbook: GrowthBook | undefined,
+  user: IPopulatedUser,
+  formId: string,
+): boolean =>
+  isAdminFlagOn(featureFlags.isNricFieldEnabled, growthbook, user, formId)
+
+const MULTIPLE_ATTACHMENTS_DISABLED = 'Multiple attachments are not enabled.'
+
+// Saved multi-file fields stay editable after the flag turns off.
+const checkMultipleAttachmentsAllowed = ({
+  growthbook,
+  user,
+  form,
+  field,
+  fieldId,
+}: {
+  growthbook: GrowthBook | undefined
+  user: IPopulatedUser
+  form: IPopulatedForm
+  field: FieldCreateDto | FieldUpdateDto
+  fieldId?: string
+}) => {
+  const savedField = fieldId && getFormFieldById(form.form_fields, fieldId)
+  setAdminFlagAttributes(growthbook, user, String(form._id))
+  // Turning it on changes the webhook shape and breaks running integrations.
+  const blockedPlatform = getMultipleAttachmentsBlockedPlatform(
+    growthbook?.getFeatureValue<Record<string, string>>(
+      featureFlags.attachmentsMultiUploadBlockedPlatforms,
+      {},
+    ) ?? {},
+    form.webhook?.url,
+  )
+  const isAllowed =
+    field.fieldType !== BasicField.Attachment ||
+    !field.allowMultiple ||
+    (savedField &&
+      savedField.fieldType === BasicField.Attachment &&
+      savedField.allowMultiple) ||
+    (!blockedPlatform &&
+      !!growthbook?.isOn(featureFlags.attachmentsMultiUpload))
+  return isAllowed
+    ? okAsync(form)
+    : errAsync(
+        new ForbiddenFormError(
+          blockedPlatform
+            ? `Multiple attachments are not available yet for forms connected to ${blockedPlatform}.`
+            : MULTIPLE_ATTACHMENTS_DISABLED,
+        ),
+      )
 }
 
 // Admin gate only: respondent paths honour a saved step login regardless.
@@ -1626,8 +1818,8 @@ export const handleConvertSubmitterIdCollection: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1687,8 +1879,8 @@ export const _handleUpdateWebhookSettings: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1767,8 +1959,8 @@ export const _handleCreateWorkflowStep: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -1829,8 +2021,8 @@ const _handleUpdateWorkflowStep: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -1838,17 +2030,6 @@ export const handleUpdateWorkflowStep = [
   updateWorkflowStepValidator,
   _handleUpdateWorkflowStep,
 ] as ControllerHandler[]
-
-const isWorkflowDeletionEnabledFor = (
-  growthbook: GrowthBook | undefined,
-  adminEmail: string,
-): boolean => {
-  void growthbook?.setAttributes({
-    ...growthbook.getAttributes(),
-    adminEmail,
-  })
-  return growthbook?.isOn(featureFlags.workflowBuilderRedesign) ?? false
-}
 
 /**
  * Handler for DELETE /:formId/workflow
@@ -1867,27 +2048,34 @@ const isWorkflowDeletionEnabledFor = (
  * @returns 422 when the form is not a multi-respondent form
  * @returns 500 when a database error occurs
  */
-export const handleDeleteWorkflow: ControllerHandler<
+export const _handleDeleteWorkflow: ControllerHandler<
   { formId: string },
-  FormWorkflowDto | ErrorDto
+  FormWorkflowDto | ErrorDto,
+  DeleteWorkflowAuthDto
 > = (req, res) => {
   const { formId } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
   let hasUsedGuidedMode: boolean | undefined
+  let isStepLoginEnabled = false
 
   return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      isWorkflowDeletionEnabledFor(req.growthbook, user.email)
-        ? AuthService.getFormAfterPermissionChecks({
-            user,
-            formId,
-            level: PermissionLevel.Write,
-          })
-        : errAsync(new WorkflowDeletionDisabledError()),
-    )
+    .andThen((user) => {
+      isStepLoginEnabled = isMrfStepLoginEnabledFor(
+        req.growthbook,
+        user,
+        formId,
+      )
+      return AuthService.getFormAfterPermissionChecks({
+        user,
+        formId,
+        level: PermissionLevel.Write,
+      })
+    })
     .andThen((retrievedForm) => {
       hasUsedGuidedMode = guidedModeOf(retrievedForm)
-      return AdminFormService.deleteFormWorkflow(retrievedForm)
+      return AdminFormService.deleteFormWorkflow(retrievedForm, req.body, {
+        isStepLoginEnabled,
+      })
     })
     .map((updatedWorkflow) => {
       if (hasUsedGuidedMode) {
@@ -1915,36 +2103,55 @@ export const handleDeleteWorkflow: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
-export const handleDeleteWorkflowStep: ControllerHandler<
+export const handleDeleteWorkflow = [
+  deleteWorkflowValidator,
+  _handleDeleteWorkflow,
+] as ControllerHandler[]
+
+export const _handleDeleteWorkflowStep: ControllerHandler<
   {
     formId: string
     stepNumber: number
   },
-  FormWorkflowDto | ErrorDto
+  FormWorkflowDto | ErrorDto,
+  Pick<
+    DeleteWorkflowAuthDto,
+    'delete_auth_field_ids' | 'expected_last_modified'
+  >
 > = (req, res) => {
   const { formId, stepNumber } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
   let hasUsedGuidedMode: boolean | undefined
+  let isStepLoginEnabled = false
 
   return UserService.getPopulatedUserById(sessionUserId)
-    .andThen((user) =>
-      isWorkflowDeletionEnabledFor(req.growthbook, user.email) &&
-      Number(stepNumber) === 0
+    .andThen((user) => {
+      isStepLoginEnabled = isMrfStepLoginEnabledFor(
+        req.growthbook,
+        user,
+        formId,
+      )
+      return Number(stepNumber) === 0
         ? errAsync(new DeleteFirstWorkflowStepError())
         : AuthService.getFormAfterPermissionChecks({
             user,
             formId,
             level: PermissionLevel.Write,
-          }),
-    )
+          })
+    })
     .andThen((retrievedForm) => {
       hasUsedGuidedMode = guidedModeOf(retrievedForm)
-      return AdminFormService.deleteFormWorkflowStep(retrievedForm, stepNumber)
+      return AdminFormService.deleteFormWorkflowStep(
+        retrievedForm,
+        stepNumber,
+        req.body,
+        { isStepLoginEnabled },
+      )
     })
     .map((updatedWorkflow) => {
       if (hasUsedGuidedMode) {
@@ -1974,13 +2181,19 @@ export const handleDeleteWorkflowStep: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
-const LIMIT_IN_KB = 250
-const STRING_MAX_LENGTH = LIMIT_IN_KB * KB
+export const handleDeleteWorkflowStep = [
+  deleteWorkflowStepValidator,
+  _handleDeleteWorkflowStep,
+] as ControllerHandler[]
+
+// NOTE: Both exported for testing.
+export const WHITELIST_CSV_LIMIT_IN_KB = 250
+export const WHITELIST_CSV_MAX_LENGTH = WHITELIST_CSV_LIMIT_IN_KB * KB
 const _handleUpdateWhitelistSettingValidator = celebrate({
   [Segments.PARAMS]: Joi.object({
     formId: Joi.string()
@@ -1989,15 +2202,40 @@ const _handleUpdateWhitelistSettingValidator = celebrate({
       .message('Your form ID is invalid.'),
   }),
   [Segments.BODY]: Joi.object({
-    whitelistCsvString: Joi.string()
-      .allow(null) // for removal of whitelist
-      .max(STRING_MAX_LENGTH)
-      .pattern(/^[a-zA-Z0-9,\r\n]+$/)
-      .messages({
-        'string.empty': 'Your csv is empty.',
-        'string.pattern.base': 'Your csv has one or more invalid characters.',
-        'string.max': `You have exceeded the file size limit, please upload a file below ${LIMIT_IN_KB} kB.`,
-      }),
+    whitelistCsvString: attachErrorI18nByCode(
+      Joi.string()
+        .allow(null) // for removal of whitelist
+        .max(WHITELIST_CSV_MAX_LENGTH)
+        .pattern(/^[a-zA-Z0-9,\r\n]+$/)
+        .messages({
+          'string.empty': 'Your csv is empty.',
+          'string.pattern.base': 'Your csv has one or more invalid characters.',
+          'string.max': `You have exceeded the file size limit, please upload a file below ${WHITELIST_CSV_LIMIT_IN_KB} kB.`,
+        }),
+      (code) => {
+        switch (code) {
+          case 'string.empty':
+            return {
+              messageKey: i18nKey(ErrorPrefix.AdminForm, 'whitelist.emptyCsv'),
+            }
+          case 'string.pattern.base':
+            return {
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.invalidCharacters',
+              ),
+            }
+          case 'string.max':
+            return {
+              messageKey: i18nKey(
+                ErrorPrefix.AdminForm,
+                'whitelist.fileTooLarge',
+              ),
+              messageParams: { limitKb: WHITELIST_CSV_LIMIT_IN_KB },
+            }
+        }
+      },
+    ),
   }),
 })
 
@@ -2041,8 +2279,8 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json({ message: errorMessage })
+    const { statusCode, ...errorResponse } = mapRouteError(error)
+    return res.status(statusCode).json(buildErrorDto(errorResponse))
   }
 
   const form = formResult.value
@@ -2075,9 +2313,15 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
       message: 'Form does not have a public key',
       meta: logMeta,
     })
-    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      message: 'Form does not have a public key',
-    })
+    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+      buildErrorDto({
+        errorMessage: 'Form does not have a public key',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.AdminForm,
+          'whitelist.missingPublicKey',
+        ),
+      }),
+    )
   }
   const formPublicKey = form.publicKey
   const encryptedWhitelistSubmitterIdsContent = upperCaseWhitelistedSubmitterIds
@@ -2102,8 +2346,8 @@ const _handleUpdateWhitelistSetting: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2141,7 +2385,15 @@ export const _handleUpdateFormField: ControllerHandler<
           user,
           formId,
           level: PermissionLevel.Write,
-        }),
+        }).andThen((form) =>
+          checkMultipleAttachmentsAllowed({
+            growthbook: req.growthbook,
+            user,
+            form,
+            field: updatedFormField,
+            fieldId,
+          }),
+        ),
       )
       // Step 3: User has permissions, update form field of retrieved form.
       .andThen((form) =>
@@ -2163,8 +2415,8 @@ export const _handleUpdateFormField: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -2207,8 +2459,8 @@ export const handleGetSettings: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2252,8 +2504,8 @@ export const handleGetWhitelistSetting: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2314,8 +2566,8 @@ export const _handleGetWebhookSettings: ControllerHandler<
         meta: logMeta,
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2350,7 +2602,7 @@ export const handleGetWebhookSettings = [
  */
 export const submitEncryptPreview: ControllerHandler<
   { formId: string },
-  { message: string; submissionId: string } | ErrorDto,
+  (SuccessMessageDto & { submissionId: string }) | ErrorDto,
   EncryptSubmissionDto
 > = async (req, res) => {
   const { formId } = req.params
@@ -2386,12 +2638,13 @@ export const submitEncryptPreview: ControllerHandler<
       // Return the reply early to the submitter
       return res.json({
         message: 'Form submission successful.',
+        messageKey: i18nKey(SuccessPrefix.AdminForm, 'submission'),
         submissionId: fakeSubmissionId,
       })
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapSubmissionError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapSubmissionError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2490,15 +2743,20 @@ const _handleUpdateOptionsToRecipientsMap: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
+
+export const optionsToRecipientsMapValidator = Joi.object().pattern(
+  Joi.string(),
+  Joi.array().items(Joi.string().email()).min(1),
+)
 
 export const handleUpdateOptionsToRecipientsMap = [
   celebrate({
     [Segments.BODY]: Joi.object({
-      optionsToRecipientsMap: Joi.object(),
+      optionsToRecipientsMap: optionsToRecipientsMapValidator,
       fieldOptions: Joi.array().items(Joi.string()).required(),
     }),
     [Segments.PARAMS]: Joi.object({
@@ -2548,7 +2806,14 @@ export const _handleCreateFormField: ControllerHandler<
               user,
               formId,
               level: PermissionLevel.Write,
-            }),
+            }).andThen((form) =>
+              checkMultipleAttachmentsAllowed({
+                growthbook: req.growthbook,
+                user,
+                form,
+                field: formFieldToCreate,
+              }),
+            ),
       )
       // Step 3: User has permissions, proceed to create form field with provided body.
       .andThen((form) =>
@@ -2569,8 +2834,8 @@ export const _handleCreateFormField: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -2626,8 +2891,8 @@ export const _handleCreateLogic: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -2744,8 +3009,8 @@ export const _handleCreateSavedView: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2796,8 +3061,8 @@ export const _handleUpdateSavedView: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2842,8 +3107,8 @@ export const handleDeleteSavedView: ControllerHandler<
         },
         error,
       })
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -2903,8 +3168,8 @@ export const handleDeleteLogic: ControllerHandler<{
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -2991,8 +3256,8 @@ export const _handleReorderFormField: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3061,8 +3326,8 @@ export const _handleUpdateLogic: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3132,8 +3397,8 @@ export const handleDeleteFormField: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3184,8 +3449,8 @@ export const handleDeleteFormFields: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3238,8 +3503,8 @@ export const _handleUpdateEndPage: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3252,10 +3517,13 @@ export const handleUpdateEndPage = [
     [Segments.BODY]: Joi.object({
       title: Joi.string(),
       paragraph: Joi.string().allow(''),
-      buttonLink: Joi.string()
-        .uri({ scheme: ['http', 'https'] })
-        .allow('')
-        .message('Please enter a valid HTTP or HTTPS URI'),
+      buttonLink: attachErrorI18n(
+        Joi.string()
+          .uri({ scheme: ['http', 'https'] })
+          .allow('')
+          .message('Please enter a valid HTTP or HTTPS URI'),
+        i18nKey(ErrorPrefix.AdminForm, 'endPage.invalidUrl'),
+      ),
       buttonText: Joi.string().allow(''),
       // TODO(#1895): Remove when deprecated `buttons` key is removed from all forms in the database
       titleTranslations: Joi.array()
@@ -3334,8 +3602,8 @@ export const handleGetFormField: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3390,8 +3658,8 @@ export const _handleUpdateCollaborators: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3403,11 +3671,7 @@ export const handleUpdateCollaborators = [
   celebrate({
     [Segments.BODY]: Joi.array().items(
       Joi.object({
-        email: Joi.string()
-          .required()
-          .email()
-          .message('Please enter a valid email')
-          .lowercase(),
+        email: collaboratorEmailValidator,
         write: Joi.bool().optional(),
         _id: Joi.string().optional(),
       }),
@@ -3472,8 +3736,8 @@ export const handleRemoveSelfFromCollaborators: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3527,8 +3791,8 @@ export const _handleUpdateStartPage: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3605,7 +3869,7 @@ export const handleGetGoLinkSuffix: ControllerHandler<{ formId: string }> = (
       })
       .map((goLinkSuffix) => res.status(StatusCodes.OK).json(goLinkSuffix))
       .mapErr((error) => {
-        const { errorMessage, statusCode } = mapRouteError(error)
+        const { statusCode, ...errorResponse } = mapRouteError(error)
         // Don't log 404 errors as they are expected for most forms
         if (statusCode !== StatusCodes.NOT_FOUND) {
           logger.error({
@@ -3619,7 +3883,7 @@ export const handleGetGoLinkSuffix: ControllerHandler<{ formId: string }> = (
             error,
           })
         }
-        return res.status(statusCode).json({ message: errorMessage })
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3686,8 +3950,8 @@ export const handleSetGoLinkSuffix: ControllerHandler<
           },
           error,
         })
-        const { errorMessage, statusCode } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }
@@ -3726,8 +3990,8 @@ export const handleConvertEmailToStorageMode: ControllerHandler<
       return res.sendStatus(StatusCodes.OK)
     })
     .mapErr((error) => {
-      const { errorMessage, statusCode } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -3772,8 +4036,8 @@ export const handleGetSmsCountForFormAdmin: ControllerHandler<
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({ message: errorMessage })
+        const { statusCode, ...errorResponse } = mapRouteError(error)
+        return res.status(statusCode).json(buildErrorDto(errorResponse))
       })
   )
 }

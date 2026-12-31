@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   chakra,
   forwardRef,
@@ -10,18 +11,33 @@ import { isSameDay } from 'date-fns'
 import { useCalendar } from './CalendarContext'
 import { CalendarHeader } from './CalendarHeader'
 import { useCalendarStyles } from './CalendarStyleProvider'
-import { DayOfMonth } from './DayOfMonth'
-import { DAY_NAMES, generateClassNameForDate, MONTH_NAMES } from './utils'
+import { DayOfMonth, DayOfMonthPlaceholder } from './DayOfMonth'
+import { useCalendarNames } from './useCalendarNames'
+import { fillWithNextMonth, generateClassNameForDate } from './utils'
 
 export const CalendarPanel = forwardRef<object, 'button'>(
   (_props, initialFocusRef): JSX.Element => {
+    const { t } = useTranslation()
     const styles = useCalendarStyles()
+    const { monthNames, dayNames } = useCalendarNames()
     const {
       classNameId,
       dateToFocus,
+      monthsToDisplay,
+      selectedDates,
       onMouseLeaveCalendar,
       renderProps: { calendars, getDateProps },
     } = useCalendar()
+
+    // A single month shows days from the months around it, so it fills its
+    // extra weeks with next month's days. Two months get empty rows instead.
+    const months =
+      monthsToDisplay === 1
+        ? calendars.map((calendar) => ({
+            ...calendar,
+            weeks: fillWithNextMonth(calendar.weeks, [selectedDates].flat()),
+          }))
+        : calendars
 
     return (
       <Stack
@@ -30,19 +46,21 @@ export const CalendarPanel = forwardRef<object, 'button'>(
         sx={styles.calendarContainer}
         onMouseLeave={onMouseLeaveCalendar}
       >
-        {calendars.map((calendar, i) => (
+        {months.map((calendar, i) => (
           <Stack spacing={0} key={i}>
             <CalendarHeader monthOffset={i} />
             <chakra.table
-              aria-label={`${MONTH_NAMES[calendar.month].fullName} ${
-                calendar.year
-              }`}
+              aria-label={t('components.calendar.ariaLabel.monthGrid', {
+                month: monthNames[calendar.month].fullName,
+                // as a string, so the year is not formatted with a thousands separator
+                year: String(calendar.year),
+              })}
               key={`${calendar.month}${calendar.year}`}
               sx={styles.monthGrid}
             >
               <chakra.thead>
                 <chakra.tr>
-                  {DAY_NAMES.map(({ fullName, shortName }, index) => (
+                  {dayNames.map(({ fullName, shortName }, index) => (
                     <chakra.th key={index} sx={styles.dayNamesContainer}>
                       <Text aria-hidden>{shortName}</Text>
                       <VisuallyHidden>{fullName}</VisuallyHidden>
@@ -90,10 +108,23 @@ export const CalendarPanel = forwardRef<object, 'button'>(
                     </chakra.tr>
                   )
                 })}
+                {/* Pad every month to six weeks so the arrows above don't move */}
+                {Array.from(
+                  { length: 6 - calendar.weeks.length },
+                  (_, windex) => (
+                    <chakra.tr key={`empty-${windex}`} aria-hidden>
+                      {dayNames.map((_, index) => (
+                        <chakra.td key={index}>
+                          <DayOfMonthPlaceholder />
+                        </chakra.td>
+                      ))}
+                    </chakra.tr>
+                  ),
+                )}
               </chakra.tbody>
             </chakra.table>
             <VisuallyHidden aria-live="polite">
-              Cursor keys can navigate dates when a date is being focused.
+              {t('components.calendar.ariaLive.keyboardNavigationHint')}
             </VisuallyHidden>
           </Stack>
         ))}

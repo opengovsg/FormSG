@@ -43,6 +43,7 @@ describe('v3 ↔ v4 round-trip backwards compatibility (2026-04-28 data)', () =>
     const v4First = adaptV3ToV4(v3Original, { provenance })
     const v3RoundTripped = adaptV4ToV3(v4First)
 
+    expect(Object.keys(v4First).sort()).toEqual(Object.keys(v3Original).sort())
     expect(v3RoundTripped).toEqual(v3Original)
   })
 
@@ -53,28 +54,5 @@ describe('v3 ↔ v4 round-trip backwards compatibility (2026-04-28 data)', () =>
 
     // Table row keys are random UUIDs, so normalise before comparing
     expect(normaliseTableKeys(v4Second)).toEqual(normaliseTableKeys(v4First))
-  })
-
-  it('should preserve all field IDs through the round-trip', () => {
-    const originalFieldIds = Object.keys(v3Original).sort()
-    const v4First = adaptV3ToV4(v3Original, { provenance })
-    const v3RoundTripped = adaptV4ToV3(v4First)
-    const v4Second = adaptV3ToV4(v3RoundTripped, { provenance })
-
-    expect(Object.keys(v3RoundTripped).sort()).toEqual(originalFieldIds)
-    expect(Object.keys(v4Second).sort()).toEqual(originalFieldIds)
-  })
-
-  it('should preserve fieldType for every field through the round-trip', () => {
-    const v4First = adaptV3ToV4(v3Original, { provenance })
-    const v3RoundTripped = adaptV4ToV3(v4First)
-    const v4Second = adaptV3ToV4(v3RoundTripped, { provenance })
-
-    for (const fieldId of Object.keys(v3Original)) {
-      expect(v3RoundTripped[fieldId].fieldType).toBe(
-        v3Original[fieldId].fieldType,
-      )
-      expect(v4Second[fieldId].fieldType).toBe(v4First[fieldId].fieldType)
-    }
   })
 })

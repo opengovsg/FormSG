@@ -5,6 +5,7 @@ export enum WorkflowType {
   Static = 'static',
   Dynamic = 'dynamic',
   Conditional = 'conditional',
+  Hybrid = 'hybrid',
 }
 
 /** Logins a workflow step after Step 1 may require. SP is deprecated. */
@@ -62,19 +63,33 @@ export interface FormWorkflowStepConditional extends FormWorkflowStepBase {
   conditional_field: FormFieldDto['_id']
 }
 
+export interface FormWorkflowStepHybrid extends FormWorkflowStepBase {
+  workflow_type: WorkflowType.Hybrid
+  emails: string[]
+  email_fields: FormFieldDto['_id'][]
+  dropdown_fields: FormFieldDto['_id'][]
+}
+
+export type FormWorkflowStepHybridNoEmails = Omit<
+  FormWorkflowStepHybrid,
+  'emails'
+>
+
 export type FormWorkflowStep =
   | FormWorkflowStepStatic
   | FormWorkflowStepDynamic
   | FormWorkflowStepConditional
+  | FormWorkflowStepHybrid
 
 export type StrippedFormWorkflowStep =
   | FormWorkflowStepStaticNoEmails
   | FormWorkflowStepDynamic
   | FormWorkflowStepConditional
+  | FormWorkflowStepHybridNoEmails
 
 export type FormWorkflow = Array<FormWorkflowStep>
 
-type AuthFieldDeletionInput = {
+export type AuthFieldDeletionInput = {
   /** Exact field definitions confirmed for deletion when their final provider is removed. */
   delete_auth_field_ids?: string[]
   expected_last_modified?: string
@@ -93,6 +108,7 @@ export type FormWorkflowStepWriteDto = (
   | WithWriteAuth<FormWorkflowStepStatic>
   | WithWriteAuth<FormWorkflowStepDynamic>
   | WithWriteAuth<FormWorkflowStepConditional>
+  | WithWriteAuth<FormWorkflowStepHybrid>
 ) & { _id?: string }
 
 // Additional props to be added for DTOs

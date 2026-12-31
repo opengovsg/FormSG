@@ -112,6 +112,14 @@ export const computeAttachmentAnswerValue = (
   answer: filename ?? '',
 })
 
+/**
+ * The filenames in answer order. Like a checkbox, a multi-file answer has
+ * only `answerArray`, so no field carries both keys.
+ */
+export const computeMultiAttachmentAnswerValue = (
+  names: string[],
+): StringArrayAnswerValueOutput => ({ answerArray: names })
+
 export const computeSectionAnswerValue = (): SectionAnswerValueOutput => ({
   answer: '',
   isHeader: true,

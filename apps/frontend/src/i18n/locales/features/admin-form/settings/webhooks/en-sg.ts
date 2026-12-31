@@ -1,5 +1,11 @@
 export const enSG = {
   title: 'Webhooks',
+  integrationsTitle: 'Integrations',
+  otherTools: 'Connect to other tools',
+  emailJson: {
+    label: 'Enable JSON',
+    description: 'Add responses in JSON to the bottom of the email body.',
+  },
   legacy: {
     label: 'Use legacy webhooks',
     description:
@@ -14,9 +20,10 @@ export const enSG = {
     'Forms with two or more steps only support Plumber webhooks, which must be connected through [Plumber]({plumberUrl}). Reduce your workflow to one step to enter a webhook URL here.',
   remove: 'Remove webhook',
   input: {
-    label: 'Endpoint URL',
+    label: 'Webhooks endpoint URL',
     description:
       "FormSG will POST the entire encrypted response to this endpoint. With your secret key, that system can decrypt and store every response, so ensure it supports the data's classification and sensitivity. [Learn more]({url})",
+    invalidUrl: 'Please enter a valid URL (starting with https://)',
   },
   retry: {
     label: 'Enable retries',
@@ -29,9 +36,5 @@ export const enSG = {
       label: 'Try again',
       loadingText: 'Trying again…',
     },
-  },
-  plumberConnected: {
-    title: 'This form is connected to Plumber',
-    body: 'A Plumber webhook is set for this form, so response data is sent to Plumber. Manage the connection in <plumberLink>Plumber</plumberLink>.',
   },
 }

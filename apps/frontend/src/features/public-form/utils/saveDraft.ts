@@ -21,6 +21,35 @@ import { isFieldEnabledByMrfWorkflow } from '~features/form/utils/augmentFieldWi
 
 import { DraftSubmission } from '../PublicFormContext'
 
+import {
+  getKeptAttachmentFileId,
+  isFileArray,
+  type PreviousMultiAttachments,
+} from './attachmentUploads'
+
+type PreviousAttachments = {
+  submissionPublicKey: string
+  files: PreviousMultiAttachments
+}
+
+const getRetainedAttachments = (
+  responses: FormFieldValues,
+  previous?: PreviousAttachments,
+) => {
+  if (!previous) return
+  const fileIds: Record<string, (string | null)[]> = {}
+  for (const [id, originals] of Object.entries(previous.files)) {
+    const files = responses[id]
+    if (!isFileArray(files)) continue
+    const keptIds = files.map(
+      (file) => getKeptAttachmentFileId(originals, file) ?? null,
+    )
+    if (keptIds.some((keptId) => keptId !== null)) fileIds[id] = keptIds
+  }
+  if (!isEmpty(fileIds))
+    return { submissionPublicKey: previous.submissionPublicKey, fileIds }
+}
+
 const getFormFieldIdsToChecksumMap = (formFields: FormFieldDto[]) => {
   return formFields.reduce(
     (acc, field) => {
@@ -32,6 +61,7 @@ const getFormFieldIdsToChecksumMap = (formFields: FormFieldDto[]) => {
 }
 
 export const getDraftToSave = ({
+  previousAttachments,
   previousRestoredDraftResponses,
   currentFormFieldValues: formFieldValues,
   dirtyFieldIds,
@@ -39,6 +69,7 @@ export const getDraftToSave = ({
   currentStepNumberWorkflowStep,
   formFields,
 }: {
+  previousAttachments?: PreviousAttachments
   previousRestoredDraftResponses?: FormFieldValues | null
   currentFormFieldValues: FormFieldValues
   dirtyFieldIds: string[]
@@ -119,7 +150,12 @@ export const getDraftToSave = ({
     Object.keys(updatedDraftResponsesWithoutVerifiableFieldSignatures),
   )
 
+  const retainedAttachments = getRetainedAttachments(
+    updatedDraftResponsesWithoutVerifiableFieldSignatures,
+    previousAttachments,
+  )
   return {
+    ...(retainedAttachments && { retainedAttachments }),
     lastUpdated: Date.now(),
     draftResponses: updatedDraftResponsesWithoutVerifiableFieldSignatures,
     fieldDefinitionsChecksum,
@@ -127,13 +163,15 @@ export const getDraftToSave = ({
 }
 
 export const getRestoreDraftFormValues = ({
+  previousAttachments,
   currentFormFields,
   savedDraftSubmission,
 }: {
   currentFormFields: FormFieldDto[]
+  previousAttachments?: PreviousAttachments
   savedDraftSubmission?: Pick<
     DraftSubmission,
-    'draftResponses' | 'fieldDefinitionsChecksum'
+    'draftResponses' | 'fieldDefinitionsChecksum' | 'retainedAttachments'
   >
 }): {
   draftResponsesToRestore: FormFieldValues
@@ -163,6 +201,26 @@ export const getRestoreDraftFormValues = ({
     draftResponses,
     unchangedFieldIds,
   ) as FormFieldValues
+
+  const retained = savedDraftSubmission?.retainedAttachments
+  if (
+    previousAttachments &&
+    retained?.submissionPublicKey === previousAttachments.submissionPublicKey
+  ) {
+    for (const [id, keptIds] of Object.entries(retained.fileIds)) {
+      const files = formFieldsToRestore[id]
+      if (!isFileArray(files)) continue
+      formFieldsToRestore[id] = files.map((file, i) => {
+        const keptId = keptIds[i]
+        if (keptId == null) return file
+        const originals = previousAttachments.files[id]
+        const original = originals?.find(
+          (previous) => getKeptAttachmentFileId(originals, previous) === keptId,
+        )
+        return original?.name === file.name ? original : file
+      })
+    }
+  }
 
   const changedFieldIds = difference(
     Object.keys(draftResponses ?? {}),

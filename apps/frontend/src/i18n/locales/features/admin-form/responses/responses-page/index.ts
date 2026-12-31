@@ -19,35 +19,49 @@ export interface ResponsesResponsesPage {
         }
         confirmationScreen: {
           downloadTitle: string
-          csvTitle: string
-          csvAppliesTableView: string
-          responsesText: string
-          pdfsText: string
-          attachmentsText: string
-          andText: string
+          filtersApplyToDownload: string
+          csvDescription: string
           attachmentsDescription: string
           pdfsDescription: string
+          downloadVersionLabel: string
+          zipDescription: string
+          zipWithoutFoldersDescription: string
+          howFilesAreSaved: string
           numberOfResponses: string
-          estimatedTime: string
-          estimatedTimeReference: string
-          filterResponsesCountHelperText: string
-          intensiveOperationWarning: {
-            title: string
-            doNotUseIE: string
-            ensureStrongNetworkConnectivity: string
-            ensureEnoughDiskSpace: string
-          }
+          intensiveOperationWarning: string
           noResponsesInSelectedDateRange: string
           startDownload: string
+          folderNameLabel: string
+          folderNameDescription: string
+          folderNamePlaceholder: string
+          fileNamePreview: {
+            formTitle: string
+            formId: string
+            responseId: string
+            questionNumber: string
+            fileName: string
+          }
+          pdfNameLabel: string
         }
         modal: {
           progressMessage: string
+          zipProgressMessage: string
         }
       }
       progressModal: {
         completeScreen: {
           downloadComplete: string
+          allFilesDownloaded: string
           backToResponses: string
+          allResponsesSomeFilesFailed: string
+          someResponsesSomeFilesFailed: string
+          someResponsesDownloaded: string
+          someResponsesAndAttachmentsDownloaded: string
+          someResponsesFailed: string
+          someResponsesAndAttachmentsFailed: string
+          failedFilesTitle: string
+          failedFileItem: string
+          otherFailedFiles: string
         }
         content: {
           title: string
@@ -59,6 +73,12 @@ export interface ResponsesResponsesPage {
         sendReminderButton: {
           sendReminder: string
           reminderSent: string
+        }
+        rowActions: {
+          heading: string
+          menuButton: string
+          view: string
+          retry: string
         }
       }
       submissionSearchbarPlaceholder: string
@@ -95,6 +115,7 @@ export interface ResponsesResponsesPage {
         responseNumber: string
         ascending: string
         descending: string
+        sortUnavailable: string
       }
       toolbar: {
         filter: string
@@ -104,6 +125,8 @@ export interface ResponsesResponsesPage {
       }
       downloadButton: {
         label: string
+        startDownload: string
+        next: string
         navigateAwayPrompt: {
           title: string
           description: string
@@ -111,18 +134,26 @@ export interface ResponsesResponsesPage {
         }
         progressModalContent: string
         menuItem: {
+          all: string
           csv: string
           attachments: string
           pdfs: string
         }
+        toast: {
+          storageFull: string
+          startFailed: string
+          noResponses: string
+          partialSuccess: string
+          success: string
+          canceled: string
+        }
       }
       unlockedResponses: {
-        resultsFound: string
-        responsesToDate: string
         noMatchingResponses: string
         recentOnly: string
         recentOnlyWithView: string
         showMore: string
+        scanCapped: string
       }
     }
     storageResponsesTab: {

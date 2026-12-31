@@ -73,9 +73,11 @@ export const createMultipartReceiver = (
  * Parses the incoming submission stream into responses together with
  * attachment content for attachment fields.
  * @param busboy Busboy receiver object
+ * @param responseMode Response mode of the receiving route
  */
 export const configureMultipartReceiver = (
   busboy: Busboy.Busboy,
+  responseMode: FormResponseMode,
 ): ResultAsync<
   ParsedMultipartForm<FieldResponse[] | FieldResponsesV4>,
   MultipartError
@@ -166,7 +168,9 @@ export const configureMultipartReceiver = (
           // throw here. This handler runs outside the promise executor, so an
           // uncaught throw would crash the process instead of rejecting.
           try {
-            adaptMrfV3BodyToV4(body)
+            if (responseMode === FormResponseMode.Multirespondent) {
+              adaptMrfV3BodyToV4(body)
+            }
             handleDuplicatesInAttachments(attachments)
             const addAttachmentsResult = addAttachmentToResponses(
               body,

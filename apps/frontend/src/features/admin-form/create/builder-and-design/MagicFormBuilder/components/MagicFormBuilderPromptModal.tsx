@@ -47,29 +47,6 @@ import Attachment from '~components/Field/Attachment'
 
 import { pdfBinaryToImageDataUrls } from '../utils'
 
-const TEXT_PROMPT_IDEAS = [
-  {
-    label: 'Employee satisfaction',
-    prompt:
-      'employee feedback on workplace satisfaction, including fields on overall job satisfaction, suggestions for improvement and comments on company culture.',
-  },
-  {
-    label: 'Event registration',
-    prompt:
-      'registrations for an event, including sections for personal details, event details and acknowledgement to terms and conditions.',
-  },
-  {
-    label: 'Grant applications',
-    prompt:
-      'applications for government grants from business entities, incorporating sections for project details, budget breakdown and applicant qualifications.',
-  },
-  {
-    label: 'Feedback collection',
-    prompt:
-      'feedback including rating scales for service quality satisfaction, justification for rating, specific feedback on what is good and what is bad and potential suggestions for improvement.',
-  },
-]
-
 const PromptSelectorBar = ({
   promptIdeas,
   onClick,
@@ -80,9 +57,12 @@ const PromptSelectorBar = ({
   }[]
   onClick: (prompt: string) => void
 }) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.modals.magicFormBuilder',
+  })
   return (
     <Flex direction="column">
-      <Text textStyle="subhead-1">Need inspiration? Try one of these:</Text>
+      <Text textStyle="subhead-1">{t('promptModal.inspiration')}</Text>
       <HStack
         display="flex"
         justifyContent="space-between"
@@ -116,9 +96,6 @@ const PromptSelectorBar = ({
   )
 }
 
-const GENERATE_FORM_PLACEHOLDER =
-  'Describe your form, including fields and sections to create'
-
 export interface TextPromptInputs {
   prompt: string
 }
@@ -143,12 +120,12 @@ const TextPromptModalBodyContent = ({
     <>
       <FormControl isInvalid={!!errors.prompt?.message}>
         <FormLabel textStyle="subhead-1">
-          I want to create a form that collects...
+          {t('promptModal.textLabel')}
         </FormLabel>
         <Textarea
           minH="9rem"
           borderRadius="4px"
-          placeholder={GENERATE_FORM_PLACEHOLDER}
+          placeholder={t('promptModal.textPlaceholder')}
           {...register('prompt', {
             required: t('promptRequiredError'),
             maxLength: {
@@ -169,7 +146,24 @@ const TextPromptModalBodyContent = ({
       </FormControl>
       <Box mt="1rem">
         <PromptSelectorBar
-          promptIdeas={TEXT_PROMPT_IDEAS}
+          promptIdeas={[
+            {
+              label: t('promptModal.textIdeas.employeeSatisfaction.label'),
+              prompt: t('promptModal.textIdeas.employeeSatisfaction.prompt'),
+            },
+            {
+              label: t('promptModal.textIdeas.eventRegistration.label'),
+              prompt: t('promptModal.textIdeas.eventRegistration.prompt'),
+            },
+            {
+              label: t('promptModal.textIdeas.grantApplications.label'),
+              prompt: t('promptModal.textIdeas.grantApplications.prompt'),
+            },
+            {
+              label: t('promptModal.textIdeas.feedbackCollection.label'),
+              prompt: t('promptModal.textIdeas.feedbackCollection.prompt'),
+            },
+          ]}
           onClick={(prompt) => {
             setValue('prompt', prompt, { shouldValidate: true })
           }}
@@ -196,16 +190,17 @@ const VisionPromptModalBodyContent = ({
   setError: UseFormSetError<VisionPromptInputs>
   isVisionPromptSubmitLoading: boolean
 }) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.modals.magicFormBuilder',
+  })
   return (
     <>
       <FormControl isInvalid={!!errors.attachment?.message}>
-        <FormLabel textStyle="subhead-1">
-          Create a form based on this pdf
-        </FormLabel>
+        <FormLabel textStyle="subhead-1">{t('promptModal.pdfLabel')}</FormLabel>
         <Controller
           name="attachment"
           control={control}
-          rules={{ required: 'Please upload a pdf file' }}
+          rules={{ required: t('promptModal.pdfRequired') }}
           render={({ field: { onChange, ...rest } }) => (
             <Attachment
               {...rest}
@@ -215,7 +210,9 @@ const VisionPromptModalBodyContent = ({
               }}
               accept=".pdf"
               showFileSize
-              fileConstraintsText={`Files should not be more than ${MFB_VISION_MAX_IMAGES_COUNT} pages long.`}
+              fileConstraintsText={t('promptModal.fileConstraintsText', {
+                maxPages: MFB_VISION_MAX_IMAGES_COUNT,
+              })}
               showRemove
               isRemoveDisabled={isVisionPromptSubmitLoading}
               onError={(message) => setError('attachment', { message })}
@@ -267,10 +264,14 @@ const MagicFormBuilderCreateFormPrompt = ({
     isVisionPromptSubmitLoading ? PROMPT_TYPE.VISION : PROMPT_TYPE.TEXT,
   )
 
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.adminForm.modals.magicFormBuilder',
+  })
+
   return (
     <>
       <ModalHeader display="flex" alignItems="center">
-        <Text textStyle="h2">Create fields with AI</Text>
+        <Text textStyle="h2">{t('promptModal.header')}</Text>
       </ModalHeader>
       <ModalBody>
         <Tabs isFitted index={selectedTab} onChange={setSelectedTab}>
@@ -279,13 +280,13 @@ const MagicFormBuilderCreateFormPrompt = ({
               isDisabled={isVisionPromptSubmitLoading}
               value={PROMPT_TYPE.TEXT}
             >
-              Text
+              {t('promptModal.tabText')}
             </Tab>
             <Tab
               isDisabled={isTextPromptSubmitLoading}
               value={PROMPT_TYPE.VISION}
             >
-              Pdf
+              {t('promptModal.tabPdf')}
             </Tab>
           </TabList>
           <TabPanels>
@@ -326,7 +327,9 @@ const MagicFormBuilderCreateFormPrompt = ({
                     if (imageDataUrls.length > MFB_VISION_MAX_IMAGES_COUNT) {
                       setVisionError('attachment', {
                         type: 'manual',
-                        message: `Your pdf file must have less than or equal ${MFB_VISION_MAX_IMAGES_COUNT} pages.`,
+                        message: t('promptModal.pdfTooManyPages', {
+                          maxPages: MFB_VISION_MAX_IMAGES_COUNT,
+                        }),
                       })
                       return
                     }
@@ -335,7 +338,7 @@ const MagicFormBuilderCreateFormPrompt = ({
                   } catch (error) {
                     setVisionError('attachment', {
                       type: 'manual',
-                      message: 'Failed to convert PDF file to images.',
+                      message: t('promptModal.pdfConversionFailed'),
                     })
                   }
                 })
@@ -347,8 +350,8 @@ const MagicFormBuilderCreateFormPrompt = ({
             isTextPromptSubmitLoading || isVisionPromptSubmitLoading
           }
           handleBack={onCancel}
-          nextButtonLabel="Create fields"
-          backButtonLabel="Cancel"
+          nextButtonLabel={t('promptModal.createButton')}
+          backButtonLabel={t('promptModal.cancelButton')}
         />
       </ModalFooter>
     </>

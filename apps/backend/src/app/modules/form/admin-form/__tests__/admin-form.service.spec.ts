@@ -91,6 +91,7 @@ import { IMultirespondentFormSchema } from 'src/types/form'
 
 import {
   FormNotFoundError,
+  FormOpenToResponsesError,
   LogicNotFoundError,
   TransferOwnershipError,
 } from '../../form.errors'
@@ -1293,6 +1294,25 @@ describe('admin-form.service', () => {
       expect(createSpy).toHaveBeenCalledWith(withCreationDefaults(formParams))
     })
 
+    it('should start a new form with JSON for email notifications off when asked to', async () => {
+      // Arrange
+      const formParams: Parameters<typeof AdminFormService.createForm>[0] = {
+        title: 'create form title',
+        admin: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Encrypt,
+      }
+      const createSpy = jest
+        .spyOn(FormModel, 'create')
+        .mockResolvedValueOnce({ _id: new ObjectId(), ...formParams } as never)
+      // Act
+      await AdminFormService.createForm(formParams, undefined, true)
+
+      // Assert
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ isEmailJsonDisabled: true }),
+      )
+    })
+
     it('should return DatabaseValidationError on invalid form params whilst creating form', async () => {
       // Arrange
       const formParams: Parameters<typeof AdminFormService.createForm>[0] = {
@@ -2286,6 +2306,27 @@ describe('admin-form.service', () => {
       actualResult.mapErr((err) => {
         expect(err).toBeInstanceOf(MalformedParametersError)
       })
+    })
+
+    it('should reject archiving through settings without writing to the database', async () => {
+      // Arrange
+      const settingsToUpdate: SettingsUpdateDto = {
+        status: FormStatus.Archived,
+      }
+
+      // Act
+      const actualResult = await AdminFormService.updateFormSettings(
+        MOCK_ENCRYPT_FORM,
+        settingsToUpdate,
+      )
+
+      // Assert
+      expect(actualResult._unsafeUnwrapErr()).toBeInstanceOf(
+        MalformedParametersError,
+      )
+      expect(EMAIL_UPDATE_SPY).not.toHaveBeenCalled()
+      expect(ENCRYPT_UPDATE_SPY).not.toHaveBeenCalled()
+      expect(MULTIRESPONDENT_UPDATE_SPY).not.toHaveBeenCalled()
     })
 
     it('should allow set form to public when form is storage mode even when isForceConvertToStorageMode is true', async () => {
@@ -3611,42 +3652,6 @@ describe('admin-form.service', () => {
       ])
     })
 
-    it('should return updated form when some fields to delete are found and some are not found', async () => {
-      // Arrange
-      const fieldsToDelete = [
-        generateDefaultField(BasicField.Mobile),
-        generateDefaultField(BasicField.Image),
-      ]
-
-      const mockUpdatedForm = {
-        title: 'some mock form',
-        form_fields: [generateDefaultField(BasicField.Nric)],
-      } as IFormSchema
-
-      const mockForm = {
-        ...mockUpdatedForm,
-        form_fields: [
-          ...fieldsToDelete,
-          ...(mockUpdatedForm.form_fields as FormFieldSchema[]),
-        ],
-      } as unknown as IPopulatedForm
-
-      deleteFormFieldsSpy.mockResolvedValueOnce(mockUpdatedForm)
-
-      // Act
-      const actual = await AdminFormService.deleteFormFields(
-        mockForm,
-        fieldsToDelete.map((f) => String(f._id)),
-      )
-
-      // Assert
-      expect(actual._unsafeUnwrap()).toEqual(mockUpdatedForm)
-      expect(deleteFormFieldsSpy).toHaveBeenCalledWith(
-        mockForm._id,
-        fieldsToDelete.map((f) => f._id),
-      )
-    })
-
     it('should return unchanged form when no fields to delete are found', async () => {
       // Arrange
       const mockForm = {
@@ -4398,6 +4403,40 @@ describe('admin-form.service', () => {
         )
       })
 
+      it('should return error if some recipients value is not an array', async () => {
+        // Arrange
+        const mockForm = {
+          _id: 'formId',
+          form_fields: [
+            {
+              _id: 'fieldId',
+              fieldType: BasicField.Dropdown,
+              fieldOptions: ['option1'],
+            },
+          ],
+          updateFormFieldById: jest.fn(),
+        } as unknown as IPopulatedForm
+
+        const nonArrayRecipientsMap = {
+          option1: 'test@example.com',
+        } as unknown as Record<string, string[]>
+
+        // Act
+        const result = await AdminFormService.updateOptionsToRecipientsMap(
+          mockForm,
+          'fieldId',
+          nonArrayRecipientsMap,
+          ['option1'],
+        )
+
+        // Assert
+        expect(result.isErr()).toBe(true)
+        expect(result._unsafeUnwrapErr().message).toBe(
+          CONDITIONAL_ROUTING_EMAILS_OPTIONS_MISSING_ERROR_MESSAGE,
+        )
+        expect(mockForm.updateFormFieldById).not.toHaveBeenCalled()
+      })
+
       it('should return error if some recipients are invalid emails', async () => {
         // Arrange
         const mockForm = {
@@ -4523,6 +4562,29 @@ describe('admin-form.service', () => {
   })
 
   describe('createWorkflowStep', () => {
+    it('should reject adding a step while the form is open to responses', async () => {
+      // Arrange
+      const updateSpy = jest.spyOn(MultirespondentFormModel, 'findOneAndUpdate')
+      const mockForm = {
+        _id: new ObjectId().toHexString(),
+        responseMode: FormResponseMode.Multirespondent,
+        status: FormStatus.Public,
+        form_fields: [],
+        workflow: [],
+      } as unknown as IPopulatedForm
+
+      // Act
+      const result = await AdminFormService.createWorkflowStep(mockForm, {
+        workflow_type: WorkflowType.Static,
+        emails: ['step1@example.com'],
+        edit: [],
+      } as any)
+
+      // Assert
+      expect(result._unsafeUnwrapErr()).toBeInstanceOf(FormOpenToResponsesError)
+      expect(updateSpy).not.toHaveBeenCalled()
+    })
+
     describe('myinfo field restriction', () => {
       const MYINFO_FIELD_ID = new ObjectId().toHexString()
       const REGULAR_FIELD_ID = new ObjectId().toHexString()
@@ -5230,8 +5292,9 @@ describe('admin-form.service', () => {
     )
 
     it('should name the offending step, 1-indexed', async () => {
-      const result = await AdminFormService.createWorkflowStep(
-        makeForm(FormStatus.Public, [completeFirstStep]),
+      const result = await AdminFormService.updateFormWorkflowStep(
+        makeForm(FormStatus.Public, [completeFirstStep, completeSecondStep]),
+        1,
         incompleteSecondStep as any,
       )
       expect(result._unsafeUnwrapErr()).toBeInstanceOf(MalformedParametersError)

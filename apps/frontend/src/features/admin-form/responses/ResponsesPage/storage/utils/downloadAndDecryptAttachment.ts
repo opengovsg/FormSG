@@ -2,13 +2,29 @@ import { datadogLogs } from '@datadog/browser-logs'
 import { decode as decodeBase64 } from '@stablelib/base64'
 import JSZip from 'jszip'
 
-import { AttachmentsDownloadMap, DecryptionCtx } from '../types'
+import { sanitizeFilename } from 'formsg-shared/utils/filename'
 
-export const downloadAndDecryptAttachment = async (
-  ctx: DecryptionCtx,
+import { waitForMs } from '~utils/waitForMs'
+
+import {
+  AttachmentsDownloadMap,
+  DecryptedAttachmentFile,
+  DecryptionCtx,
+  FailedAttachmentFile,
+} from '../types'
+
+import { getAttachmentFileName } from './downloadFileNames'
+
+type EncryptedFile = Parameters<
+  DecryptionCtx['formsgSdk']['crypto']['decryptFile']
+>[1]
+
+export const ATTACHMENT_RETRY_DELAYS_MS = [1000, 2000, 4000]
+
+const downloadEncryptedAttachment = async (
   url: string,
-  secretKey: string,
-) => {
+  attempt?: number,
+): Promise<EncryptedFile> => {
   const response = await fetch(url)
   if (!response.ok) {
     datadogLogs.logger.error('Attachment download failed on client', {
@@ -18,6 +34,7 @@ export const downloadAndDecryptAttachment = async (
         text: await response.text(),
         pathname: window.location.pathname,
         version: import.meta.env.VITE_APP_VERSION,
+        ...(attempt === undefined ? {} : { attempt }),
       },
     })
     throw new Error(
@@ -26,46 +43,120 @@ export const downloadAndDecryptAttachment = async (
   }
   const data = await response.json()
   data.encryptedFile.binary = decodeBase64(data.encryptedFile.binary)
+  return data.encryptedFile
+}
+
+const decryptAttachment = async (
+  ctx: DecryptionCtx,
+  encryptedFile: EncryptedFile,
+  secretKey: string,
+) =>
   // RATIONALE: For casting to Uint8Array<ArrayBuffer>, after TS update, Uint8Array can be SharedArrayBuffer, which is not compatible with Blob.
   // Hence, until we update the SDK return type, we cast to Uint8Array<ArrayBuffer> to ensure compatibility.
-  return (await ctx.formsgSdk.crypto.decryptFile(
+  (await ctx.formsgSdk.crypto.decryptFile(
     secretKey,
-    data.encryptedFile,
-  )) as Uint8Array<ArrayBuffer>
+    encryptedFile,
+  )) as Uint8Array<ArrayBuffer> | null
+
+export const downloadAndDecryptAttachment = async (
+  ctx: DecryptionCtx,
+  url: string,
+  secretKey: string,
+) => decryptAttachment(ctx, await downloadEncryptedAttachment(url), secretKey)
+
+const toNamedAttachments = (attachmentDownloadUrls: AttachmentsDownloadMap) =>
+  Array.from(attachmentDownloadUrls).flatMap(([questionNum, entry]) => {
+    const files = 'files' in entry ? entry.files : [entry]
+    return files.map(({ url, filename }) => ({
+      url,
+      filename: sanitizeFilename(getAttachmentFileName(questionNum, filename)),
+    }))
+  })
+
+const downloadAndDecryptAttachments = async (
+  ctx: DecryptionCtx,
+  attachmentDownloadUrls: AttachmentsDownloadMap,
+  secretKey: string,
+): Promise<DecryptedAttachmentFile[]> => {
+  const files = toNamedAttachments(attachmentDownloadUrls)
+  const decryptedFiles = await Promise.all(
+    files.map(async ({ url, filename }) => ({
+      filename,
+      content: await downloadAndDecryptAttachment(ctx, url, secretKey),
+    })),
+  )
+  return decryptedFiles.flatMap(({ filename, content }) =>
+    content ? [{ filename, content }] : [],
+  )
+}
+
+export const downloadAndDecryptAttachmentFiles = async (
+  ctx: DecryptionCtx,
+  attachmentDownloadUrls: AttachmentsDownloadMap,
+  secretKey: string,
+  retryDelaysMs = ATTACHMENT_RETRY_DELAYS_MS,
+): Promise<{
+  files: DecryptedAttachmentFile[]
+  failed: FailedAttachmentFile[]
+}> => {
+  const downloadWithRetries = async (url: string) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await downloadEncryptedAttachment(url, attempt)
+      } catch (error) {
+        if (attempt >= retryDelaysMs.length) throw error
+        await waitForMs(retryDelaysMs[attempt])
+      }
+    }
+  }
+  const results = await Promise.all(
+    toNamedAttachments(attachmentDownloadUrls).map(
+      async ({
+        url,
+        filename,
+      }): Promise<DecryptedAttachmentFile | FailedAttachmentFile> => {
+        let encryptedFile: EncryptedFile
+        try {
+          encryptedFile = await downloadWithRetries(url)
+        } catch {
+          return { filename, reason: 'download' }
+        }
+        const content = await decryptAttachment(
+          ctx,
+          encryptedFile,
+          secretKey,
+        ).catch(() => null)
+        return content ? { filename, content } : { filename, reason: 'decrypt' }
+      },
+    ),
+  )
+  return {
+    files: results.filter(
+      (result): result is DecryptedAttachmentFile => 'content' in result,
+    ),
+    failed: results.filter(
+      (result): result is FailedAttachmentFile => 'reason' in result,
+    ),
+  }
 }
 
 export const downloadAndDecryptAttachmentsAsZip = async (
   ctx: DecryptionCtx,
   attachmentDownloadUrls: AttachmentsDownloadMap,
   secretKey: string,
-  extraAttachments?: {
-    filename: string
-    blob: Blob
-  }[],
 ) => {
   const zip = new JSZip()
-  const downloadPromises = []
-  for (const [questionNum, metadata] of attachmentDownloadUrls) {
-    downloadPromises.push(
-      downloadAndDecryptAttachment(ctx, metadata.url, secretKey).then(
-        (bytesArray) => {
-          if (bytesArray) {
-            zip.file(
-              'Question ' + questionNum + ' - ' + metadata.filename,
-              bytesArray,
-            )
-          }
-        },
-      ),
-    )
+  const files = await downloadAndDecryptAttachments(
+    ctx,
+    attachmentDownloadUrls,
+    secretKey,
+  )
+  for (const { filename, content } of files) {
+    zip.file(filename, content)
   }
 
-  if (extraAttachments?.length) {
-    for (const attachment of extraAttachments) {
-      zip.file(attachment.filename, attachment.blob)
-    }
+  return {
+    blob: await zip.generateAsync({ type: 'blob' }),
+    fileCount: files.length,
   }
-
-  await Promise.all(downloadPromises)
-  return await zip.generateAsync({ type: 'blob' })
 }

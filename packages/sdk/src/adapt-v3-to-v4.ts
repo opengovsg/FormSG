@@ -3,7 +3,7 @@ import {
   ADDRESS_SUBFIELD_KEYS,
   GENERIC_STRING_FIELD_TYPES,
 } from './constants-v4'
-import { FieldType, FormFieldsV3 } from './types'
+import { AttachmentAnswerV3, FieldType, FormFieldsV3 } from './types'
 import {
   AdaptV3ToV4Options,
   AddressAnswerV4,
@@ -64,11 +64,10 @@ const convertCheckboxAnswer = (answer: {
   }
 }
 
-const convertAttachmentAnswer = (answer: {
-  hasBeenScanned: boolean
-  answer: string
-  md5Hash?: string
-}): AttachmentAnswerV4 => {
+const convertAttachmentAnswer = (
+  answer: AttachmentAnswerV3
+): AttachmentAnswerV4 => {
+  if (!('hasBeenScanned' in answer)) return answer.answer
   return {
     value: answer.answer,
     hasBeenScanned: answer.hasBeenScanned,
@@ -76,9 +75,55 @@ const convertAttachmentAnswer = (answer: {
   }
 }
 
+/**
+ * Upper bounds on how much work one adaptV3ToV4 call can cause.
+ *
+ * V3 answers are loosely typed JSON, so the converters below check the
+ * shape instead of trusting `length`. The per-answer limits sit far above
+ * anything the form UI can produce — table rows are added one click at a
+ * time and a children field holds one child with at most eight MyInfo
+ * attributes — and the whole-call budget bounds the total output across
+ * every answer in the body.
+ */
+export const MAX_V3_FIELDS = 1_000
+export const MAX_V3_TABLE_ROWS = 10_000
+export const MAX_V3_CHILDREN_CELLS = 10_000
+export const MAX_V3_CHILD_FIELDS = 8
+export const MAX_V3_TOTAL_CELLS = 50_000
+
+type ConversionBudget = { cells: number }
+
+const consumeBudget = (budget: ConversionBudget, cells: number): void => {
+  budget.cells += cells
+  if (budget.cells > MAX_V3_TOTAL_CELLS) {
+    throw new Error(
+      `Invalid responses: ${budget.cells} table rows and children cells exceeds ${MAX_V3_TOTAL_CELLS}`
+    )
+  }
+}
+
+const isStringRecord = (value: unknown): value is Record<string, string> =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((cell) => typeof cell === 'string')
+
 const convertTableAnswer = (
-  answer: Record<string, string>[]
+  answer: Record<string, string>[],
+  budget: ConversionBudget
 ): TableAnswerV4 => {
+  if (!Array.isArray(answer)) {
+    throw new Error('Invalid table answer: expected an array of rows')
+  }
+  if (answer.length > MAX_V3_TABLE_ROWS) {
+    throw new Error(
+      `Invalid table answer: ${answer.length} rows exceeds ${MAX_V3_TABLE_ROWS}`
+    )
+  }
+  if (!answer.every(isStringRecord)) {
+    throw new Error('Invalid table answer: expected rows of string values')
+  }
+  consumeBudget(budget, answer.length)
   const result: TableAnswerV4 = {}
   for (let i = 0; i < answer.length; i++) {
     const rowId = generateUUID()
@@ -87,10 +132,43 @@ const convertTableAnswer = (
   return result
 }
 
-const convertChildrenAnswer = (answer: {
-  child: string[][]
-  childFields: string[]
-}): ChildrenAnswerV4 => {
+const convertChildrenAnswer = (
+  answer: {
+    child: string[][]
+    childFields: string[]
+  },
+  budget: ConversionBudget
+): ChildrenAnswerV4 => {
+  if (
+    !Array.isArray(answer?.child) ||
+    !Array.isArray(answer.childFields) ||
+    !answer.child.every(Array.isArray)
+  ) {
+    throw new Error(
+      'Invalid children answer: expected child and childFields arrays'
+    )
+  }
+  if (
+    answer.childFields.length > MAX_V3_CHILD_FIELDS ||
+    !answer.childFields.every((attr) => typeof attr === 'string')
+  ) {
+    throw new Error(
+      `Invalid children answer: expected at most ${MAX_V3_CHILD_FIELDS} childFields strings`
+    )
+  }
+  if (answer.child.some((row) => row.length > answer.childFields.length)) {
+    throw new Error(
+      'Invalid children answer: a child has more values than childFields'
+    )
+  }
+  // Output size is child.length × childFields.length, so cap the product.
+  const cells = answer.child.length * answer.childFields.length
+  if (cells > MAX_V3_CHILDREN_CELLS) {
+    throw new Error(
+      `Invalid children answer: ${cells} cells exceeds ${MAX_V3_CHILDREN_CELLS}`
+    )
+  }
+  consumeBudget(budget, cells)
   const result: ChildrenAnswerV4 = {}
   for (let i = 0; i < answer.child.length; i++) {
     const childKey = `child${i}`
@@ -138,7 +216,11 @@ export const deriveQuestionFromMeta = (meta?: FormFieldMeta): string =>
   meta?.myInfo ? `[Myinfo] ${meta.question ?? ''}` : (meta?.question ?? '')
 
 // since v3 answer types when decrypted in sdk are not well-typed, we do best-effort conversion based on field type
-const convertAnswer = (fieldType: FieldType, answer: any): AnswerV4 => {
+const convertAnswer = (
+  fieldType: FieldType,
+  answer: FormFieldsV3[string]['answer'],
+  budget: ConversionBudget
+): AnswerV4 => {
   if (GENERIC_STRING_FIELD_TYPES.has(fieldType)) {
     return convertStringAnswer(answer as string)
   }
@@ -156,16 +238,15 @@ const convertAnswer = (fieldType: FieldType, answer: any): AnswerV4 => {
     case 'attachment':
       return convertAttachmentAnswer(answer)
     case 'table':
-      return convertTableAnswer(answer)
+      return convertTableAnswer(answer, budget)
     case 'children':
-      return convertChildrenAnswer(answer)
+      return convertChildrenAnswer(answer, budget)
     case 'address':
       return convertAddressAnswer(answer)
     case 'signature':
       return convertSignatureAnswer(answer)
     default:
-      // Safety fallback: coerce to string for any future field types
-      return convertStringAnswer(String(answer))
+      throw new Error(`Invalid field type: ${String(fieldType)}`)
   }
 }
 
@@ -180,14 +261,20 @@ export function adaptV3ToV4(
   v3Responses: FormFieldsV3,
   options: AdaptV3ToV4Options = {}
 ): FieldResponsesV4 {
-  const provenance: ResponseProvenance = options.provenance ?? {
-    submittedAt: new Date().toISOString(),
-  }
+  const provenance: ResponseProvenance = options.provenance ?? {}
   const formFields: Record<string, FormFieldMeta> = options.formFields ?? {}
 
+  const entries = Object.entries(v3Responses)
+  if (entries.length > MAX_V3_FIELDS) {
+    throw new Error(
+      `Invalid responses: ${entries.length} fields exceeds ${MAX_V3_FIELDS}`
+    )
+  }
+
+  const budget: ConversionBudget = { cells: 0 }
   const v4Responses: FieldResponsesV4 = {}
 
-  for (const [fieldId, field] of Object.entries(v3Responses)) {
+  for (const [fieldId, field] of entries) {
     const meta = formFields[fieldId]
     const myInfo = meta?.myInfo
     const question = deriveQuestionFromMeta(meta)
@@ -195,8 +282,12 @@ export function adaptV3ToV4(
     v4Responses[fieldId] = {
       fieldType: field.fieldType,
       question,
-      answer: convertAnswer(field.fieldType, field.answer),
+      answer: convertAnswer(field.fieldType, field.answer, budget),
       provenance,
+      ...(field.fieldType === 'attachment' &&
+        typeof meta?.allowMultiple === 'boolean' && {
+          allowMultiple: meta.allowMultiple,
+        }),
       ...(myInfo && { myInfo }),
       ...(meta?.subFields && { subFields: meta.subFields }),
     }

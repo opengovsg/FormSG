@@ -1,21 +1,22 @@
 import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiStopCircle, BiUndo, BiUser } from 'react-icons/bi'
-import { useParams } from 'react-router-dom'
-import { Flex, useDisclosure } from '@chakra-ui/react'
+import { useParams } from 'react-router'
+import { Flex, MenuDivider, Text, useDisclosure } from '@chakra-ui/react'
 
 import {
-  FormAuthType,
-  SubmissionMrfMetadata,
-  WorkflowStatus,
-} from 'formsg-shared/types'
+  isSendBackBlockedByWebhook,
+  PLUMBER_WEBHOOK_URL_REGEX,
+} from 'formsg-shared/constants'
+import { FormAuthType, SubmissionMrfMetadata } from 'formsg-shared/types'
 
-import Button from '~components/Button'
+import Tooltip from '~components/Tooltip'
 
 import {
   useAdminForm,
   useAdminFormCollaborators,
 } from '~features/admin-form/common/queries'
+import { isWorkflowPending } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
 
 import { ResponseOverview } from '../IndividualResponsePage/ResponseOverview'
@@ -25,16 +26,19 @@ import { getStepRecipients, WorkflowHistory } from './getStopNotifiedEmails'
 import { WORKFLOW_ACTIONS_I18N } from './i18n'
 import {
   useAddAssigneesMutation,
+  useFixStepMutation,
   useSendBackWorkflowMutation,
   useStopWorkflowMutation,
 } from './mutations'
 import { RemindButton } from './RemindButton'
-import { SendBackModal } from './SendBackModal'
+import { SendBackModal, SendBackMode } from './SendBackModal'
 import { StopWorkflowModal } from './StopWorkflowModal'
 import {
   useWorkflowActionsGate,
   useWorkflowActionsSendBackGate,
+  useWorkflowActionsSendBackMisc,
 } from './useWorkflowActionsGate'
+import { WorkflowActionTrigger } from './WorkflowActionTrigger'
 
 interface WorkflowActionsSectionProps {
   overview?: ReactNode
@@ -44,6 +48,8 @@ interface WorkflowActionsSectionProps {
   submissionSecretKey?: string
   stepToken?: string
   isLoading: boolean
+  /** As menu items, greying out what the buttons would leave out. */
+  asMenuItems?: boolean
 }
 
 export const WorkflowActionsSection = ({
@@ -54,11 +60,13 @@ export const WorkflowActionsSection = ({
   submissionSecretKey,
   stepToken,
   isLoading,
+  asMenuItems,
 }: WorkflowActionsSectionProps): JSX.Element | null => {
   const { t } = useTranslation()
   const { formId = '' } = useParams()
   const isWorkflowActionsOn = useWorkflowActionsGate()
   const isSendBackOn = useWorkflowActionsSendBackGate()
+  const { canFixStep, canClearAnswers } = useWorkflowActionsSendBackMisc()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { hasEditAccess } = useAdminFormCollaborators(formId)
   const { data: form } = useAdminForm()
@@ -68,6 +76,7 @@ export const WorkflowActionsSection = ({
   const stopMutation = useStopWorkflowMutation(formId)
   const addAssigneesMutation = useAddAssigneesMutation(formId)
   const sendBackMutation = useSendBackWorkflowMutation(formId)
+  const fixStepMutation = useFixStepMutation(formId)
   const events = history.workflowEvents
   const pendingStepNumber = history.submittedSteps.length + 1
   const pendingStepName =
@@ -85,7 +94,8 @@ export const WorkflowActionsSection = ({
       : ''
   }`
 
-  if (mrf?.stoppedAt || mrf?.workflowStatus !== WorkflowStatus.PENDING) {
+  const isPending = isWorkflowPending(mrf)
+  if (!mrf || (!isPending && !asMenuItems)) {
     return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
   }
 
@@ -94,24 +104,36 @@ export const WorkflowActionsSection = ({
     events,
     stepNumber: pendingStepNumber,
   })
-  const canRemind = isDelightfulDashboard && pendingStepAssignees.length > 0
-  const canActOnWorkflow = isWorkflowActionsOn && hasEditAccess
+  const isFixing = mrf.workflowCurrentStepNumber < history.submittedSteps.length
+  const canRemind =
+    isPending &&
+    isDelightfulDashboard &&
+    !isFixing &&
+    pendingStepAssignees.length > 0
+  const canActOnWorkflow = isPending && isWorkflowActionsOn && hasEditAccess
+  const canReassign = canActOnWorkflow && !isFixing && pendingStepNumber > 1
   const canSendBackToStepOne = form?.authType === FormAuthType.NIL
+  const isPlumberConnected = PLUMBER_WEBHOOK_URL_REGEX.test(
+    form?.webhook?.url ?? '',
+  )
+  const isBlockedByWebhook = isSendBackBlockedByWebhook(form?.webhook?.url)
   const canSendBack =
+    isPending &&
     isSendBackOn &&
     hasEditAccess &&
     pendingStepNumber >= (canSendBackToStepOne ? 2 : 3) &&
     mrf.workflowCurrentStepNumber === history.submittedSteps.length
 
-  if (!canRemind && !canActOnWorkflow && !canSendBack)
+  if (!asMenuItems && !canRemind && !canActOnWorkflow && !canSendBack)
     return overview ? <ResponseOverview>{overview}</ResponseOverview> : null
 
-  const handleAddAssignees = (emails: string[]) => {
+  const handleAddAssignees = (emails: string[], remarks?: string) => {
     if (!submissionSecretKey) return
     addAssigneesMutation.mutate(
       {
         submissionId,
         emails,
+        remarks,
         submissionSecretKey,
         stepToken,
         expectedStepNumber: pendingStepNumber,
@@ -120,39 +142,52 @@ export const WorkflowActionsSection = ({
     )
   }
 
-  const handleSendBack = ({
-    targetStepNumber,
-    remarks,
-    stepOneRecipientEmail,
-  }: {
-    targetStepNumber: number
-    remarks?: string
-    stepOneRecipientEmail?: string
-  }) => {
+  const handleSendBack = (
+    params: {
+      targetStepNumber: number
+      remarks?: string
+      stepOneRecipientEmail?: string
+      clearResponses: boolean
+    },
+    mode: SendBackMode,
+  ) => {
     if (!submissionSecretKey) return
-    sendBackMutation.mutate(
-      {
-        submissionId,
-        targetStepNumber,
-        expectedStepNumber: pendingStepNumber,
-        submissionSecretKey,
-        remarks,
-        stepOneRecipientEmail,
-      },
-      { onSuccess: sendBackModal.onClose },
-    )
+    const variables = {
+      submissionId,
+      expectedStepNumber: pendingStepNumber,
+      submissionSecretKey,
+      ...params,
+    }
+    const options = { onSuccess: sendBackModal.onClose }
+    if (mode === 'fixStep') fixStepMutation.mutate(variables, options)
+    else sendBackMutation.mutate(variables, options)
   }
 
-  const handleStop = (emails: string[]) =>
+  const handleStop = (emails: string[], remarks?: string) =>
     stopMutation.mutate(
-      { submissionId, emails },
+      { submissionId, emails, remarks },
       { onSettled: stopModal.onClose },
     )
 
-  const actions = (
-    <Flex gap="0.5rem" wrap="wrap">
-      {canRemind ? (
+  const sendBackTrigger = (
+    <WorkflowActionTrigger
+      asMenuItem={asMenuItems}
+      icon={<BiUndo fontSize="1.25rem" />}
+      isDisabled={
+        !canSendBack || isLoading || !submissionSecretKey || isBlockedByWebhook
+      }
+      onClick={sendBackModal.onOpen}
+    >
+      {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
+    </WorkflowActionTrigger>
+  )
+
+  const triggers = (
+    <>
+      {asMenuItems || canRemind ? (
         <RemindButton
+          asMenuItem={asMenuItems}
+          isDisabled={!canRemind}
           formId={formId}
           submissionId={submissionId}
           submissionSecretKey={submissionSecretKey}
@@ -160,42 +195,59 @@ export const WorkflowActionsSection = ({
           recipients={pendingStepAssignees}
         />
       ) : null}
-      {canActOnWorkflow ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="secondary"
-          leftIcon={<BiUser fontSize="1.25rem" />}
-          isDisabled={isLoading || !submissionSecretKey}
+      {isFixing && !asMenuItems ? (
+        <Text textStyle="body-2" color="secondary.500" w="100%">
+          {t(`${WORKFLOW_ACTIONS_I18N}.fixingStep`, {
+            stepNumber: mrf.workflowCurrentStepNumber + 1,
+            returnStepNumber: pendingStepNumber,
+          })}
+        </Text>
+      ) : null}
+      {(asMenuItems ? isWorkflowActionsOn : canReassign) ? (
+        <WorkflowActionTrigger
+          asMenuItem={asMenuItems}
+          icon={<BiUser fontSize="1.25rem" />}
+          isDisabled={!canReassign || isLoading || !submissionSecretKey}
           onClick={addAssigneeModal.onOpen}
         >
           {t(`${WORKFLOW_ACTIONS_I18N}.reassignButton`)}
-        </Button>
+        </WorkflowActionTrigger>
       ) : null}
-      {canSendBack ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="secondary"
-          leftIcon={<BiUndo fontSize="1.25rem" />}
-          isDisabled={isLoading || !submissionSecretKey}
-          onClick={sendBackModal.onOpen}
-        >
-          {t(`${WORKFLOW_ACTIONS_I18N}.sendBackButton`)}
-        </Button>
+      {(asMenuItems ? isSendBackOn : canSendBack) ? (
+        // Only where the webhook is why Send back is off. The tooltip's
+        // wrapper adds a Tab stop, so it's left out otherwise.
+        isBlockedByWebhook && canSendBack ? (
+          <Tooltip
+            label={t(`${WORKFLOW_ACTIONS_I18N}.sendBackWebhookUnsupported`)}
+            shouldWrapChildren
+          >
+            {sendBackTrigger}
+          </Tooltip>
+        ) : (
+          sendBackTrigger
+        )
       ) : null}
-      {canActOnWorkflow ? (
-        <Button
-          size="sm"
-          variant="outline"
-          colorScheme="danger"
-          leftIcon={<BiStopCircle fontSize="1.25rem" />}
-          isDisabled={isLoading}
+      {asMenuItems && isWorkflowActionsOn ? (
+        <MenuDivider aria-hidden borderColor="neutral.300" />
+      ) : null}
+      {(asMenuItems ? isWorkflowActionsOn : canActOnWorkflow) ? (
+        <WorkflowActionTrigger
+          asMenuItem={asMenuItems}
+          icon={<BiStopCircle fontSize="1.25rem" />}
+          isDanger
+          isDisabled={!canActOnWorkflow || isLoading}
           onClick={stopModal.onOpen}
         >
           {t(`${WORKFLOW_ACTIONS_I18N}.stopButton`)}
-        </Button>
+        </WorkflowActionTrigger>
       ) : null}
+    </>
+  )
+  const actions = asMenuItems ? (
+    triggers
+  ) : (
+    <Flex gap="0.5rem" wrap="wrap">
+      {triggers}
     </Flex>
   )
 
@@ -215,12 +267,15 @@ export const WorkflowActionsSection = ({
         stepName={pendingStepLabel}
       />
       <SendBackModal
-        isOpen={sendBackModal.isOpen}
+        isOpen={sendBackModal.isOpen && !isBlockedByWebhook}
         onClose={sendBackModal.onClose}
         onConfirm={handleSendBack}
-        isLoading={sendBackMutation.isLoading}
+        isLoading={sendBackMutation.isLoading || fixStepMutation.isLoading}
         history={history}
         canSendBackToStepOne={canSendBackToStepOne}
+        canFixStep={canFixStep}
+        canClearAnswers={canClearAnswers}
+        isPlumberConnected={isPlumberConnected}
       />
       {canActOnWorkflow && (
         <StopWorkflowModal

@@ -112,6 +112,10 @@ const s3 = new S3Client({
 const guarddutyLambda = new Lambda({
   region: basicVars.awsConfig.region,
   credentials: credentialsProvider,
+  requestHandler: {
+    connectionTimeout: 5_000,
+    requestTimeout: 310_000,
+  },
   // For dev mode or where specified, endpoint is set to point to the separate docker container running the lambda function.
   // host.docker.internal is a special DNS name which resolves to the internal IP address used by the host.
   // Reference: https://docs.docker.com/desktop/networking/#i-want-to-connect-from-a-container-to-a-service-on-the-host

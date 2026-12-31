@@ -8,17 +8,29 @@ import MagicFormBuilderProvider from '../../builder-and-design/MagicFormBuilder/
 import { EndPageTab } from '../../end-page/EndPageTab'
 import { CreatePageIntegrationTab } from '../../integration/CreatePageIntegrationTab'
 import { CreatePageLogicTab } from '../../logic/CreatePageLogicTab'
+import { FieldLoginHandoffOnArrival } from '../../workflow/components/FieldLoginHandoffOnArrival'
 import { CreatePageWorkflowTab } from '../../workflow/CreatePageWorkflowTab'
 
 export const CreatePageContent = (): JSX.Element => {
-  const { activeTab } = useCreatePageSidebar()
+  const { activeTab, fieldLoginHandoff, clearFieldLoginHandoff } =
+    useCreatePageSidebar()
   switch (activeTab) {
     case DrawerTabs.Logic:
       return <CreatePageLogicTab />
     case DrawerTabs.EndPage:
       return <EndPageTab />
     case DrawerTabs.Workflow:
-      return <CreatePageWorkflowTab />
+      return (
+        <>
+          <CreatePageWorkflowTab />
+          {fieldLoginHandoff && (
+            <FieldLoginHandoffOnArrival
+              handoff={fieldLoginHandoff}
+              onHandled={clearFieldLoginHandoff}
+            />
+          )}
+        </>
+      )
     case DrawerTabs.Integration:
       return <CreatePageIntegrationTab />
     default:

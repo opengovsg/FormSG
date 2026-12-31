@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { FormControl, Stack } from '@chakra-ui/react'
 import isEmail from 'validator/lib/isEmail'
 
-import { INVALID_EMAIL_ERROR } from '~constants/validation'
 import Button from '~components/Button'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -24,9 +23,11 @@ export const LoginForm = ({ onSubmit }: LoginFormProps): JSX.Element => {
   const { handleSubmit, register, formState, setError } =
     useForm<LoginFormInputs>()
 
-  const validateEmail = useCallback((value: string) => {
-    return isEmail(value.trim()) || INVALID_EMAIL_ERROR
-  }, [])
+  const validateEmail = useCallback(
+    (value: string) =>
+      isEmail(value.trim()) || t('features.login.backendErrors.invalidEmail'),
+    [t],
+  )
 
   const onSubmitForm = async (inputs: LoginFormInputs) => {
     return onSubmit(inputs).catch((e) => {
@@ -49,7 +50,7 @@ export const LoginForm = ({ onSubmit }: LoginFormProps): JSX.Element => {
         <Input
           autoComplete="email"
           autoFocus
-          placeholder="e.g. jane@data.gov.sg"
+          placeholder="e.g. user@agency.gov.sg"
           {...register('email', {
             required: t(
               'features.login.components.LoginForm.emailEmptyErrorMsg',

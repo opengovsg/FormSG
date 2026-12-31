@@ -74,7 +74,7 @@ export const MultiSelectProvider = ({
   onChange,
   onBlur,
   name,
-  filter = defaultFilter,
+  filter,
   nothingFoundLabel = 'No matching results',
   placeholder: placeholderProp,
   clearButtonLabel = 'Clear selection',
@@ -109,8 +109,10 @@ export const MultiSelectProvider = ({
   )
 
   const getFilteredItems = useCallback(
-    (filterValue?: string) =>
-      filterValue ? filter(items, filterValue) : items,
+    (filterValue = '') => {
+      if (filter) return filter(items, filterValue)
+      return filterValue ? defaultFilter(items, filterValue) : items
+    },
     [filter, items],
   )
   const [filteredItems, setFilteredItems] = useState(
@@ -224,8 +226,18 @@ export const MultiSelectProvider = ({
       switch (type) {
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.ItemClick: {
-          const { selectedItem } = changes
-          if (selectedItem) {
+          let { selectedItem } = changes
+          // Enter can beat the list's update after typing, so take the item
+          // from the search text rather than the list on screen.
+          if (
+            type === useCombobox.stateChangeTypes.InputKeyDownEnter &&
+            selectedItem
+          ) {
+            selectedItem = getFilteredItems(state.inputValue)[
+              state.highlightedIndex
+            ]
+          }
+          if (selectedItem && !isItemDisabled(selectedItem)) {
             if (selectedItems.includes(selectedItem)) {
               removeSelectedItem(selectedItem)
             } else {

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import {
   Controller,
   DeepPartial,
@@ -12,8 +12,7 @@ import { extend, pick } from 'lodash'
 
 import { Column, ColumnDto, TableFieldBase } from 'formsg-shared/types/field'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -75,6 +74,9 @@ const transformTableEditFormToField = (
 
 export const EditTable = ({ field }: EditTableProps): JSX.Element => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
   const preSubmitTransform = useCallback(
     ({ columns, ...rest }: EditTableInputs, output: TableFieldBase) => {
       // Columns may have temporary ids due to admins adding new columns when editing the field.
@@ -114,13 +116,12 @@ export const EditTable = ({ field }: EditTableProps): JSX.Element => {
   const { register, getValues, control } = formMethods
   const { errors } = useFormState({ control })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditTableInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditTableInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>
@@ -140,7 +141,7 @@ export const EditTable = ({ field }: EditTableProps): JSX.Element => {
         <Textarea {...register('description')} />
         <FormErrorMessage>{errors?.description?.message}</FormErrorMessage>
       </FormControl>
-      <Stack spacing="2rem">
+      <Stack spacing="1.5rem">
         <FormControl
           isRequired
           isReadOnly={isLoading}
@@ -153,7 +154,7 @@ export const EditTable = ({ field }: EditTableProps): JSX.Element => {
             name="minimumRows"
             control={control}
             rules={{
-              required: REQUIRED_ERROR,
+              required: tFieldValidation('required'),
               min: {
                 value: 1,
                 message: t(

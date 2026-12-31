@@ -30,12 +30,6 @@ describe('CryptoV3', function () {
   const crypto = new CryptoV3({ signingPublicKey: encryptionPublicKey })
   const cryptoV1 = new Crypto({ signingPublicKey: encryptionPublicKey })
 
-  it('should generate a keypair', () => {
-    const keypair = crypto.generate()
-    expect(keypair).toHaveProperty('secretKey')
-    expect(keypair).toHaveProperty('publicKey')
-  })
-
   it('should generate a keypair that is valid', () => {
     const { publicKey, secretKey } = crypto.generate()
     expect(crypto.valid(publicKey, secretKey)).toBe(true)
@@ -380,7 +374,7 @@ describe('CryptoV3', function () {
           fieldType: 'textfield',
           answer: { value: 'A name' },
           question: '',
-          provenance: {},
+          provenance: { submittedAt: '2025-06-01T12:00:00.000Z' },
         },
         [FIELD_ID_2]: {
           fieldType: 'mobile',
@@ -405,7 +399,9 @@ describe('CryptoV3', function () {
       expect(decrypted!.responses[FIELD_ID_1].answer).toEqual({
         value: 'A name',
       })
-      expect(decrypted!.responses[FIELD_ID_1].provenance).toEqual({})
+      expect(decrypted!.responses[FIELD_ID_1].provenance).toEqual(
+        v4Responses[FIELD_ID_1].provenance
+      )
     })
 
     it('should preserve question text already present on V4 responses', () => {
@@ -447,6 +443,28 @@ describe('CryptoV3', function () {
       expect(decrypted!.responses[unknownFieldId].question).toEqual('')
     })
 
+    it('should omit submission time on repeated reads of the same V3 payload', () => {
+      const { publicKey, secretKey } = crypto.generate()
+      const responses = {
+        [FIELD_ID_1]: { fieldType: 'textfield', answer: 'A name' },
+      }
+      const params = {
+        ...crypto.encrypt(responses, publicKey),
+        version: INTERNAL_TEST_VERSION,
+      }
+
+      jest.useFakeTimers()
+      try {
+        for (const time of [1000, 2000]) {
+          jest.setSystemTime(time)
+          const decrypted = crypto.decryptToV4(secretKey, params)
+          expect(decrypted!.responses[FIELD_ID_1].provenance).toStrictEqual({})
+        }
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
     it('should adapt V3 responses to V4 with question text from formFields', () => {
       // Arrange: V3-shaped responses (no provenance)
       const v3Responses = {
@@ -464,8 +482,7 @@ describe('CryptoV3', function () {
         fieldType: 'textfield',
         question: 'What is your name?',
         answer: { value: 'A name' },
-        // adaptV3ToV4 stamps a default provenance when none is provided
-        provenance: { submittedAt: expect.any(String) },
+        provenance: {},
       })
     })
   })

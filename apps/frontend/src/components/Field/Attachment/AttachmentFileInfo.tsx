@@ -16,7 +16,7 @@ export interface AttachmentFileInfoProps {
   isRemoveDisabled?: boolean
   handleRemoveFile: () => void
   handleDownloadFile: () => void
-  handleReplaceFile: () => void
+  handleReplaceFile?: () => void
 }
 
 export const AttachmentFileInfo = ({
@@ -40,7 +40,10 @@ export const AttachmentFileInfo = ({
   return (
     <Flex justify="space-between" bg="primary.100" py="0.875rem" px="1rem">
       <VisuallyHidden>
-        File attached: {file.name} with file size of {readableFileSize}
+        {t(
+          'features.publicForm.components.fields.attachment.ariaLabelFileAttached',
+          { name: file.name, size: readableFileSize },
+        )}
       </VisuallyHidden>
       <Flex flexDir="column" justify="center" aria-hidden>
         <Text
@@ -61,6 +64,7 @@ export const AttachmentFileInfo = ({
             colorScheme="danger"
             aria-label={t(
               'features.publicForm.components.fields.attachment.ariaLabelRemove',
+              { fileName: file.name },
             )}
             icon={<BiTrash />}
             onClick={handleRemoveFile}
@@ -70,7 +74,9 @@ export const AttachmentFileInfo = ({
         {showDownloadButton ? (
           <IconButton
             variant="clear"
-            aria-label="Click to download file"
+            aria-label={t(
+              'features.publicForm.components.fields.attachment.ariaLabelDownloadFile',
+            )}
             icon={<BiDownload />}
             onClick={handleDownloadFile}
             isDisabled={isDownloadDisabled}

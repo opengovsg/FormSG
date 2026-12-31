@@ -1,11 +1,14 @@
 import { celebrate, Joi, Segments } from 'celebrate'
+import { Request, Response } from 'express'
 import { ParamsDictionary } from 'express-serve-static-core'
 import { AuthedSessionData } from 'express-session'
 import { OTP_REGEX } from 'formsg-shared/constants'
 import { StatusCodes } from 'http-status-codes'
 
-import { GrowthbookFeature } from '../../config/features/growthbook.config'
+import { IUserSchema } from '../../../types'
 import { createLoggerWithLabel } from '../../config/logger'
+import { attachErrorI18nByCode, buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { createReqMeta } from '../../utils/request'
 import { ControllerHandler } from '../core/core.types'
 import { IntranetService } from '../intranet/intranet.service'
@@ -21,6 +24,7 @@ import {
   isUserInSession,
   mapRouteError,
   mapRoutePublicApiError,
+  UNEXPECTED_ERROR_MESSAGE,
 } from './auth.utils'
 
 const logger = createLoggerWithLabel(module)
@@ -35,9 +39,9 @@ export const withUserAuthentication: ControllerHandler = (req, res, next) => {
   if (isUserInSession(req.session)) {
     return next()
   }
-  const { errorMessage, statusCode } = mapRouteError(new UnauthorizedError())
+  const errorResponse = mapRouteError(new UnauthorizedError())
 
-  return res.status(statusCode).json({ message: errorMessage })
+  return res.status(errorResponse.statusCode).json(buildErrorDto(errorResponse))
 }
 
 /**
@@ -84,38 +88,40 @@ export const logAdminAction: ControllerHandler<{ formId: string }> = async (
   return next()
 }
 
+const emailValidator = Joi.string()
+  .required()
+  .email()
+  .message('Please enter a valid email')
+  .lowercase()
+
 export const validateCheckUserParams = celebrate({
-  [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-  }),
+  [Segments.BODY]: Joi.object().keys({ email: emailValidator }),
 })
 
+const loginEmailValidator = attachErrorI18nByCode(emailValidator, (code) =>
+  code === 'string.email'
+    ? { messageKey: i18nKey(ErrorPrefix.Auth, 'invalidEmail') }
+    : undefined,
+)
+
 export const validateLoginSendOtpParams = celebrate({
-  [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-  }),
+  [Segments.BODY]: Joi.object().keys({ email: loginEmailValidator }),
 })
 
 export const validateVerifyOtpParams = celebrate({
   [Segments.BODY]: Joi.object().keys({
-    email: Joi.string()
-      .required()
-      .email()
-      .message('Please enter a valid email')
-      .lowercase(),
-    otp: Joi.string()
-      .required()
-      .uppercase()
-      .regex(OTP_REGEX)
-      .message('Please enter a valid OTP'),
+    email: loginEmailValidator,
+    otp: attachErrorI18nByCode(
+      Joi.string()
+        .required()
+        .uppercase()
+        .regex(OTP_REGEX)
+        .message('Please enter a valid OTP'),
+      (code) =>
+        code === 'string.pattern.base'
+          ? { messageKey: i18nKey(ErrorPrefix.Auth, 'invalidOtpFormat') }
+          : undefined,
+    ),
   }),
 })
 
@@ -163,6 +169,42 @@ type apiKeyRegExpMatchArray =
       }
     })
 
+const hasLiveSession = (req: Pick<Request, 'session'>): boolean =>
+  typeof (req.session as { save?: unknown } | undefined)?.save === 'function'
+
+const setApiRequestUser = (
+  req: Pick<Request, 'session'>,
+  _id: IUserSchema['_id'],
+): boolean => {
+  if (hasLiveSession(req)) {
+    return false
+  }
+  req.session = { user: { _id } } as unknown as Request['session']
+  return true
+}
+
+const rejectLiveSession = (
+  req: Request<unknown, unknown, unknown, unknown>,
+  res: Response,
+  action: string,
+) => {
+  logger.error({
+    message:
+      'Live express-session found on a public api request, refusing to set api user',
+    meta: {
+      action,
+      ...createReqMeta(req),
+      path: req.path,
+    },
+  })
+  return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
+    buildErrorDto({
+      errorMessage: UNEXPECTED_ERROR_MESSAGE,
+      errorMessageKey: i18nKey(ErrorPrefix.Auth, 'unexpected'),
+    }),
+  )
+}
+
 /**
  * Middleware that only allows users with a valid bearer token to pass through to the next handler
  */
@@ -207,7 +249,9 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
           .status(StatusCodes.UNAUTHORIZED)
           .json({ message: 'Invalid API key' })
       }
-      req.session.user = { _id: user._id }
+      if (!setApiRequestUser(req, user._id)) {
+        return rejectLiveSession(req, res, 'authenticateApiKey')
+      }
       // TODO: update apiToken lastUsedAt in DB for the user
       return next()
     })
@@ -220,7 +264,7 @@ export const authenticateApiKey: ControllerHandler = (req, res, next) => {
 /**
  * Middleware that checks if user is a platform user
  */
-const isPlatformApiUser: ControllerHandler<
+export const isPlatformApiUser: ControllerHandler<
   unknown,
   unknown,
   { userEmail: string }
@@ -260,7 +304,9 @@ const isPlatformApiUser: ControllerHandler<
                 userEmail,
               },
             })
-            req.session.user = { _id: emailUser._id }
+            if (!setApiRequestUser(req, emailUser._id)) {
+              return rejectLiveSession(req, res, 'isPlatformApiUser')
+            }
             return next()
           })
           .mapErr((error) => {
@@ -314,9 +360,7 @@ export const authCallbackForwardingMiddleware: ControllerHandler<
 > = (req, res, next) => {
   // Check if the request needs to be forwarded from the Remote Browser Isolation proxy to the user's browser.
   const forward =
-    IntranetService.isRbiIp(req.ip) &&
-    req.growthbook?.isOn(GrowthbookFeature.ENABLE_AUTH_CALLBACK_FORWARDING) &&
-    req.query?.forwarded !== 'true'
+    IntranetService.isRbiIp(req.ip) && req.query?.forwarded !== 'true'
   if (forward) {
     logger.info({
       message: 'Forwarded auth callback request',

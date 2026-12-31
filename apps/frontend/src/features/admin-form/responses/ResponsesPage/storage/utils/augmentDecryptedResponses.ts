@@ -1,15 +1,32 @@
-import type {
-  EncryptedAttachmentRecords,
-  FormField,
-} from '@opengovsg/formsg-sdk/dist/types'
+import type { FormField } from '@opengovsg/formsg-sdk/dist/types'
 
 import { BasicField } from 'formsg-shared/types'
+import {
+  attachmentFileId,
+  hasAttachmentFiles,
+} from 'formsg-shared/utils/attachment'
 
 import { NON_RESPONSE_FIELD_SET } from '~features/form/constants'
 
-export type AugmentedDecryptedResponse = FormField & {
+export type FormFieldWithFileIds = FormField & {
+  attachmentFiles?: { id: string; filename: string }[]
+}
+
+export type AugmentedDecryptedResponse = FormFieldWithFileIds & {
   questionNumber?: number
   downloadUrl?: string
+  files?: { url: string; filename: string }[]
+}
+
+export const getAttachmentFiles = (
+  field: FormFieldWithFileIds,
+  metadata: Record<string, string>,
+) => {
+  if (!field.attachmentFiles || !hasAttachmentFiles(metadata, field._id)) return
+  return field.attachmentFiles.map(({ id, filename }) => ({
+    filename,
+    url: metadata[attachmentFileId(field._id, id)],
+  }))
 }
 
 type AugmentedFieldAccumulator = {
@@ -22,8 +39,8 @@ const isBasicField = (test: string): test is BasicField => {
 }
 
 export const augmentDecryptedResponses = (
-  formFields: FormField[],
-  attachmentMetadata: EncryptedAttachmentRecords,
+  formFields: FormFieldWithFileIds[],
+  attachmentMetadata: Record<string, string>,
 ): AugmentedDecryptedResponse[] => {
   const { fields } = formFields.reduce<AugmentedFieldAccumulator>(
     (acc, field, index) => {
@@ -37,7 +54,9 @@ export const augmentDecryptedResponses = (
         fieldToAdd.questionNumber = index + 1 - acc.nonResponseFieldsCount
       }
 
-      if (attachmentMetadata[field._id]) {
+      const files = getAttachmentFiles(field, attachmentMetadata)
+      if (files) fieldToAdd.files = files
+      else if (attachmentMetadata[field._id]) {
         fieldToAdd.downloadUrl = attachmentMetadata[field._id]
       }
 

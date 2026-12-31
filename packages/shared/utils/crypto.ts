@@ -176,3 +176,45 @@ const precomputedDecryptString = (
 
   return encodeUTF8(decryptedBinary)
 }
+
+export const encryptToPublicKey = (
+  plainText: string,
+  peerPublicKey: string,
+): string => {
+  const { myPublicKey, nonce, cipherText } = encryptString(
+    plainText,
+    peerPublicKey,
+  )
+  return `${myPublicKey};${nonce}:${cipherText}`
+}
+
+export const decryptWithSecretKey = (
+  secretKey: string,
+  encrypted: string,
+): string | null => {
+  try {
+    const [myPublicKey, nonceAndCipherText] = encrypted.split(';')
+    const [nonce, cipherText] = nonceAndCipherText.split(':')
+    const decrypted = nacl.box.open(
+      decodeBase64(cipherText),
+      decodeBase64(nonce),
+      decodeBase64(myPublicKey),
+      decodeBase64(secretKey),
+    )
+    return decrypted ? encodeUTF8(decrypted) : null
+  } catch {
+    return null
+  }
+}
+
+export const getPublicKeyFingerprint = (
+  publicKey: string,
+): string | undefined => {
+  try {
+    const publicKeyBytes = decodeBase64(publicKey)
+    if (publicKeyBytes.length !== nacl.box.publicKeyLength) return undefined
+    return encodeBase64(nacl.hash(publicKeyBytes))
+  } catch {
+    return undefined
+  }
+}

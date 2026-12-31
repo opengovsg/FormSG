@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { keyBy } from 'lodash'
 
-import { PLUMBER_WEBHOOK_URL_REGEX } from 'formsg-shared/constants'
 import {
   BasicField,
   DropdownFieldBase,
@@ -15,6 +14,8 @@ import { useAdminForm } from '~features/admin-form/common/queries'
 import { FormFieldWithQuestionNo } from '~features/form/types'
 import { augmentFieldWithQuestionNo } from '~features/form/utils'
 import { augmentWithMyInfo } from '~features/myinfo/utils'
+
+import { getStepCreationRestriction } from '../utils/getStepCreationRestriction'
 
 export const useAdminFormWorkflow = (options?: { staleTime?: number }) => {
   const { data: form, isLoading } = useAdminForm(options)
@@ -74,16 +75,11 @@ export const useAdminFormWorkflow = (options?: { staleTime?: number }) => {
       : undefined
 
   return {
+    form,
     isLoading,
     formFields: form?.form_fields,
     formWorkflow,
-    isPaymentEnabled:
-      form?.responseMode === FormResponseMode.Multirespondent &&
-      !!form.payments_field?.enabled,
-    isLegacyWebhookEnabled:
-      !!form?.webhook.url &&
-      !PLUMBER_WEBHOOK_URL_REGEX.test(form.webhook.url) &&
-      form.webhook.webhookFormat !== 'v4',
+    isPaymentEnabled: getStepCreationRestriction(form, 0) === 'payment',
     idToFieldMap,
     emailFormFields,
     yesNoFormFields,

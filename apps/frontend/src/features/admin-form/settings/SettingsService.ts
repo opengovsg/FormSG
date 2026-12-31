@@ -2,6 +2,8 @@ import Stripe from 'stripe'
 
 import {
   EmailFormSettings,
+  FormMetadata,
+  FormOrigin,
   FormSettings,
   MultirespondentFormSettings,
   SettingsUpdateDto,
@@ -27,6 +29,7 @@ export interface MrfEmailNotificationSettings {
   emails: string[]
   stepsToNotify: string[]
   stepOneEmailNotificationFieldId: string
+  stepOneEmailNotificationFieldIds?: string[]
 }
 
 type UpdateMultiRespondentFormFn<
@@ -61,6 +64,20 @@ export const getFormEncryptedWhitelistedSubmitterIds = async (
   }>(`${ADMIN_FORM_ENDPOINT}/${formId}/settings/whitelist`, {
     responseType: 'json',
   }).then(({ data }) => data)
+}
+
+/**
+ * Saves the answer to the origin question on an existing form, for forms
+ * that were never asked at creation.
+ */
+export const updateFormOrigins = async (
+  formId: string,
+  formOrigin: FormOrigin,
+): Promise<Pick<FormMetadata, 'formOrigins'>> => {
+  return ApiService.put<Pick<FormMetadata, 'formOrigins'>>(
+    `${ADMIN_FORM_ENDPOINT}/${formId}/form-origins`,
+    { formOrigins: { value: [formOrigin] } },
+  ).then(({ data }) => data)
 }
 
 export const updateFormStatus: UpdateFormFn<'status'> = async (
@@ -121,6 +138,15 @@ export const updateFormIssueNotification: UpdateFormFn<
 > = async (formId, newHasIssueNotifcation) => {
   return updateFormSettings(formId, {
     hasIssueNotification: newHasIssueNotifcation,
+  })
+}
+
+export const updateFormEmailJson: UpdateFormFn<'isEmailJsonDisabled'> = async (
+  formId,
+  newIsEmailJsonDisabled,
+) => {
+  return updateFormSettings(formId, {
+    isEmailJsonDisabled: newIsEmailJsonDisabled,
   })
 }
 

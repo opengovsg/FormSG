@@ -1,4 +1,7 @@
 import { useCallback, useEffect } from 'react'
+import { useFeatureIsOn } from '@growthbook/growthbook-react'
+
+import { featureFlags } from 'formsg-shared/constants'
 
 import { GUIDED_WORKFLOW_MODE_KEY_PREFIX } from '~constants/localStorage'
 import { useLocalStorage } from '~hooks/useLocalStorage'
@@ -22,6 +25,9 @@ export interface GuidedSetupPreference {
 export const useGuidedSetupPreference = (): GuidedSetupPreference => {
   const { user } = useUser()
   const isGuidedSetup = useAdminWorkflowStore(isGuidedSetupSelector)
+  const isManualSetupOverride = useAdminWorkflowStore(
+    (s) => s.isManualSetupOverride,
+  )
   const setGuidedSetupInStore = useAdminWorkflowStore(setGuidedSetupSelector)
 
   const storageKey = user?._id
@@ -32,11 +38,14 @@ export const useGuidedSetupPreference = (): GuidedSetupPreference => {
     DEFAULT_IS_GUIDED_SETUP,
   )
 
+  const offersGuidedSetup = useFeatureIsOn(featureFlags.mrfGuidedMode)
+  const preference = offersGuidedSetup ? storedPreference : false
+
   useEffect(() => {
-    if (storedPreference === undefined) return
-    if (storedPreference === isGuidedSetup) return
-    setGuidedSetupInStore(storedPreference)
-  }, [storedPreference, isGuidedSetup, setGuidedSetupInStore])
+    if (preference === undefined || isManualSetupOverride) return
+    if (preference === isGuidedSetup) return
+    setGuidedSetupInStore(preference)
+  }, [preference, isGuidedSetup, isManualSetupOverride, setGuidedSetupInStore])
 
   const recordHasUsedGuidedMode = useRecordHasUsedGuidedMode()
 

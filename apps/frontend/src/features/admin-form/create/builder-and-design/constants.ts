@@ -153,7 +153,7 @@ export const openFieldListTabState = (
 
 // Name is always collected, so it is not offered as a choice. Labels reuse the
 // sub-field descriptions shown to respondents so both pages read the same.
-export const CREATE_MYINFO_CHILDREN_SUBFIELDS_OPTIONS: {
+const CREATE_MYINFO_CHILDREN_SUBFIELDS_OPTIONS: {
   value: MyInfoChildAttributes
   label: string
 }[] = SELECTABLE_MYINFO_CHILD_ATTRIBUTES.filter(

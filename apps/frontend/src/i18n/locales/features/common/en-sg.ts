@@ -1,6 +1,17 @@
 import { Common } from '.'
 
 export const enSG: Common = {
+  previewMenu: {
+    title: 'Preview',
+    controls: 'Preview controls',
+    choose: 'Choose preview: {label}',
+    form: 'Form',
+    email: 'Email',
+    back: 'Back',
+    editEmail: 'Edit email settings',
+    on: 'On',
+    off: 'Off',
+  },
   entities: {
     form: 'form',
     template: 'template',
@@ -50,6 +61,8 @@ export const enSG: Common = {
   download: 'Download',
   default: 'Default',
   errors: {
+    rateLimited:
+      'We are experiencing a temporary issue. Please try again in one minute.',
     required: 'This field is required',
     validValue: 'Please enter a valid {fieldName}',
     image: {
@@ -78,6 +91,29 @@ export const enSG: Common = {
     Fridays: 'Friday',
     Saturdays: 'Saturday',
     Sundays: 'Sunday',
+  },
+  months: {
+    january: { full: 'January', short: 'Jan' },
+    february: { full: 'February', short: 'Feb' },
+    march: { full: 'March', short: 'Mar' },
+    april: { full: 'April', short: 'Apr' },
+    may: { full: 'May', short: 'May' },
+    june: { full: 'June', short: 'Jun' },
+    july: { full: 'July', short: 'Jul' },
+    august: { full: 'August', short: 'Aug' },
+    september: { full: 'September', short: 'Sep' },
+    october: { full: 'October', short: 'Oct' },
+    november: { full: 'November', short: 'Nov' },
+    december: { full: 'December', short: 'Dec' },
+  },
+  weekdays: {
+    sunday: { full: 'Sunday', short: 'Su' },
+    monday: { full: 'Monday', short: 'Mo' },
+    tuesday: { full: 'Tuesday', short: 'Tu' },
+    wednesday: { full: 'Wednesday', short: 'We' },
+    thursday: { full: 'Thursday', short: 'Th' },
+    friday: { full: 'Friday', short: 'Fr' },
+    saturday: { full: 'Saturday', short: 'Sa' },
   },
   today: 'today',
   tomorrow: 'tomorrow',

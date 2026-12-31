@@ -3,6 +3,29 @@ import { type HasTitle } from '..'
 export * from './en-sg'
 
 export interface EmailNotifications extends HasTitle {
+  groups: {
+    completion: string
+    confirmation: string
+    payment: string
+  }
+  settingsLabel: string
+  loadError: string
+  previewButton: string
+  previewTitle: string
+  previewBlocked: string
+  acknowledgementOff: string
+  pdfPopupBlocked: string
+  pdfOpenFailed: string
+  previewEmpty: string
+  describeConfirmation: string
+  describePaymentReceipt: string
+  recipients: string
+  emailModeDescription: string
+  completionRecipients: string
+  retryRecipients: string
+  sendConfirmation: string
+  invalidSender: string
+  saveError: string
   header: {
     closeFormFirst: string
     noEmailsForPaymentForms: string
@@ -19,7 +42,6 @@ export interface EmailNotifications extends HasTitle {
         stepN: {
           label: {
             overall: string
-            overallRedesign: string
             each: string
           }
           placeholder: string
@@ -27,21 +49,15 @@ export interface EmailNotifications extends HasTitle {
         others: {
           label: string
           description: string
-          descriptionRedesign: string
           tooltipText: string
         }
       }
     }
     regular: {
-      label: string
       info: string
-      infoRedesign: string
       description: string
-      descriptionRedesign: string
       statusTrackerInfo: string
-      statusTrackerInfoRedesign: string
       statusTrackerDescription: string
-      statusTrackerDescriptionRedesign: string
     }
   }
 }

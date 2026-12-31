@@ -47,7 +47,7 @@ export function isFieldResponsesV4(
  * text: the receiver shim adapts V3 bodies without the form definition in
  * scope, and thin V4 wire bodies omit `question` entirely (the server strips
  * it). Enrich empty questions from the form definition at read time instead.
- * Subfield labels are filled independently of the question text.
+ * Subfield labels and attachment settings are independent of question text.
  */
 function backfillMissingFieldMetadata(
   responses: FieldResponsesV4,
@@ -62,6 +62,13 @@ function backfillMissingFieldMetadata(
       if (meta.myInfo && !response.myInfo) {
         response.myInfo = meta.myInfo
       }
+    }
+    if (
+      response.fieldType === 'attachment' &&
+      response.allowMultiple === undefined &&
+      typeof meta.allowMultiple === 'boolean'
+    ) {
+      response.allowMultiple = meta.allowMultiple
     }
     if (meta.subFields && !response.subFields) {
       response.subFields = meta.subFields

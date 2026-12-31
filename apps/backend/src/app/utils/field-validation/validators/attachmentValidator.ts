@@ -1,5 +1,10 @@
 import { MB } from 'formsg-shared/constants/file'
 import { BasicField } from 'formsg-shared/types'
+import {
+  formatAttachmentAnswerV4,
+  getAttachmentFilenames,
+} from 'formsg-shared/utils/attachment'
+import { isAllowedFileType } from 'formsg-shared/utils/file-validation'
 import { chain, left, right } from 'fp-ts/lib/Either'
 import { flow } from 'fp-ts/lib/function'
 
@@ -15,6 +20,7 @@ import {
   ResponseValidator,
   ResponseValidatorConstructor,
 } from '../../../../types/field/utils/validation'
+import { attachmentBytes } from '../../../modules/submission/attachment-content'
 import { ProcessedAttachmentResponse } from '../../../modules/submission/submission.types'
 
 type AttachmentValidator = ResponseValidator<ProcessedAttachmentResponse>
@@ -54,14 +60,37 @@ const makeAttachmentSizeValidator: AttachmentValidatorConstructor =
     const byteSizeLimit = parseInt(attachmentSize) * MB
 
     // Check if the attachment content is empty
-    if (response.content.byteLength === 0) {
+    const size = attachmentBytes(response.content)
+    if (size === 0) {
       return left(`AttachmentValidator:\t File is empty.`)
     }
 
-    return response.content.byteLength <= byteSizeLimit
+    return size <= byteSizeLimit
       ? right(response)
       : left(`AttachmentValidator:\t File size more than limit`)
   }
+
+// Only multi-file fields read the name list, so a list sent for a single file is ignored.
+const hasAllowedFileTypes = (
+  field: OmitUnusedValidatorProps<IAttachmentFieldSchema>,
+  filename: string,
+  filenames?: string[],
+) =>
+  (field.allowMultiple && filenames ? filenames : [filename]).every((name) =>
+    isAllowedFileType(name, field.allowedFileTypes),
+  )
+
+const makeAttachmentFileTypeValidator: AttachmentValidatorConstructor =
+  (attachmentField) => (response) =>
+    hasAllowedFileTypes(
+      attachmentField,
+      response.filename,
+      'answerArray' in response && Array.isArray(response.answerArray)
+        ? response.answerArray
+        : undefined,
+    )
+      ? right(response)
+      : left(`AttachmentValidator:\t File type not allowed`)
 
 /**
  * Returns a validation function for an attachment field when called.
@@ -73,10 +102,12 @@ export const constructAttachmentValidator: AttachmentValidatorConstructor = (
     attachmentAnswerValidator,
     chain(attachmentContentValidator),
     chain(makeAttachmentSizeValidator(attachmentField)),
+    chain(makeAttachmentFileTypeValidator(attachmentField)),
   )
 
 // V4
 // V4 attachment: answer = { value: string (filename), hasBeenScanned: boolean, md5Hash? }
+// or, for several files, { [fileId]: { order, value: { filename, hasBeenScanned, md5Hash? } } }
 // Plus content: Buffer and filename: string injected by the server (ParsedClearAttachmentFieldResponseV4)
 
 const isParsedClearAttachmentResponseV4: ResponseValidator<
@@ -94,9 +125,7 @@ const isParsedClearAttachmentResponseV4: ResponseValidator<
 const attachmentAnswerNotEmptyValidatorV4: ResponseValidator<
   ParsedClearAttachmentFieldResponseV4
 > = (response) => {
-  const { value } = response.answer
-
-  return value.trim().length === 0
+  return formatAttachmentAnswerV4(response.answer).trim().length === 0
     ? left(`AttachmentValidatorV4:\t Answer is an empty string`)
     : right(response)
 }
@@ -120,14 +149,27 @@ const makeAttachmentSizeValidatorV4: ResponseValidatorConstructor<
 
   const { content } = response.answer
 
-  if (content.byteLength === 0) {
+  const size = attachmentBytes(content)
+  if (size === 0) {
     return left(`AttachmentValidatorV4:\t File is empty.`)
   }
 
-  return content.byteLength <= byteSizeLimit
+  return size <= byteSizeLimit
     ? right(response)
     : left(`AttachmentValidatorV4:\t File size more than limit`)
 }
+
+const makeAttachmentFileTypeValidatorV4: ResponseValidatorConstructor<
+  OmitUnusedValidatorProps<IAttachmentFieldSchema>,
+  ParsedClearAttachmentFieldResponseV4
+> = (attachmentField) => (response) =>
+  hasAllowedFileTypes(
+    attachmentField,
+    response.answer.filename,
+    getAttachmentFilenames(response.answer),
+  )
+    ? right(response)
+    : left(`AttachmentValidatorV4:\t File type not allowed`)
 
 export const constructAttachmentFieldValidatorV4: ResponseValidatorConstructor<
   OmitUnusedValidatorProps<IAttachmentFieldSchema>,
@@ -139,4 +181,5 @@ export const constructAttachmentFieldValidatorV4: ResponseValidatorConstructor<
     chain(attachmentAnswerNotEmptyValidatorV4),
     chain(attachmentContentDefinedValidatorV4),
     chain(makeAttachmentSizeValidatorV4(attachmentField)),
+    chain(makeAttachmentFileTypeValidatorV4(attachmentField)),
   )

@@ -330,8 +330,8 @@ export const generateAttachmentResponse = (
 })
 
 export const generateNewAttachmentResponse = (
-  customParams?: Partial<ProcessedAttachmentResponse>,
-): ProcessedAttachmentResponse => ({
+  customParams?: Partial<ProcessedAttachmentResponse & { content: Buffer }>,
+): ProcessedAttachmentResponse & { content: Buffer } => ({
   _id: new ObjectId().toHexString(),
   question: `Attachment question`,
   answer: 'Attachment answer',

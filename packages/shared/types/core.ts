@@ -22,6 +22,8 @@ export interface ErrorDto {
 
 export interface SuccessMessageDto {
   message: string
+  messageKey?: string
+  messageParams?: I18nMessageParams
 }
 
 export interface PrivateFormErrorDto extends ErrorDto {
@@ -31,6 +33,8 @@ export interface PrivateFormErrorDto extends ErrorDto {
 
 // List of env vars expected from the server that client uses
 export type ClientEnvVars = {
+  /** Version of the currently deployed backend. Absent on older backends. */
+  appVersion?: string
   isGeneralMaintenance: string
   isLoginBanner: string
   siteBannerContent: string
@@ -54,5 +58,6 @@ export type ClientEnvVars = {
   adminFeedbackFieldThreshold: number
   adminFeedbackDisplayFrequency: number
   growthbookClientKey: string
+  growthbookApiHost: string
   uenHiddenEntityTypes: string[]
 }

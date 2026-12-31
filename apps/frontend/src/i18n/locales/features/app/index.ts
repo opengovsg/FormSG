@@ -7,6 +7,9 @@ export interface App {
   publicHeaderLinkLabel: {
     formGuide: string
   }
+  publicHeader: {
+    logoTitle: string
+  }
   footer: {
     appName: string
   }
@@ -22,5 +25,10 @@ export interface App {
       emergencyContact: string
       transferAllForms: string
     }
+  }
+  forceRefreshModal: {
+    title: string
+    body: string
+    refreshButton: string
   }
 }

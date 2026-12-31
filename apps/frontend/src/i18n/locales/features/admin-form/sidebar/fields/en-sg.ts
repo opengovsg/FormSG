@@ -7,6 +7,36 @@ export const enSG: Fields = {
       "These fields fill in from the respondent's Corppass login.",
     loginMissing:
       'Enable {loginName} in the <settingsLink>Settings</settingsLink> tab to access these fields.',
+    setup: {
+      title: 'Set up {loginName} login',
+      chooseField: 'These fields require {loginName} login.',
+      settings: 'Enable {loginName} in Login Settings to use this field.',
+      workflow:
+        'To use this field, turn on {loginName} login for at least one workflow step.',
+      settingsAction: 'Go to Login Settings',
+      workflowAction: 'Open step in Workflow',
+      manualSetup:
+        'To use both Singpass and Corppass on this form, first set up a workflow.',
+      manualSetupAction: 'Set up workflow',
+      pickerTitle: 'Choose a step to edit',
+      selectStep: 'Select a step',
+      selectionRequired: 'Select a step to continue.',
+      stepOption: '{step} · {login}',
+      addStep: 'Add a new step',
+      newStepAction: 'Set up new step',
+      saveStep: 'Save step',
+      finishDraft: 'Save or cancel this new step before leaving.',
+      webhookBlocked:
+        'This webhook supports only one workflow step. Update your webhook settings to add another step.',
+      refreshFailed:
+        'The workflow could not be loaded. Refresh the page and try again.',
+      setupUnavailable:
+        'Step login setup is no longer available for this form.',
+      workflowAlreadyExists:
+        'This form now has a workflow. Choose a step to edit or add a new one.',
+      deletedStep:
+        'This step was deleted. Choose another step or add a new one.',
+    },
     convertedToast: {
       singpass: 'The field "NRIC/FIN" was created.',
       corppass: 'The fields "NRIC/FIN" and "UEN" were created.',
@@ -16,7 +46,7 @@ export const enSG: Fields = {
     details: {
       uinfin:
         'The NRIC/FIN of the respondent. This field is verified by ICA for Singaporeans/PRs & foreigners on Long-Term Visit Pass, and by MOM for Employment Pass holders.',
-      uen: "The UEN of the respondent's organisation. This field is verified by Corppass.",
+      uen: "The UEN of the respondent's organisation. If the organisation doesn't have a UEN, such as a foreign company, this is its Entity ID in Corppass. This field is verified by Corppass.",
       uid: 'The NRIC/FIN or foreign ID of the respondent. This field is verified by Corppass.',
     },
   },
@@ -61,7 +91,6 @@ export const enSG: Fields = {
     dropFieldHere: 'Drop your field here',
   },
   emptyFormPlaceholder: {
-    or: 'OR',
     dropFieldHere: 'Drop your field here',
     tapToAddField: 'Tap here to add a field',
     dragFromBuilderToStart: 'Drag a field from the left to start',
@@ -133,7 +162,7 @@ export const enSG: Fields = {
       },
     },
     emailConfirmation: {
-      title: 'Email confirmation',
+      title: 'Email acknowledgement',
       description: 'Customise an email acknowledgement to respondents',
       subject: {
         title: 'Subject',
@@ -151,6 +180,8 @@ export const enSG: Fields = {
       includeResponse: 'Include a copy of their responses',
       includePdfResponseWarning:
         'PDF responses are not available for payment forms.',
+      includePdfResponseOnWarning:
+        'Responses are not included as payment forms send a separate payment confirmation email. Once turned off, this cannot be turned on again.',
       includeResponseDescription:
         'Responses are included in the email and as a PDF attachment',
     },
@@ -241,6 +272,31 @@ export const enSG: Fields = {
   attachment: {
     info: 'View our [complete list]({acceptedFileTypes}) of accepted file types. Please also read our [FAQ on email reliability]({guideEmailReliability}) relating to unaccepted file types.',
     maximumSize: 'Maximum size of individual attachment',
+    maximumSizeMultiple: 'Total maximum size of all attachments',
+    allowMultiple: 'Allow respondent to add multiple attachments',
+    allowMultipleBlocked:
+      'Not available yet for forms connected to {platform}.',
+    restrictFileTypes: {
+      title: 'Restrict file types',
+      inputLabel: 'File types allowed',
+      selectPlaceholder: 'Select file types',
+      all: 'All',
+      categoriesHeading: 'Categories',
+      extensionsHeading: 'File extensions',
+      noResults: 'No file types found',
+      categories: {
+        audio: 'Audio',
+        document: 'Document',
+        image: 'Image',
+        pdf: 'PDF',
+        presentation: 'Presentation',
+        spreadsheet: 'Spreadsheet',
+        video: 'Video',
+      },
+      error: {
+        empty: 'Please select at least one file type',
+      },
+    },
     error: {
       exceedSize:
         "You have exceeded your form's attachment size limit of {maxTotalSizeMb} MB",
@@ -316,9 +372,7 @@ export const enSG: Fields = {
     },
     saveField: 'Save field',
     disabled: {
-      storageModeOnly: 'Payments are only available in storage mode.',
-      // TODO [MRF-CUTOVER]: Remove after cutover.
-      cutoverLegacyOnly:
+      legacyOnly:
         'Payments are only available in the legacy version of FormSG.',
       mrfWorkflowSteps:
         'Remove all workflow steps to enable payments. A form cannot have both a payment field and a workflow.',

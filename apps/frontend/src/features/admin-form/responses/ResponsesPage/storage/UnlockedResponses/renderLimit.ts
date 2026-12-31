@@ -8,9 +8,8 @@ import { TABLE_ROW_RENDER_CHUNK } from '../../../constants'
 export const renderLimitToInclude = (
   rowIndex: number,
   renderLimit: number,
+  pageSize = TABLE_ROW_RENDER_CHUNK,
 ): number => {
   if (rowIndex < renderLimit) return renderLimit
-  return (
-    Math.ceil((rowIndex + 1) / TABLE_ROW_RENDER_CHUNK) * TABLE_ROW_RENDER_CHUNK
-  )
+  return Math.ceil((rowIndex + 1) / pageSize) * pageSize
 }

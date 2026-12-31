@@ -8,19 +8,20 @@ import {
 } from 'formsg-shared/types'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import { StatusCodes } from 'http-status-codes'
-import { ok, okAsync, Result, ResultAsync } from 'neverthrow'
+import { err, ok, okAsync, Result } from 'neverthrow'
 
 import { IPopulatedForm } from '../../../../types'
 import {
   EncryptAttachmentResponse,
   EncryptFormFieldResponse,
   EncryptFormLoadedDto,
+  ParsedClearAttachmentResponse,
   ParsedClearFormFieldResponse,
 } from '../../../../types/api'
-import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { createReqMeta } from '../../../utils/request'
 import * as FeatureFlagService from '../../feature-flags/feature-flags.service'
 import { JoiPaymentProduct } from '../../form/admin-form/admin-form.payments.constants'
@@ -28,6 +29,13 @@ import * as FormService from '../../form/form.service'
 import { MyInfoService } from '../../myinfo/myinfo.service'
 import { extractMyInfoLoginJwt } from '../../myinfo/myinfo.util'
 import * as PaymentsService from '../../payments/payments.service'
+import {
+  addAttachmentFiles,
+  getAttachmentFieldIds,
+  getMultiAttachmentQuestionNumbers,
+  scanAttachments,
+  toEmailAttachments,
+} from '../attachments'
 import { IPopulatedStorageFormWithResponsesAndHash } from '../email-submission/email-submission.types'
 import {
   checkLoginIdentityAnswers,
@@ -36,6 +44,7 @@ import {
 } from '../login-identity-answers'
 import ParsedResponsesObject from '../ParsedResponsesObject.class'
 import { sharedSubmissionParams } from '../submission.constants'
+import { ProcessingError } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
   getEncryptedAttachmentsMapFromAttachmentsMap,
@@ -146,6 +155,7 @@ export const validateEncryptSubmissionParams = celebrate({
 export const validateStorageSubmissionParams = celebrate({
   [Segments.BODY]: Joi.object({
     ...sharedSubmissionParams,
+    responses: sharedSubmissionParams.responses.unique('_id'),
     paymentProducts: Joi.array().items(
       Joi.object().keys({
         data: JoiPaymentProduct.required(),
@@ -165,64 +175,29 @@ export const validateStorageSubmissionParams = celebrate({
   }),
 })
 
-/**
- * Asynchronous virus scanning for storage submissions v2.1+. This is used for non-dev environments.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const asyncVirusScanning = (
+const collectAttachmentResponses = (
   responses: ParsedClearFormFieldResponse[],
-  formId: string,
-): ResultAsync<
-  ParsedClearFormFieldResponse,
-  SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
->[] => {
-  return responses.map((response) => {
-    if (isQuarantinedAttachmentResponse(response)) {
-      return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
-        response,
-        formId,
+  form: IPopulatedForm,
+): Result<ParsedClearAttachmentResponse[], ProcessingError> => {
+  const attachmentFieldIds = getAttachmentFieldIds(form)
+  const seen = new Set<string>()
+  const attachmentResponses: ParsedClearAttachmentResponse[] = []
+  for (const response of responses) {
+    if (!isQuarantinedAttachmentResponse(response)) continue
+    if (!attachmentFieldIds.has(response._id)) {
+      return err(
+        new ProcessingError(
+          'Attachment response does not match an attachment field',
+        ),
       )
     }
-    // If field is not an attachment, return original response.
-    return okAsync(response)
-  })
-}
-
-/**
- * Synchronous virus scanning for storage submissions v2.1+. This is used for dev environment.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const devModeSyncVirusScanning = async (
-  responses: ParsedClearFormFieldResponse[],
-  formId: string,
-): Promise<
-  Result<
-    ParsedClearFormFieldResponse,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[]
-> => {
-  const results: Result<
-    ParsedClearFormFieldResponse,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[] = []
-  for (const response of responses) {
-    if (isQuarantinedAttachmentResponse(response)) {
-      // await to pause for...of loop until the virus scanning and downloading of clean file is completed.
-      const attachmentResponse =
-        await SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
-          response,
-          formId,
-        )
-      results.push(attachmentResponse)
-      if (attachmentResponse.isErr()) break
-    } else {
-      // If field is not an attachment, return original response.
-      results.push(ok(response))
+    if (seen.has(response._id)) {
+      return err(new ProcessingError('Duplicate attachment response'))
     }
+    seen.add(response._id)
+    attachmentResponses.push(response)
   }
-  return results
+  return ok(attachmentResponses)
 }
 
 /**
@@ -233,34 +208,34 @@ export const scanAndRetrieveAttachments = async (
   res: Parameters<StorageSubmissionMiddlewareHandlerType>[1],
   next: NextFunction,
 ) => {
+  const formDef = req.formsg.formDef
   const logMeta = {
     action: 'scanAndRetrieveAttachments',
     ...createReqMeta(req),
+    formId: String(formDef._id),
   }
 
-  // For each attachment, trigger lambda to scan and if it succeeds, retrieve attachment from clean bucket. Do this asynchronously.
-  const scanAndRetrieveFilesResult: Result<
-    ParsedClearFormFieldResponse[], // true for attachment fields, false for non-attachment fields.
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  > =
-    // On the local development environment, there is only 1 lambda and the virus scanning service WILL CRASH if multiple lambda invocations are
-    // attempted at the same time. Reference: https://www.notion.so/opengov/Encryption-Boundary-Shift-the-journey-so-far-dfc6e15fc65f45eba3dd6a9af48eebea?pvs=4#d0944ba61aad45ce988ed0474f131e59
-    // As such, in dev mode, we want to run the virus scanning synchronously. In non-dev mode, as we'll be using the lambdas on AWS, we should
-    // run the virus scanning asynchronously for better performance (lower latency).
-    // Note on .combine: if any scans or downloads error out, it will short circuit and return the first error.
-    isDev
-      ? Result.combine(
-          await devModeSyncVirusScanning(
-            req.body.responses,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
-      : await ResultAsync.combine(
-          asyncVirusScanning(
-            req.body.responses,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
+  const attachmentResponsesResult = collectAttachmentResponses(
+    req.body.responses,
+    formDef,
+  )
+  if (attachmentResponsesResult.isErr()) {
+    logger.error({
+      message: 'Rejected attachment responses before scanning',
+      meta: logMeta,
+      error: attachmentResponsesResult.error,
+    })
+    return sendRouteError(res, mapRouteError(attachmentResponsesResult.error))
+  }
+
+  const scanAndRetrieveFilesResult = await scanAttachments(
+    attachmentResponsesResult.value,
+    (response) =>
+      SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChain(
+        response,
+        String(formDef._id),
+      ),
+  )
 
   if (scanAndRetrieveFilesResult.isErr()) {
     logger.error({
@@ -277,8 +252,17 @@ export const scanAndRetrieveAttachments = async (
     meta: logMeta,
   })
 
-  // Replace req.body.responses with the new responses with populated attachments.
-  req.body.responses = scanAndRetrieveFilesResult.value
+  const scanned = new Map(
+    scanAndRetrieveFilesResult.value.map((response) => [
+      response._id,
+      response,
+    ]),
+  )
+  req.body.responses = req.body.responses.map((response) =>
+    isQuarantinedAttachmentResponse(response)
+      ? (scanned.get(response._id) ?? response)
+      : response,
+  )
 
   return next()
 }
@@ -316,8 +300,10 @@ export const validatePaymentSubmission = async (
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage:
           'The payment settings in this form have been updated. Please refresh and try again.',
-        errorMessageKey:
-          'features.publicForm.backendErrors.submission.payment.settingsUpdated',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'payment.settingsUpdated',
+        ),
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -488,8 +474,7 @@ export const encryptSubmission = async (
 
   // Populate attachment map
   req.body.responses.filter(isAttachmentResponse).forEach((response) => {
-    const fieldId = response._id
-    attachmentsMap[fieldId] = response.content
+    addAttachmentFiles(attachmentsMap, response._id, response.content)
   })
 
   const encryptedAttachments =
@@ -503,15 +488,20 @@ export const encryptSubmission = async (
   // but attachments are stripped here. To ensure that users receive their
   // attachments in the autoreply we keep the attachments in req.formsg
   if (req.formsg) {
+    const questionNumbers = getMultiAttachmentQuestionNumbers(
+      req.formsg.formDef,
+      req.body.responses,
+    )
     req.formsg.unencryptedAttachments = req.body.responses
       .filter(isAttachmentResponse)
-      .map((response) => {
-        return {
+      .flatMap((response) =>
+        toEmailAttachments({
           filename: response.filename,
           content: response.content,
           fieldId: response._id,
-        }
-      })
+          questionNumber: questionNumbers.get(response._id),
+        }),
+      )
   }
 
   const strippedBodyResponses = req.body.responses.map((response) => {
@@ -680,6 +670,7 @@ export const createFormsgAndRetrieveForm = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'Form does not have a public key',
+      messageKey: i18nKey(ErrorPrefix.Submission, 'missingPublicKey'),
     })
   }
 

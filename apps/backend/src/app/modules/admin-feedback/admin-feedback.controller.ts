@@ -1,6 +1,6 @@
 import { celebrate, Joi, Segments } from 'celebrate'
 import { AuthedSessionData } from 'express-session'
-import { AdminCsatScore, ErrorDto } from 'formsg-shared/types'
+import { AdminFeedbackRatingValue, ErrorDto } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
 
 import { IAdminFeedbackSchema } from 'src/types'
@@ -15,13 +15,15 @@ import { mapRouteError } from './admin-feedback.util'
 
 const logger = createLoggerWithLabel(module)
 
-const valdiateSubmitAdminFeedbackParams = celebrate({
+const validateSubmitAdminFeedbackParams = celebrate({
   [Segments.BODY]: Joi.object()
     .keys({
       // Legacy thumbs (0/1). Still sent by the live UI on develop; remove once
       // the star rating UI fully replaces it.
       rating: Joi.number().integer().min(0).max(1),
-      // The new 1-5 CSAT measure, on its own key.
+      displayId: Joi.string().guid({ version: 'uuidv4' }),
+      surveyVersion: Joi.string().valid('paired'),
+      easeOfUse: Joi.number().integer().min(1).max(5),
       csat: Joi.number().integer().min(1).max(5),
       comment: Joi.string(),
       triggerSource: Joi.string()
@@ -35,8 +37,12 @@ const valdiateSubmitAdminFeedbackParams = celebrate({
         .optional(),
       formId: Joi.string().optional(),
     })
-    // Exactly one of the two scales. Never translate between them.
-    .xor('rating', 'csat'),
+    // The first star creates a paired survey. Legacy thumbs cannot be paired.
+    .without('surveyVersion', 'rating')
+    .with('displayId', ['surveyVersion', 'formId'])
+    .with('surveyVersion', 'triggerSource')
+    .with('easeOfUse', 'triggerSource')
+    .xor('rating', 'csat', 'easeOfUse'),
 })
 
 /**
@@ -54,14 +60,26 @@ const submitAdminFeedback: ControllerHandler<
   { message: string; feedback: IAdminFeedbackSchema } | ErrorDto,
   {
     rating?: number
-    csat?: AdminCsatScore
+    easeOfUse?: AdminFeedbackRatingValue
+    csat?: AdminFeedbackRatingValue
     comment?: string
     triggerSource?: string
+    surveyVersion?: 'paired'
+    displayId?: string
     formId?: string
   }
 > = async (req, res) => {
   const sessionUserId = (req.session as AuthedSessionData).user._id
-  const { rating, csat, comment, triggerSource, formId } = req.body
+  const {
+    rating,
+    csat,
+    easeOfUse,
+    comment,
+    triggerSource,
+    surveyVersion,
+    displayId,
+    formId,
+  } = req.body
   const sourceTag: Record<string, string> = triggerSource
     ? { triggerSource }
     : {}
@@ -91,8 +109,11 @@ const submitAdminFeedback: ControllerHandler<
     userId: sessionUserId,
     rating,
     csat,
+    easeOfUse,
     comment,
     triggerSource,
+    surveyVersion,
+    displayId,
     formId,
   })
     .map((adminFeedback) =>
@@ -118,7 +139,7 @@ const submitAdminFeedback: ControllerHandler<
 }
 
 export const handleSubmitAdminFeedback = [
-  valdiateSubmitAdminFeedbackParams,
+  validateSubmitAdminFeedbackParams,
   submitAdminFeedback,
 ] as ControllerHandler[]
 
@@ -127,23 +148,28 @@ const validateUpdateAdminFormFeedback = celebrate({
     .keys({
       // Legacy thumbs (0/1).
       rating: Joi.number().integer().min(0).max(1),
+      easeOfUse: Joi.number().integer().min(1).max(5),
       csat: Joi.number().integer().min(1).max(5),
       comment: Joi.string(),
     })
-    // At most one scale. A comment-only edit stays valid, but a single row can
-    // never carry both scales.
-    .oxor('rating', 'csat'),
+    // Each click updates one score. Submit may also send just the comment.
+    .oxor('rating', 'csat', 'easeOfUse'),
 })
 
 const updateAdminFeedback: ControllerHandler<
   { feedbackId: string },
   { message: string } | ErrorDto,
-  { rating?: number; csat?: AdminCsatScore; comment?: string }
+  {
+    rating?: number
+    csat?: AdminFeedbackRatingValue
+    easeOfUse?: AdminFeedbackRatingValue
+    comment?: string
+  }
 > = async (req, res) => {
   const { feedbackId } = req.params
   const sessionUserId = (req.session as AuthedSessionData).user._id
 
-  const { rating, csat, comment } = req.body
+  const { rating, csat, easeOfUse, comment } = req.body
 
   return AdminFeedbackService.updateAdminFeedback({
     feedbackId,
@@ -151,12 +177,26 @@ const updateAdminFeedback: ControllerHandler<
     comment,
     rating,
     csat,
+    easeOfUse,
   })
-    .map(() =>
-      res
+    .map((previousFeedback) => {
+      // Satisfaction can first arrive on PATCH when the admin rated ease first.
+      if (
+        previousFeedback &&
+        previousFeedback.csat === undefined &&
+        csat !== undefined
+      ) {
+        statsdClient.distribution('formsg.users.feedback.csat', csat, 1, {
+          ...(previousFeedback.triggerSource && {
+            triggerSource: previousFeedback.triggerSource,
+          }),
+          csat: `${csat}`,
+        })
+      }
+      return res
         .status(StatusCodes.OK)
-        .json({ message: 'Successfully updated admin feedback' }),
-    )
+        .json({ message: 'Successfully updated admin feedback' })
+    })
     .mapErr((error) => {
       const { errorMessage, statusCode } = mapRouteError(error)
       logger.error({

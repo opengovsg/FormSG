@@ -17,7 +17,7 @@ import Stripe from 'stripe'
 
 import { Environment, IPopulatedMultirespondentForm } from '../../../../types'
 import { StripePaymentMetadataDto } from '../../../../types/payment'
-import config, { isTest } from '../../../config/config'
+import config from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import { spcpMyInfoConfig } from '../../../config/features/spcp-myinfo.config'
 import {
@@ -27,7 +27,9 @@ import {
 import { stripe } from '../../../loaders/stripe'
 import getPaymentModel from '../../../models/payment.server.model'
 import * as CaptchaMiddleware from '../../../services/captcha/captcha.middleware'
+import MailService from '../../../services/mail/mail.service'
 import * as TurnstileMiddleware from '../../../services/turnstile/turnstile.middleware'
+import { ErrorPrefix, i18nKey, SuccessPrefix } from '../../../utils/i18n/prefix'
 import { Pipeline } from '../../../utils/pipeline-middleware'
 import { createReqMeta } from '../../../utils/request'
 import * as AuthService from '../../auth/auth.service'
@@ -40,11 +42,7 @@ import { FormInvalidResponseModeError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
 import * as UserService from '../../user/user.service'
 import { recordWorkflowEvent } from '../../workflow-event/workflow-event.service'
-import {
-  ensureFormWithinSubmissionLimits,
-  ensurePublicForm,
-  ensureValidCaptcha,
-} from '../encrypt-submission/encrypt-submission.ensures'
+import { ensureFormSubmittable } from '../encrypt-submission/encrypt-submission.ensures'
 import {
   getPaymentAmount,
   getPaymentIntentDescription,
@@ -64,6 +62,7 @@ import {
 } from '../submission.service'
 import { mapRouteError, sendRouteError } from '../submission.utils'
 
+import { isFixingStep } from './fix-step'
 import { ensureSubmitterIdIsWhitelisted } from './multirespondent-submission.ensures'
 import * as MultirespondentSubmissionMiddleware from './multirespondent-submission.middleware'
 import {
@@ -71,6 +70,7 @@ import {
   createMultiRespondentFormPendingSubmission,
   createMultiRespondentFormSubmission,
   getMultirespondentSubmission,
+  getPendingStepAssignees,
   getPendingStepRecipientEmailsFromSubmittedStepsMeta,
   performMultiRespondentPostSubmissionCreateActions,
   performMultiRespondentPostSubmissionUpdateActions,
@@ -115,20 +115,9 @@ const submitMultirespondentForm = async (
 
   setFormTags(form)
 
-  // TODO(MRF-SUBMISSION-LIMIT): Remove this isMrfResponseLimitEnabled check once mrf submission limit is stable.
   const gb = req.growthbook
-  const isMrfResponseLimitEnabled =
-    isTest || (gb?.isOn(featureFlags.mrfResponseLimit) ?? true)
 
-  const middlewarePipelines = [
-    ensurePublicForm,
-    ensureValidCaptcha,
-    ensureSubmitterIdIsWhitelisted,
-  ]
-  if (isMrfResponseLimitEnabled) {
-    middlewarePipelines.push(ensureFormWithinSubmissionLimits)
-  }
-  const ensurePipeline = new Pipeline(...middlewarePipelines)
+  const ensurePipeline = new Pipeline(ensureSubmitterIdIsWhitelisted)
 
   const hasEnsuredAll = await ensurePipeline.execute({
     form,
@@ -165,6 +154,7 @@ const submitMultirespondentForm = async (
       return res.status(StatusCodes.UNPROCESSABLE_ENTITY).json({
         message:
           'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'payment.unavailable'),
       })
     }
     return _createPaymentSubmission({
@@ -197,6 +187,7 @@ const submitMultirespondentForm = async (
   // Send success back to client
   res.json({
     message: 'Form submission successful.',
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId: submission._id,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
@@ -266,6 +257,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -284,6 +276,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -298,6 +291,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.BAD_REQUEST).json({
       message:
         "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.invalidSettings'),
     })
   }
 
@@ -323,6 +317,7 @@ const _createPaymentSubmission = async ({
       encryptedPayload,
       verifiedContentPlaintext: req.formsg.verifiedContentPlaintext,
       paymentId,
+      growthbook: req.growthbook,
       logMeta,
     })
   if (createPendingSubmissionResult.isErr()) {
@@ -333,10 +328,13 @@ const _createPaymentSubmission = async ({
       return res.status(StatusCodes.BAD_REQUEST).json({
         message:
           'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
+        messageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'payment.pendingSubmissionSaveFailed',
+        ),
       })
     }
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json({ message: errorMessage })
+    return sendRouteError(res, mapRouteError(error))
   }
   const pendingSubmission = createPendingSubmissionResult.value
   const pendingSubmissionId = pendingSubmission.id
@@ -380,6 +378,7 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.BAD_GATEWAY).json({
       message:
         'There was a problem creating the payment intent. Please try again.',
+      messageKey: i18nKey(ErrorPrefix.Submission, 'payment.intentCreateFailed'),
     })
   }
 
@@ -430,6 +429,10 @@ const _createPaymentSubmission = async ({
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message:
         'There was a problem updating the payment document. Please try again.',
+      messageKey: i18nKey(
+        ErrorPrefix.Submission,
+        'payment.documentUpdateFailed',
+      ),
     })
   }
 
@@ -445,6 +448,7 @@ const _createPaymentSubmission = async ({
 
   return res.json({
     message: 'Form submission successful',
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submitted'),
     submissionId: pendingSubmissionId,
     timestamp: (pendingSubmission.created || new Date()).getTime(),
     paymentData: { paymentId },
@@ -476,31 +480,6 @@ const updateMultirespondentSubmission = async (
 
   setFormTags(currentForm)
 
-  // TODO(MRF-SUBMISSION-LIMIT): Remove this isMrfResponseLimitEnabled check once mrf submission limit is stable.
-  const gb = req.growthbook
-  const isMrfResponseLimitEnabled =
-    gb?.isOn(featureFlags.mrfResponseLimit) ?? true
-
-  const middlewarePipelines = [ensurePublicForm, ensureValidCaptcha]
-  if (isMrfResponseLimitEnabled) {
-    middlewarePipelines.push(ensureFormWithinSubmissionLimits)
-  }
-  const ensurePipeline = new Pipeline(...middlewarePipelines)
-
-  const hasEnsuredAll = await ensurePipeline.execute({
-    form: currentForm,
-    logMeta,
-    req,
-    res,
-  })
-
-  if (!hasEnsuredAll) {
-    if (!res.headersSent) {
-      return sendRouteError(res, mapRouteError(new SubmissionFailedError()))
-    }
-    return // required to stop submission processing
-  }
-
   const encryptedPayload = req.formsg.encryptedPayload
 
   const updateMultiRespondentFormSubmissionResult =
@@ -514,7 +493,6 @@ const updateMultirespondentSubmission = async (
         stepTokenHash: mrfSubmission.stepTokenHash,
       },
       logMeta,
-      growthbook: req.growthbook,
     })
 
   if (updateMultiRespondentFormSubmissionResult.isErr()) {
@@ -526,8 +504,7 @@ const updateMultirespondentSubmission = async (
         {
           statusCode: StatusCodes.INTERNAL_SERVER_ERROR,
           errorMessage: error.message,
-          errorMessageKey:
-            'features.publicForm.backendErrors.submission.saveFailed',
+          errorMessageKey: i18nKey(ErrorPrefix.Submission, 'saveFailed'),
         },
         { submissionId },
       )
@@ -538,6 +515,7 @@ const updateMultirespondentSubmission = async (
 
   const { submission, snapshot } =
     updateMultiRespondentFormSubmissionResult.value
+  const isFix = !!mrfSubmission && isFixingStep(mrfSubmission)
 
   // The step is done, so its login cannot be reused.
   if (stepAuth && stepAuth.kind !== 'open') {
@@ -547,10 +525,37 @@ const updateMultirespondentSubmission = async (
   // Send success back to client
   res.json({
     message: 'Form submission successful.',
+    messageKey: i18nKey(SuccessPrefix.PublicForm, 'submittedWithPeriod'),
     submissionId,
     timestamp: (submission.created || new Date()).getTime(),
     mrfStep: submission.workflowStep,
   })
+
+  if (isFix) {
+    const emails = getPendingStepAssignees(submission)
+    if (emails.length === 0) return
+    await MailService.sendMrfWorkflowStepFixedEmail({
+      emails,
+      formId,
+      formTitle: snapshottedFormDef.title,
+      responseId: submissionId,
+      responseUrl: `${appUrl}/${getMultirespondentSubmissionEditPath(
+        formId,
+        submissionId,
+        {
+          key: encryptedPayload.submissionSecretKey,
+          stepToken: encryptedPayload.stepToken,
+        },
+      )}`,
+    }).mapErr((error) =>
+      logger.error({
+        message: 'Failed to email the pending step after a fix',
+        meta: logMeta,
+        error,
+      }),
+    )
+    return
+  }
 
   const currentStepNumber = submission.workflowStep
 
@@ -564,6 +569,7 @@ const updateMultirespondentSubmission = async (
     logMeta,
     attachments: req.formsg.unencryptedAttachments,
     growthbook: req.growthbook,
+    isEmailJsonDisabled: currentForm.isEmailJsonDisabled,
   })
 }
 
@@ -576,6 +582,8 @@ export const handleMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  ensureFormSubmittable,
+  MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
   MultirespondentSubmissionMiddleware.validateMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.verifyMyInfoHashes,
@@ -592,6 +600,8 @@ export const handleUpdateMultirespondentSubmission = [
   ReceiverMiddleware.receiveMultirespondentSubmission,
   MultirespondentSubmissionMiddleware.validateUpdateMultirespondentSubmissionParams,
   MultirespondentSubmissionMiddleware.createFormsgAndRetrieveForm,
+  ensureFormSubmittable,
+  MultirespondentSubmissionMiddleware.ensureMrfStepLoginNotSuspended,
   MultirespondentSubmissionMiddleware.verifyMrfStepAuth,
   MultirespondentSubmissionMiddleware.scanAndRetrieveAttachments,
   MultirespondentSubmissionMiddleware.fillLoginIdentityResponses,
@@ -658,7 +668,9 @@ export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
           submissionData.stepTokenHash &&
           !stepToken.verify(presentedStepToken, submissionData.stepTokenHash) &&
           submissionData.workflowEvents?.some(
-            ({ type }) => type === WorkflowEventType.SentBack,
+            ({ type }) =>
+              type === WorkflowEventType.SentBack ||
+              type === WorkflowEventType.FixStep,
           )
         ) {
           return errAsync(new MrfStepLinkSupersededError())
@@ -716,10 +728,10 @@ export const handleGetMultirespondentSubmissionForRespondent: ControllerHandler<
 const sendPendingMrfSubmissionReminder: ControllerHandler<
   { formId: string; submissionId: string },
   unknown,
-  { submissionSecretKey: string; stepToken?: string }
+  { submissionSecretKey: string; stepToken?: string; remarks?: string }
 > = async (req, res) => {
   const { formId, submissionId } = req.params
-  const { submissionSecretKey, stepToken } = req.body
+  const { submissionSecretKey, stepToken, remarks } = req.body
   const authedUserId = (req.session as AuthedSessionData).user._id
 
   const logMeta = {
@@ -776,6 +788,7 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
           formTitle: form.title,
           formId,
           reminderStepNumber,
+          remarks: remarks || undefined,
         }).map(() => ({
           form,
           user,
@@ -798,6 +811,10 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
           actor: user,
           stepNumber: reminderStepNumber,
           emails: recipientEmails,
+          remarks: {
+            text: remarks || undefined,
+            formPublicKey: form.publicKey as string,
+          },
         }).mapErr((error) =>
           logger.error({
             message: 'Failed to record workflow reminder event',
@@ -815,6 +832,7 @@ const sendPendingMrfSubmissionReminder: ControllerHandler<
       })
       res.json({
         message: `Reminder sent successfully.`,
+        messageKey: i18nKey(SuccessPrefix.PublicForm, 'reminderSent'),
         submissionId: submissionId,
       })
 

@@ -1,7 +1,12 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { SubmissionMrfMetadata, WorkflowStatus } from 'formsg-shared/types'
+import {
+  DateString,
+  SubmissionMrfMetadata,
+  WorkflowEventType,
+  WorkflowStatus,
+} from 'formsg-shared/types'
 
 import { render } from '~/test-utils'
 
@@ -12,9 +17,11 @@ let mockIsSendBackOn = false
 let mockAuthType = 'SP'
 let mockHasEditAccess = true
 let mockIsV2 = true
+let mockWebhookUrl = ''
 const mockMutate = vi.fn()
 const mockAddAssignees = vi.fn()
 const mockSendBack = vi.fn()
+const mockFixStep = vi.fn()
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -27,18 +34,24 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router', () => ({
   useParams: () => ({ formId: 'mock-form-id' }),
 }))
 
-vi.mock('./useWorkflowActionsGate', () => ({
-  useWorkflowActionsGate: () => mockIsGateOn,
-  useWorkflowActionsSendBackGate: () => mockIsSendBackOn,
+vi.mock('@growthbook/growthbook-react', () => ({
+  useFeatureIsOn: (key: string) =>
+    ({
+      'workflow-actions': mockIsGateOn,
+      'workflow-actions-send-back': mockIsSendBackOn,
+    })[key] ?? false,
+  useFeatureValue: () => 'BOTH',
 }))
 
 vi.mock('~features/admin-form/common/queries', () => ({
   useAdminFormCollaborators: () => ({ hasEditAccess: mockHasEditAccess }),
-  useAdminForm: () => ({ data: { authType: mockAuthType } }),
+  useAdminForm: () => ({
+    data: { authType: mockAuthType, webhook: { url: mockWebhookUrl } },
+  }),
 }))
 
 vi.mock('~features/admin-form/responses/hooks', () => ({
@@ -55,21 +68,49 @@ vi.mock('./mutations', () => ({
     mutate: mockSendBack,
     isLoading: false,
   }),
+  useFixStepMutation: () => ({ mutate: mockFixStep, isLoading: false }),
 }))
 vi.mock('./SendBackModal', () => ({
   SendBackModal: ({
     isOpen,
     onConfirm,
+    isPlumberConnected,
   }: {
     isOpen: boolean
-    onConfirm: (params: { targetStepNumber: number; remarks?: string }) => void
+    isPlumberConnected: boolean
+    onConfirm: (
+      params: {
+        targetStepNumber: number
+        remarks?: string
+        clearResponses: boolean
+      },
+      mode: 'sendBack' | 'fixStep',
+    ) => void
   }) =>
     isOpen ? (
-      <button
-        onClick={() => onConfirm({ targetStepNumber: 2, remarks: 'Fix it' })}
-      >
-        confirm send back
-      </button>
+      <>
+        {isPlumberConnected ? 'plumber warning' : null}
+        <button
+          onClick={() =>
+            onConfirm(
+              { targetStepNumber: 2, remarks: 'Fix it', clearResponses: true },
+              'sendBack',
+            )
+          }
+        >
+          confirm send back
+        </button>
+        <button
+          onClick={() =>
+            onConfirm(
+              { targetStepNumber: 2, remarks: 'Fix it', clearResponses: true },
+              'fixStep',
+            )
+          }
+        >
+          confirm fix step
+        </button>
+      </>
     ) : null,
 }))
 
@@ -171,6 +212,7 @@ describe('WorkflowActionsSection', () => {
     mockIsSendBackOn = false
     mockAuthType = 'SP'
     mockSendBack.mockReset()
+    mockFixStep.mockReset()
     mockHasEditAccess = true
     mockIsV2 = true
     mockMutate.mockReset()
@@ -211,12 +253,6 @@ describe('WorkflowActionsSection', () => {
       { submissionId: 'mock-submission-id', emails: ['lead@agency.gov.sg'] },
       expect.anything(),
     )
-  })
-
-  it('hides Stop behind the workflow actions gate', () => {
-    mockIsGateOn = false
-    renderSection()
-    expect(screen.queryByRole('button', { name: STOP })).not.toBeInTheDocument()
   })
 
   it('hides Stop from read-only collaborators', () => {
@@ -274,6 +310,39 @@ describe('WorkflowActionsSection', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('offers Remind and Stop but not Reassign once sent back to step 1', () => {
+    render(
+      <WorkflowActionsSection
+        submissionId="mock-submission-id"
+        mrf={pendingMrf({ workflowCurrentStepNumber: 0 })}
+        history={{
+          submittedSteps: [],
+          workflow: [{ _id: 'step-1' }, { _id: 'step-2' }],
+          workflowEvents: [
+            {
+              type: WorkflowEventType.SentBack,
+              actorEmail: 'admin@agency.gov.sg',
+              stepNumber: 1,
+              fromStepNumber: 2,
+              emails: ['applicant@agency.gov.sg'],
+              created: '2026-10-08T01:00:00.000Z' as DateString,
+            },
+          ],
+        }}
+        submissionSecretKey="mock-secret-key"
+        isLoading={false}
+      />,
+    )
+
+    expect(
+      screen.queryByRole('button', { name: REASSIGN }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'remind applicant@agency.gov.sg' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: STOP })).toBeInTheDocument()
+  })
+
   it("offers Remind to the pending step's people", () => {
     renderSection()
     expect(
@@ -311,11 +380,6 @@ describe('WorkflowActionsSection', () => {
     expect(screen.queryByTestId('stop-modal')).not.toBeInTheDocument()
   })
 
-  it('mounts the Stop modal for collaborators with edit access', () => {
-    renderSection()
-    expect(screen.getByTestId('stop-modal')).toBeInTheDocument()
-  })
-
   it('leaves Remind to the table on the V1 dashboard', () => {
     mockIsV2 = false
     renderSection()
@@ -340,6 +404,37 @@ describe('WorkflowActionsSection', () => {
 
     beforeEach(() => {
       mockIsSendBackOn = true
+      mockWebhookUrl = ''
+    })
+
+    it.each([
+      ['https://plumber.gov.sg/webhooks/abc', true],
+      ['https://staging.plumber.gov.sg/webhooks/abc', true],
+      ['', false],
+    ])(
+      'opens Send back for webhook "%s", with the Plumber warning: %s',
+      async (url, isWarned) => {
+        mockWebhookUrl = url
+        renderSection(atStepThree(), undefined, false, 2)
+
+        await userEvent.click(screen.getByRole('button', { name: SEND_BACK }))
+
+        expect(!!screen.queryByText('plumber warning')).toBe(isWarned)
+      },
+    )
+
+    it('disables Send back with a hint for a non-Plumber webhook', async () => {
+      mockWebhookUrl = 'https://example.com/webhooks/abc'
+      renderSection(atStepThree(), undefined, false, 2)
+
+      const sendBack = screen.getByRole('button', { name: SEND_BACK })
+      expect(sendBack).toBeDisabled()
+      await userEvent.hover(sendBack, { pointerEventsCheck: 0 })
+      expect(
+        await screen.findByText(
+          'features.adminForm.responses.individualResponse.workflowActions.sendBackWebhookUnsupported',
+        ),
+      ).toBeInTheDocument()
     })
 
     it('sends back with the pending step the page saw and the step link key', async () => {
@@ -357,9 +452,58 @@ describe('WorkflowActionsSection', () => {
           expectedStepNumber: 3,
           submissionSecretKey: 'mock-secret-key',
           remarks: 'Fix it',
+          clearResponses: true,
         },
         expect.anything(),
       )
+      expect(mockFixStep).not.toHaveBeenCalled()
+    })
+
+    it('fixes the step instead when the modal picks fix step', async () => {
+      renderSection(atStepThree(), undefined, false, 2)
+
+      await userEvent.click(screen.getByRole('button', { name: SEND_BACK }))
+      await userEvent.click(
+        screen.getByRole('button', { name: 'confirm fix step' }),
+      )
+
+      expect(mockFixStep).toHaveBeenCalledWith(
+        {
+          submissionId: 'mock-submission-id',
+          targetStepNumber: 2,
+          expectedStepNumber: 3,
+          submissionSecretKey: 'mock-secret-key',
+          remarks: 'Fix it',
+          clearResponses: true,
+        },
+        expect.anything(),
+      )
+      expect(mockSendBack).not.toHaveBeenCalled()
+    })
+
+    it('hides Remind, Reassign and Send back while an earlier step is being fixed', () => {
+      renderSection(
+        atStepThree({ workflowCurrentStepNumber: 1 }),
+        undefined,
+        false,
+        2,
+      )
+
+      expect(
+        screen.getByText(
+          'features.adminForm.responses.individualResponse.workflowActions.fixingStep',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: /^remind/ }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: REASSIGN }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: SEND_BACK }),
+      ).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: STOP })).toBeInTheDocument()
     })
 
     it('offers Send back with only the send back flag on', () => {

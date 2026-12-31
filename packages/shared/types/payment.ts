@@ -23,6 +23,24 @@ export enum PaymentMethodType {
   Paynow = 'Paynow',
 }
 
+/**
+ * Card brands as reported by Stripe on a card payment method, excluding
+ * 'unknown'. Used to key per-brand card configuration such as merchant
+ * category codes.
+ */
+export const PaymentCardBrands = [
+  'amex',
+  'diners',
+  'discover',
+  'eftpos_au',
+  'jcb',
+  'mastercard',
+  'unionpay',
+  'visa',
+] as const
+
+export type PaymentCardBrand = (typeof PaymentCardBrands)[number]
+
 export enum PaymentType {
   /**
    * @deprecated Fixed-amount payments are legacy and not offered on new
@@ -86,13 +104,20 @@ export type PaymentReceiptStatusDto = {
 }
 
 export type GetPaymentInfoDto = {
-  client_secret: string
+  client_secret?: string
+  status: Stripe.PaymentIntent.Status
+  description: string | null
+  use_server_confirmation: boolean
   publishableKey: string
-  payment_intent_id: string
   submissionId: string
   products: Payment['products']
   amount: Payment['amount']
   payment_fields_snapshot: Payment['payment_fields_snapshot']
+}
+
+export type ConfirmPaymentDto = {
+  status: Stripe.PaymentIntent.Status
+  client_secret?: string
 }
 
 export type IncompletePaymentsDto = {

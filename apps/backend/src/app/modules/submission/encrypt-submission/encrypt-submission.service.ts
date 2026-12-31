@@ -1,5 +1,4 @@
 import { GrowthBook } from '@growthbook/growthbook'
-import { featureFlags } from 'formsg-shared/constants/feature-flags'
 import { FormResponseMode, PaymentChannel } from 'formsg-shared/types'
 import mongoose from 'mongoose'
 import { err, ok, okAsync, Result, ResultAsync } from 'neverthrow'
@@ -20,14 +19,11 @@ import { AutoreplyPdfGenerationError } from '../../../services/mail/mail.errors'
 import MailService from '../../../services/mail/mail.service'
 import { AutoReplyMailData } from '../../../services/mail/mail.types'
 import { generateAutoreplyPdf } from '../../../services/mail/mail.utils'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import { PossibleDatabaseError } from '../../core/core.errors'
 import { FormNotFoundError } from '../../form/form.errors'
 import * as FormService from '../../form/form.service'
 import { isFormEncryptMode } from '../../form/form.utils'
-import {
-  WebhookPushToQueueError,
-  WebhookValidationError,
-} from '../../webhook/webhook.errors'
 import { WebhookFactory } from '../../webhook/webhook.factory'
 import { MYINFO_PREFIX } from '../email-submission/email-submission.constants'
 import * as EmailSubmissionService from '../email-submission/email-submission.service'
@@ -35,7 +31,6 @@ import { SubmissionEmailObj } from '../email-submission/email-submission.util'
 import {
   ResponseModeError,
   SendEmailConfirmationError,
-  SubmissionNotFoundError,
   UnsupportedSettingsError,
 } from '../submission.errors'
 import { sendEmailConfirmations } from '../submission.service'
@@ -43,6 +38,7 @@ import { ProcessedFieldResponse } from '../submission.types'
 import {
   extractEmailConfirmationData,
   isAdminEmailPdfEnabled,
+  shouldIncludeEmailJson,
 } from '../submission.utils'
 
 import { SaveEncryptSubmissionParams } from './encrypt-submission.types'
@@ -66,6 +62,10 @@ export const assertFormIsSingleSubmissionDisabled = (
     : err(
         new UnsupportedSettingsError(
           'isSingleSubmission cannot be enabled for payment forms as it is not currently supported',
+          i18nKey(
+            ErrorPrefix.Submission,
+            'payment.singleSubmissionUnsupported',
+          ),
         ),
       )
 }
@@ -125,29 +125,18 @@ const checkIfRespondentFormSummaryIsRequired = ({
 }
 
 const generatePdfAttachmentIfRequired = ({
-  isPaymentEnabled,
-  autoReplyMailDatas,
+  isAdminPdfRequired,
+  isRespondentCopyPdfRequired,
   submission,
   form,
   responsesData,
-  growthbook,
 }: {
-  isPaymentEnabled: boolean
-  autoReplyMailDatas: AutoReplyMailData[]
+  isAdminPdfRequired: boolean
+  isRespondentCopyPdfRequired: boolean
   submission: IEncryptedSubmissionSchema
   form: IPopulatedEncryptedForm
   responsesData: EmailDataField[]
-  growthbook?: GrowthBook
 }): ResultAsync<Mail.Attachment | undefined, AutoreplyPdfGenerationError> => {
-  const isAdminPdfRequired = checkIfAdminPdfIsRequired(
-    isPaymentEnabled,
-    form.form_fields,
-    growthbook,
-  )
-  const isRespondentCopyPdfRequired = checkIfRespondentFormSummaryIsRequired({
-    isPaymentEnabled,
-    autoReplyMailDatas,
-  })
   if (!isAdminPdfRequired && !isRespondentCopyPdfRequired) {
     return okAsync(undefined)
   }
@@ -193,9 +182,6 @@ const generatePdfAttachmentIfRequired = ({
  * @returns ok(true) if all actions were completed successfully
  * @returns err(FormNotFoundError) if the form or form admin does not exist
  * @returns err(ResponseModeError) if the form is not encrypt mode
- * @returns err(WebhookValidationError) if the webhook URL failed validation
- * @returns err(WebhookPushToQueueError) if the webhook was failed to be pushed to SQS
- * @returns err(SubmissionNotFoundError) if there was an error updating the submission with the webhook record
  * @returns err(SendEmailConfirmationError) if any email failed to be sent
  * @returns err(PossibleDatabaseError) if error occurs whilst querying the database
  */
@@ -217,10 +203,7 @@ export const performEncryptPostSubmissionActions = ({
   true,
   | FormNotFoundError
   | ResponseModeError
-  | WebhookValidationError
-  | WebhookPushToQueueError
   | SendEmailConfirmationError
-  | SubmissionNotFoundError
   | PossibleDatabaseError
 > => {
   const logMeta = {
@@ -241,14 +224,25 @@ export const performEncryptPostSubmissionActions = ({
         submission,
         webhookUrl,
         !!form.webhook?.isRetryEnabled,
-      ).andThen(() => okAsync(form))
+      )
+        .orElse((error) => {
+          logger.error({
+            message:
+              'Error while sending initial webhook, continuing with email notifications',
+            meta: logMeta,
+            error,
+          })
+          return okAsync(true as const)
+        })
+        .map(() => form)
     })
     .andThen((form) => {
-      // Add formId and adminEmail to growthbook attributes to allow for targeting in growthbook feature flags
+      // Add formId, adminEmail and adminAgency to growthbook attributes to allow for targeting in growthbook feature flags
       void growthbook?.setAttributes({
         ...growthbook?.getAttributes(),
         formId: form._id.toString(),
         adminEmail: form.admin.email,
+        adminAgency: form.admin.agency?.shortName,
       })
       const respondentCopyEmailData: AutoReplyMailData[] = respondentEmails
         ? respondentEmails?.map((val) => {
@@ -259,20 +253,6 @@ export const performEncryptPostSubmissionActions = ({
           })
         : []
 
-      const { formData, dataCollationData } = new SubmissionEmailObj(
-        emailFields,
-        new Set(), // the MyInfo prefixes are already inserted in middleware
-        form.authType,
-      )
-      // Since we insert the [Myinfo] prefix in
-      // `encrypt-submission.middleware.ts`, we want to remove it for the
-      // dataCollationData
-      const formattedDataCollationData = dataCollationData.map((item) => ({
-        question: item.question.startsWith(MYINFO_PREFIX)
-          ? item.question.slice(MYINFO_PREFIX.length)
-          : item.question,
-        answer: item.answer,
-      }))
       const recipientEmailDatas = [
         ...extractEmailConfirmationData(responses, form.form_fields),
         ...respondentCopyEmailData,
@@ -283,25 +263,46 @@ export const performEncryptPostSubmissionActions = ({
         form.payments_channel.channel !== PaymentChannel.Unconnected &&
         form.payments_field.enabled === true
 
-      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+      const isAdminPdfRequired = checkIfAdminPdfIsRequired(
         isPaymentEnabled,
-        autoReplyMailDatas: recipientEmailDatas,
+        form.form_fields,
+        growthbook,
+      )
+      const isRespondentCopyPdfRequired =
+        checkIfRespondentFormSummaryIsRequired({
+          isPaymentEnabled,
+          autoReplyMailDatas: recipientEmailDatas,
+        })
+      const isPdfRequired = isAdminPdfRequired || isRespondentCopyPdfRequired
+
+      const { formData, dataCollationData } = new SubmissionEmailObj(
+        emailFields,
+        new Set(), // the MyInfo prefixes are already inserted in middleware
+        form.authType,
+        { isPdfRequired },
+      )
+      // Since we insert the [Myinfo] prefix in
+      // `encrypt-submission.middleware.ts`, we want to remove it for the
+      // dataCollationData
+      const formattedDataCollationData = dataCollationData.map((item) => ({
+        question: item.question.startsWith(MYINFO_PREFIX)
+          ? item.question.slice(MYINFO_PREFIX.length)
+          : item.question,
+        answer: item.answer,
+      }))
+
+      const pdfAttachmentResult = generatePdfAttachmentIfRequired({
+        isAdminPdfRequired,
+        isRespondentCopyPdfRequired,
         submission,
         form,
         responsesData: formData,
-        growthbook,
       }).orElse(() => okAsync(undefined))
 
-      // TODO (email-standardisation): remove when email standardisation is GA
-      const useStandardisedEmailTemplate: boolean =
-        growthbook?.getFeatureValue(
-          featureFlags.standardisedEmailTemplate,
-          false,
-        ) ?? false
-
-      // TODO (formid-json): remove when Form ID in response JSON is GA
-      const includeFormIdInResponseJson: boolean =
-        growthbook?.getFeatureValue(featureFlags.formIdJson, false) ?? false
+      const includeResponseJson = shouldIncludeEmailJson({
+        growthbook,
+        isEmailJsonDisabled: form.isEmailJsonDisabled,
+      })
 
       return pdfAttachmentResult.andThen((pdfAttachment) => {
         return ResultAsync.combine([
@@ -315,16 +316,10 @@ export const performEncryptPostSubmissionActions = ({
             },
             submissionAttachments,
             formData,
-            dataCollationData: formattedDataCollationData,
-            pdfAttachment: checkIfAdminPdfIsRequired(
-              isPaymentEnabled,
-              form.form_fields,
-              growthbook,
-            )
-              ? pdfAttachment
+            dataCollationData: includeResponseJson
+              ? formattedDataCollationData
               : undefined,
-            useStandardisedEmailTemplate,
-            includeFormIdInResponseJson,
+            pdfAttachment: isAdminPdfRequired ? pdfAttachment : undefined,
           }).mapErr((error) => {
             logger.error({
               message:
@@ -340,14 +335,10 @@ export const performEncryptPostSubmissionActions = ({
             submissionAttachments,
             recipientData: recipientEmailDatas,
             responsesData: formData,
-            pdfAttachment: checkIfRespondentFormSummaryIsRequired({
-              isPaymentEnabled,
-              autoReplyMailDatas: recipientEmailDatas,
-            })
+            pdfAttachment: isRespondentCopyPdfRequired
               ? pdfAttachment
               : undefined,
             isPaymentEnabled,
-            useStandardisedEmailTemplate,
           }).mapErr((error) => {
             logger.error({
               message: 'Error while sending email confirmations to respondents',

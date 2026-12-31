@@ -1,8 +1,6 @@
 import { composeStories } from '@storybook/react-vite'
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-
-import { REQUIRED_ERROR } from '~constants/validation'
 
 import * as stories from './CheckboxField.stories'
 import { CHECKBOX_OTHERS_INPUT_KEY } from './constants'
@@ -22,36 +20,38 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
-  it('renders success when checkbox fields are selected when submitted (without others option)', async () => {
+  it('submits only the selected options in field order, regardless of click order', async () => {
     // Arrange
     const user = userEvent.setup()
-    const checkboxOptions = WithoutOthersOption.args?.schema?.fieldOptions
-    const checkboxOptionsToSelect = [
-      checkboxOptions?.[0],
-      checkboxOptions?.[2],
-    ] as string[]
+    const checkboxOptions = WithoutOthersOption.args?.schema
+      ?.fieldOptions as string[]
 
     render(<WithoutOthersOption />)
     const submitButton = screen.getByRole('button', { name: /submit/i })
+
     // Act
-    await act(async () =>
-      checkboxOptionsToSelect.forEach((optionVal) =>
-        user.click(screen.getByLabelText(optionVal)),
-      ),
-    )
+    for (const idx of [2, 3, 0]) {
+      await user.click(screen.getByLabelText(checkboxOptions[idx]))
+    }
     await user.click(submitButton)
 
     // Assert
-    // Should show success message.
     expect(
-      screen.getByText(JSON.stringify(checkboxOptionsToSelect), {
-        exact: false,
-      }),
+      screen.getByText(
+        JSON.stringify([
+          checkboxOptions[0],
+          checkboxOptions[2],
+          checkboxOptions[3],
+        ]),
+        {
+          exact: false,
+        },
+      ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 
   it('renders success when valid radio field selected when submitted (with others option)', async () => {
@@ -77,7 +77,7 @@ describe('required field', () => {
         },
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 
@@ -119,7 +119,7 @@ describe('optional field', () => {
         },
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText(REQUIRED_ERROR)).not.toBeInTheDocument()
+    expect(screen.queryByText('This field is required')).not.toBeInTheDocument()
   })
 })
 

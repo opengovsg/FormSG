@@ -14,11 +14,6 @@ import {
 
 const MOCK_PROMISE_NAME = 'promise'
 
-// Set longer timeout for testing because
-// There does not seem to be an easy way to flush promise queue each of which fulfils with a delay
-// See https://github.com/facebook/jest/issues/2157
-jest.setTimeout(100000)
-
 afterEach(() => {
   jest.clearAllMocks()
 })
@@ -81,6 +76,34 @@ describe('SpOidcUtil', () => {
   })
 
   describe('retryPromiseForever', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('should wait exactly 10s between attempts', async () => {
+      // Arrange
+
+      const rejectPromiseOnce = jest
+        .fn()
+        .mockRejectedValueOnce(new Error())
+        .mockResolvedValueOnce('ok')
+
+      // Act
+
+      const result = retryPromiseForever(rejectPromiseOnce, MOCK_PROMISE_NAME)
+
+      // Assert
+      await jest.advanceTimersByTimeAsync(9999)
+      expect(rejectPromiseOnce).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(1)
+      expect(rejectPromiseOnce).toHaveBeenCalledTimes(2)
+      await expect(result).resolves.toBe('ok')
+    })
+
     it('should retry if promise rejects immediately', async () => {
       // Arrange
 
@@ -91,7 +114,9 @@ describe('SpOidcUtil', () => {
 
       // Act
 
-      await retryPromiseForever(rejectPromiseOnce, MOCK_PROMISE_NAME)
+      const result = retryPromiseForever(rejectPromiseOnce, MOCK_PROMISE_NAME)
+      await jest.runAllTimersAsync()
+      await result
 
       // Assert
       expect(rejectPromiseOnce).toHaveBeenCalledTimes(2)
@@ -109,7 +134,12 @@ describe('SpOidcUtil', () => {
 
       // Act
 
-      await retryPromiseForever(rejectPromiseOnceDelay, MOCK_PROMISE_NAME)
+      const result = retryPromiseForever(
+        rejectPromiseOnceDelay,
+        MOCK_PROMISE_NAME,
+      )
+      await jest.runAllTimersAsync()
+      await result
 
       // Assert
       expect(rejectPromiseOnceDelay).toHaveBeenCalledTimes(2)
@@ -126,13 +156,14 @@ describe('SpOidcUtil', () => {
         .mockResolvedValueOnce('ok')
 
       // Act
-      const result = await retryPromiseForever(
+      const result = retryPromiseForever(
         rejectPromiseThreeTimes,
         MOCK_PROMISE_NAME,
       )
+      await jest.runAllTimersAsync()
 
       // Assert
-      expect(result).toBe('ok')
+      await expect(result).resolves.toBe('ok')
     })
   })
 

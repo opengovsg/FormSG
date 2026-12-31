@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import {
@@ -19,7 +19,6 @@ import isEmail from 'validator/lib/isEmail'
 import { BasicField, SubmitFormIssueBodyDto } from 'formsg-shared/types'
 
 import { ThemeColorScheme } from '~theme/foundations/colours'
-import { INVALID_EMAIL_ERROR, REQUIRED_ERROR } from '~constants/validation'
 import { useIsMobile } from '~hooks/useIsMobile'
 import { useToast } from '~hooks/useToast'
 import Button from '~components/Button'
@@ -47,6 +46,9 @@ export const FormIssueFeedbackModal = ({
   colorScheme,
 }: FormIssueFeedbackProps): JSX.Element | null => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
 
   const modalSize = useBreakpointValue({
     base: 'mobile',
@@ -95,10 +97,19 @@ export const FormIssueFeedbackModal = ({
     onClose()
   }, [onClose])
 
+  // Without this, Chakra focuses the first tabbable element, the X, and its
+  // focus ring shows on open. Focus the dialog instead, as DeleteWorkflowModal does.
+  const dialogRef = useRef<HTMLDivElement>(null)
+
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size={modalSize}>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      size={modalSize}
+      initialFocusRef={dialogRef}
+    >
       <ModalOverlay />
-      <ModalContent>
+      <ModalContent ref={dialogRef}>
         <ModalCloseButton />
         <chakra.form noValidate onSubmit={handleSubmitIssue}>
           <ModalHeader
@@ -128,7 +139,7 @@ export const FormIssueFeedbackModal = ({
                 </FormLabel>
                 <Textarea
                   {...register('issue', {
-                    required: REQUIRED_ERROR,
+                    required: tFieldValidation('required'),
                   })}
                 />
                 <FormErrorMessage>
@@ -146,7 +157,9 @@ export const FormIssueFeedbackModal = ({
                   {...register('email', {
                     validate: {
                       validEmail: (value) =>
-                        !value || isEmail(value) || INVALID_EMAIL_ERROR,
+                        !value ||
+                        isEmail(value) ||
+                        tFieldValidation('invalidEmail'),
                     },
                   })}
                 />

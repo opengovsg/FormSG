@@ -1,11 +1,24 @@
 import { RequiredDeep } from 'type-fest'
 
-import { Pagination } from './components'
+import {
+  BuilderDrawerContainer,
+  Calendar,
+  DatePicker,
+  EmailSourceInput,
+  FeatureBanner,
+  MultiDropdownItem,
+  Pagination,
+  SecretKeyVerificationInput,
+} from './components'
 import { ValidationConstants } from './constants'
 import {
+  AdminForbiddenError,
   App,
+  Assistance,
+  Billing,
   Collaborator,
   Common,
+  CommonMutations,
   EmergencyContact,
   FeatureTour,
   Feedback,
@@ -21,6 +34,7 @@ import {
   Navbar,
   NavLabels,
   NotFoundError,
+  Preview,
   PublicForm,
   ResponsesCharts,
   ResponsesComponents,
@@ -32,6 +46,7 @@ import {
   ThankYou,
   Toasts,
   TransferOwnership,
+  Turnstile,
   Workflow,
   Workspace,
 } from './features'
@@ -53,12 +68,15 @@ interface Translation {
         navbar?: Navbar
         meta?: Meta
         modals?: Modals
+        preview?: Preview
         toasts?: Toasts
         settings?: Settings
         feedback?: Feedback
         share?: Share
         featureTour?: FeatureTour
         collaborator?: Collaborator
+        assistance?: Assistance
+        commonMutations?: CommonMutations
         template?: Template
         responses?: {
           charts?: ResponsesCharts
@@ -67,15 +85,18 @@ interface Translation {
           responsesPage?: ResponsesResponsesPage
         }
       }
+      adminForbiddenError?: AdminForbiddenError
       app?: App
       common?: Common
       landingPage?: LandingPage
       landingPayments?: LandingPayments
       notFoundError?: NotFoundError
       publicForm?: PublicForm
+      turnstile?: Turnstile
       login?: Login
       workspace?: Workspace
       user?: {
+        billing: Billing
         emergencyContact: EmergencyContact
         transferOwnership: TransferOwnership
       }
@@ -86,7 +107,14 @@ interface Translation {
       workspaceValidation?: WorkspaceValidation
     }
     components: {
+      builderDrawerContainer?: BuilderDrawerContainer
+      calendar?: Calendar
+      datePicker?: DatePicker
+      emailSourceInput?: EmailSourceInput
+      featureBanner?: FeatureBanner
+      multiDropdownItem?: MultiDropdownItem
       pagination?: Pagination
+      secretKeyVerificationInput?: SecretKeyVerificationInput
     }
     constants: {
       validationConstants?: ValidationConstants

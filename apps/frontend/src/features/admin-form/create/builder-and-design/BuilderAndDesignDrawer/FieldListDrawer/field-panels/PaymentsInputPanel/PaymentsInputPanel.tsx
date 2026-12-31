@@ -10,7 +10,7 @@ import {
   useWatch,
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link as ReactLink, useParams } from 'react-router-dom'
+import { Link as ReactLink, useParams } from 'react-router'
 import { useDebounce } from 'react-use'
 import {
   Box,
@@ -457,7 +457,6 @@ export const PaymentsInputPanel = (): JSX.Element | null => {
     keyPrefix: 'features.adminForm.sidebar.fields.paymentsInputPanel',
   })
   const { data: form } = useAdminForm()
-  const isMrfCutoverEnabled = useFeatureIsOn(featureFlags.mrfCutover)
   const isMrfPaymentsEnabled = useFeatureIsOn(featureFlags.mrfPayments)
 
   const isEncryptMode = form?.responseMode === FormResponseMode.Encrypt
@@ -504,12 +503,7 @@ export const PaymentsInputPanel = (): JSX.Element | null => {
   }, [paymentsField, resetData, setData, setToEditingPayment, setToInactive])
 
   const paymentDisabledMessage = !isPaymentCapable ? (
-    <Text>
-      {/* TODO [MRF-CUTOVER]: Remove cutover copy override after cutover. */}
-      {isMrfCutoverEnabled
-        ? t('disabled.cutoverLegacyOnly')
-        : t('disabled.storageModeOnly')}
-    </Text>
+    <Text>{t('disabled.legacyOnly')}</Text>
   ) : hasWorkflowSteps ? (
     <Text>{t('disabled.mrfWorkflowSteps')}</Text>
   ) : hasMrfEmailNotifications ? (

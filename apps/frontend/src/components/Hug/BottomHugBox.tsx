@@ -1,12 +1,19 @@
 import { Flex } from '@chakra-ui/react'
 
-const BottomHugBox = ({ children }: { children: JSX.Element }) => {
+const BottomHugBox = ({
+  children,
+  alignRight = false,
+}: {
+  children: JSX.Element
+  alignRight?: boolean
+}) => {
   return (
     <Flex
       position="fixed"
       bottom="1.5rem"
-      left="50%"
-      transform="translateX(-50%)"
+      left={alignRight ? undefined : '50%'}
+      right={alignRight ? '1.5rem' : undefined}
+      transform={alignRight ? undefined : 'translateX(-50%)'}
       // Must sit above docked page chrome (e.g. the field list drawer's sticky
       // section headers, which use zIndex="docked"), but below overlay/modal so
       // real dialogs still cover it.

@@ -8,12 +8,8 @@ import { SPOTLIGHT_TEST_ID } from '../Spotlight'
 
 import * as cardStories from './CompletionEmailBlock.stories'
 
-const {
-  WithWorkflow,
-  WithWorkflowRedesignOn,
-  WithWorkflowRedesignOnClosedForm,
-  Step1RedesignOn,
-} = composeStories(pageStories)
+const { WithWorkflow, WithWorkflowClosedForm, WithWorkflowOpenForm, Step1 } =
+  composeStories(pageStories)
 const { Active, SettingsError } = composeStories(cardStories)
 
 const SETTINGS_LINK = /email notifications/i
@@ -25,9 +21,7 @@ const CANCEL = { name: /^cancel$/i }
 const CONTINUE = { name: /^continue$/i }
 const BACK = { name: /^back$/i }
 const SAVE = { name: /save changes/i }
-const OTHERS = /any email addresses you choose/i
-const STEP_ONE_FIELD = /an email address collected from an email field/i
-const WORKFLOW_STEPS = /people who fill in a workflow step/i
+const RECIPIENTS = { name: /recipients/i }
 
 const resetStore = (isGuidedSetup: boolean) =>
   act(() => {
@@ -52,20 +46,9 @@ describe('completion email seam', () => {
 
   afterEach(() => resetStore(true))
 
-  it('keeps the Settings inline message when the redesign flag is off', async () => {
+  it('shows the completion email card in place of the inline message', async () => {
     await act(async () => {
       render(<WithWorkflow />)
-    })
-
-    expect(
-      await screen.findByRole('link', { name: SETTINGS_LINK }),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(DIVIDER)).not.toBeInTheDocument()
-  })
-
-  it('replaces the inline message with the card when the flag is on', async () => {
-    await act(async () => {
-      render(<WithWorkflowRedesignOn />)
     })
 
     expect(await screen.findByText(DIVIDER)).toBeInTheDocument()
@@ -79,7 +62,9 @@ describe('completion email seam', () => {
       render(<Active />)
     })
 
-    const tagInput = await screen.findByRole('textbox', {}, { timeout: 10000 })
+    const tagInput = await screen.findByRole('combobox', RECIPIENTS, {
+      timeout: 10000,
+    })
     await act(async () => {
       fireEvent.change(tagInput, {
         target: { value: 'newperson@example.gov.sg' },
@@ -120,7 +105,7 @@ describe('completion email seam', () => {
   })
   it('saves pending edits before Add step opens the new step form', async () => {
     await act(async () => {
-      render(<WithWorkflowRedesignOnClosedForm />)
+      render(<WithWorkflowClosedForm />)
     })
 
     const card = await screen.findByRole(
@@ -132,7 +117,9 @@ describe('completion email seam', () => {
       fireEvent.click(card)
     })
 
-    const tagInput = await screen.findByRole('textbox', {}, { timeout: 10000 })
+    const tagInput = await screen.findByRole('combobox', RECIPIENTS, {
+      timeout: 10000,
+    })
     await act(async () => {
       fireEvent.change(tagInput, {
         target: { value: 'newperson@example.gov.sg' },
@@ -168,7 +155,7 @@ describe('guided handover to the completion email card', () => {
 
   const declineAnotherStep = async () => {
     await act(async () => {
-      render(<WithWorkflowRedesignOn />)
+      render(<WithWorkflow />)
     })
     await screen.findByRole('button', { name: /add step/i }, { timeout: 10000 })
     await act(async () => {
@@ -177,7 +164,7 @@ describe('guided handover to the completion email card', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', DECLINE))
     })
-    await screen.findByText(OTHERS)
+    await screen.findByRole('combobox', RECIPIENTS)
   }
 
   const clickButton = async (name: { name: RegExp }) => {
@@ -186,12 +173,10 @@ describe('guided handover to the completion email card', () => {
     })
   }
 
-  it('opens with every recipient control in one band', async () => {
+  it('opens with the shared recipient picker in one band', async () => {
     await declineAnotherStep()
 
-    expect(screen.getByText(OTHERS)).toBeInTheDocument()
-    expect(screen.getByText(STEP_ONE_FIELD)).toBeInTheDocument()
-    expect(screen.getByText(WORKFLOW_STEPS)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', RECIPIENTS)).toBeInTheDocument()
     expect(screen.queryAllByTestId(SPOTLIGHT_TEST_ID)).toHaveLength(1)
   })
 
@@ -224,10 +209,10 @@ describe('guided handover to the completion email card', () => {
     expect(screen.queryByText(STEP_ONE_DONE)).not.toBeInTheDocument()
   })
 
-  it('keeps Save changes and all three sections when opened on its own', async () => {
+  it('keeps Save changes and the shared picker when opened on its own', async () => {
     resetStore(false)
     await act(async () => {
-      render(<WithWorkflowRedesignOn />)
+      render(<WithWorkflow />)
     })
     const card = await screen.findByRole(
       'button',
@@ -240,8 +225,30 @@ describe('guided handover to the completion email card', () => {
     })
 
     expect(await screen.findByRole('button', SAVE)).toBeInTheDocument()
-    expect(screen.getByText(WORKFLOW_STEPS)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', RECIPIENTS)).toBeInTheDocument()
     expect(screen.queryAllByTestId(SPOTLIGHT_TEST_ID)).toHaveLength(0)
+  })
+
+  it('lets admins change and save recipients while the form is open', async () => {
+    resetStore(false)
+    await act(async () => {
+      render(<WithWorkflowOpenForm />)
+    })
+    const card = await screen.findByRole(
+      'button',
+      { name: /completion email/i },
+      { timeout: 10000 },
+    )
+
+    await act(async () => {
+      fireEvent.click(card)
+    })
+
+    expect(await screen.findByRole('button', SAVE)).toBeEnabled()
+    expect(screen.getByRole('combobox', RECIPIENTS)).toBeEnabled()
+    expect(
+      screen.queryByText(/close your form to new responses/i),
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -261,7 +268,7 @@ describe('when the workflow stops at step 1', () => {
 
   it('shows no completion email block at all', async () => {
     await act(async () => {
-      render(<Step1RedesignOn />)
+      render(<Step1 />)
     })
     await screen.findByRole('button', { name: /add step/i }, { timeout: 10000 })
 
@@ -276,7 +283,7 @@ describe('when the workflow stops at step 1', () => {
 
   it('dismisses the report instead of handing over, since there is nowhere to go', async () => {
     await act(async () => {
-      render(<Step1RedesignOn />)
+      render(<Step1 />)
     })
     await screen.findByRole('button', { name: /add step/i }, { timeout: 10000 })
     await act(async () => {

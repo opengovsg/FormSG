@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BiDownload, BiLinkExternal } from 'react-icons/bi'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import {
   Box,
   Icon,
@@ -43,6 +43,7 @@ import {
   getPendingResponseAtString,
   getStatusFromWorkflowStatus,
   hasWorkflowSteps,
+  hasWorkflowSubmission,
   MRF_STATUS,
 } from '../common/utils/mrfSubmissionView'
 import { SecretKeyVerification } from '../components/SecretKeyVerification'
@@ -176,11 +177,13 @@ const IndividualResponseContent = ({
 
   const { data: form } = useAdminForm()
 
-  const hasWorkflow = hasWorkflowSteps(form)
-
   const { user } = useUser()
   const { secretKey } = useStorageResponsesContext()
   const { data, isLoading, isError } = useIndividualSubmission()
+  // A response that went through a workflow keeps its workflow section after
+  // every step is deleted; its actions run on the workflow saved with it.
+  const hasWorkflow =
+    hasWorkflowSteps(form) || hasWorkflowSubmission([{ mrf: data?.mrf }])
   const isWorkflowActionsOn = useWorkflowActionsGate()
 
   // Logic to determine which key to use to decrypt attachments.
@@ -193,16 +196,26 @@ const IndividualResponseContent = ({
         ? secretKey
         : data.submissionSecretKey
 
-  const attachmentDownloadUrls = useMemo(() => {
+  const { attachmentDownloadUrls, attachmentCount } = useMemo(() => {
     const attachmentDownloadUrls = new Map()
-    data?.responses.forEach(({ questionNumber, downloadUrl, answer }) => {
-      if (!questionNumber || !downloadUrl || !answer) return
-      attachmentDownloadUrls.set(questionNumber, {
-        url: downloadUrl,
-        filename: answer,
-      })
-    })
-    return attachmentDownloadUrls
+    let attachmentCount = 0
+    data?.responses.forEach(
+      ({ questionNumber, downloadUrl, answer, files }) => {
+        if (!questionNumber) return
+        if (files) {
+          attachmentDownloadUrls.set(questionNumber, { files })
+          attachmentCount += files.length
+          return
+        }
+        if (!downloadUrl || !answer) return
+        attachmentDownloadUrls.set(questionNumber, {
+          url: downloadUrl,
+          filename: answer,
+        })
+        attachmentCount += 1
+      },
+    )
+    return { attachmentDownloadUrls, attachmentCount }
   }, [data?.responses])
 
   const { downloadAttachmentsAsZipMutation } = useMutateDownloadAttachments()
@@ -265,13 +278,17 @@ const IndividualResponseContent = ({
     <Stack spacing="1rem" textStyle="body-1">
       <SimpleGrid columns={{ base: 1, md: 2 }} spacing="1rem">
         <StackRow
-          label="Response ID"
+          label={t(
+            'features.adminForm.responses.individualResponse.responseIdLabel',
+          )}
           value={submissionId}
           isLoading={isLoading}
           isError={isError}
         />
         <StackRow
-          label="Timestamp"
+          label={t(
+            'features.adminForm.responses.individualResponse.timestampLabel',
+          )}
           value={
             data?.submissionTime ?? t('features.common.loadingWithEllipsis')
           }
@@ -281,6 +298,7 @@ const IndividualResponseContent = ({
       </SimpleGrid>
       {hasWorkflow ? (
         <>
+          <Box mx="-1.5rem" borderTop="1px solid" borderColor="neutral.300" />
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing="1rem">
             <StackRow
               label={MRF_WORKFLOW_STATUS_LABEL}
@@ -293,33 +311,33 @@ const IndividualResponseContent = ({
               ) : null}
             </StackRow>
             <StackRow
-              label={MRF_PENDING_RESPONSE_AT_LABEL}
-              value={
-                isStopped ||
-                workflowStatus === undefined ||
-                workflowCurrentStepNumber === undefined ||
-                workflowNumTotalSteps === undefined
-                  ? '-'
-                  : getPendingResponseAtString({
-                      workflowStatus,
-                      workflowCurrentStepNumber,
-                      workflowNumTotalSteps,
-                    })
+              label={MRF_STATUS_TRACKING_LABEL}
+              value={''}
+              statusTrackerUrl={`${window.location.origin}/${getStatusTrackerPath(formId, submissionId)}`}
+              linkLabel={
+                isWorkflowActionsOn
+                  ? t(
+                      'features.adminForm.responses.individualResponse.statusTrackingLinkLabel',
+                    )
+                  : undefined
               }
               isLoading={isLoading}
               isError={isError}
             />
           </SimpleGrid>
           <StackRow
-            label={MRF_STATUS_TRACKING_LABEL}
-            value={''}
-            statusTrackerUrl={`${window.location.origin}/${getStatusTrackerPath(formId, submissionId)}`}
-            linkLabel={
-              isWorkflowActionsOn
-                ? t(
-                    'features.adminForm.responses.individualResponse.statusTrackingLinkLabel',
-                  )
-                : undefined
+            label={MRF_PENDING_RESPONSE_AT_LABEL}
+            value={
+              isStopped ||
+              workflowStatus === undefined ||
+              workflowCurrentStepNumber === undefined ||
+              workflowNumTotalSteps === undefined
+                ? '-'
+                : getPendingResponseAtString({
+                    workflowStatus,
+                    workflowCurrentStepNumber,
+                    workflowNumTotalSteps,
+                  })
             }
             isLoading={isLoading}
             isError={isError}
@@ -354,7 +372,7 @@ const IndividualResponseContent = ({
             >
               {t(
                 'features.adminForm.responses.individualResponse.downloadAttachmentsAsZip',
-                { attachmentSize: attachmentDownloadUrls.size },
+                { attachmentSize: attachmentCount },
               )}
             </Button>
           </Skeleton>

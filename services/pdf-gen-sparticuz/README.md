@@ -50,11 +50,11 @@ The deployment should start automatically to the corresponding environment.
 `export AWS_PROFILE=<profle> && aws sso login`
 
 2. Deploy using AWS SAM to desired environment
-`pnpm run sam-deploy -- --config-env <env listed in samconfig.yaml eg, stg-alt3>`
+`pnpm run sam-deploy -- --config-env <env listed in samconfig.yaml eg, stg-alt>`
 
 ## Tearing down a specific environment
 1. Get the stack name for the environment. 
-This should be pdf-gen-sparticuz-<env name eg, stg-alt3>. For more info, refer to the stack names defined for each env in samconfig.yml. 
+This should be pdf-gen-sparticuz-<env name eg, stg-alt>. For more info, refer to the stack names defined for each env in samconfig.yml. 
 
 2. Run the SAM delete command  
-`sam delete --stack-name  pdf-gen-sparticuz-stg-alt3`
+`sam delete --stack-name  pdf-gen-sparticuz-stg-alt`

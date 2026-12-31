@@ -1,10 +1,16 @@
 export const enSG = {
   title: 'General',
   status: {
+    loadFailed:
+      'Could not load the settings for opening and closing this form.',
+    saveFailed: 'Could not change the form status. Please try again.',
+    retry: 'Try again',
+    fixWorkflow: 'Fix in Workflow',
+    fixSettings: 'Fix in Settings',
     supplySingpassEServiceId:
-      'This form cannot be activated until a valid e-service ID is entered in the Singpass section.',
-    noEmailsInMRF:
-      'Email confirmation is not supported in multi-respondent forms. Please remove email confirmations from email fields before activating your form.',
+      'Add a valid Corppass e-service ID in the Singpass section before opening your form.',
+    supplyStepEServiceIds:
+      'Add a valid e-service ID to every Corppass step before opening your form.',
     description: {
       prefix: 'Your form is ',
       suffix: ' to new responses',
@@ -71,6 +77,6 @@ export const enSG = {
   },
   singpass: {
     mrfFirstStep:
-      'Only the first step in a workflow will have Singpass authentication enabled.',
+      'Only the first step in a workflow will have Singpass login enabled.',
   },
 }

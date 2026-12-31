@@ -49,21 +49,21 @@ export const WorkspaceFormRows = (): JSX.Element => {
     return <WorkspaceFormRowsSkeleton />
   }
 
-  if (displayedFormsCount === 0) {
-    return <WorkspaceFormRowsFilterNone />
-  }
-
   return (
     <WorkspaceRowsProvider>
-      <Stack m="auto" spacing={0} divider={<Divider />}>
-        {displayedForms.map((meta) => (
-          <WorkspaceFormRow
-            px={{ base: '2rem', md: '4rem' }}
-            key={meta._id}
-            formMeta={meta}
-          />
-        ))}
-      </Stack>
+      {displayedFormsCount === 0 ? (
+        <WorkspaceFormRowsFilterNone />
+      ) : (
+        <Stack m="auto" spacing={0} divider={<Divider />}>
+          {displayedForms.map((meta) => (
+            <WorkspaceFormRow
+              px={{ base: '2rem', md: '4rem' }}
+              key={meta._id}
+              formMeta={meta}
+            />
+          ))}
+        </Stack>
+      )}
     </WorkspaceRowsProvider>
   )
 }

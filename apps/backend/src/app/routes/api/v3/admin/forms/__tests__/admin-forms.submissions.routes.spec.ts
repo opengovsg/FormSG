@@ -414,7 +414,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -829,7 +832,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -874,7 +880,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(404)
-      expect(response.body).toEqual({ message: 'Form not found' })
+      expect(response.body).toEqual({
+        message: 'Form not found',
+        messageKey: 'features.publicForm.errors.notFound',
+      })
     })
 
     it('should return 410 when form to download submissions for is archived', async () => {
@@ -894,7 +903,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({
+        message: 'Form has been archived',
+        messageKey: 'features.publicForm.errors.deleted',
+      })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {
@@ -1035,7 +1047,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -1100,7 +1115,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(404)
-      expect(response.body).toEqual({ message: 'Form not found' })
+      expect(response.body).toEqual({
+        message: 'Form not found',
+        messageKey: 'features.publicForm.errors.notFound',
+      })
     })
 
     it('should return 410 when form to retrieve submission for is archived', async () => {
@@ -1122,7 +1140,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({
+        message: 'Form has been archived',
+        messageKey: 'features.publicForm.errors.deleted',
+      })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {
@@ -1273,6 +1294,7 @@ describe('admin-form.submissions.routes', () => {
       expect(response.body).toEqual({
         count: 3,
         metadata: expected,
+        nextCursor: expect.any(String),
       })
     })
 
@@ -1311,6 +1333,7 @@ describe('admin-form.submissions.routes', () => {
       expect(response.body).toEqual({
         count: 11,
         metadata: expected,
+        nextCursor: expect.any(String),
       })
     })
 
@@ -1377,6 +1400,7 @@ describe('admin-form.submissions.routes', () => {
             submissionTime: expect.any(String),
           },
         ],
+        nextCursor: submissionInRange.created?.toISOString(),
       })
     })
 
@@ -1491,7 +1515,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -1540,7 +1567,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(404)
-      expect(response.body).toEqual({ message: 'Form not found' })
+      expect(response.body).toEqual({
+        message: 'Form not found',
+        messageKey: 'features.publicForm.errors.notFound',
+      })
     })
 
     it('should return 410 when form to retrieve submission metadata for is archived', async () => {
@@ -1562,7 +1592,10 @@ describe('admin-form.submissions.routes', () => {
 
       // Assert
       expect(response.status).toEqual(410)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({
+        message: 'Form has been archived',
+        messageKey: 'features.publicForm.errors.deleted',
+      })
     })
 
     it('should return 422 when user in session cannot be retrieved from the database', async () => {

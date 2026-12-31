@@ -215,6 +215,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         }),
       )
 
@@ -234,6 +235,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: form.inactiveMessage,
+          messageKey: 'features.publicForm.backendErrors.private',
           formTitle: form.title,
           isPageFound: true,
         }),
@@ -255,6 +257,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'This form is no longer active',
+          messageKey: 'features.publicForm.backendErrors.deleted',
         }),
       )
 
@@ -285,6 +288,22 @@ describe('public-form.form.routes', () => {
       // Assert
       expect(actualResponse.status).toEqual(500)
       expect(actualResponse.body).toEqual(expectedResponseBody)
+    })
+  })
+
+  describe('GET /admin-use-email-feedback', () => {
+    it('should return 401 when user is not logged in', async () => {
+      // Act
+      const actualResponse = await request.get(
+        '/forms/admin-use-email-feedback',
+      )
+
+      // Assert
+      expect(actualResponse.status).toEqual(401)
+      expect(actualResponse.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
   })
 
@@ -322,6 +341,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         }),
       )
 
@@ -343,6 +363,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: form.inactiveMessage,
+          messageKey: 'features.publicForm.backendErrors.private',
           formTitle: form.title,
           isPageFound: true,
         }),
@@ -366,6 +387,7 @@ describe('public-form.form.routes', () => {
       const expectedResponseBody = JSON.parse(
         JSON.stringify({
           message: 'This form is no longer active',
+          messageKey: 'features.publicForm.backendErrors.deleted',
         }),
       )
 

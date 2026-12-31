@@ -1,6 +1,6 @@
 import { datadogLogs } from '@datadog/browser-logs'
 import { composeStories } from '@storybook/react-vite'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import imageCompression from 'browser-image-compression'
 import JSZip from 'jszip'
@@ -10,7 +10,6 @@ import { MB } from 'formsg-shared/constants/file'
 import { AttachmentSize } from 'formsg-shared/types/field'
 import { VALID_EXTENSIONS } from 'formsg-shared/utils/file-validation'
 
-import { REQUIRED_ERROR } from '~constants/validation'
 import fileArrayBuffer from '~utils/fileArrayBuffer'
 
 import {
@@ -64,7 +63,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(REQUIRED_ERROR)
+    const error = screen.getByText('This field is required')
     expect(error).not.toBeNull()
   })
 
@@ -92,7 +91,7 @@ describe('validation required', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*chuck/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })
@@ -141,7 +140,7 @@ describe('validation optional', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*rick/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })
@@ -174,6 +173,52 @@ describe('attachment validation', () => {
       /your file's extension ending in \*.rubbish is not allowed/i,
     )
     expect(error).not.toBeNull()
+  })
+
+  it('names the allowed file types when a restricted field gets another type', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    const schema = ValidationOptional.args!.schema!
+    render(
+      <ValidationOptional
+        schema={{ ...schema, allowedFileTypes: ['.pdf', '.zip'] }}
+      />,
+    )
+    const input = screen.getByTestId(schema._id) as HTMLInputElement
+
+    await user.upload(input, new File(['photo'], 'photo.jpg'))
+
+    expect(
+      screen.getByText(
+        /\*\.jpg is not allowed\. Only these file types are accepted: \.pdf, \.zip/i,
+      ),
+    ).not.toBeNull()
+  })
+
+  it('checks files in a zip against every valid type, not the restriction', async () => {
+    const user = userEvent.setup()
+    const schema = ValidationOptional.args!.schema!
+    render(
+      <ValidationOptional
+        schema={{ ...schema, allowedFileTypes: ['.pdf', '.zip'] }}
+      />,
+    )
+    const input = screen.getByTestId(schema._id) as HTMLInputElement
+    const zip = new JSZip()
+    zip.file('notes.txt', 'Some notes')
+    const zipFile = new File(
+      [await zip.generateAsync({ type: 'blob' })],
+      'notes.zip',
+      {
+        type: 'application/zip',
+      },
+    )
+
+    await user.upload(input, zipFile)
+    await user.click(screen.getByRole('button', { name: /submit/i }))
+
+    expect(
+      screen.getByText(/you have submitted[\s\S]*notes\.zip/i),
+    ).not.toBeNull()
   })
 
   it('renders error when file that exceeds schema max size is uploaded', async () => {
@@ -250,7 +295,7 @@ describe('attachment validation', () => {
     }) as unknown as File
     vi.mocked(imageCompression).mockResolvedValueOnce(emptyCompressedBlob)
 
-    const overSizeLimitImage = new File(['x'], 'photo.png', {
+    const overSizeLimitImage = new File(['photo'], 'photo.png', {
       type: 'image/png',
     })
     Object.defineProperty(overSizeLimitImage, 'size', { value: 2 * MB })
@@ -266,8 +311,7 @@ describe('attachment validation', () => {
       expect(processingError).not.toBeNull()
     })
 
-    const removeFileAffordance =
-      screen.queryByLabelText(/click to remove file/i)
+    const removeFileAffordance = screen.queryByLabelText(/remove photo\.png/i)
     expect(removeFileAffordance).toBeNull()
 
     expect(datadogLogs.logger.warn).toHaveBeenCalledTimes(1)
@@ -282,6 +326,69 @@ describe('attachment validation', () => {
     expect(Object.keys(payload as object).sort()).toEqual(
       ['fileName', 'formId', 'originalSize', 'originalType', 'reason'].sort(),
     )
+  })
+
+  it('shows an error and keeps the attached file when compression fails in a single-file field', async () => {
+    const user = userEvent.setup()
+    const schema: AttachmentFieldSchema = merge(
+      {},
+      ValidationOptional.args?.schema,
+      { attachmentSize: AttachmentSize.OneMb },
+    )
+    render(<ValidationOptional schema={schema} />)
+    const existing = new File(['pdf'], 'existing.pdf', {
+      type: 'application/pdf',
+    })
+    await user.upload(screen.getByTestId(schema._id), existing)
+    const attachedFile = await screen.findByText('existing.pdf')
+    // An undecodable image rejects with a DOM event, not an Error.
+    vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
+    const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(photo, 'size', { value: 2 * MB })
+
+    // The file input is gone once a file is attached, so drop the replacement.
+    fireEvent.drop(attachedFile, {
+      dataTransfer: { files: [photo], types: ['Files'] },
+    })
+
+    await screen.findByText(/there was an issue processing your image/i)
+    expect(screen.getByText('existing.pdf')).not.toBeNull()
+    expect(screen.queryByText('photo.jpg')).toBeNull()
+    expect(datadogLogs.logger.warn).toHaveBeenCalledWith(
+      'attachment compression failed',
+      {
+        formId: undefined,
+        fileName: 'photo.jpg',
+        originalSize: 2 * MB,
+        originalType: 'image/jpeg',
+        reason: 'imageCompressionError',
+      },
+    )
+  })
+
+  it('shows an error and adds none of the new files when compression fails in a multi-file field', async () => {
+    const user = userEvent.setup()
+    const schema: AttachmentFieldSchema = merge(
+      {},
+      ValidationOptional.args?.schema,
+      { attachmentSize: AttachmentSize.OneMb, allowMultiple: true },
+    )
+    render(<ValidationOptional schema={schema} />)
+    const input = screen.getByTestId(schema._id)
+    const pdf = (name: string) =>
+      new File(['pdf'], name, { type: 'application/pdf' })
+    await user.upload(input, pdf('existing.pdf'))
+    await screen.findByText('existing.pdf')
+    vi.mocked(imageCompression).mockRejectedValueOnce(new Event('error'))
+    const photo = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(photo, 'size', { value: 2 * MB })
+
+    await user.upload(input, [pdf('new.pdf'), photo])
+
+    await screen.findByText(/there was an issue processing your image/i)
+    expect(screen.getByText('existing.pdf')).not.toBeNull()
+    expect(screen.queryByText('new.pdf')).toBeNull()
+    expect(screen.queryByText('photo.jpg')).toBeNull()
   })
 
   it('rejects empty file clone, shows reading error, and logs warn', async () => {
@@ -309,8 +416,7 @@ describe('attachment validation', () => {
       expect(readingError).not.toBeNull()
     })
 
-    const removeFileAffordance =
-      screen.queryByLabelText(/click to remove file/i)
+    const removeFileAffordance = screen.queryByLabelText(/remove doc\.pdf/i)
     expect(removeFileAffordance).toBeNull()
 
     expect(datadogLogs.logger.warn).toHaveBeenCalledTimes(1)
@@ -384,7 +490,7 @@ describe('attachment validation', () => {
     }) as unknown as File
     vi.mocked(imageCompression).mockResolvedValueOnce(emptyCompressedBlob)
 
-    const overSizeLimitImage = new File(['x'], 'photo.png', {
+    const overSizeLimitImage = new File(['photo'], 'photo.png', {
       type: 'image/png',
     })
     Object.defineProperty(overSizeLimitImage, 'size', { value: 2 * MB })
@@ -475,7 +581,7 @@ describe('attachment validation', () => {
     // Should show success message.
     const success = screen.getByText(/you have submitted[\s\S]*lyrics/i)
     expect(success).not.toBeNull()
-    const error = screen.queryByText(REQUIRED_ERROR)
+    const error = screen.queryByText('This field is required')
     expect(error).toBeNull()
   })
 })

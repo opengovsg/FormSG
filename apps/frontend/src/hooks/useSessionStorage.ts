@@ -6,10 +6,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // Fixing the issue of the hook setting undefined string as the value when none is provided.
 
 function getValueFromSessionStorage(key: string) {
-  if (typeof sessionStorage === 'undefined') {
+  let storedValue: string
+  try {
+    storedValue = sessionStorage.getItem(key) ?? 'null'
+  } catch {
     return null
   }
-  const storedValue = sessionStorage.getItem(key) ?? 'null'
   try {
     return JSON.parse(storedValue)
   } catch (error) {
@@ -20,10 +22,14 @@ function getValueFromSessionStorage(key: string) {
 }
 
 function saveValueToSessionStorage<S>(key: string, value: S) {
-  if (typeof sessionStorage === 'undefined' || value === undefined) {
-    return null
+  if (value === undefined) {
+    return
   }
-  return sessionStorage.setItem(key, JSON.stringify(value))
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    return
+  }
 }
 
 /**
@@ -153,19 +159,15 @@ export function useSessionStorage<S>(
   useEffect(() => {
     // eslint-disable-next-line no-negated-condition
     if (typeof document !== 'undefined') {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
       document.addEventListener(
         customEventTypeName,
-        listenToCustomEventWithinDocument,
+        listenToCustomEventWithinDocument as EventListener,
       )
 
       return () => {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
         document.removeEventListener(
           customEventTypeName,
-          listenToCustomEventWithinDocument,
+          listenToCustomEventWithinDocument as EventListener,
         )
       }
     } else {
@@ -203,7 +205,11 @@ export function useSessionStorage<S>(
   )
 
   const remove = useCallback(() => {
-    sessionStorage.removeItem(key)
+    try {
+      sessionStorage.removeItem(key)
+    } catch {
+      return
+    }
   }, [key])
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment

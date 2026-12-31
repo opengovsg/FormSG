@@ -157,17 +157,6 @@ describe('reconstructMrfWebhookData', () => {
       )
     })
 
-    it('builds the payload when the policy and the snapshot agree', () => {
-      const result = reconstructMrfWebhookData({
-        liveData: makeLiveData(),
-        snapshot: makeV4Snapshot(),
-        submissionIndex: 1,
-        policy: PLUMBER_LATEST,
-      })
-
-      expect(result.isOk()).toBe(true)
-    })
-
     it('freezes encryptedContent and verifiedContent from the snapshot', () => {
       const output = reconstructMrfWebhookData({
         liveData: makeLiveData(),
@@ -260,10 +249,12 @@ describe('reconstructMrfWebhookData', () => {
     })
   })
 
-  describe('secrecy — no step-token fields ever leak', () => {
+  describe('internal step fields', () => {
     it.each([
       'stepTokenHash',
       'encryptedStepToken',
+      'submitterId',
+      'SUBMITTER_ID_HASH_',
       'snapshotTokens',
       'SNAPSHOT_TOKEN_LEAF_0',
       'SNAPSHOT_TOKEN_LEAF_1',

@@ -21,7 +21,12 @@ import {
 import { DateString } from '../generic'
 import { CheckboxFieldResponsesV3 } from '../response-v3'
 import { FormLogic, LogicDto } from './form_logic'
-import { PaymentChannel, PaymentMethodType, PaymentType } from '../payment'
+import {
+  PaymentCardBrand,
+  PaymentChannel,
+  PaymentMethodType,
+  PaymentType,
+} from '../payment'
 import { Product } from './product'
 import {
   FormWorkflow,
@@ -122,6 +127,7 @@ export enum FormResponseMode {
 export enum FormOrigin {
   Paper = 'paper',
   DigitalNew = 'digitalNew',
+  DigitalExisting = 'digitalExisting',
   DigitalEmail = 'digitalEmail',
   DigitalDocument = 'digitalDocument',
   DigitalSpreadsheet = 'digitalSpreadsheet',
@@ -142,6 +148,11 @@ export type FormPaymentsChannel = {
   channel: PaymentChannel
   target_account_id: string
   publishable_key: string
+  /**
+   * Merchant category codes to apply per card brand when this form's payments
+   * are confirmed on the server. Not writable through form settings.
+   */
+  mcc_by_card_brand?: Partial<Record<PaymentCardBrand, string>>
 }
 
 export interface PaymentTypeBase {
@@ -249,6 +260,7 @@ export interface FormBase {
   isSaveDraftEnabled: boolean
   hasCaptcha: boolean
   hasIssueNotification: boolean
+  isEmailJsonDisabled?: boolean
   authType: FormAuthType
   isSubmitterIdCollectionEnabled: boolean
   isSingleSubmission: boolean
@@ -320,6 +332,7 @@ export interface MultirespondentFormBase extends PaymentFormBase {
   emails: string[]
   stepsToNotify: FormWorkflowStepDto['_id'][]
   stepOneEmailNotificationFieldId?: string
+  stepOneEmailNotificationFieldIds?: string[]
   hasStatusTracker: boolean
   hasUsedGuidedMode?: boolean
   whitelistedSubmitterIds?: WhitelistedSubmitterIds | null
@@ -363,6 +376,10 @@ type PublicFormBase = {
   form_fields: StrippedFormFieldDto[]
 }
 
+type PublicEncryptedFormBase = PublicFormBase & {
+  publicKeyFingerprint?: string
+}
+
 export type PublicStorageFormDto = Merge<
   Pick<
     StorageFormDto,
@@ -370,7 +387,7 @@ export type PublicStorageFormDto = Merge<
     // yields the union of all numerically-indexed properties.
     (typeof STORAGE_PUBLIC_FORM_FIELDS)[number]
   >,
-  PublicFormBase
+  PublicEncryptedFormBase
 >
 
 export type PublicEmailFormDto = Merge<
@@ -390,7 +407,7 @@ export type PublicMultirespondentFormDto = Merge<
     // yields the union of all numerically-indexed properties.
     (typeof MULTIRESPONDENT_PUBLIC_FORM_FIELDS)[number]
   >,
-  PublicFormBase
+  PublicEncryptedFormBase
 >
 
 export type StrippedPublicMultirespondentFormDto = Omit<

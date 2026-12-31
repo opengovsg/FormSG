@@ -4,7 +4,6 @@ import addRequestId from 'express-request-id'
 import http from 'http'
 import { Connection } from 'mongoose'
 import path from 'path'
-import url from 'url'
 
 import config from '../../config/config'
 import { FrontendRouter } from '../../modules/frontend/frontend.routes'
@@ -15,6 +14,7 @@ import { ApiRouter } from '../../routes/api'
 import { LegacyRedirectRouter } from '../../routes/legacy-redirect'
 import { SpOidcJwksRouter } from '../../routes/singpass'
 
+import { forwardAsyncRejections } from './async-errors'
 import {
   catchNonExistentStaticRoutesMiddleware,
   errorHandlerMiddlewares,
@@ -25,8 +25,11 @@ import appLocals from './locals'
 import loggingMiddleware from './logging'
 import parserMiddlewares from './parser'
 import sessionMiddlewares from './session'
+import { TRUST_PROXY_HOPS } from './trust-proxy'
 
 const loadExpressApp = async (connection: Connection) => {
+  forwardAsyncRejections()
+
   // Initialize express app.
   let app = express()
   app.locals = appLocals
@@ -35,8 +38,7 @@ const loadExpressApp = async (connection: Connection) => {
     switch (environment) {
       case 'production': {
         return function (app: Express) {
-          // Trust the load balancer that is in front of the server
-          app.set('trust proxy', true)
+          app.set('trust proxy', TRUST_PROXY_HOPS)
           return app
         }
       }
@@ -51,7 +53,10 @@ const loadExpressApp = async (connection: Connection) => {
   }
 
   app.use(function (req, res, next) {
-    const urlPath = url.parse(req.url).path?.split('/') ?? []
+    const parsed = URL.parse(req.url, 'http://localhost')
+    const urlPath = parsed
+      ? `${parsed.pathname}${parsed.search}`.split('/')
+      : []
     if (
       urlPath.indexOf('static') > -1 &&
       urlPath.indexOf('view') === urlPath.indexOf('static') - 1

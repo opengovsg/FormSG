@@ -17,17 +17,17 @@ import {
 } from 'formsg-shared/types'
 import { StatusCodes } from 'http-status-codes'
 import { merge, omit } from 'lodash'
-import { Document, Types } from 'mongoose'
+import mongoose, { Document, Types } from 'mongoose'
 import { errAsync, ok, okAsync } from 'neverthrow'
 import { Except } from 'type-fest'
 
+import getUserModel from 'src/app/models/user.server.model'
 import * as AuthService from 'src/app/modules/auth/auth.service'
 import { DatabaseError } from 'src/app/modules/core/core.errors'
 import * as AdminFormService from 'src/app/modules/form/admin-form/admin-form.service'
 import {
   ForbiddenFormError,
   FormNotFoundError,
-  PrivateFormError,
 } from 'src/app/modules/form/form.errors'
 import * as FormService from 'src/app/modules/form/form.service'
 import * as SubmissionService from 'src/app/modules/submission/submission.service'
@@ -40,6 +40,7 @@ import {
 } from 'src/types'
 import { SnapshottedFormDef } from 'src/types/api'
 
+import { ensureFormSubmittable } from '../../encrypt-submission/encrypt-submission.ensures'
 import {
   AttachmentUploadError,
   InvalidWorkflowTypeError,
@@ -50,10 +51,13 @@ import {
 } from '../../submission.errors'
 import {
   handleGetMultirespondentSubmissionForRespondent,
+  handleMultirespondentSubmission,
+  handleUpdateMultirespondentSubmission,
   sendPendingMrfSubmissionReminderForTest,
   submitMultirespondentFormForTest,
   updateMultirespondentSubmissionForTest,
 } from '../multirespondent-submission.controller'
+import { scanAndRetrieveAttachments } from '../multirespondent-submission.middleware'
 import * as MultiRespondentSubmissionService from '../multirespondent-submission.service'
 import * as MultirespondentSubmissionUtils from '../multirespondent-submission.utils'
 import * as StepToken from '../step-token'
@@ -92,6 +96,9 @@ const MockMultiRespondentSubmissionService = jest.mocked(
   MultiRespondentSubmissionService,
 )
 
+const User = getUserModel(mongoose)
+const mockAdmin = new User({ email: 'admin@example.gov.sg' })
+
 const mockFormId = new ObjectId().toHexString()
 const mockMrfForm = {
   _id: mockFormId,
@@ -116,11 +123,6 @@ const expectedSubmissionError = (
 
 describe('multirespondent-submision.controller', () => {
   beforeEach(() => {
-    MockFormService.isFormPublic = jest.fn().mockReturnValue(ok(true))
-    MockFormService.checkFormSubmissionLimitAndDeactivateForm = jest
-      .fn()
-      .mockReturnValue(okAsync(mockMrfForm))
-
     MockMultiRespondentSubmissionService.checkFormIsMultirespondent = jest
       .fn()
       .mockReturnValue(ok(mockMrfForm))
@@ -187,6 +189,9 @@ describe('multirespondent-submision.controller', () => {
         form_logics: [],
         workflow: [staticWorkflowStep, dynamicWorkflowStep],
         attachmentMetadata: undefined,
+        authType: FormAuthType.NIL,
+        paymentId: undefined,
+        workflowEvents: [],
         version: 1,
         mrfVersion: 1,
         submissionType: SubmissionType.Multirespondent,
@@ -199,7 +204,13 @@ describe('multirespondent-submision.controller', () => {
       } as Except<MultirespondentSubmissionData, keyof Document>
 
       const mockStrippedPublicMultirespondentSubmissionDto = {
-        ...omit(mockSubmissionData, ['_id', 'created', 'submittedSteps']),
+        ...omit(mockSubmissionData, [
+          '_id',
+          'created',
+          'submittedSteps',
+          'paymentId',
+          'workflowEvents',
+        ]),
         refNo: mockSubmissionId as any,
         submissionTime: 'Tue, 21 Oct 2025, 02:19:33 PM',
         attachmentMetadata: {},
@@ -284,6 +295,8 @@ describe('multirespondent-submision.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
           message: expect.stringContaining('This workflow has been stopped'),
+          messageKey:
+            'features.publicForm.backendErrors.submission.mrf.workflowStopped',
         }),
       )
       expect(mockRes.cookie).not.toHaveBeenCalled()
@@ -500,60 +513,6 @@ describe('multirespondent-submision.controller', () => {
           'Could not upload attachments for submission. For assistance, please contact the person who asked you to fill in this form.',
         ),
       )
-    })
-
-    it('returns 404 not found when form has reached submission limit', async () => {
-      // Arrange
-      const inactiveMessage =
-        'Submission made after form submission limit was reached'
-      MockFormService.checkFormSubmissionLimitAndDeactivateForm = jest
-        .fn()
-        .mockReturnValueOnce(
-          errAsync(new PrivateFormError(inactiveMessage, 'Mock Form Title')),
-        )
-
-      const mockReq = expressHandler.mockRequest({
-        params: {
-          formId: mockFormId,
-          submissionId: mockSubmissionId,
-        },
-        body: {} as any,
-      })
-      const mockSubmitMrfReq = merge(mockReq, {
-        formsg: {
-          formDef: {
-            _id: mockFormId,
-            authType: FormAuthType.NIL,
-            getUniqueMyInfoAttrs: jest.fn().mockReturnValue([]),
-            inactiveMessage,
-          },
-          encryptedPayload: {
-            encryptedContent: 'encryptedContent',
-            version: 1,
-            submissionPublicKey: 'submissionPublicKey',
-            encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
-            responses: {},
-            workflowStep: 0,
-          },
-        } as any,
-      })
-      const mockRes = expressHandler.mockResponse()
-
-      // Act
-      await submitMultirespondentFormForTest(mockSubmitMrfReq, mockRes)
-
-      // Assert
-      expect(
-        MockFormService.checkFormSubmissionLimitAndDeactivateForm,
-      ).toHaveBeenCalledWith(mockSubmitMrfReq.formsg.formDef)
-      expect(
-        MockMultiRespondentSubmissionService.createMultiRespondentFormSubmission,
-      ).not.toHaveBeenCalled()
-      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
-      expect(mockRes.json).toHaveBeenCalledWith({
-        message: inactiveMessage,
-      })
-      expect(mockRes.json).toHaveBeenCalledTimes(1)
     })
 
     it('returns 500 internal server error when submission fails to save', async () => {
@@ -827,6 +786,8 @@ describe('multirespondent-submision.controller', () => {
         expect(mockRes.json).toHaveBeenCalledWith({
           message:
             'Could not save pending submission. For assistance, please contact the person who asked you to fill in this form.',
+          messageKey:
+            'features.publicForm.backendErrors.submission.payment.pendingSubmissionSaveFailed',
         })
       })
     })
@@ -890,6 +851,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -901,6 +864,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -979,6 +943,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -990,6 +956,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1017,75 +984,6 @@ describe('multirespondent-submision.controller', () => {
       )
     })
 
-    it('returns 404 not found when form has reached submission limit', async () => {
-      // Arrange
-      const inactiveMessage =
-        'Submission made after form submission limit was reached'
-      MockFormService.checkFormSubmissionLimitAndDeactivateForm = jest
-        .fn()
-        .mockReturnValueOnce(
-          errAsync(new PrivateFormError(inactiveMessage, 'Mock Form Title')),
-        )
-
-      const mockReq = expressHandler.mockRequest({
-        params: {
-          formId: mockFormId,
-          submissionId: mockSubmissionId,
-        },
-        body: {} as any,
-      })
-      const mockSubmitMrfReq = merge(mockReq, {
-        formsg: {
-          formDef: {
-            _id: mockFormId,
-            authType: FormAuthType.NIL,
-            getUniqueMyInfoAttrs: jest.fn().mockReturnValue([]),
-            inactiveMessage,
-          },
-          snapshottedFormDef: {
-            _id: mockFormId,
-            form_fields: [],
-            form_logics: [],
-            workflow: [],
-            emails: [],
-            stepOneEmailNotificationFieldId: '',
-            stepsToNotify: [],
-            hasRespondentCopy: false,
-            title: 'Mock snapshotted form def',
-            webhook: {
-              url: '',
-              isRetryEnabled: false,
-            },
-          } as SnapshottedFormDef,
-          encryptedPayload: {
-            encryptedContent: 'encryptedContent',
-            version: 1,
-            submissionPublicKey: 'submissionPublicKey',
-            encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
-            responses: {},
-            workflowStep: 0,
-          },
-        } as any,
-      })
-      const mockRes = expressHandler.mockResponse()
-
-      // Act
-      await updateMultirespondentSubmissionForTest(mockSubmitMrfReq, mockRes)
-
-      // Assert
-      expect(
-        MockFormService.checkFormSubmissionLimitAndDeactivateForm,
-      ).toHaveBeenCalledWith(mockSubmitMrfReq.formsg.formDef)
-      expect(
-        MockMultiRespondentSubmissionService.updateMultiRespondentFormSubmission,
-      ).not.toHaveBeenCalled()
-      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
-      expect(mockRes.json).toHaveBeenCalledWith({
-        message: inactiveMessage,
-      })
-      expect(mockRes.json).toHaveBeenCalledTimes(1)
-    })
-
     it('returns 500 internal server error when submission fails to save', async () => {
       // Arrange
       const submissionSaveError = new SubmissionSaveError()
@@ -1107,6 +1005,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1118,6 +1018,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1164,6 +1065,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1175,6 +1078,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: 'https://plumber.gov.sg/webhook',
               isRetryEnabled: true,
+              webhookFormat: 'v4',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1226,6 +1130,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1237,6 +1143,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1283,6 +1190,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1294,6 +1203,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1337,6 +1247,8 @@ describe('multirespondent-submision.controller', () => {
           },
           snapshottedFormDef: {
             _id: mockFormId,
+            admin: mockAdmin,
+            hasStatusTracker: false,
             form_fields: [],
             form_logics: [],
             workflow: [],
@@ -1348,6 +1260,7 @@ describe('multirespondent-submision.controller', () => {
             webhook: {
               url: '',
               isRetryEnabled: false,
+              webhookFormat: 'v1',
             },
           } as SnapshottedFormDef,
           encryptedPayload: {
@@ -1367,6 +1280,22 @@ describe('multirespondent-submision.controller', () => {
 
       // Assert
       expect(mockRes.status).not.toHaveBeenCalled() // default is 200 ok
+    })
+  })
+
+  describe.each([
+    ['handleMultirespondentSubmission', handleMultirespondentSubmission],
+    [
+      'handleUpdateMultirespondentSubmission',
+      handleUpdateMultirespondentSubmission,
+    ],
+  ])('%s', (_name, chain) => {
+    it('checks the form is submittable before scanning any attachment', () => {
+      const ensureIndex = chain.indexOf(ensureFormSubmittable)
+      const scanIndex = chain.indexOf(scanAndRetrieveAttachments as never)
+
+      expect(ensureIndex).toBeGreaterThan(-1)
+      expect(scanIndex).toBeGreaterThan(ensureIndex)
     })
   })
 
@@ -1516,6 +1445,7 @@ describe('multirespondent-submision.controller', () => {
       // Assert
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Reminder sent successfully.',
+        messageKey: 'features.publicForm.backendSuccess.reminderSent',
         submissionId: mockSubmissionId,
       })
       expect(

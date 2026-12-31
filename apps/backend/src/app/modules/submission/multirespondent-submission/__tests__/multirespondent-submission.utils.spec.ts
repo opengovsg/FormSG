@@ -9,6 +9,10 @@ import {
   FormFieldDto,
   FormWorkflowStepConditional,
   FormWorkflowStepDto,
+  LogicConditionState,
+  LogicDto,
+  LogicIfValue,
+  LogicType,
   LongTextResponseV3,
   MyInfoAttribute,
   MyInfoChildAttributes,
@@ -19,6 +23,7 @@ import {
   WorkflowStatus,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getVisibleFieldIdsV4 } from 'formsg-shared/utils/flatten-v4-to-v1'
 import { omit } from 'lodash'
 import moment from 'moment-timezone'
 import { ok } from 'neverthrow'
@@ -506,6 +511,127 @@ describe('multirespondent-submission.utils', () => {
       isMrfChildrenEnabled: false,
     }
 
+    it('identifies the configured field when the submitted type differs', () => {
+      const fieldId = new ObjectId().toHexString()
+      const result = validateMrfFieldResponses({
+        ...CHILDREN_GATE_CLOSED,
+        formId: 'mockFormId',
+        visibleFieldIds: new Set([fieldId]),
+        formFields: [
+          generateDefaultField(BasicField.ShortText, { _id: fieldId }),
+        ] as FormFieldDto[],
+        responses: {
+          [fieldId]: {
+            fieldType: BasicField.LongText,
+            answer: { value: 'text' },
+            question: 'Question',
+            provenance: {},
+          },
+        } as ParsedClearFormFieldResponsesV4,
+      })
+
+      expect(result._unsafeUnwrapErr()).toMatchObject({
+        fieldMeta: { fieldId, fieldType: BasicField.ShortText },
+      })
+    })
+
+    it.each([
+      { required: false, omitted: true, accepted: true },
+      { required: true, omitted: true, accepted: false },
+      { required: false, omitted: false, accepted: false },
+      { required: true, omitted: false, accepted: false },
+    ])(
+      'handles a blank V4 signature (required: $required, omitted: $omitted, accepted: $accepted)',
+      ({ required, omitted, accepted }) => {
+        const id = new ObjectId().toHexString()
+        const result = validateMrfFieldResponses({
+          ...CHILDREN_GATE_CLOSED,
+          formId: 'form',
+          formFields: [
+            generateDefaultField(BasicField.Signature, { _id: id, required }),
+          ] as FormFieldDto[],
+          visibleFieldIds: new Set([id]),
+          stepFieldIds: new Set([id]),
+          responses: omitted
+            ? {}
+            : ({
+                [id]: {
+                  fieldType: BasicField.Signature,
+                  question: 'Sign',
+                  answer: { type: 'draw', value: [] },
+                  provenance: {},
+                },
+              } as unknown as ParsedClearFormFieldResponsesV4),
+        })
+
+        expect(result.isOk()).toBe(accepted)
+      },
+    )
+
+    describe('signatures from earlier steps', () => {
+      const id = new ObjectId().toHexString()
+      const signature = (y: number) =>
+        ({
+          [id]: {
+            fieldType: BasicField.Signature,
+            question: 'Sign',
+            answer: {
+              type: 'draw',
+              value: [
+                [
+                  [10, 20, 0.5],
+                  [40, y, 0.5],
+                ],
+              ],
+            },
+            provenance: {},
+          },
+        }) as unknown as ParsedClearFormFieldResponsesV4
+
+      const step = {
+        ...CHILDREN_GATE_CLOSED,
+        workflowStep: 1,
+        formId: 'form',
+        formFields: [
+          generateDefaultField(BasicField.Signature, { _id: id }),
+        ] as FormFieldDto[],
+        visibleFieldIds: new Set([id]),
+        previousResponses: signature(513),
+        responses: signature(513),
+      }
+
+      it('accepts an unchanged signature outside the coordinate limits', () => {
+        expect(validateMrfFieldResponses(step).isOk()).toBe(true)
+      })
+
+      it('still validates a changed signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            responses: signature(514),
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still validates a newly supplied signature', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            previousResponses: undefined,
+          }).isErr(),
+        ).toBe(true)
+      })
+
+      it('still rejects an unchanged signature on a hidden field', () => {
+        expect(
+          validateMrfFieldResponses({
+            ...step,
+            visibleFieldIds: new Set(),
+          }).isErr(),
+        ).toBe(true)
+      })
+    })
+
     describe('Children gate', () => {
       const mockFormId = 'mockFormId'
       const childrenFieldId = new ObjectId().toHexString()
@@ -557,6 +683,12 @@ describe('multirespondent-submission.utils', () => {
 
         expect(result.isErr()).toBe(true)
         expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidateFieldErrorV4)
+        expect(result._unsafeUnwrapErr()).toMatchObject({
+          fieldMeta: {
+            fieldId: childrenFieldId,
+            fieldType: BasicField.Children,
+          },
+        })
         expect(result._unsafeUnwrapErr().message).toBe(
           'Children field type is not supported for this MRF submission',
         )
@@ -824,6 +956,122 @@ describe('multirespondent-submission.utils', () => {
         response: mockResponses[emailFieldId],
         prevResponse: mockPreviousResponses[emailFieldId],
         isVisible: true,
+      })
+    })
+
+    describe('required fields left out of the submission', () => {
+      const mockFormId = 'mockFormId'
+      const requiredFieldId = new ObjectId().toHexString()
+      const optionalFieldId = new ObjectId().toHexString()
+      const mockFormFields = [
+        generateDefaultField(BasicField.ShortText, {
+          _id: requiredFieldId,
+          required: true,
+        }),
+        generateDefaultField(BasicField.ShortText, {
+          _id: optionalFieldId,
+          required: false,
+        }),
+      ] as FormFieldDto[]
+      const optionalOnlyResponses = {
+        [optionalFieldId]: {
+          fieldType: BasicField.ShortText,
+          question: 'Optional',
+          answer: { value: 'answered' },
+          provenance: {},
+        },
+      } as unknown as ParsedClearFormFieldResponsesV4
+
+      const act = ({
+        visibleFieldIds = new Set([requiredFieldId, optionalFieldId]),
+        stepFieldIds = new Set([requiredFieldId, optionalFieldId]),
+        formFields = mockFormFields,
+      }: {
+        visibleFieldIds?: Set<string>
+        stepFieldIds?: Set<string>
+        formFields?: FormFieldDto[]
+      } = {}) =>
+        validateMrfFieldResponses({
+          formId: mockFormId,
+          visibleFieldIds,
+          formFields,
+          responses: optionalOnlyResponses,
+          stepFieldIds,
+          ...CHILDREN_GATE_CLOSED,
+        })
+
+      beforeEach(() => {
+        jest.spyOn(fieldValidation, 'validateFieldV4').mockReturnValue(ok(true))
+      })
+
+      it('should return error when a required, visible, editable field is missing', () => {
+        const result = act()
+
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidateFieldErrorV4)
+        expect(result._unsafeUnwrapErr()).toMatchObject({
+          fieldMeta: {
+            fieldId: requiredFieldId,
+            fieldType: BasicField.ShortText,
+          },
+        })
+      })
+
+      it('should accept when the missing required field is hidden by logic', () => {
+        const result = act({ visibleFieldIds: new Set([optionalFieldId]) })
+
+        expect(result.isOk()).toBe(true)
+      })
+
+      it('should accept when the missing required field is not editable in this step', () => {
+        const result = act({ stepFieldIds: new Set([optionalFieldId]) })
+
+        expect(result.isOk()).toBe(true)
+      })
+
+      it('should return error when a table field with a required column is missing', () => {
+        const tableFieldId = new ObjectId().toHexString()
+        const formFields = [
+          ...mockFormFields.slice(1),
+          generateDefaultField(BasicField.Table, {
+            _id: tableFieldId,
+            required: false,
+            columns: [
+              {
+                _id: new ObjectId().toHexString(),
+                title: 'Col',
+                required: true,
+                columnType: BasicField.ShortText,
+              },
+            ],
+          }),
+        ] as FormFieldDto[]
+
+        const result = act({
+          formFields,
+          visibleFieldIds: new Set([tableFieldId, optionalFieldId]),
+          stepFieldIds: new Set([tableFieldId, optionalFieldId]),
+        })
+
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(ValidateFieldErrorV4)
+      })
+
+      it('should ignore fields that take no answer', () => {
+        const statementFieldId = new ObjectId().toHexString()
+        const formFields = [
+          ...mockFormFields.slice(1),
+          generateDefaultField(BasicField.Statement, {
+            _id: statementFieldId,
+            required: true,
+          }),
+        ] as FormFieldDto[]
+
+        const result = act({
+          formFields,
+          visibleFieldIds: new Set([statementFieldId, optionalFieldId]),
+          stepFieldIds: new Set([statementFieldId, optionalFieldId]),
+        })
+
+        expect(result.isOk()).toBe(true)
       })
     })
   })
@@ -1184,6 +1432,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1201,7 +1450,90 @@ describe('multirespondent-submission.utils', () => {
       ])
     })
 
-    it('should handle attachment fields correctly', () => {
+    it('should emit section headers from the form definition even without a response', () => {
+      const formFields: FormFieldSchema[] = [
+        {
+          _id: '1',
+          title: 'Personal details',
+          fieldType: BasicField.Section,
+        } as FormFieldSchema,
+        {
+          _id: '2',
+          title: 'Name',
+          fieldType: BasicField.ShortText,
+        } as IShortTextFieldSchema,
+      ]
+      const responses = {
+        '2': {
+          fieldType: BasicField.ShortText,
+          answer: { value: 'Alice' },
+          question: 'Name',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result).toEqual([
+        {
+          question: 'Personal details',
+          answer: '',
+          fieldType: BasicField.Section,
+        },
+        { question: 'Name', answer: 'Alice', fieldType: BasicField.ShortText },
+      ])
+    })
+
+    it('should omit section headers that logic hides', () => {
+      const formFields = [
+        { _id: '1', title: 'Category', fieldType: BasicField.Dropdown },
+        { _id: '2', title: 'Shown header', fieldType: BasicField.Section },
+        { _id: '3', title: 'Hidden header', fieldType: BasicField.Section },
+      ] as FormFieldDto[]
+      const showWhen = (show: string, value: string) => ({
+        _id: `logic-${show}`,
+        logicType: LogicType.ShowFields,
+        show: [show],
+        conditions: [
+          {
+            field: '1',
+            state: LogicConditionState.Equal,
+            value,
+            ifValueType: LogicIfValue.SingleSelect,
+          },
+        ],
+      })
+      const responses = {
+        '1': {
+          fieldType: BasicField.Dropdown,
+          answer: { value: 'A' },
+          question: 'Category',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        visibleFieldIds: getVisibleFieldIdsV4({
+          v4Responses: responses,
+          formFields,
+          formLogics: [showWhen('2', 'A'), showWhen('3', 'B')] as LogicDto[],
+        }),
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result.map((pair) => pair.question)).toEqual([
+        'Category',
+        'Shown header',
+      ])
+    })
+
+    it('should label attachments [attachment] by default', () => {
       const formFields: FormFieldSchema[] = [
         {
           _id: '1',
@@ -1221,12 +1553,87 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result).toEqual([
+        {
+          question: '[attachment] File Upload',
+          answer: 'file.pdf',
+          fieldType: BasicField.Attachment,
+        },
+      ])
+    })
+
+    it('lists each file in a multi-file answer', () => {
+      const formFields: FormFieldSchema[] = [
+        {
+          _id: '1',
+          title: 'File Upload',
+          fieldType: BasicField.Attachment,
+          allowMultiple: true,
+        } as IAttachmentFieldSchema,
+      ]
+      const responses = {
+        '1': {
+          fieldType: BasicField.Attachment,
+          answer: {
+            fileB: {
+              order: 1,
+              value: { filename: 'b.jpg', hasBeenScanned: true },
+            },
+            fileA: {
+              order: 0,
+              value: { filename: 'a.pdf', hasBeenScanned: true },
+            },
+          },
+          question: 'File Upload',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        keepV4ResponseFormat: false,
+      })
+
+      expect(result).toEqual([
+        {
+          question: '[attachment] File Upload',
+          answer: 'a.pdf;b.jpg',
+          fieldType: BasicField.Attachment,
+        },
+      ])
+    })
+
+    it('should keep the [Attachment] label when keep-v4-response-format is on', () => {
+      const formFields: FormFieldSchema[] = [
+        {
+          _id: '1',
+          title: 'File Upload',
+          fieldType: BasicField.Attachment,
+        } as IAttachmentFieldSchema,
+      ]
+      const responses = {
+        '1': {
+          fieldType: BasicField.Attachment,
+          answer: { value: 'a.pdf', hasBeenScanned: true },
+          question: 'File Upload',
+          provenance: {},
+        },
+      } as any
+
+      const result = getQuestionAnswerPairsForMultipleFields({
+        formFields,
+        responses,
+        keepV4ResponseFormat: true,
       })
 
       expect(result).toEqual([
         {
           question: '[Attachment] File Upload',
-          answer: 'file.pdf',
+          answer: 'a.pdf',
           fieldType: BasicField.Attachment,
         },
       ])
@@ -1252,6 +1659,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1284,6 +1692,7 @@ describe('multirespondent-submission.utils', () => {
         formFields,
         responses,
         includeVerifiedPrefix: false,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1332,6 +1741,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       // Question naming matches getAnswersForChild, used by email/storage
@@ -1385,6 +1795,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result.map((pair) => pair.question)).toEqual([
@@ -1425,6 +1836,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1441,110 +1853,165 @@ describe('multirespondent-submission.utils', () => {
       ])
     })
 
-    it('should handle table fields correctly', () => {
-      const formFields: FormFieldSchema[] = [
-        {
-          _id: '1',
-          title: 'Table of Name and Age',
-          fieldType: BasicField.Table,
-          columns: [
-            { _id: 'col1', title: 'Name' },
-            { _id: 'col2', title: 'Age' },
-          ],
-        } as ITableFieldSchema,
-        {
-          _id: '2',
-          title: 'Table of Hobbies',
-          fieldType: BasicField.Table,
-          columns: [
-            { _id: 'col3', title: 'Hobby' },
-            { _id: 'col4', title: 'Years' },
-          ],
-        } as ITableFieldSchema,
-      ]
-      const responses = {
-        '1': {
-          fieldType: BasicField.Table,
-          answer: {
-            row0: { rowNum: 0, value: { col1: 'Alice', col2: '30' } },
-            row1: { rowNum: 1, value: { col1: 'Bob', col2: '25' } },
+    it.each([
+      {
+        keepV4ResponseFormat: false,
+        rows: [
+          ['[table] Table of Name and Age (Name, Age)', 'Alice,30'],
+          ['[table] Table of Name and Age (Name, Age)', 'Bob,25'],
+          ['[table] Table of Hobbies (Hobby, Years)', 'Swimming,5'],
+          ['[table] Table of Hobbies (Hobby, Years)', 'Reading,10'],
+        ],
+      },
+      {
+        keepV4ResponseFormat: true,
+        rows: [
+          ['[Table] Table of Name and Age (Name; Age)', 'Alice; 30'],
+          ['[Table] Table of Name and Age (Name; Age)', 'Bob; 25'],
+          ['[Table] Table of Hobbies (Hobby; Years)', 'Swimming; 5'],
+          ['[Table] Table of Hobbies (Hobby; Years)', 'Reading; 10'],
+        ],
+      },
+    ])(
+      'should handle table fields correctly (keep-v4-response-format $keepV4ResponseFormat)',
+      ({ keepV4ResponseFormat, rows }) => {
+        const formFields: FormFieldSchema[] = [
+          {
+            _id: '1',
+            title: 'Table of Name and Age',
+            fieldType: BasicField.Table,
+            columns: [
+              { _id: 'col1', title: 'Name' },
+              { _id: 'col2', title: 'Age' },
+            ],
+          } as ITableFieldSchema,
+          {
+            _id: '2',
+            title: 'Table of Hobbies',
+            fieldType: BasicField.Table,
+            columns: [
+              { _id: 'col3', title: 'Hobby' },
+              { _id: 'col4', title: 'Years' },
+            ],
+          } as ITableFieldSchema,
+        ]
+        const responses = {
+          '1': {
+            fieldType: BasicField.Table,
+            answer: {
+              row0: { rowNum: 0, value: { col1: 'Alice', col2: '30' } },
+              row1: { rowNum: 1, value: { col1: 'Bob', col2: '25' } },
+            },
+            question: 'Table of Name and Age',
+            provenance: {},
           },
-          question: 'Table of Name and Age',
-          provenance: {},
-        },
-        '2': {
-          fieldType: BasicField.Table,
-          answer: {
-            row0: { rowNum: 0, value: { col3: 'Swimming', col4: '5' } },
-            row1: { rowNum: 1, value: { col3: 'Reading', col4: '10' } },
+          '2': {
+            fieldType: BasicField.Table,
+            answer: {
+              row0: { rowNum: 0, value: { col3: 'Swimming', col4: '5' } },
+              row1: { rowNum: 1, value: { col3: 'Reading', col4: '10' } },
+            },
+            question: 'Table of Hobbies',
+            provenance: {},
           },
-          question: 'Table of Hobbies',
-          provenance: {},
-        },
-      } as any
+        } as any
 
-      const result = getQuestionAnswerPairsForMultipleFields({
-        formFields,
-        responses,
-      })
+        const result = getQuestionAnswerPairsForMultipleFields({
+          formFields,
+          responses,
+          keepV4ResponseFormat,
+        })
 
-      expect(result).toEqual([
-        {
-          question: '[Table] Table of Name and Age (Name; Age)',
-          answer: 'Alice; 30',
-          fieldType: BasicField.Table,
-        },
-        {
-          question: '[Table] Table of Name and Age (Name; Age)',
-          answer: 'Bob; 25',
-          fieldType: BasicField.Table,
-        },
-        {
-          question: '[Table] Table of Hobbies (Hobby; Years)',
-          answer: 'Swimming; 5',
-          fieldType: BasicField.Table,
-        },
-        {
-          question: '[Table] Table of Hobbies (Hobby; Years)',
-          answer: 'Reading; 10',
-          fieldType: BasicField.Table,
-        },
-      ])
-    })
+        expect(result).toEqual(
+          rows.map(([question, answer]) => ({
+            question,
+            answer,
+            fieldType: BasicField.Table,
+          })),
+        )
+      },
+    )
 
-    it('should handle checkbox fields correctly', () => {
-      const formFields: FormFieldSchema[] = [
-        {
-          _id: '1',
-          title: 'Checkbox',
-          fieldType: BasicField.Checkbox,
-        } as ICheckboxFieldSchema,
-      ]
-      const responses = {
-        '1': {
-          fieldType: BasicField.Checkbox,
-          answer: {
-            value: ['Option 1', 'Option 2', CLIENT_CHECKBOX_OTHERS_INPUT_VALUE],
-            othersInput: 'Custom Option',
+    it.each([
+      { keepV4ResponseFormat: false, answer: '01 Jan 2025' },
+      { keepV4ResponseFormat: true, answer: '01/01/2025' },
+    ])(
+      'should format dates like Storage unless keep-v4-response-format is on ($keepV4ResponseFormat)',
+      ({ keepV4ResponseFormat, answer }) => {
+        const formFields = [
+          { _id: '1', title: 'Date', fieldType: BasicField.Date },
+        ] as FormFieldSchema[]
+        const responses = {
+          '1': {
+            fieldType: BasicField.Date,
+            answer: { value: '01/01/2025' },
+            question: 'Date',
+            provenance: {},
           },
-          question: 'Checkbox',
-          provenance: {},
-        },
-      } as any
+        } as any
 
-      const result = getQuestionAnswerPairsForMultipleFields({
-        formFields,
-        responses,
-      })
+        const result = getQuestionAnswerPairsForMultipleFields({
+          formFields,
+          responses,
+          keepV4ResponseFormat,
+        })
 
-      expect(result).toEqual([
-        {
-          question: 'Checkbox',
-          answer: 'Option 1, Option 2, Custom Option',
-          fieldType: BasicField.Checkbox,
-        },
-      ])
-    })
+        expect(result).toEqual([
+          { question: 'Date', answer, fieldType: BasicField.Date },
+        ])
+      },
+    )
+
+    it.each([
+      {
+        keepV4ResponseFormat: false,
+        answer: 'Option 1, Option 2, Others: Custom Option',
+      },
+      {
+        keepV4ResponseFormat: true,
+        answer: 'Option 1, Option 2, Custom Option',
+      },
+    ])(
+      'should prefix a checkbox Others answer like Storage unless keep-v4-response-format is on ($keepV4ResponseFormat)',
+      ({ keepV4ResponseFormat, answer }) => {
+        const formFields: FormFieldSchema[] = [
+          {
+            _id: '1',
+            title: 'Checkbox',
+            fieldType: BasicField.Checkbox,
+          } as ICheckboxFieldSchema,
+        ]
+        const responses = {
+          '1': {
+            fieldType: BasicField.Checkbox,
+            answer: {
+              value: [
+                'Option 1',
+                'Option 2',
+                CLIENT_CHECKBOX_OTHERS_INPUT_VALUE,
+              ],
+              othersInput: 'Custom Option',
+            },
+            question: 'Checkbox',
+            provenance: {},
+          },
+        } as any
+
+        const result = getQuestionAnswerPairsForMultipleFields({
+          formFields,
+          responses,
+          keepV4ResponseFormat,
+        })
+
+        expect(result).toEqual([
+          {
+            question: 'Checkbox',
+            answer,
+            fieldType: BasicField.Checkbox,
+          },
+        ])
+      },
+    )
 
     it('should handle address fields correctly', () => {
       const formFields: FormFieldSchema[] = [
@@ -1573,6 +2040,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1614,6 +2082,7 @@ describe('multirespondent-submission.utils', () => {
         formFields,
         responses,
         includeSignatureDataPngDataUri: true,
+        keepV4ResponseFormat: false,
       })
 
       const expectedSignatureDataPngDataUri =
@@ -1653,6 +2122,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1679,6 +2149,7 @@ describe('multirespondent-submission.utils', () => {
       const result = getQuestionAnswerPairsForMultipleFields({
         formFields,
         responses,
+        keepV4ResponseFormat: false,
       })
 
       expect(result).toEqual([
@@ -1923,6 +2394,59 @@ describe('multirespondent-submission.utils', () => {
       // Assert
       expect(result._unsafeUnwrap()).toEqual([])
     })
+
+    it('should return each recipient of a hybrid step once, keeping the first spelling', () => {
+      const mockForm = {
+        form_fields: [
+          generateDefaultField(BasicField.Email, { _id: 'emailA' }),
+          generateDefaultField(BasicField.Email, { _id: 'emailB' }),
+          generateDefaultField(BasicField.Dropdown, {
+            _id: 'dropdownA',
+            fieldOptions: ['Finance'],
+            optionsToRecipientsMap: {
+              Finance: ['finance@example.com', 'applicant@example.com'],
+            },
+          }),
+          generateDefaultField(BasicField.Dropdown, {
+            _id: 'dropdownB',
+            fieldOptions: ['Legal'],
+            optionsToRecipientsMap: { Legal: ['legal@example.com'] },
+          }),
+        ],
+      } as IPopulatedForm
+      const mockResponses = {
+        emailA: {
+          fieldType: BasicField.Email,
+          answer: { value: 'Applicant@example.com' },
+        },
+        emailB: {
+          fieldType: BasicField.Email,
+          answer: { value: 'LEAD@example.com' },
+        },
+        dropdownA: {
+          fieldType: BasicField.Dropdown,
+          answer: { value: 'Finance' },
+        },
+      } as unknown as FieldResponsesV4
+      const mockWorkflowStep = {
+        workflow_type: WorkflowType.Hybrid,
+        emails: ['lead@example.com'],
+        email_fields: ['emailA', 'emailB'],
+        dropdown_fields: ['dropdownA', 'dropdownB'],
+      } as FormWorkflowStepDto
+
+      const result = retrieveWorkflowStepEmailAddresses(
+        mockForm,
+        mockWorkflowStep,
+        mockResponses,
+      )
+
+      expect(result._unsafeUnwrap()).toEqual([
+        'lead@example.com',
+        'Applicant@example.com',
+        'finance@example.com',
+      ])
+    })
   })
 
   it('should return an empty array when formFields is not iterable', () => {
@@ -1937,6 +2461,7 @@ describe('multirespondent-submission.utils', () => {
     const result = getQuestionAnswerPairsForMultipleFields({
       formFields,
       responses,
+      keepV4ResponseFormat: false,
     })
 
     expect(result).toEqual([])
@@ -1954,12 +2479,14 @@ describe('multirespondent-submission.utils', () => {
     const undefinedResult = getQuestionAnswerPairsForMultipleFields({
       formFields,
       responses: undefined as unknown as FieldResponsesV3,
+      keepV4ResponseFormat: false,
     })
     expect(undefinedResult).toEqual([])
 
     const nullResult = getQuestionAnswerPairsForMultipleFields({
       formFields,
       responses: null as unknown as FieldResponsesV3,
+      keepV4ResponseFormat: false,
     })
     expect(nullResult).toEqual([])
   })
@@ -1969,6 +2496,8 @@ describe('multirespondent-submission.utils', () => {
       formId: 'form123',
       responseId: 'abc123',
       timestamp: '1 Jan 2025',
+      getVisibleFieldIds: () => new Set<string>(),
+      keepV4ResponseFormat: false,
     }
 
     it('should emit one entry per child attribute for children responses', () => {
@@ -2110,7 +2639,7 @@ describe('multirespondent-submission.utils', () => {
       expect(result[3]).toEqual({ question: 'Name', answer: 'Alice' })
     })
 
-    it('should output address sub-fields as separate flat entries', () => {
+    it('should output address sub-fields as separate flat entries in Storage order', () => {
       const fieldId = '1'
       const result = JSON.parse(
         buildMrfResponseJson({
@@ -2126,12 +2655,12 @@ describe('multirespondent-submission.utils', () => {
             [fieldId]: {
               fieldType: BasicField.Address,
               answer: {
+                postalCode: { value: '650161' },
                 blockNumber: { value: '161' },
                 streetName: { value: 'BUKIT BATOK STREET 11' },
                 buildingName: { value: '' },
                 levelNumber: { value: '01' },
                 unitNumber: { value: '02' },
-                postalCode: { value: '650161' },
               },
               question: 'Home Address',
               provenance: {},
@@ -2164,6 +2693,51 @@ describe('multirespondent-submission.utils', () => {
         answer: '650161',
       })
     })
+
+    it.each([
+      {
+        visibleFieldIds: new Set(['1']),
+        keepV4ResponseFormat: false,
+        entries: [
+          'blockNumber',
+          'streetName',
+          'buildingName',
+          'levelNumber',
+          'unitNumber',
+          'postalCode',
+        ].map((key) => ({ question: `Home Address - ${key}`, answer: '' })),
+      },
+      {
+        visibleFieldIds: new Set<string>(),
+        keepV4ResponseFormat: false,
+        entries: [],
+      },
+      {
+        visibleFieldIds: new Set<string>(),
+        keepV4ResponseFormat: true,
+        entries: [{ question: 'Home Address', answer: '' }],
+      },
+    ])(
+      'should key an unanswered address like Storage: blanks when visible, nothing when hidden (visible $visibleFieldIds, keep-v4-response-format $keepV4ResponseFormat)',
+      ({ visibleFieldIds, keepV4ResponseFormat, entries }) => {
+        const result = JSON.parse(
+          buildMrfResponseJson({
+            ...BASE_ARGS,
+            getVisibleFieldIds: () => visibleFieldIds,
+            keepV4ResponseFormat,
+            formFields: [
+              {
+                _id: '1',
+                title: 'Home Address',
+                fieldType: BasicField.Address,
+              } as IAddressCompoundFieldSchema,
+            ],
+            responses: {},
+          }),
+        )
+        expect(result.slice(3)).toEqual(entries)
+      },
+    )
 
     it('should not add [Verified] prefix to email field questions', () => {
       const fieldId = '1'
@@ -2274,5 +2848,99 @@ describe('multirespondent-submission.utils', () => {
       )
       expect(result[3]).not.toHaveProperty('fieldType')
     })
+
+    it('should label an unanswered attachment or signature like an answered one', () => {
+      const formFields = [
+        {
+          _id: '1',
+          title: 'Passport',
+          fieldType: BasicField.Attachment,
+        } as unknown as FormFieldSchema,
+        {
+          _id: '2',
+          title: 'Signature',
+          fieldType: BasicField.Signature,
+        } as unknown as FormFieldSchema,
+      ]
+
+      const result = JSON.parse(
+        buildMrfResponseJson({ ...BASE_ARGS, formFields, responses: {} }),
+      )
+
+      expect(result.slice(3)).toEqual([
+        { question: '[attachment] Passport', answer: '' },
+        { question: '[signature] Signature', answer: '' },
+      ])
+    })
+
+    it('should leave an unanswered attachment or signature unlabelled when keep-v4-response-format is on', () => {
+      const formFields = [
+        {
+          _id: '1',
+          title: 'Passport',
+          fieldType: BasicField.Attachment,
+        } as unknown as FormFieldSchema,
+        {
+          _id: '2',
+          title: 'Signature',
+          fieldType: BasicField.Signature,
+        } as unknown as FormFieldSchema,
+      ]
+
+      const result = JSON.parse(
+        buildMrfResponseJson({
+          ...BASE_ARGS,
+          keepV4ResponseFormat: true,
+          formFields,
+          responses: {},
+        }),
+      )
+
+      expect(result.slice(3)).toEqual([
+        { question: 'Passport', answer: '' },
+        { question: 'Signature', answer: '' },
+      ])
+    })
+
+    it.each([
+      {
+        keepV4ResponseFormat: false,
+        entries: [
+          { question: '[table] Hobbies (Hobby, Years)', answer: ',' },
+          { question: '[table] Hobbies (Hobby, Years)', answer: ',' },
+        ],
+      },
+      {
+        keepV4ResponseFormat: true,
+        entries: [{ question: 'Hobbies', answer: '' }],
+      },
+    ])(
+      'should key an unanswered table like Storage unless keep-v4-response-format is on ($keepV4ResponseFormat)',
+      ({ keepV4ResponseFormat, entries }) => {
+        const formFields = [
+          {
+            _id: '1',
+            title: 'Hobbies',
+            fieldType: BasicField.Table,
+            minimumRows: 2,
+            columns: [
+              { _id: 'col1', title: 'Hobby' },
+              { _id: 'col2', title: 'Years' },
+            ],
+          } as unknown as FormFieldSchema,
+        ]
+
+        const result = JSON.parse(
+          buildMrfResponseJson({
+            ...BASE_ARGS,
+            keepV4ResponseFormat,
+            formFields,
+            responses: {},
+          }),
+        )
+
+        expect(result.slice(3)).toEqual(entries)
+      },
+    )
   })
 })

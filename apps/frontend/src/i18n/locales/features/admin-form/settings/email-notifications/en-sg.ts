@@ -1,5 +1,32 @@
 export const enSG = {
   title: 'Email notifications',
+  groups: {
+    completion: 'Completion emails',
+    confirmation: 'Acknowledgement emails',
+    payment: 'Payment receipts',
+  },
+  settingsLabel: 'Email settings',
+  loadError:
+    'Email settings could not be loaded. Refresh the page to try again.',
+  previewButton: 'Preview emails',
+  previewTitle: 'Email preview',
+  previewBlocked: 'The preview could not open. Allow pop-ups and try again.',
+  acknowledgementOff: 'Acknowledgement emails are off for this field.',
+  pdfPopupBlocked: 'Allow pop-ups, then select the attachment again.',
+  pdfOpenFailed:
+    'The sample PDF could not be opened. Select the attachment to try again.',
+  previewEmpty: 'This form has no emails configured to send.',
+  describeConfirmation: 'Choose which Email fields get an acknowledgement.',
+  describePaymentReceipt:
+    'When payment succeeds, FormSG sends a receipt to the address entered at payment.',
+  recipients: 'Recipients',
+  emailModeDescription:
+    "Make sure these inboxes can handle this form's classification and sensitivity.",
+  completionRecipients: 'Completion email recipients',
+  retryRecipients: 'Retry saving recipients',
+  sendConfirmation: 'Send acknowledgement email',
+  invalidSender: 'Remove the colon from the sender name.',
+  saveError: 'Could not save your changes. Try saving again.',
   header: {
     closeFormFirst:
       'To change email recipients, close your form to new responses.',
@@ -8,9 +35,9 @@ export const enSG = {
   section: {
     mrf: {
       selectRecipientNoWorkflow:
-        'Select who to notify when a response has been submitted',
+        'Choose who gets an email for each new response.',
       selectRecipientWorkflow:
-        'Select who to notify when the workflow is complete',
+        'Choose who gets an email when the workflow ends.',
       respondents: {
         step1: {
           label: 'An email address collected from an Email field',
@@ -20,13 +47,11 @@ export const enSG = {
           label: 'Any email addresses you choose',
           tooltipText:
             "Include the admin's email to notify them whenever a response is submitted",
-          description: 'Separate multiple email addresses with a comma',
-          descriptionRedesign: 'Separate multiple emails with a comma',
+          description: 'Separate multiple emails with a comma',
         },
         stepN: {
           label: {
-            overall: 'People who are filling up a workflow step',
-            overallRedesign: 'People who fill in a workflow step',
+            overall: 'People who fill in a workflow step',
             each: 'People in Step {stepNumber}',
           },
           placeholder: 'Select steps from your form',
@@ -34,16 +59,10 @@ export const enSG = {
       },
     },
     regular: {
-      label: 'Notifications for new responses',
-      info: 'Allow respondents to receive a copy of their submission',
-      infoRedesign: 'Allow people to receive a copy of their submission',
-      description: 'Separate multiple email addresses with a comma',
-      descriptionRedesign: 'Separate multiple emails with a comma',
-      statusTrackerInfo: 'Allow respondents to track their submission status',
-      statusTrackerInfoRedesign:
-        'Allow people to track their submission status',
-      statusTrackerDescription: 'View a sample status tracking link',
-      statusTrackerDescriptionRedesign: 'See a sample status tracking page',
+      info: 'Allow people to receive a copy of their submission',
+      description: 'Separate multiple emails with a comma',
+      statusTrackerInfo: 'Allow people to track their submission status',
+      statusTrackerDescription: 'See a sample status tracking page',
     },
   },
 }

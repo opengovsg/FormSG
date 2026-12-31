@@ -17,7 +17,9 @@ import {
   SubmittedNonApprovalStep,
   WorkflowType,
 } from 'formsg-shared/types'
+import { MAX_ZIP_UNZIPPED_BYTES } from 'formsg-shared/utils/file-validation'
 import { readFileSync } from 'fs'
+import JSZip from 'jszip'
 import { clone, omit, times } from 'lodash'
 import mongoose from 'mongoose'
 import { errAsync, ok, okAsync } from 'neverthrow'
@@ -2508,6 +2510,76 @@ describe('submission.service', () => {
     })
   })
 
+  describe('uploadAttachments', () => {
+    const MOCK_FORM_ID = new ObjectId().toHexString()
+    const MOCK_ATTACHMENTS = {
+      fieldOne: { encryptedFile: { binary: 'one' } },
+      fieldTwo: { encryptedFile: { binary: 'two' } },
+    }
+
+    afterEach(() => jest.restoreAllMocks())
+
+    const upload = async (
+      target?: SubmissionService.AttachmentUploadTarget,
+    ) => {
+      const putSpy = jest
+        .spyOn(s3Operations, 'putObject')
+        .mockResolvedValue({} as never)
+      const result = await SubmissionService.uploadAttachments(
+        MOCK_FORM_ID,
+        MOCK_ATTACHMENTS,
+        target,
+      )
+      return {
+        metadata: Object.fromEntries(result._unsafeUnwrap()),
+        puts: putSpy.mock.calls.map(([{ Bucket, Key, Body }]) => ({
+          Bucket,
+          Key,
+          Body: String(Body),
+        })),
+      }
+    }
+
+    it.each([
+      [
+        'the attachment bucket with no key prefix by default',
+        undefined,
+        aws.attachmentS3Bucket,
+        '',
+      ],
+      [
+        'the given bucket under the given key prefix',
+        { bucket: 'given-bucket', keyPrefix: 'webhook-v1/' },
+        'given-bucket',
+        'webhook-v1/',
+      ],
+    ])(
+      'should upload each attachment keyed by form id to %s',
+      async (_case, target, expectedBucket, expectedKeyStart) => {
+        const { metadata, puts } = await upload(target)
+
+        const key = expect.stringMatching(
+          new RegExp(
+            `^${expectedKeyStart}${MOCK_FORM_ID}/[0-9a-f]{40}/[0-9a-f]{64}$`,
+          ),
+        )
+        expect(metadata).toEqual({ fieldOne: key, fieldTwo: key })
+        expect(puts).toEqual([
+          {
+            Bucket: expectedBucket,
+            Key: metadata.fieldOne,
+            Body: JSON.stringify(MOCK_ATTACHMENTS.fieldOne),
+          },
+          {
+            Bucket: expectedBucket,
+            Key: metadata.fieldTwo,
+            Body: JSON.stringify(MOCK_ATTACHMENTS.fieldTwo),
+          },
+        ])
+      },
+    )
+  })
+
   describe('validateAttachments', () => {
     it('should reject email mode submissions when attachments are more than 7MB', async () => {
       const processedResponse1 = generateNewAttachmentResponse({
@@ -2677,6 +2749,47 @@ describe('submission.service', () => {
       )
       expect(result._unsafeUnwrap()).toEqual(true)
     })
+
+    const halfBomb = async () =>
+      new JSZip()
+        .file(
+          'zeros.zip',
+          await new JSZip()
+            .file('zeros.dat', Buffer.alloc(MAX_ZIP_UNZIPPED_BYTES * 0.6), {
+              compression: 'STORE',
+            })
+            .generateAsync({ type: 'nodebuffer' }),
+          { compression: 'DEFLATE' },
+        )
+        .generateAsync({ type: 'nodebuffer' })
+
+    it('should reject submissions whose zips together unzip past the request limit', async () => {
+      const content = await halfBomb()
+      const responses = [
+        generateNewAttachmentResponse({ content, filename: 'a.zip' }),
+        generateNewAttachmentResponse({ content, filename: 'b.zip' }),
+      ].map((response) => omit(response, ['isVisible', 'isUserVerified']))
+
+      const result = await SubmissionService.validateAttachments(
+        responses,
+        FormResponseMode.Encrypt,
+      )
+      expect(result._unsafeUnwrapErr()).toEqual(new InvalidFileExtensionError())
+    }, 30_000)
+
+    it('should count a zip once when responses repeat its field id', async () => {
+      const content = await halfBomb()
+      const response = omit(
+        generateNewAttachmentResponse({ content, filename: 'a.zip' }),
+        ['isVisible', 'isUserVerified'],
+      )
+
+      const result = await SubmissionService.validateAttachments(
+        [response, clone(response), clone(response)],
+        FormResponseMode.Encrypt,
+      )
+      expect(result._unsafeUnwrap()).toEqual(true)
+    }, 30_000)
   })
 
   describe('transformAttachmentMetasToSignedUrls', () => {
@@ -2772,6 +2885,18 @@ describe('submission.service', () => {
   describe('getQuarantinePresignedPostData', () => {
     const fieldId1 = new mongoose.Types.ObjectId().toHexString()
     const fieldId2 = new mongoose.Types.ObjectId().toHexString()
+    const multiFieldId = new mongoose.Types.ObjectId().toHexString()
+    const MOCK_FORM = {
+      form_fields: [
+        generateDefaultField(BasicField.Attachment, { _id: fieldId1 }),
+        generateDefaultField(BasicField.Attachment, { _id: fieldId2 }),
+        generateDefaultField(BasicField.Attachment, {
+          _id: multiFieldId,
+          allowMultiple: true,
+        }),
+        generateDefaultField(BasicField.ShortText),
+      ],
+    }
     const MOCK_ATTACHMENT_SIZES = [
       { id: fieldId1, size: 1 },
       { id: fieldId2, size: 2 },
@@ -2781,6 +2906,8 @@ describe('submission.service', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const uuid1 = expect.stringMatching(REGEX_UUID)
     const uuid2 = expect.stringMatching(REGEX_UUID)
+
+    afterEach(() => jest.restoreAllMocks())
 
     it('should return presigned post data', async () => {
       // Arrange
@@ -2797,6 +2924,7 @@ describe('submission.service', () => {
 
       // Act
       const actualResult = await getQuarantinePresignedPostData(
+        MOCK_FORM,
         MOCK_ATTACHMENT_SIZES,
       )
 
@@ -2836,6 +2964,23 @@ describe('submission.service', () => {
       ])
     })
 
+    it('should return presigned post data for indexed ids of a multi-attachment field', async () => {
+      // Arrange
+      const awsSpy = jest
+        .spyOn(s3Operations, 'createPresignedPost')
+        .mockResolvedValue({ url: 'url', fields: {} })
+
+      // Act
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
+        { id: `${multiFieldId}:0`, size: 1 },
+        { id: `${multiFieldId}:1`, size: 1 },
+      ])
+
+      // Assert
+      expect(actualResult.isOk()).toEqual(true)
+      expect(awsSpy).toHaveBeenCalledTimes(2)
+    })
+
     it('should return CreatePresignedPostError when s3Operations.createPresignedPost rejects', async () => {
       // Arrange
       const awsSpy = jest
@@ -2844,6 +2989,7 @@ describe('submission.service', () => {
 
       // Act
       const actualResult = await getQuarantinePresignedPostData(
+        MOCK_FORM,
         MOCK_ATTACHMENT_SIZES,
       )
 
@@ -2862,13 +3008,25 @@ describe('submission.service', () => {
       })
     })
 
-    it('should return InvalidFieldIdError when ids are not valid mongodb object ids', async () => {
+    it.each([
+      ['not valid mongodb object ids', 'test_file_1'],
+      [
+        'not attachment fields of the form',
+        new mongoose.Types.ObjectId().toHexString(),
+      ],
+      ['indexed but the field is not multi-attachment', `${fieldId1}:0`],
+      [
+        'kept file ids rather than uploads',
+        `${multiFieldId}:${new mongoose.Types.ObjectId().toHexString()}`,
+      ],
+    ])('should return InvalidFieldIdError when ids are %s', async (_, id) => {
       // Arrange
       const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
 
       // Act
-      const actualResult = await getQuarantinePresignedPostData([
-        { id: 'test_file_1', size: 1 },
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
+        { id: fieldId1, size: 1 },
+        { id, size: 1 },
       ])
 
       // Assert
@@ -2878,14 +3036,18 @@ describe('submission.service', () => {
     })
 
     it('should return AttachmentSizeLimitExceededError when total attachment size has exceeded 20MB', async () => {
+      // Arrange
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+
       // Act
-      const actualResult = await getQuarantinePresignedPostData([
+      const actualResult = await getQuarantinePresignedPostData(MOCK_FORM, [
         { id: fieldId1, size: 2 },
         { id: fieldId2, size: 19999999 },
       ])
 
       // Assert
       expect(actualResult.isErr()).toEqual(true)
+      expect(awsSpy).not.toHaveBeenCalled()
       expect(actualResult._unsafeUnwrapErr()).toEqual(
         new AttachmentSizeLimitExceededError(),
       )

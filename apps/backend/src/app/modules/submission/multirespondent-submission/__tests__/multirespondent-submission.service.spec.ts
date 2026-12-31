@@ -195,6 +195,7 @@ describe('multirespondent-submission.service', () => {
       })
       const encryptedPayload = buildMinimalEncryptedPayload({
         hashedSubmitterId: mockHashedSubmitterId,
+        legacyHashedSubmitterId: 'mock-legacy-hashed-submitter-id',
       })
 
       const result = await createMultiRespondentFormSubmission({
@@ -217,6 +218,7 @@ describe('multirespondent-submission.service', () => {
             }),
           ]),
         }),
+        'mock-legacy-hashed-submitter-id',
       )
       expect(saveProtoSpy).not.toHaveBeenCalled()
       expect(result.isOk()).toBe(true)
@@ -600,6 +602,7 @@ describe('multirespondent-submission.service', () => {
             } as MultirespondentSubmissionDto,
             logMeta: {} as any,
             attachments: MOCK_SUBMISSION_ATTACHMENTS,
+            isEmailJsonDisabled: false,
           })
 
           // Assert
@@ -693,6 +696,7 @@ describe('multirespondent-submission.service', () => {
             } as MultirespondentSubmissionDto,
             logMeta: {} as any,
             attachments: MOCK_SUBMISSION_ATTACHMENTS,
+            isEmailJsonDisabled: false,
           })
 
           // Assert
@@ -1250,6 +1254,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1378,6 +1383,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1504,6 +1510,7 @@ describe('multirespondent-submission.service', () => {
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
           attachments: MOCK_SUBMISSION_ATTACHMENTS,
+          isEmailJsonDisabled: false,
         })
 
         // Assert
@@ -1637,6 +1644,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // next workflow step email is sent only
@@ -1777,6 +1785,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentWorkflowStep,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -1930,6 +1939,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentWorkflowStep,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2076,6 +2086,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: threeStepApprovalWorkflow.length - 1, // last step
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2219,6 +2230,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2381,6 +2393,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2527,6 +2540,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: threeStepApprovalWorkflow.length - 1, // last step
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
       // Assert
       // approval email is sent instead of completion email
@@ -2793,6 +2807,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -2901,6 +2916,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: currentStepNumber,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -2959,6 +2975,7 @@ describe('multirespondent-submission.service', () => {
             workflowStep: lastStepIndex,
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
+          isEmailJsonDisabled: false,
         })
 
         expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
@@ -3024,6 +3041,7 @@ describe('multirespondent-submission.service', () => {
             workflowStep: 2,
           } as MultirespondentSubmissionDto,
           logMeta: {} as any,
+          isEmailJsonDisabled: false,
         })
 
         expect(
@@ -3114,6 +3132,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3189,6 +3208,7 @@ describe('multirespondent-submission.service', () => {
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
         attachments: MOCK_SUBMISSION_ATTACHMENTS,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3265,6 +3285,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3361,6 +3382,7 @@ describe('multirespondent-submission.service', () => {
           workflowStep: workflow.length - 1,
         } as MultirespondentSubmissionDto,
         logMeta: {} as any,
+        isEmailJsonDisabled: false,
       })
 
       // Assert
@@ -3384,10 +3406,138 @@ describe('multirespondent-submission.service', () => {
         ),
       ).toBe(false)
     })
+
+    describe('several Email fields picked', () => {
+      const fieldA = new ObjectId().toHexString()
+      const fieldB = new ObjectId().toHexString()
+      const fieldC = new ObjectId().toHexString()
+
+      const emailAnswer = (value: string) => ({
+        fieldType: BasicField.Email as const,
+        answer: { value },
+      })
+
+      const completionEmailsFor = async (
+        recipients: Partial<SnapshottedFormDef>,
+        responses: FieldResponsesV3,
+      ) => {
+        const sendMrfWorkflowCompletionEmailSpy = jest.spyOn(
+          MailService,
+          'sendMrfWorkflowCompletionEmail',
+        )
+        await performMultiRespondentPostSubmissionUpdateActions({
+          submission: {
+            id: mockSubmissionId,
+          } as unknown as IMultirespondentSubmissionSchema,
+          submissionId: mockSubmissionId,
+          snapshottedFormDef: {
+            _id: mockFormId,
+            workflow: [
+              {
+                _id: new ObjectId().toHexString(),
+                workflow_type: WorkflowType.Static,
+                emails: [],
+                edit: [],
+              },
+            ],
+            emails: ['office@example.com'],
+            stepsToNotify: [],
+            form_fields: [],
+            ...recipients,
+          } as SnapshottedFormDef,
+          currentStepNumber: 0,
+          encryptedPayload: {
+            encryptedContent: 'encryptedContent',
+            version: 1,
+            submissionPublicKey: 'submissionPublicKey',
+            encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
+            responses,
+            workflowStep: 0,
+          } as MultirespondentSubmissionDto,
+          logMeta: {} as any,
+          isEmailJsonDisabled: false,
+        })
+        expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
+        return sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].emails
+      }
+
+      it('sends the completion email to the answer of every picked field', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('applicant@example.com'),
+            [fieldB]: emailAnswer('approver@example.com'),
+            [fieldC]: emailAnswer('not-picked@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'applicant@example.com',
+          'approver@example.com',
+          'office@example.com',
+        ])
+      })
+
+      it('sends once when two picked fields hold the same address', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('same@example.com'),
+            [fieldB]: emailAnswer('Same@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'office@example.com',
+          'same@example.com',
+        ])
+      })
+
+      it('skips a picked field that is blank or missing from the submission', async () => {
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldA,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB, fieldC],
+          },
+          {
+            [fieldA]: emailAnswer(''),
+            [fieldB]: emailAnswer('approver@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'approver@example.com',
+          'office@example.com',
+        ])
+      })
+
+      it('uses the single field when an older build changed it after the list was saved', async () => {
+        // A rollback build only writes the single field, so the list goes
+        // stale. The single field is then the admin's latest choice.
+        const emails = await completionEmailsFor(
+          {
+            stepOneEmailNotificationFieldId: fieldC,
+            stepOneEmailNotificationFieldIds: [fieldA, fieldB],
+          },
+          {
+            [fieldA]: emailAnswer('applicant@example.com'),
+            [fieldB]: emailAnswer('approver@example.com'),
+            [fieldC]: emailAnswer('latest@example.com'),
+          },
+        )
+        expect(emails.sort()).toEqual([
+          'latest@example.com',
+          'office@example.com',
+        ])
+      })
+    })
   })
 
   describe('sendNextStepReminderEmail', () => {
-    it('invokes the sendMRFWorkflowStepEmail function with isReminder set to true and correct recipient emails', async () => {
+    it('invokes the sendMRFWorkflowStepEmail function as a reminder with the remarks and correct recipient emails', async () => {
       // Arrange
       const mockEmails = ['test@example.com', 'test2@example.com']
       const sendMRFWorkflowStepEmailSpy = jest
@@ -3403,13 +3553,15 @@ describe('multirespondent-submission.service', () => {
         formId: 'formId',
         reminderStepNumber: 1,
         senderEmail: 'senderEmail@example.com',
+        remarks: 'Due on Friday',
       })
 
       // Assert
       expect(sendMRFWorkflowStepEmailSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           emails: mockEmails,
-          isReminder: true,
+          adminAction: 'reminder',
+          remarks: 'Due on Friday',
         }),
       )
     })
@@ -4001,18 +4153,10 @@ describe('multirespondent-submission.service', () => {
 
     const flushPromises = () => new Promise((resolve) => setImmediate(resolve))
 
-    const growthbookWithFlags = ({
-      enableMrfWebhooks = false,
-    }: {
-      enableMrfWebhooks?: boolean
-    }) =>
-      ({
-        isOn: jest.fn(
-          (flag: string) =>
-            flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks,
-        ),
-        getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
-      }) as any
+    const growthbook = {
+      isOn: jest.fn(),
+      getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+    } as any
 
     const buildV4Form = (
       overrides: Partial<IPopulatedMultirespondentForm> = {},
@@ -4760,17 +4904,16 @@ describe('multirespondent-submission.service', () => {
     })
 
     it.each`
-      label                                     | webhookFormat | workflow           | enableMrfWebhooks | expectWritten
-      ${'v4, flag off'}                         | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'v4, enable-mrf-webhooks on'}           | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'v1 by default, 2 steps (not sent)'}    | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'v1 by default, 1 step (sent as V1)'}   | ${undefined}  | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'v1 explicit, 1 step (sent as V1)'}     | ${'v1'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'v1 by default, no steps (sent as V1)'} | ${undefined}  | ${[]}              | ${true}           | ${true}
-      ${'v4, 1 step'}                           | ${'v4'}       | ${oneStepWorkflow} | ${true}           | ${true}
+      label                                     | webhookFormat | workflow           | expectWritten
+      ${'v4, 2 steps'}                          | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'v1 by default, 2 steps (not sent)'}    | ${undefined}  | ${twoStepWorkflow} | ${false}
+      ${'v1 by default, 1 step (sent as V1)'}   | ${undefined}  | ${oneStepWorkflow} | ${true}
+      ${'v1 explicit, 1 step (sent as V1)'}     | ${'v1'}       | ${oneStepWorkflow} | ${true}
+      ${'v1 by default, no steps (sent as V1)'} | ${undefined}  | ${[]}              | ${true}
+      ${'v4, 1 step'}                           | ${'v4'}       | ${oneStepWorkflow} | ${true}
     `(
       'generic create snapshot write ($label) -> written=$expectWritten',
-      async ({ webhookFormat, workflow, enableMrfWebhooks, expectWritten }) => {
+      async ({ webhookFormat, workflow, expectWritten }) => {
         const result = await createMultiRespondentFormSubmission({
           form: buildV4Form({
             workflow,
@@ -4778,7 +4921,7 @@ describe('multirespondent-submission.service', () => {
           }),
           encryptedPayload: buildV4Payload(),
           logMeta: { action: 'test' },
-          growthbook: growthbookWithFlags({ enableMrfWebhooks }),
+          growthbook,
         })
 
         expect(result.isOk()).toBe(true)
@@ -4792,46 +4935,12 @@ describe('multirespondent-submission.service', () => {
       },
     )
 
-    it('writes only the step submitted snapshot for a generic V4 row on update when the webhook would not be delivered', async () => {
-      const Model = getMultirespondentSubmissionModel(mongoose)
-      const row = await Model.create({
-        form: mockFormId,
-        submissionType: SubmissionType.Multirespondent,
-        form_fields: [],
-        form_logics: [],
-        workflow: twoStepWorkflow,
-        submissionPublicKey: 'pk',
-        encryptedSubmissionSecretKey: 'esk',
-        encryptedContent: 'ec',
-        version: 2,
-        workflowStep: 0,
-        submittedSteps: [
-          { isApproval: false, submittedAt: new Date().toISOString() },
-        ],
-      })
-
-      const result = await updateMultiRespondentFormSubmission({
-        submissionId: row._id.toString(),
-        snapshottedFormDef: buildSnapshottedFormDef({
-          webhook: genericV4Webhook(),
-        }),
-        encryptedPayload: buildV4Payload({ workflowStep: 1 }),
-        logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: false }),
-      })
-
-      expect(result.isOk()).toBe(true)
-      expectOnlyStepSubmittedSnapshot()
-      const saved = await Model.findById(row._id)
-      expect(retryTokenOf(saved?.submittedSteps?.[1])).toBeUndefined()
-    })
-
-    it('still writes a snapshot for a plumber V4 row with no flags on', async () => {
+    it('still writes a snapshot for a plumber V4 row', async () => {
       const result = await createMultiRespondentFormSubmission({
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({}),
+        growthbook,
       })
 
       expect(result.isOk()).toBe(true)
@@ -4862,7 +4971,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form({ workflow: oneStepWorkflow, webhook }),
         encryptedPayload: buildV4Payload(),
         logMeta: { action: 'test' },
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
 
       expect(result._unsafeUnwrap().snapshot).toBeUndefined()
@@ -4879,7 +4988,6 @@ describe('multirespondent-submission.service', () => {
         },
       })
       const encryptedPayload = buildV4Payload()
-      const growthbook = growthbookWithFlags({ enableMrfWebhooks: true })
       const created = await createMultiRespondentFormSubmission({
         form,
         encryptedPayload,
@@ -4968,30 +5076,21 @@ describe('multirespondent-submission.service', () => {
     // ---- Send gate table ----
 
     it.each`
-      label                                | url            | webhookFormat | workflow           | enableMrfWebhooks | expectSent
-      ${'plumber, flag off'}               | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${false}          | ${true}
-      ${'plumber, flag on'}                | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v4, flag off'}            | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'generic v4, flag on'}             | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'zapier v4, flag off'}             | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${false}          | ${false}
-      ${'zapier v4, flag on'}              | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, 2 steps'}  | ${GENERIC_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'generic v1 explicit, 2 steps'}    | ${GENERIC_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'zapier v1 by default, 2 steps'}   | ${ZAPIER_URL}  | ${undefined}  | ${twoStepWorkflow} | ${true}           | ${false}
-      ${'plumber, 2 steps, v1 requested'}  | ${PLUMBER_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, 1 step'}   | ${GENERIC_URL} | ${undefined}  | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 explicit, 1 step'}     | ${GENERIC_URL} | ${'v1'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v4, 1 step'}              | ${GENERIC_URL} | ${'v4'}       | ${oneStepWorkflow} | ${true}           | ${true}
-      ${'generic v1 by default, no steps'} | ${GENERIC_URL} | ${undefined}  | ${[]}              | ${true}           | ${true}
+      label                                | url            | webhookFormat | workflow           | expectSent
+      ${'plumber'}                         | ${PLUMBER_URL} | ${undefined}  | ${twoStepWorkflow} | ${true}
+      ${'generic v4'}                      | ${GENERIC_URL} | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'zapier v4'}                       | ${ZAPIER_URL}  | ${'v4'}       | ${twoStepWorkflow} | ${true}
+      ${'generic v1 by default, 2 steps'}  | ${GENERIC_URL} | ${undefined}  | ${twoStepWorkflow} | ${false}
+      ${'generic v1 explicit, 2 steps'}    | ${GENERIC_URL} | ${'v1'}       | ${twoStepWorkflow} | ${false}
+      ${'zapier v1 by default, 2 steps'}   | ${ZAPIER_URL}  | ${undefined}  | ${twoStepWorkflow} | ${false}
+      ${'plumber, 2 steps, v1 requested'}  | ${PLUMBER_URL} | ${'v1'}       | ${twoStepWorkflow} | ${true}
+      ${'generic v1 by default, 1 step'}   | ${GENERIC_URL} | ${undefined}  | ${oneStepWorkflow} | ${true}
+      ${'generic v1 explicit, 1 step'}     | ${GENERIC_URL} | ${'v1'}       | ${oneStepWorkflow} | ${true}
+      ${'generic v4, 1 step'}              | ${GENERIC_URL} | ${'v4'}       | ${oneStepWorkflow} | ${true}
+      ${'generic v1 by default, no steps'} | ${GENERIC_URL} | ${undefined}  | ${[]}              | ${true}
     `(
       'send gate: $label -> sent=$expectSent',
-      async ({
-        url,
-        webhookFormat,
-        workflow,
-        enableMrfWebhooks,
-        expectSent,
-      }) => {
+      async ({ url, webhookFormat, workflow, expectSent }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const form = buildV4Form({
           workflow,
@@ -5000,7 +5099,6 @@ describe('multirespondent-submission.service', () => {
               ? ({ url, isRetryEnabled: true, webhookFormat } as any)
               : genericWebhook({ url, webhookFormat }),
         })
-        const growthbook = growthbookWithFlags({ enableMrfWebhooks })
 
         // RATIONALE: The snapshot comes from the real create path rather than a
         // hand-built fixture, so the test cannot restate the format-resolution
@@ -5044,7 +5142,6 @@ describe('multirespondent-submission.service', () => {
       async ({ webhookFormat, expectedSends }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const webhook = genericWebhook({ webhookFormat })
-        const growthbook = growthbookWithFlags({ enableMrfWebhooks: true })
 
         const created = await createMultiRespondentFormSubmission({
           form: buildV4Form({ webhook }),
@@ -5070,7 +5167,6 @@ describe('multirespondent-submission.service', () => {
           snapshottedFormDef: buildSnapshottedFormDef({ webhook }),
           encryptedPayload: buildV4Payload({ workflowStep: 1 }),
           logMeta: { action: 'test' },
-          growthbook,
         })
         const { submission: advanced, snapshot: advancedSnapshot } =
           updated._unsafeUnwrap()
@@ -5084,6 +5180,7 @@ describe('multirespondent-submission.service', () => {
           encryptedPayload: buildV4Payload({ workflowStep: 1 }),
           logMeta: {} as any,
           growthbook,
+          isEmailJsonDisabled: false,
         })
         await flushPromises()
 
@@ -5113,7 +5210,7 @@ describe('multirespondent-submission.service', () => {
           }),
           encryptedPayload: buildV4Payload(),
           logMeta: {} as any,
-          growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+          growthbook,
         })
         await flushPromises()
 
@@ -5141,14 +5238,13 @@ describe('multirespondent-submission.service', () => {
     }
 
     it.each`
-      label                 | url            | enableMrfWebhooks
-      ${'plumber'}          | ${PLUMBER_URL} | ${false}
-      ${'plumber, flag on'} | ${PLUMBER_URL} | ${true}
-      ${'generic'}          | ${GENERIC_URL} | ${true}
-      ${'zapier'}           | ${ZAPIER_URL}  | ${true}
+      label        | url
+      ${'plumber'} | ${PLUMBER_URL}
+      ${'generic'} | ${GENERIC_URL}
+      ${'zapier'}  | ${ZAPIER_URL}
     `(
       'never puts a step token in the posted body ($label)',
-      async ({ url, enableMrfWebhooks }) => {
+      async ({ url }) => {
         const sendSpy = jest.mocked(WebhookFactory.sendInitialWebhook)
         const Model = getMultirespondentSubmissionModel(mongoose)
 
@@ -5189,7 +5285,7 @@ describe('multirespondent-submission.service', () => {
             }),
             encryptedPayload: buildV4Payload(),
             logMeta: {} as any,
-            growthbook: growthbookWithFlags({ enableMrfWebhooks }),
+            growthbook,
           })
         }
         await flushPromises()
@@ -5238,7 +5334,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5266,7 +5362,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5290,7 +5386,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5314,7 +5410,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5359,7 +5455,8 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 1,
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
@@ -5381,7 +5478,7 @@ describe('multirespondent-submission.service', () => {
         form: buildV4Form(),
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
       })
       await flushPromises()
 
@@ -5406,7 +5503,8 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 0,
         encryptedPayload: buildV4Payload(),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
@@ -5465,7 +5563,8 @@ describe('multirespondent-submission.service', () => {
         currentStepNumber: 1,
         encryptedPayload: buildV4Payload({ workflowStep: 1 }),
         logMeta: {} as any,
-        growthbook: growthbookWithFlags({ enableMrfWebhooks: true }),
+        growthbook,
+        isEmailJsonDisabled: false,
       })
       await flushPromises()
 
@@ -5599,66 +5698,9 @@ describe('multirespondent-submission.service', () => {
         webhook: { url: webhookUrl, isRetryEnabled: true },
       } as unknown as IPopulatedForm)
 
-    const growthbookWithFlags = ({
-      enableMrfWebhooks = false,
-    }: {
-      enableMrfWebhooks?: boolean
-    }) =>
-      ({
-        isOn: jest.fn(
-          (flag: string) =>
-            flag === featureFlags.enableMrfWebhooks && enableMrfWebhooks,
-        ),
-        getAttributes: jest.fn(() => ({})),
-        setAttributes: jest.fn(),
-      }) as any
-
     afterEach(() => jest.restoreAllMocks())
 
-    it('should suppress the webhook to a generic endpoint when no growthbook instance is available (flags fail closed)', async () => {
-      // Arrange
-      jest
-        .spyOn(FormService, 'retrieveFullFormById')
-        .mockReturnValue(
-          mockPaymentMrfFormWithWebhook(MOCK_GENERIC_WEBHOOK_URL),
-        )
-      const webhookSpy = jest.spyOn(WebhookFactory, 'sendInitialWebhook')
-
-      // Act
-      const actualResult =
-        await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
-          mockSubmission,
-          mockSubmissionId,
-        )
-
-      // Assert
-      expect(webhookSpy).not.toHaveBeenCalled()
-      expect(actualResult.isOk()).toBeTrue()
-    })
-
-    it('should suppress the webhook to a generic endpoint when the MRF webhook flags are off', async () => {
-      // Arrange
-      jest
-        .spyOn(FormService, 'retrieveFullFormById')
-        .mockReturnValue(
-          mockPaymentMrfFormWithWebhook(MOCK_GENERIC_WEBHOOK_URL),
-        )
-      const webhookSpy = jest.spyOn(WebhookFactory, 'sendInitialWebhook')
-
-      // Act
-      const actualResult =
-        await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
-          mockSubmission,
-          mockSubmissionId,
-          growthbookWithFlags({ enableMrfWebhooks: false }),
-        )
-
-      // Assert
-      expect(webhookSpy).not.toHaveBeenCalled()
-      expect(actualResult.isOk()).toBeTrue()
-    })
-
-    it('should fire the webhook to a generic endpoint when the MRF webhook flags are on, targeting the flags by form and admin', async () => {
+    it('should fire the webhook to a generic endpoint', async () => {
       // Arrange
       jest
         .spyOn(FormService, 'retrieveFullFormById')
@@ -5668,23 +5710,15 @@ describe('multirespondent-submission.service', () => {
       const webhookSpy = jest
         .spyOn(WebhookFactory, 'sendInitialWebhook')
         .mockReturnValue(okAsync(true))
-      const mockGrowthbook = growthbookWithFlags({
-        enableMrfWebhooks: true,
-      })
 
       // Act
       const actualResult =
         await MultirespondentSubmissionService.performMultirespondentPaymentPostSubmissionActions(
           mockSubmission,
           mockSubmissionId,
-          mockGrowthbook,
         )
 
       // Assert
-      expect(mockGrowthbook.setAttributes).toHaveBeenCalledWith({
-        formId: String(mockFormId),
-        adminEmail: MOCK_ADMIN_EMAIL,
-      })
       expect(webhookSpy).toHaveBeenCalledWith(
         mockSubmission,
         MOCK_GENERIC_WEBHOOK_URL,
@@ -5693,7 +5727,7 @@ describe('multirespondent-submission.service', () => {
       expect(actualResult.isOk()).toBeTrue()
     })
 
-    it('should fire the webhook to a plumber endpoint even without a growthbook instance', async () => {
+    it('should fire the webhook to a plumber endpoint', async () => {
       // Arrange
       jest
         .spyOn(FormService, 'retrieveFullFormById')
@@ -5737,6 +5771,60 @@ describe('multirespondent-submission.service', () => {
       // Assert
       expect(webhookSpy).not.toHaveBeenCalled()
       expect(actualResult.isOk()).toBeTrue()
+    })
+  })
+
+  describe('JSON for email notifications setting', () => {
+    it('should leave the JSON out of the workflow completion email when the admin has turned it off', async () => {
+      // Arrange
+      const sendMrfWorkflowCompletionEmailSpy = jest
+        .spyOn(MailService, 'sendMrfWorkflowCompletionEmail')
+        .mockReturnValue(okAsync(true))
+      const growthbookWithJsonSettingFlagOn = {
+        getAttributes: jest.fn(() => ({})),
+        setAttributes: jest.fn(),
+        isOn: jest.fn(
+          (flag: string) => flag === featureFlags.settingsIntegrationsJson,
+        ),
+        getFeatureValue: jest.fn((_flag: string, def: unknown) => def),
+      } as never
+
+      // Act
+      await performMultiRespondentPostSubmissionCreateActions({
+        submission: {
+          id: mockSubmissionId,
+        } as unknown as IMultirespondentSubmissionSchema,
+        submissionId: mockSubmissionId,
+        form: {
+          _id: mockFormId,
+          title: 'Test Form',
+          form_fields: [],
+          stepsToNotify: [],
+          workflow: [],
+          emails: ['admin@example.com'],
+          isEmailJsonDisabled: true,
+          admin: {
+            agency: {
+              fullName: 'Government Technology Agency',
+            },
+          },
+        } as unknown as IPopulatedMultirespondentForm,
+        encryptedPayload: {
+          encryptedContent: 'encryptedContent',
+          version: 1,
+          submissionPublicKey: 'submissionPublicKey',
+          encryptedSubmissionSecretKey: 'encryptedSubmissionSecretKey',
+          responses: {},
+        } as MultirespondentSubmissionDto,
+        logMeta: {} as any,
+        growthbook: growthbookWithJsonSettingFlagOn,
+      })
+
+      // Assert
+      expect(sendMrfWorkflowCompletionEmailSpy).toHaveBeenCalledTimes(1)
+      expect(
+        sendMrfWorkflowCompletionEmailSpy.mock.calls[0][0].responseJson,
+      ).toBeUndefined()
     })
   })
 })

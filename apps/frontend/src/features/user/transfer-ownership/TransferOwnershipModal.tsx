@@ -23,7 +23,6 @@ import {
 } from '@chakra-ui/react'
 import isEmail from 'validator/lib/isEmail'
 
-import { INVALID_EMAIL_ERROR, REQUIRED_ERROR } from '~constants/validation'
 import { ModalCloseButton } from '~components/Modal'
 
 import { useUserMutations } from '~features/user/mutations'
@@ -113,6 +112,9 @@ export const TransferOwnershipModal = ({
   onClose,
 }: TransferOwnershipModalProps): JSX.Element => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
 
   const {
     reset,
@@ -158,10 +160,10 @@ export const TransferOwnershipModal = ({
                   type="email"
                   placeholder="me@example.com"
                   {...register('email', {
-                    required: REQUIRED_ERROR,
+                    required: tFieldValidation('required'),
                     validate: (value) => {
                       if (!isEmail(value)) {
-                        return INVALID_EMAIL_ERROR
+                        return tFieldValidation('invalidEmail')
                       }
                       return (
                         !isOwnEmail(value) ||

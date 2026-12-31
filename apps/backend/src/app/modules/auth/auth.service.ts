@@ -14,6 +14,7 @@ import { createLoggerWithLabel } from '../../config/logger'
 import getAgencyModel from '../../models/agency.server.model'
 import getTokenModel from '../../models/token.server.model'
 import { compareHash, HashingError } from '../../utils/hash'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { generateOtpWithHash } from '../../utils/otp'
 import { DatabaseError } from '../core/core.errors'
 import { PermissionLevel } from '../form/admin-form/admin-form.types'
@@ -72,9 +73,15 @@ export const validateEmailDomain = (
         error,
       })
 
-      return new DatabaseError(
+      const domainError = new DatabaseError(
         `Unable to validate email domain. If this issue persists, please submit a Support Form at (${SUPPORT_FORM_LINK})`,
       )
+      domainError.messageKey = i18nKey(
+        ErrorPrefix.Auth,
+        'domainValidationFailed',
+      )
+      domainError.messageParams = { supportFormUrl: SUPPORT_FORM_LINK }
+      return domainError
     },
   ).andThen((agency) => {
     if (!agency) {
@@ -171,7 +178,12 @@ const assertHashMatch = (
 ): ResultAsync<true, HashingError | InvalidOtpError> => {
   return compareHash(otp, otpHash, logMeta).andThen((isMatch) => {
     if (isMatch) return okAsync(isMatch)
-    return errAsync(new InvalidOtpError('OTP is invalid. Please try again.'))
+    return errAsync(
+      new InvalidOtpError(
+        'OTP is invalid. Please try again.',
+        i18nKey(ErrorPrefix.Auth, 'otpInvalid'),
+      ),
+    )
   })
 }
 
@@ -234,14 +246,13 @@ const incrementLoginAttempts = (
   ).andThen((upsertedDoc) => {
     // Document does not exist, return expired error message.
     if (!upsertedDoc || !upsertedDoc.numOtpAttempts) {
-      return errAsync(
-        new InvalidOtpError('OTP has expired. Please request for a new OTP.'),
-      )
+      return errAsync(new InvalidOtpError())
     }
     if (upsertedDoc.numOtpAttempts > MAX_OTP_ATTEMPTS) {
       return errAsync(
         new InvalidOtpError(
           'You have hit the max number of attempts. Please request for a new OTP.',
+          i18nKey(ErrorPrefix.Auth, 'otpAttemptsExceeded'),
         ),
       )
     }

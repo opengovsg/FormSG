@@ -1,5 +1,8 @@
 import { BasicField } from '../../types/field'
-import { validateResponses } from '../validate-responses'
+import {
+  validateResponses,
+  validateWebhookResponses,
+} from '../validate-responses'
 
 /**
  * `validateResponses` is the last step of the storage-mode V1 producer, and it
@@ -94,5 +97,36 @@ describe('validateResponses', () => {
         },
       ]),
     ).toHaveLength(2)
+  })
+})
+
+describe('validateWebhookResponses', () => {
+  const multiAttachmentEntry = {
+    _id: '000000000000000000000002',
+    question: 'Supporting documents',
+    answerArray: ['a.pdf', 'b.pdf'],
+    fieldType: BasicField.Attachment,
+  }
+
+  it('emits a multi-file answer with answerArray only', () => {
+    const [entry] = validateWebhookResponses([
+      { ...multiAttachmentEntry, answer: 'a.pdf;b.pdf' },
+    ])
+
+    expect(JSON.stringify(entry)).toBe(
+      '{"_id":"000000000000000000000002","question":"Supporting documents","answerArray":["a.pdf","b.pdf"],"fieldType":"attachment"}',
+    )
+  })
+
+  it('validates other entries like validateResponses', () => {
+    expect(() =>
+      validateWebhookResponses([
+        { _id: '1', question: 'Q', fieldType: BasicField.ShortText },
+      ]),
+    ).toThrow()
+  })
+
+  it('keeps storage-mode validation rejecting a multi-file answer', () => {
+    expect(() => validateResponses([multiAttachmentEntry])).toThrow()
   })
 })

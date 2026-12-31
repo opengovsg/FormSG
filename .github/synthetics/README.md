@@ -1,8 +1,6 @@
 # Datadog synthetic smoke tests
 
-This folder contains definitions for the `ci:formsg-smoke` suite, managed as code. The tests run two ways:
-1. **only via CI triggers** — the release gate (`release.yml` → `smoke-stg`, against stg, blocking all prod deploys)
-2. **PR previews** (`render-preview.yml`, against the Render preview URL) — on demand: add the `preview-smoke` label to a PR that has a `render-preview` up; remove and re-add it to re-run.
+This folder contains definitions for the `ci:formsg-smoke` suite, managed as code. The tests run only via CI triggers: the release gate (`release.yml` → `smoke-stg`, against stg, blocking all prod deploys).
 
 Tests are kept `status: paused` in Datadog so they never run on a Datadog schedule or alert on their own.
 
@@ -33,8 +31,7 @@ Editing an existing test: change its JSON, open a PR. On merge to develop,
 
 Adding a test: add the JSON, open a PR. The sync workflow runs on the PR,
 creates the test in Datadog, and commits the new `ids.json` entry back to
-the PR branch. Shake it down on the PR preview with the `preview-smoke`
-label. Note the suite is tag-scoped, so a newly created `ci:formsg-smoke`
+the PR branch. Note the suite is tag-scoped, so a newly created `ci:formsg-smoke`
 test joins the release gate as soon as sync creates it — before the PR
 merges; if it's not ready to gate prod, leave the tag off until it is.
 Duplication is prevented by name: before creating, `sync.sh push` adopts
@@ -42,6 +39,12 @@ any live test with the same `name`, so re-runs (or a lost ids.json entry)
 update rather than duplicate. Keep test names unique. Abandoned PRs can
 leave orphan paused tests in Datadog; delete them in the UI if they bother
 you.
+
+Removing a test: delete the JSON (leave its `ids.json` entry: that is how
+sync finds the orphan), open a PR. The sync workflow deletes the test in
+Datadog, drops the `ids.json` entry and commits that back — on the PR, so like creation it
+leaves the release gate before the PR merges. Rename a file the same way:
+the old name is deleted and the new one created, with a new `public_id`.
 
 You can also run `sync.sh push` locally with your own
 `DD_API_KEY`/`DD_APP_KEY` (needs `synthetics_read` + `synthetics_write`) —
@@ -78,8 +81,8 @@ Each run leaves its `[smoke]` form + submission behind in the account;
 tolerated for now; add a cleanup job if it ever matters.
 
 Trigger smoke only after the sync workflow finishes pushing changed
-definitions — a `preview-smoke` label added mid-sync can hit half-updated
-tests (`Unknown variable name` / `UnknownTestError`); re-add the label
+definitions — a smoke run that starts mid-sync can hit half-updated
+tests (`Unknown variable name` / `UnknownTestError`); re-run the job
 before digging deeper.
 
 Known flake surfaces: GrowthBook flags that reshape the create-form modal

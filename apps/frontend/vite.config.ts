@@ -48,8 +48,8 @@ const baseRollupOptions = {
   },
 } satisfies BuildOptions['rollupOptions']
 
-// Only the ~ aliases. tsconfig.json also maps Storybook's ESM-only packages to
-// their .d.ts files for the type checker, which must not be used at runtime.
+// Only the ~ aliases. tsconfig.json also maps some packages to their .d.ts files
+// for the type checker, and Vite would load those files in place of the code.
 const tsPaths = () => tsconfigPaths({ projects: ['./tsconfig.vite.json'] })
 
 export default defineConfig(() => {

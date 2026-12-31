@@ -1,13 +1,14 @@
 import { setupApp } from '__tests__/integration/helpers/express-setup'
+import { generateDefaultField } from '__tests__/unit/backend/helpers/generate-form-data'
 import dbHandler from '__tests__/unit/backend/helpers/jest-db'
-import { FormAuthType, FormStatus } from 'formsg-shared/types'
+import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
+import { BasicField, FormAuthType, FormStatus } from 'formsg-shared/types'
 import jwt from 'jsonwebtoken'
 import { omit } from 'lodash'
 import mongoose from 'mongoose'
-import { okAsync } from 'neverthrow'
 import session, { Session } from 'supertest-session'
 
-import * as FeatureFlagsService from 'src/app/modules/feature-flags/feature-flags.service'
+import { MAX_PRESIGNED_POST_ATTACHMENTS } from 'src/app/modules/submission/submission.constants'
 import { s3Operations } from 'src/app/utils/aws-s3'
 import { FormFieldSchema } from 'src/types'
 
@@ -45,6 +46,8 @@ const MockCpOidcClient = jest.mocked(CpOidcClient)
 
 jest.mock('../../../../../modules/spcp/spcp.oidc.client')
 
+jest.mock('src/app/utils/limit-rate')
+
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn().mockReturnValue({
     sendMail: jest.fn().mockResolvedValue(true),
@@ -68,6 +71,22 @@ describe('public-form.submissions.routes', () => {
   })
 
   afterAll(async () => await dbHandler.closeDatabase())
+
+  describe('POST /forms/submissions/storage/email-mode-feedback', () => {
+    it('should return 401 when user is not logged in', async () => {
+      // Act
+      const response = await request
+        .post('/forms/submissions/storage/email-mode-feedback')
+        .send({})
+
+      // Assert
+      expect(response.status).toEqual(401)
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
+    })
+  })
 
   describe('SP, CP and MyInfo authentication', () => {
     describe('SingPass', () => {
@@ -97,6 +116,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -270,6 +290,7 @@ describe('public-form.submissions.routes', () => {
         // expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -431,6 +452,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -564,17 +586,29 @@ describe('public-form.submissions.routes', () => {
   describe('POST /forms/:formId/submissions/get-s3-presigned-post-data', () => {
     const FILE_MAP_1 = { id: '64ed84955ac23100636a00a0', size: 1 }
     const FILE_MAP_2 = { id: '64ed84a35ac23100636a00af', size: 19999999 }
+    const MULTI_FIELD_ID = '64ed84b05ac23100636a00b3'
     const VALID_PAYLOAD = [FILE_MAP_1, FILE_MAP_2]
+    const ATTACHMENT_FIELDS = [
+      generateDefaultField(BasicField.Attachment, { _id: FILE_MAP_1.id }),
+      generateDefaultField(BasicField.Attachment, { _id: FILE_MAP_2.id }),
+    ]
 
-    it('should return 400 if payload is not an array', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
+    const insertFormWithAttachments = (
+      formOptions: Record<string, unknown> = {},
+    ) =>
+      dbHandler.insertEncryptForm({
         formOptions: {
           esrvcId: 'mockEsrvcId',
           authType: FormAuthType.CP,
           hasCaptcha: false,
           status: FormStatus.Public,
+          form_fields: ATTACHMENT_FIELDS,
+          ...formOptions,
         },
       })
+
+    it('should return 400 if payload is not an array', async () => {
+      const { form } = await insertFormWithAttachments()
 
       const response = await request
         .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
@@ -594,18 +628,41 @@ describe('public-form.submissions.routes', () => {
       })
     })
 
-    it('should return 400 if id is invalid', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
-        formOptions: {
-          esrvcId: 'mockEsrvcId',
-          authType: FormAuthType.CP,
-          hasCaptcha: false,
-          status: FormStatus.Public,
+    it('should return 400 before signing if payload has too many attachments', async () => {
+      const { form } = await insertFormWithAttachments()
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+      const OVERSIZED_PAYLOAD = Array.from(
+        { length: MAX_PRESIGNED_POST_ATTACHMENTS + 1 },
+        () => ({ id: new mongoose.Types.ObjectId().toHexString(), size: 1 }),
+      )
+
+      const response = await request
+        .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
+        .send(OVERSIZED_PAYLOAD)
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({
+        error: 'Bad Request',
+        message: 'Validation failed',
+        statusCode: 400,
+        validation: {
+          body: expect.objectContaining({
+            message: `"value" must contain less than or equal to ${MAX_PRESIGNED_POST_ATTACHMENTS} items`,
+            source: 'body',
+          }),
         },
       })
+      expect(awsSpy).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      'invalidObjectId',
+      `${FILE_MAP_1.id}:${MAX_ATTACHMENTS_PER_FIELD}`,
+    ])('should return 400 if id is %s', async (id) => {
+      const { form } = await insertFormWithAttachments()
 
       const INVALID_ID_PAYLOAD = JSON.parse(JSON.stringify(VALID_PAYLOAD))
-      INVALID_ID_PAYLOAD[0].id = 'invalidObjectId'
+      INVALID_ID_PAYLOAD[0].id = id
 
       const response = await request
         .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
@@ -619,23 +676,46 @@ describe('public-form.submissions.routes', () => {
         validation: {
           body: expect.objectContaining({
             keys: ['0.id'],
-            message:
-              '"[0].id" with value "invalidObjectId" fails to match the required pattern: /^[0-9a-fA-F]{24}$/',
+            message: '"[0].id" contains an invalid value',
             source: 'body',
           }),
         },
       })
     })
 
-    it('should return 400 if size of a file is higher than the limit (20MB)', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
-        formOptions: {
-          esrvcId: 'mockEsrvcId',
-          authType: FormAuthType.CP,
-          hasCaptcha: false,
-          status: FormStatus.Public,
+    it.each([
+      [0, '"[0].size" must be greater than or equal to 1'],
+      [-5, '"[0].size" must be greater than or equal to 1'],
+      [1.5, '"[0].size" must be an integer'],
+    ])('should return 400 if size is %s', async (size, message) => {
+      const { form } = await insertFormWithAttachments()
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+
+      const INVALID_SIZE_PAYLOAD = JSON.parse(JSON.stringify(VALID_PAYLOAD))
+      INVALID_SIZE_PAYLOAD[0].size = size
+
+      const response = await request
+        .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
+        .send(INVALID_SIZE_PAYLOAD)
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({
+        error: 'Bad Request',
+        message: 'Validation failed',
+        statusCode: 400,
+        validation: {
+          body: expect.objectContaining({
+            keys: ['0.size'],
+            message,
+            source: 'body',
+          }),
         },
       })
+      expect(awsSpy).not.toHaveBeenCalled()
+    })
+
+    it('should return 400 if size of a file is higher than the limit (20MB)', async () => {
+      const { form } = await insertFormWithAttachments()
 
       const INVALID_FILE_SIZE_PAYLOAD = JSON.parse(
         JSON.stringify(VALID_PAYLOAD),
@@ -662,14 +742,7 @@ describe('public-form.submissions.routes', () => {
     })
 
     it('should return 400 if size of total file size is higher than the limit (20MB)', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
-        formOptions: {
-          esrvcId: 'mockEsrvcId',
-          authType: FormAuthType.CP,
-          hasCaptcha: false,
-          status: FormStatus.Public,
-        },
-      })
+      const { form } = await insertFormWithAttachments()
 
       const INVALID_TOTAL_FILE_SIZE_PAYLOAD = JSON.parse(
         JSON.stringify(VALID_PAYLOAD),
@@ -695,19 +768,63 @@ describe('public-form.submissions.routes', () => {
       })
     })
 
-    it('should return 500 if creating of presigned post data fails', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
-        formOptions: {
-          esrvcId: 'mockEsrvcId',
-          authType: FormAuthType.CP,
-          hasCaptcha: false,
-          status: FormStatus.Public,
-        },
-      })
+    it('should return 404 without signing if the form does not exist', async () => {
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+      const MOCK_FORM_ID = new mongoose.Types.ObjectId().toHexString()
 
-      jest
-        .spyOn(FeatureFlagsService, 'getFeatureFlag')
-        .mockReturnValue(okAsync(true))
+      const response = await request
+        .post(`/forms/${MOCK_FORM_ID}/submissions/get-s3-presigned-post-data`)
+        .send(VALID_PAYLOAD)
+
+      expect(response.status).toBe(404)
+      expect(response.body).toEqual({
+        message: 'Form not found',
+        messageKey: 'features.publicForm.errors.notFound',
+      })
+      expect(awsSpy).not.toHaveBeenCalled()
+    })
+
+    it('should return 404 without signing if the form is private', async () => {
+      const { form } = await insertFormWithAttachments({
+        status: FormStatus.Private,
+      })
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+
+      const response = await request
+        .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
+        .send(VALID_PAYLOAD)
+
+      expect(response.status).toBe(404)
+      expect(response.body).toEqual({
+        message:
+          'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
+        messageKey: 'features.publicForm.errors.takenDown',
+      })
+      expect(awsSpy).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['not an attachment field of the form', '64ed84c15ac23100636a00c7'],
+      ['indexed on a single-attachment field', `${FILE_MAP_1.id}:0`],
+    ])('should return 400 without signing if an id is %s', async (_, id) => {
+      const { form } = await insertFormWithAttachments()
+      const awsSpy = jest.spyOn(s3Operations, 'createPresignedPost')
+
+      const response = await request
+        .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
+        .send([FILE_MAP_1, { id, size: 1 }])
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({
+        message:
+          'Invalid field id. Field id should be a valid MongoDB ObjectId.',
+      })
+      expect(awsSpy).not.toHaveBeenCalled()
+    })
+
+    it('should return 500 if creating of presigned post data fails', async () => {
+      const { form } = await insertFormWithAttachments()
+
       jest
         .spyOn(s3Operations, 'createPresignedPost')
         .mockRejectedValueOnce(new Error('some error'))
@@ -722,34 +839,23 @@ describe('public-form.submissions.routes', () => {
       })
     })
 
-    it('should return 200 with presigned post data if virus scanning is enabled', async () => {
-      const { form } = await dbHandler.insertEncryptForm({
-        formOptions: {
-          esrvcId: 'mockEsrvcId',
-          authType: FormAuthType.CP,
-          hasCaptcha: false,
-          status: FormStatus.Public,
-        },
-      })
+    const expectedPresignedPostData = expect.objectContaining({
+      fields: expect.objectContaining({
+        Policy: expect.any(String),
+        'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+        'X-Amz-Credential': expect.stringMatching(
+          /^\w+\/\d{8}\/ap-southeast-1\/s3\/aws4_request$/,
+        ),
+        'X-Amz-Date': expect.stringMatching(/^\d{8}T\d{6}Z$/),
+        'X-Amz-Signature': expect.any(String),
+        bucket: expect.any(String),
+        key: expect.any(String),
+      }),
+      url: expect.stringMatching(/^https?:\/\/\w+:?(\d*)?\/.+$/),
+    })
 
-      jest
-        .spyOn(FeatureFlagsService, 'getFeatureFlag')
-        .mockReturnValue(okAsync(true))
-
-      const expectedPresignedPostData = expect.objectContaining({
-        fields: expect.objectContaining({
-          Policy: expect.any(String),
-          'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-          'X-Amz-Credential': expect.stringMatching(
-            /^\w+\/\d{8}\/ap-southeast-1\/s3\/aws4_request$/,
-          ),
-          'X-Amz-Date': expect.stringMatching(/^\d{8}T\d{6}Z$/),
-          'X-Amz-Signature': expect.any(String),
-          bucket: expect.any(String),
-          key: expect.any(String),
-        }),
-        url: expect.stringMatching(/^https?:\/\/\w+:?(\d*)?\/.+$/),
-      })
+    it('should return 200 with presigned post data for attachment fields of the form', async () => {
+      const { form } = await insertFormWithAttachments()
 
       const response = await request
         .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
@@ -766,6 +872,39 @@ describe('public-form.submissions.routes', () => {
           presignedPostData: expectedPresignedPostData,
         }),
       ])
+    })
+
+    it('should return 200 for indexed ids of a multi-attachment field on a multirespondent form', async () => {
+      const { form } = await dbHandler.insertMultirespondentForm({
+        formOptions: {
+          hasCaptcha: false,
+          status: FormStatus.Public,
+          form_fields: [
+            generateDefaultField(BasicField.Attachment, {
+              _id: MULTI_FIELD_ID,
+              allowMultiple: true,
+            }),
+          ],
+        },
+      })
+      const payload = [
+        { id: `${MULTI_FIELD_ID}:0`, size: 1 },
+        { id: `${MULTI_FIELD_ID}:1`, size: 1 },
+      ]
+
+      const response = await request
+        .post(`/forms/${form._id}/submissions/get-s3-presigned-post-data`)
+        .send(payload)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual(
+        payload.map(({ id }) =>
+          expect.objectContaining({
+            id,
+            presignedPostData: expectedPresignedPostData,
+          }),
+        ),
+      )
     })
   })
 
@@ -798,6 +937,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -832,6 +972,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -863,6 +1004,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -896,6 +1038,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -927,6 +1070,7 @@ describe('public-form.submissions.routes', () => {
         expect(response.status).toBe(200)
         expect(response.body).toEqual({
           message: 'Form submission successful.',
+          messageKey: 'features.publicForm.backendSuccess.submittedWithPeriod',
           submissionId: expect.any(String),
           timestamp: expect.any(Number),
         })
@@ -1192,6 +1336,8 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(200)
           expect(response.body).toEqual({
             message: 'Form submission successful.',
+            messageKey:
+              'features.publicForm.backendSuccess.submittedWithPeriod',
             submissionId: expect.any(String),
             timestamp: expect.any(Number),
           })
@@ -1354,6 +1500,8 @@ describe('public-form.submissions.routes', () => {
           expect(response.status).toBe(200)
           expect(response.body).toEqual({
             message: 'Form submission successful.',
+            messageKey:
+              'features.publicForm.backendSuccess.submittedWithPeriod',
             submissionId: expect.any(String),
             timestamp: expect.any(Number),
           })

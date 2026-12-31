@@ -16,7 +16,7 @@ export const enSG: ResponsesCharts = {
     tooManyResponses: {
       title: 'No charts generated',
       subtitle:
-        'The number of form submissions has exceeded the capacity allowed by Charts beta.',
+        'Charts can show up to {MAX_RESPONSES} responses. Narrow the date range to see charts.',
     },
     noSupportedFields: {
       title: 'No charts generated yet.',

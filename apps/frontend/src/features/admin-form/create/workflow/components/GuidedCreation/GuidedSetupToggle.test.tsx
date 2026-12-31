@@ -2,11 +2,19 @@ import { composeStories } from '@storybook/react-vite'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { useAdminWorkflowStore } from '../../adminWorkflowStore'
+import {
+  isGuidedSetupSelector,
+  useAdminWorkflowStore,
+} from '../../adminWorkflowStore'
 import * as pageStories from '../../CreatePageWorkflowTab.stories'
+import {
+  clearGuidedSetupPreference,
+  preferGuidedSetup,
+} from '../../utils/preferGuidedSetup.test-utils'
 import { SPOTLIGHT_TEST_ID } from '../Spotlight'
 
-const { WithWorkflowRedesignOn, WithWorkflow } = composeStories(pageStories)
+const { WithWorkflow, WithWorkflowGuidedModeNotOffered } =
+  composeStories(pageStories)
 
 const SWITCH = { name: /guided setup/i }
 const CONFIRM = { name: /^skip guided setup$/i }
@@ -14,7 +22,7 @@ const CONFIRM_TITLE = /skip guided setup\?/i
 
 const bandCount = () => screen.queryAllByTestId(SPOTLIGHT_TEST_ID).length
 
-const openTab = async (Story: typeof WithWorkflowRedesignOn) => {
+const openTab = async (Story: typeof WithWorkflow) => {
   await act(async () => {
     render(<Story />)
   })
@@ -23,7 +31,7 @@ const openTab = async (Story: typeof WithWorkflowRedesignOn) => {
 }
 
 const openPacedStep = async () => {
-  const ui = await openTab(WithWorkflowRedesignOn)
+  const ui = await openTab(WithWorkflow)
   await act(async () => {
     useAdminWorkflowStore.getState().setToCreating()
   })
@@ -41,25 +49,38 @@ describe('the Guided setup switch', () => {
       .scrollIntoView
   })
 
+  beforeEach(preferGuidedSetup)
   afterEach(() => {
+    clearGuidedSetupPreference()
     useAdminWorkflowStore.getState().reset()
-    useAdminWorkflowStore.getState().setGuidedSetup(true)
   })
 
-  it('sits in the workflow card, on by default', async () => {
-    await openTab(WithWorkflowRedesignOn)
+  it('is hidden, with setup kept manual, when mrf-guided-mode is off', async () => {
+    await openTab(WithWorkflowGuidedModeNotOffered)
+
+    expect(screen.queryByRole('checkbox', SWITCH)).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(isGuidedSetupSelector(useAdminWorkflowStore.getState())).toBe(
+        false,
+      ),
+    )
+  })
+
+  it('sits in the workflow card, off by default', async () => {
+    clearGuidedSetupPreference()
+    await openTab(WithWorkflow)
+
+    expect(screen.getByRole('checkbox', SWITCH)).not.toBeChecked()
+  })
+
+  it('stays on for an admin who turned it on before', async () => {
+    await openTab(WithWorkflow)
 
     expect(screen.getByRole('checkbox', SWITCH)).toBeChecked()
   })
 
-  it('is absent with the redesign flag off', async () => {
-    await openTab(WithWorkflow)
-
-    expect(screen.queryByRole('checkbox', SWITCH)).not.toBeInTheDocument()
-  })
-
   it('asks before switching off', async () => {
-    const ui = await openTab(WithWorkflowRedesignOn)
+    const ui = await openTab(WithWorkflow)
 
     await act(async () => {
       await ui.click(screen.getByRole('checkbox', SWITCH))
@@ -73,7 +94,7 @@ describe('the Guided setup switch', () => {
     ['cancel', /^cancel$/i],
     ['the close icon', /close/i],
   ])('changes nothing on %s', async (_label, name) => {
-    const ui = await openTab(WithWorkflowRedesignOn)
+    const ui = await openTab(WithWorkflow)
 
     await act(async () => {
       await ui.click(screen.getByRole('checkbox', SWITCH))

@@ -16,6 +16,18 @@ export const getReadableFileSize = (fileSizeInBytes: number): string => {
   return size + ' ' + DECIMAL_BYTE_UNITS[i]
 }
 
+/** In the unit getReadableFileSize gives `referenceBytes`, so a used/max counter reads in one unit */
+export const getFileSizeInUnitOf = (
+  fileSizeInBytes: number,
+  referenceBytes: number,
+): number => {
+  const i =
+    referenceBytes > 0
+      ? Math.floor(Math.log(referenceBytes) / Math.log(1000))
+      : 0
+  return Number((fileSizeInBytes / Math.pow(1000, i)).toFixed(2))
+}
+
 /**
  * Counterpart to getReadableFileSize
  * Converts the given human readable file size string to the corresponding file size in bytes.

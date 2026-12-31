@@ -22,6 +22,7 @@ import { IFormSchema, IPopulatedForm } from 'src/types'
 import * as SmsService from '../../../services/sms/sms.service'
 import { ApplicationError, DatabaseError } from '../../core/core.errors'
 import { MissingSubmitterIdError } from '../../submission/submission.errors'
+import * as SubmissionService from '../../submission/submission.service'
 import {
   FormDeletedError,
   FormNotFoundError,
@@ -406,6 +407,7 @@ describe('FormService', () => {
   describe('checkHasSingleSubmissionValidationFailure', () => {
     const singleCheckFormId = new ObjectId().toHexString()
     const singleCheckSubmitterId = 'mock-hashed-submitter-id'
+    const singleCheckLegacySubmitterId = 'mock-legacy-hashed-submitter-id'
 
     it('should return false if isSingleSubmission setting is disabled', async () => {
       const existsSpy = jest.spyOn(Submission, 'exists')
@@ -508,6 +510,99 @@ describe('FormService', () => {
       )
       expect(result.isOk()).toBe(true)
       expect(result._unsafeUnwrap()).toBe(false)
+
+      existsSpy.mockRestore()
+    })
+
+    it('should match storage responses under either hash if a legacy submitterId is given', async () => {
+      const existsSpy = jest.spyOn(Submission, 'exists').mockResolvedValue(null)
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Encrypt,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      await FormService.checkHasSingleSubmissionValidationFailure(
+        form,
+        singleCheckSubmitterId,
+        singleCheckLegacySubmitterId,
+      )
+
+      expect(existsSpy).toHaveBeenCalledWith({
+        form: singleCheckFormId,
+        submitterId: {
+          $in: [singleCheckSubmitterId, singleCheckLegacySubmitterId],
+        },
+      })
+
+      existsSpy.mockRestore()
+    })
+
+    it('should log a previous-format match if the submitter has already responded', async () => {
+      const existsSpy = jest
+        .spyOn(Submission, 'exists')
+        .mockResolvedValue({ _id: new ObjectId() })
+      const logMatchSpy = jest
+        .spyOn(SubmissionService, 'logPreviousFormatSubmitterIdMatch')
+        .mockResolvedValue()
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Encrypt,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      const result =
+        await FormService.checkHasSingleSubmissionValidationFailure(
+          form,
+          singleCheckSubmitterId,
+          singleCheckLegacySubmitterId,
+        )
+
+      expect(result._unsafeUnwrap()).toBe(true)
+      expect(logMatchSpy).toHaveBeenCalledWith({
+        formId: singleCheckFormId,
+        legacySubmitterId: singleCheckLegacySubmitterId,
+        logMeta: expect.objectContaining({
+          action: 'checkHasSingleSubmissionValidationFailure',
+        }),
+      })
+
+      existsSpy.mockRestore()
+      logMatchSpy.mockRestore()
+    })
+
+    it('should match pre-migration storage responses under either hash if form is mrf and a legacy submitterId is given', async () => {
+      const existsSpy = jest.spyOn(Submission, 'exists').mockResolvedValue(null)
+
+      const form = {
+        _id: singleCheckFormId,
+        responseMode: FormResponseMode.Multirespondent,
+        isSingleSubmission: true,
+      } as unknown as PublicFormDto
+
+      await FormService.checkHasSingleSubmissionValidationFailure(
+        form,
+        singleCheckSubmitterId,
+        singleCheckLegacySubmitterId,
+      )
+
+      expect(existsSpy).toHaveBeenCalledWith({
+        form: singleCheckFormId,
+        $or: [
+          {
+            submissionType: SubmissionType.Multirespondent,
+            'submittedSteps.0.submitterId': singleCheckSubmitterId,
+          },
+          {
+            submissionType: SubmissionType.Encrypt,
+            submitterId: {
+              $in: [singleCheckSubmitterId, singleCheckLegacySubmitterId],
+            },
+          },
+        ],
+      })
 
       existsSpy.mockRestore()
     })

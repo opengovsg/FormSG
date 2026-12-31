@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { FormControl } from '@chakra-ui/react'
 import { get } from 'lodash'
 
-import { REQUIRED_ERROR } from '~constants/validation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 
@@ -18,6 +17,9 @@ export const EditTableDropdown = ({
   inputName,
 }: EditTableDropdownProps): JSX.Element => {
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
   const { control } = useFormContext<EditTableInputs>()
   const { errors } = useFormState<EditTableInputs>()
 
@@ -32,7 +34,7 @@ export const EditTableDropdown = ({
         // Required so value exists (and does not crash the app) when column is swapped to Dropdown type.
         defaultValue={['Option 1', 'Option 2']}
         rules={{
-          required: REQUIRED_ERROR,
+          required: tFieldValidation('required'),
           validate: (value) => {
             return (
               new Set(value).size === value.length ||

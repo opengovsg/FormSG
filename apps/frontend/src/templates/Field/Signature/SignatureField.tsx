@@ -5,6 +5,7 @@ import {
   useFormContext,
   useFormState,
 } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Box, Flex, FormControl, Stack, Text } from '@chakra-ui/react'
 import getStroke from 'perfect-freehand'
 
@@ -16,7 +17,7 @@ import {
   SIGNATURE_STROKE_THINNING,
 } from 'formsg-shared/utils/signature'
 
-import { createSignatureValidationRules } from '~utils/fieldValidation'
+import { useSignatureValidationRules } from '~utils/fieldValidation'
 import Button from '~components/Button'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -54,6 +55,9 @@ const SignatureCanvas = ({
   value,
   onChange,
 }: SignatureCanvasProps) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.publicForm.components.fields.signature',
+  })
   const fieldColorScheme = useMemo(
     () => `theme-${colorTheme}` as const,
     [colorTheme],
@@ -64,10 +68,10 @@ const SignatureCanvas = ({
 
   const placeholderString = useMemo(() => {
     if (schema.disabled) {
-      return 'Signatures are disabled for you'
+      return t('disabled')
     }
-    return 'Draw your signature here'
-  }, [schema.disabled])
+    return t('placeholder')
+  }, [schema.disabled, t])
 
   // Future implementations will expand on signature types (text, cryptographic)
   const defaultType = 'draw'
@@ -88,9 +92,7 @@ const SignatureCanvas = ({
     }
   }, [value])
 
-  const [currentStroke, setCurrentStroke] = useState<
-    [number, number, number][]
-  >([])
+  const [, setCurrentStroke] = useState<[number, number, number][]>([])
   const [isDrawing, setIsDrawing] = useState(false)
 
   const drawAllStrokes = useCallback(() => {
@@ -160,24 +162,24 @@ const SignatureCanvas = ({
       setShowSignaturePlaceholder(false)
     }
 
+    const getPoint = (e: PointerEvent): [number, number, number] => [
+      Math.min(Math.max(e.offsetX, 0), canvas.clientWidth),
+      Math.min(Math.max(e.offsetY, 0), canvas.clientHeight),
+      e.pressure || strokePressureDefault,
+    ]
+
     const handlePointerDown = (e: PointerEvent) => {
       setShowSignaturePlaceholder(false)
       setIsDrawing(true)
-      const newStroke: [number, number, number][] = [
-        [e.offsetX, e.offsetY, e.pressure || strokePressureDefault],
-      ]
+      const newStroke = [getPoint(e)]
       setCurrentStroke(newStroke)
       setPfStrokes((prev) => [...prev, newStroke])
     }
 
     const handlePointerMove = (e: PointerEvent) => {
       if (!isDrawing) return
+      const newPoint = getPoint(e)
       setCurrentStroke((prev) => {
-        const newPoint = [
-          e.offsetX,
-          e.offsetY,
-          e.pressure || strokePressureDefault,
-        ] as [number, number, number]
         const updated = [...prev, newPoint]
         setPfStrokes((prev) => [
           ...prev.slice(0, -1),
@@ -294,7 +296,7 @@ const SignatureCanvas = ({
                 >
                   <canvas
                     ref={pfCanvasRef}
-                    aria-label={`Signature field ${schema._id}`}
+                    aria-label={t('canvasAriaLabel', { id: schema._id })}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -322,8 +324,9 @@ const SignatureCanvas = ({
                 isLoading={isSubmitting}
                 isDisabled={schema.disabled}
                 variant={'clear'}
+                colorScheme={fieldColorScheme}
               >
-                Clear
+                {t('clear')}
               </Button>
             </Flex>
           )}
@@ -342,9 +345,9 @@ export const SignatureField = ({
   const { control } = useFormContext<SignatureFieldInput>()
   const { isSubmitting, isValid, errors } = useFormState<SignatureFieldInput>()
 
-  const signatureValidationRules = useMemo(
-    () => createSignatureValidationRules(schema, disableRequiredValidation),
-    [schema, disableRequiredValidation],
+  const signatureValidationRules = useSignatureValidationRules(
+    schema,
+    disableRequiredValidation,
   )
 
   return (

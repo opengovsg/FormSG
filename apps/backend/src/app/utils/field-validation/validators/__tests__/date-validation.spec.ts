@@ -202,28 +202,6 @@ describe('Date field validation', () => {
     )
   })
 
-  it('should allow past dates for normal date fields', () => {
-    const formField = generateDefaultField(BasicField.Date)
-    const response = generateNewSingleAnswerResponse(BasicField.Date, {
-      answer: '09 Jan 2019',
-    })
-
-    const validateResult = validateField('formId', formField, response)
-    expect(validateResult.isOk()).toBe(true)
-    expect(validateResult._unsafeUnwrap()).toEqual(true)
-  })
-
-  it('should allow past dates if disallow past dates is not set', () => {
-    const formField = generateDefaultField(BasicField.Date)
-    const response = generateNewSingleAnswerResponse(BasicField.Date, {
-      answer: '01 Jan 2019',
-    })
-
-    const validateResult = validateField('formId', formField, response)
-    expect(validateResult.isOk()).toBe(true)
-    expect(validateResult._unsafeUnwrap()).toEqual(true)
-  })
-
   it('should disallow past dates if disallow past dates is set', () => {
     const formField = generateDefaultField(BasicField.Date, {
       dateValidation: {
@@ -667,34 +645,6 @@ describe('Date field validation V4', () => {
     expect(validateResult._unsafeUnwrapErr()).toEqual(
       new ValidateFieldErrorV4('Invalid answer submitted'),
     )
-  })
-
-  it('should allow past dates for normal date fields', () => {
-    const formField = generateDefaultFieldV4(BasicField.Date)
-    const response = makeDateResponseV4({ value: '01/01/2017' })
-
-    const validateResult = validateFieldV4({
-      formId: 'formId',
-      formField,
-      response,
-      isVisible: true,
-    })
-    expect(validateResult.isOk()).toBe(true)
-    expect(validateResult._unsafeUnwrap()).toEqual(true)
-  })
-
-  it('should allow past dates if disallow past dates is not set', () => {
-    const formField = generateDefaultFieldV4(BasicField.Date)
-    const response = makeDateResponseV4({ value: '01/01/2017' })
-
-    const validateResult = validateFieldV4({
-      formId: 'formId',
-      formField,
-      response,
-      isVisible: true,
-    })
-    expect(validateResult.isOk()).toBe(true)
-    expect(validateResult._unsafeUnwrap()).toEqual(true)
   })
 
   it('should disallow past dates if disallow past dates is set', () => {

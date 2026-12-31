@@ -5,6 +5,32 @@ import { PublicForm } from '.'
 
 export const enSG: PublicForm = {
   backendErrors: {
+    notFound: 'Form not found',
+    deleted: 'This form is no longer active',
+    private:
+      'If you require further assistance, please contact the agency that gave you the form link.',
+    unknown: 'Something went wrong. Please try again.',
+    feedback: {
+      deleted:
+        'This form has been deleted, so feedback submissions are no longer accepted',
+      notFound:
+        'This form no longer exists, please contact the agency that gave you the form link if you wish to provide feedback.',
+    },
+    issue: {
+      deleted:
+        'This form has been deleted, so issues reporting are no longer accepted.',
+      notFound:
+        'This form no longer exists, please contact the agency that gave you the form link if you wish to report an issue.',
+    },
+    auth: {
+      notFound:
+        'Could not find the form requested. Please refresh and try again.',
+      noEsrvcId:
+        'This form does not have a valid eServiceId. Please refresh and try again.',
+      authTypeMismatch:
+        'Please ensure that the form has authentication enabled. Please refresh and try again.',
+      unknown: 'Sorry, something went wrong. Please try again.',
+    },
     verification: {
       sessionExpired: 'Your session has expired, please refresh and try again.',
       otpExpired: 'Your OTP has expired, please request for a new one.',
@@ -21,6 +47,8 @@ export const enSG: PublicForm = {
         'Sorry, we were unable to send the email out at this time. Please ensure that the email entered is correct. If this problem persists, please refresh and try again later.',
       outdatedForm:
         'Sorry, this form is outdated. Please refresh your browser to get the latest version of the form',
+      formPrivate: 'This form has been taken down, so OTPs cannot be requested',
+      formDeleted: 'This form is no longer active, so OTPs cannot be requested',
     },
     submission: {
       saveFailed: 'Failed to save submission. Please try again later.',
@@ -63,6 +91,9 @@ export const enSG: PublicForm = {
         virusScanFailed: 'Virus scan failed. Please try again.',
         cleanFileDownloadFailed:
           'Attempt to download clean file failed. Please try again.',
+        emailSizeExceeded:
+          'Please keep the size of your attachments under 7MB.',
+        invalid: 'Some files were invalid. Try uploading another file.',
       },
       mrf: {
         missingSubmitterId:
@@ -75,8 +106,12 @@ export const enSG: PublicForm = {
           'Invalid workflow type encountered. Please contact the form admin and try again later.',
         expectedResponseNotFound:
           'Response for the Yes/No field for this approval step is not found',
+        noLongerPending:
+          'This workflow is no longer pending. Refresh to see its latest status.',
       },
       payment: {
+        singleSubmissionUnsupported:
+          'Single submission cannot be enabled for forms that accept payments.',
         invalidSettings:
           "The form's payment settings are invalid. Please contact the admin of the form to rectify the issue.",
         pendingSubmissionSaveFailed:
@@ -87,8 +122,30 @@ export const enSG: PublicForm = {
           'There was a problem updating the payment document. Please try again.',
         settingsUpdated:
           'The payment settings in this form have been updated. Please refresh and try again.',
+        unavailable:
+          'Payments are currently unavailable for this form. Please try again later, or contact the form admin.',
       },
       generic: 'Something went wrong. Please try again.',
+      processingFailed: 'An error occurred while processing your submission',
+      sendFailed:
+        'Could not send submission. For assistance, please contact the person who asked you to fill in this form.',
+      exports: {
+        jsonConversion: 'Error converting submissions to JSON',
+        attachmentUrls: 'Error retrieving URL for attachments',
+        databaseRetrieval: 'Error retrieving from database.',
+        stream: 'Error writing submissions to HTTP stream',
+      },
+      missingPublicKey: 'Form does not have a public key',
+      formNotFound: "Oops! We can't find the form you're looking for.",
+      multipart: {
+        missingHeaders: 'Required headers are missing',
+        parseFailed: 'Submission could not be parsed.',
+      },
+      refreshAndRetry: 'Something went wrong. Please refresh and try again.',
+      formTakenDown:
+        'This form has been taken down. For assistance, please contact the person who asked you to fill in this form.',
+      forbidden: 'You do not have permission to perform this action.',
+      loginRequired: 'You must be logged in to perform this action.',
     },
   },
   errors: {
@@ -96,7 +153,7 @@ export const enSG: PublicForm = {
     notFound: 'Form not found',
     deleted: 'This form is no longer active',
     authFormMismatch:
-      'This form does not match the form you authenticated for. Please log in again.',
+      'You logged in for a different form. Log in again to continue.',
     private:
       'If you require further assistance, please contact the agency that gave you the form link.',
     takenDown:
@@ -115,7 +172,7 @@ export const enSG: PublicForm = {
     submitFailure:
       'An error occurred whilst processing your submission. Please refresh and try again.',
     verifiedFieldExpired:
-      'Your verified fields have expired. Please verify those fields again.',
+      '{count, plural, =1 {Your verified field has expired. Please verify the field again.} other {Your verified fields have expired. Please verify those fields again.}}',
   },
   components: {
     header: {
@@ -129,6 +186,10 @@ export const enSG: PublicForm = {
       preventSubmission: 'Submission disabled',
       proceedToPay: 'Proceed to pay',
       submitNow: 'Submit now',
+      toast: {
+        attachmentFailed:
+          "Your form wasn't submitted because a file couldn't be processed. Check your attachments and try again.",
+      },
     },
     saveDraft: {
       toast: {
@@ -139,6 +200,8 @@ export const enSG: PublicForm = {
           'Some fields were not restored as the form has been updated.',
         previewNoDraftSaved:
           'Since you are in preview mode, there is no draft saved.',
+        attachmentFailed:
+          "Your draft wasn't saved because a file couldn't be processed. Check your attachments and try again.",
       },
       tooltip: {
         default: 'Save a draft',
@@ -254,5 +317,10 @@ export const enSG: PublicForm = {
       logoutLoading: 'Logging out',
       backToLogin: 'Back to Singpass log in',
     },
+  },
+  backendSuccess: {
+    submitted: 'Form submission successful',
+    submittedWithPeriod: 'Form submission successful.',
+    reminderSent: 'Reminder sent successfully.',
   },
 }

@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "~assets/*": ["./src/assets/*"],
       "~contexts/*": ["./src/contexts/*"],

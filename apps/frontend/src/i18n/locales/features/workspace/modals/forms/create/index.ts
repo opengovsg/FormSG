@@ -7,87 +7,34 @@ export interface CreateFormModal {
   }
   errors: {
     responseMode: {
-      required: string
       invalid: string
     }
     useWizardWithinContext: string
     noSingpassInMrf: string
-    noMyInfoChildrenInMrf: string
   }
   details: {
     name: {
       label: string
       message: string
     }
-    type: {
-      label: string
-      description: string
-      storage: {
-        title: string
-        subtitle: string
-        optionDescriptionItems: {
-          supportWebhooks: string
-          sensitivity: string
-        }
-      }
-      mrf: {
-        title: string
-        subtitle: string
-        optionDescriptionItems: {
-          supportApprovalWorkflow: string
-          sensitivity: string
-        }
-      }
-      email: {
-        description: string
-        link: string
-        continuedDescription: string
-      }
-    }
-    notifications: {
-      label: string
-      description: string
-    }
     create: string
     next: string
   }
-  // TODO [MRF-CUTOVER]: Remove after cutover. Copy for the legacy (storage-mode)
-  // setup screen and the escape-hatch link shown while the flag is on.
+  // Copy for the legacy (storage-mode) setup screen, reached only by
+  // duplicating a form that needs payments.
   legacy: {
     title: string
     description: string
   }
-  escapeHatch: {
-    prefix: string
-    linkText: string
-    suffix: string
-  }
   origin: {
-    topicSentence: string
-    q1: {
-      label: string
-      options: {
-        new: string
-        existing: string
-      }
+    question: string
+    options: {
+      digitalNew: string
+      digitalExisting: string
+      paper: string
     }
-    q2: {
-      label: string
-      options: {
-        digitalFormbuilder: string
-        digitalEmail: string
-        digitalDocument: string
-        digitalSpreadsheet: string
-        paper: string
-        others: string
-      }
-    }
-    otherInputLabel: string
     errors: {
-      q1Required: string
-      atLeastOne: string
-      otherRequired: string
-      otherMaxLength: string
+      required: string
     }
     cta: {
       next: string

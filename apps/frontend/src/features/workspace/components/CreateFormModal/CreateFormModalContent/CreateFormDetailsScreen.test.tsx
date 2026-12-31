@@ -14,12 +14,6 @@ import {
 
 import { CreateFormDetailsScreen } from './CreateFormDetailsScreen'
 
-const state = vi.hoisted(() => ({ escapeHatch: true }))
-
-vi.mock('@growthbook/growthbook-react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@growthbook/growthbook-react')>()),
-  useFeatureIsOn: () => state.escapeHatch,
-}))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
   Trans: ({ children }: PropsWithChildren) => children,
@@ -28,19 +22,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('./FormTitleInput', () => ({
   FormTitleInput: () => <div data-testid="form-title-input" />,
 }))
-vi.mock('./EscapeHatchLink', () => ({
-  EscapeHatchLink: () => <div data-testid="escape-hatch" />,
-}))
-vi.mock('./FormResponseOptions', () => ({
-  FormResponseOptions: () => <div data-testid="form-response-options" />,
-}))
-vi.mock(
-  '~features/admin-form/settings/components/DataClassificationInfoBox',
-  () => ({
-    __esModule: true,
-    default: () => <div data-testid="data-classification" />,
-  }),
-)
 
 const renderDetailsScreen = (
   overrides: Partial<CreateFormWizardContextReturn>,
@@ -49,7 +30,7 @@ const renderDetailsScreen = (
     const formMethods = useForm<CreateFormWizardInputProps>({
       defaultValues: {
         title: 'My form',
-        responseMode: FormResponseMode.Encrypt,
+        responseMode: FormResponseMode.Multirespondent,
       },
     })
     const value = {
@@ -67,11 +48,7 @@ const renderDetailsScreen = (
       isFetching: false,
       isLoading: false,
       modalHeader: 'Set up your form',
-      isSingpass: false,
-      hasMyInfoChildren: false,
       onClose: vi.fn(),
-      isMrfCutoverEnabled: true,
-      goToStorageModeDetails: vi.fn(),
       goToMrfDetails: vi.fn(),
       ...overrides,
     } as CreateFormWizardContextReturn
@@ -93,21 +70,11 @@ const renderDetailsScreen = (
 }
 
 describe('CreateFormDetailsScreen', () => {
-  beforeEach(() => {
-    state.escapeHatch = true
-  })
+  it('asks only for the form title', () => {
+    renderDetailsScreen({})
 
-  it('shows the escape hatch when the flag is on', () => {
-    renderDetailsScreen({ isMrfCutoverEnabled: true })
-
-    expect(screen.getByTestId('escape-hatch')).toBeInTheDocument()
-  })
-
-  it('hides the escape hatch when the flag is off', () => {
-    state.escapeHatch = false
-    renderDetailsScreen({ isMrfCutoverEnabled: true })
-
-    expect(screen.queryByTestId('escape-hatch')).not.toBeInTheDocument()
+    expect(screen.getByTestId('form-title-input')).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('renders the proceed CTA label from the wizard context', () => {

@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser'
 import express, { Express, Router } from 'express'
 import session from 'express-session'
 
+import { forwardAsyncRejections } from 'src/app/loaders/express/async-errors'
 import { errorHandlerMiddlewares } from 'src/app/loaders/express/error-handler'
 import helmetMiddlewares from 'src/app/loaders/express/helmet'
 import loggingMiddleware from 'src/app/loaders/express/logging'
@@ -31,6 +32,8 @@ export const setupApp = (
   router: Router,
   options: { showLogs?: boolean; setupWithAuth?: boolean } = {},
 ): Express => {
+  forwardAsyncRejections()
+
   const app = express()
 
   app.use(compression())

@@ -14,36 +14,55 @@ export const enSG: Workflow = {
     deleteWorkflow: 'Delete workflow',
   },
   respondentBlock: {
-    stepRespondent: 'Respondent in this step',
-    stepRespondentRedesign: 'Who should fill in this step?',
-    anyone: 'Anyone who has access to your form',
-    anyoneRedesign: 'Anyone with your form link can fill in Step 1.',
-    select: 'Select a respondent',
-    selectRedesign: 'Who should fill in this step?',
+    editorHeading: 'Choose who fills in this step',
+    noRecipients: 'No person selected',
+    moreRecipients: '+{count} more',
+    stepRespondent: 'Who should fill in this step?',
+    anyone: 'Anyone with your form link can fill in Step 1.',
+    select: 'Who should fill in this step?',
     fieldsToFill: 'Fields to fill',
+    assignedFields: 'Assigned fields',
     clickToEdit: 'Click to edit',
   },
+  respondentSource: {
+    required: 'Type at least one email, or choose a field.',
+  },
   staticRespondent: {
-    invalidEmailsRedesign:
+    label: 'Specific emails',
+    required: 'You must enter at least one email to receive responses',
+    placeholder: 'me@example.com',
+    hint: 'Separate multiple emails with a comma',
+    invalidEmails:
       "Enter valid emails separated by commas, like me@example.com. Invalid emails won't be saved.",
+  },
+  activeStep: {
+    saveStep: 'Save step',
+  },
+  inactiveStep: {
+    noFieldsSelected: 'No fields selected',
+    allFieldsDeleted:
+      'All fields were deleted, please select at least one field',
+    fieldDeleted: 'This field was deleted, please select another field',
+  },
+  mutations: {
+    stepCreated: 'The step was successfully created.',
+    stepDeleted: 'The step was successfully deleted.',
+    workflowDeleted: 'The workflow was successfully deleted.',
+    stepUpdated: 'The step was successfully updated.',
   },
   dynamicRespondent: {
     title: 'An Email field from the form',
-    required: 'Please select a field.',
-    requiredRedesign: 'Select a field.',
-    mustBeEmail: 'Field is not an Email field',
-    mustBeEmailRedesign: 'Choose an Email field.',
+    required: 'Select a field.',
+    mustBeEmail: 'Choose an Email field.',
     select: 'Select a field',
   },
   conditionalRouting: {
+    csvNeededFor: 'Update the CSV options and emails for {fields}',
     title: 'Emails assigned to options in a Dropdown field',
-    addEmailsToOptions: 'Add emails to options',
-    addEmailsToOptionsRedesign: 'Assign emails to options',
+    addEmailsToOptions: 'Assign emails to options',
     validation: {
-      noField: 'Please select a field.',
-      noFieldRedesign: 'Select a field.',
-      notDropdown: 'Field is not a Dropdown field',
-      notDropdownRedesign: 'Choose a Dropdown field.',
+      noField: 'Select a field.',
+      notDropdown: 'Choose a Dropdown field.',
     },
     modals: {
       deleteStep: {
@@ -52,6 +71,32 @@ export const enSG: Workflow = {
           'Are you sure you want to delete this step? This action cannot be undone.',
         confirm: 'Yes, delete step',
         cancel: "No, don't delete",
+        closeFormFirst:
+          'Close your form before deleting this step. It has fields that depend on its login settings.',
+        deletedFieldsIntro:
+          'No other step has the same login settings, so these fields will be deleted from your form:',
+        failed: 'The step could not be deleted.',
+      },
+      guidedDeleteWorkflow: {
+        pickerTitle: 'Choose a login to keep',
+        pickerDescription:
+          'A form without a workflow can only use one login. Choose which to keep.',
+        keepCorppass: 'Your steps use Corppass with different e-service IDs.',
+        chooseEsrvcId: 'Corppass e-service ID',
+        noEsrvcId: 'No e-service ID',
+        keepProvider:
+          'This removes all workflow steps and approvals. Respondents will log in with {provider}.',
+        keepNone:
+          'This removes all workflow steps and approvals. Anyone with the form link can fill in every field.',
+        switchingAlso: 'Switching to {provider} will also:',
+        thisWillAlso: 'This will also:',
+        deleteProviderFields: 'delete these {provider} fields from your form:',
+        deleteFields: 'delete these fields from your form:',
+        updateLogic: 'delete or update logic that uses these fields',
+        turnOffSingleSubmission:
+          'turn off "Limit each unique NRIC/FIN/UEN to one response"',
+        turnOffWhitelist:
+          'turn off "Restrict form to eligible NRIC/FIN/UENs only" and remove your CSV',
       },
       deleteWorkflow: {
         title: 'Delete entire workflow',
@@ -63,7 +108,7 @@ export const enSG: Workflow = {
         cancel: 'Cancel',
       },
       deleteFirstStep: {
-        title: 'Deleting the first step removes the entire workflow',
+        title: 'Deleting Step 1 removes the entire workflow',
         description: [
           'Responses already started will continue using the current workflow.',
           'If the form does not have a workflow, anyone with the link will be able to fill in every field.',
@@ -94,8 +139,7 @@ export const enSG: Workflow = {
       },
       addMapping: {
         step1: {
-          title: 'Add emails to options',
-          titleRedesign: 'Assign emails to options',
+          title: 'Assign emails to options',
           download: {
             templateCreated:
               'We have created a CSV template with the options from the field you selected.',
@@ -152,10 +196,8 @@ export const enSG: Workflow = {
     },
     errors: {
       respondentType: {
-        required: 'Please select a respondent type',
-        requiredRedesign: 'Please choose who fills in this step',
-        invalid: 'The selected respondent type is invalid',
-        invalidRedesign: 'The selected option is invalid',
+        required: 'Please choose who fills in this step',
+        invalid: 'The selected option is invalid',
       },
       csv: {
         required: 'Please upload a CSV file',
@@ -170,55 +212,130 @@ export const enSG: Workflow = {
     },
   },
   questions: {
-    tooltip:
-      'Respondent will only be able to fill the fields you have selected',
-    label: 'Select field(s) for this respondent to fill',
-    labelRedesign: 'Choose the fields this person fills in',
-    placeholder: 'Select field(s) from your form',
-    placeholderRedesign: 'Select fields from your form',
-    autoAddHelperTextRedesign:
-      'The approval field is added here automatically.',
+    accordionLabel: 'Assign fields to this person',
+    label: 'Choose the fields this person fills in',
+    placeholder: 'Select fields from your form',
+    autoAddHelperText: 'The approval field is added here automatically.',
     stepOneOnlyHelperText:
-      'Your form only has MyInfo fields, which can only be used in the first step.',
+      'Your form only has Myinfo fields, which can only be used in the first step.',
+    loginFieldsHelperText:
+      'Your form only has Myinfo fields, which need a step whose login can fill them.',
+  },
+  stepLogin: {
+    title: 'Login',
+    singpass: 'Singpass',
+    corppass: 'Corppass',
+    esrvcIdLabel: 'Enter your organisation’s Corppass e-service ID',
+    workflowQuestion: 'Choose how this person logs in',
+    formQuestion: 'Select form login method',
+    noLogin: 'No login required',
+    singpassOption: 'Singpass',
+    corppassOption: 'Corppass',
+    esrvcIdPlaceholder: 'Enter Corppass e-service ID',
+    esrvcIdWhitespace: 'e-service ID must not contain whitespace',
+    closeFormToEdit: 'To change the login, close your form to new responses.',
+    inactiveLabel: 'Login',
+    summaries: {
+      fields:
+        '{count, plural, =0 {No fields assigned} one {# field assigned} other {# fields assigned}}',
+    },
+    historicalResponsesKept: 'Past responses will be kept.',
+    publishErrors: {
+      title: 'Finish your login settings before opening your form',
+    },
+    settings: {
+      description: 'Manage logins for each step in your workflow.',
+      editWorkflow: 'Edit your full workflow ↗',
+      addStep: 'Go to workflows to add a new step',
+      closeFormToEdit:
+        'To change login settings, close your form to new responses.',
+      saved: 'Login settings saved.',
+      saveFailed: 'Unable to save settings.',
+      confirmSwitchFirst:
+        'Save or cancel your changes to login settings before you leave.',
+    },
+    unassignedNotice:
+      'Fields that need another login are now unassigned from this step. Changes apply when you save or leave the step.',
+    fieldTags: {
+      assignedToStep: 'Assigned to Step {stepNumber}',
+      providerOnly: '{provider} only',
+    },
+    saveErrors: {
+      restrictionsParsing:
+        'Wait for the eligible respondent list to finish checking.',
+      restrictionsFailed:
+        'The step was saved, but some Step 1 restrictions could not be saved. Check the current settings and try again.',
+      stepFailed: 'The step could not be saved. Please try again.',
+    },
+    restrictions: {
+      singleSubmission: 'Limit each unique NRIC/FIN/UEN to one response',
+      whitelistTitle: 'Restrict form to eligible NRIC/FIN/UENs only',
+      whitelistDescription:
+        'Only NRIC/FIN/UENs in this list can submit a response. Upload a single-column CSV with the “Respondent” header.',
+      downloadSample: 'Download a sample .csv file',
+      invalidCsvHeader:
+        'Your CSV file should only contain a single column with the header "Respondent".',
+      unreadableCsv: 'Unable to read the CSV file.',
+      checkingCsv: 'Checking CSV…',
+    },
+    switchConfirmation: {
+      noAuthentication: 'no login',
+      titleTurnOff: 'Turn off {current} login',
+      titleSwitch: 'Switch to {provider}',
+      assignedField:
+        'This field needs {provider}. Switch this step to {provider} to assign it.',
+      unassignBody:
+        'These fields need {current}, so they will be unassigned from this step:',
+      unassignNote:
+        'To use these fields, assign them to another step using {current}.',
+      onlyStep: 'This is your only step using {current}.',
+      switchingAlso: 'Switching to {provider} will also:',
+      turningOffAlso: 'Turning off {current} login will also:',
+      deleteFields: 'delete these {current} fields from your form:',
+      updateLogic: 'delete or update logic that uses these fields',
+      clearRespondent: 'clear who fills in Step {stepNumber}',
+      updateRespondent: 'update who fills in Step {stepNumber}',
+      affectedRules: 'References to these fields will also be removed from:',
+      deleteNote: 'Past responses will be kept.',
+      cancel: 'Cancel',
+      confirmSwitch: 'Switch to {provider}',
+      confirmTurnOff: 'Turn off login',
+      confirmDelete: 'Delete {current} fields',
+    },
   },
   addField: {
     fields: 'Add fields',
     email: 'Add an Email field',
     dropdown: 'Add a Dropdown field',
     yesNo: 'Add a Yes/No field',
+    saveFailed:
+      "This step couldn't be saved. Fix it, then add the field again.",
   },
   approvals: {
+    heading: 'Choose an approval role',
+    approver: 'Approver',
+    notApprover: 'Not an approver',
+    fieldLabel: 'Approval field',
     title: 'Approvals',
     yesNoDeleted:
       'This Yes/No field was deleted, please select another Yes/No field',
     notRequired: 'Approval not required in this step',
     toggle: {
-      label: 'Make this step an approval',
-      labelRedesign: "Make this person approve what's been filled in so far",
-      description:
-        'If respondent selects Yes, the form is Approved and continues to the next step. If they select No, the form is Not approved and stops at this step.',
-      descriptionRedesign:
-        'If they reject the submission, the workflow stops here.',
-      tooltip:
-        'Use this for steps that involve any type of decision, such as reviews or endorsements. Decision will be shown on dashboard and tracking links.',
+      label: "Make this person approve what's been filled in so far",
+      description: 'If they reject the submission, the workflow stops here.',
       placeholder: 'Select a field',
     },
     validation: {
-      noField: 'Please select a Yes/No field',
-      noFieldRedesign: 'Select a Yes/No field.',
+      noField: 'Select a Yes/No field.',
       fieldAlreadyUsed:
         'The selected field has been assigned to another step. Please choose a different field',
       fieldNotAssignedToUser:
-        'The selected Yes/No field has not been assigned to this respondent',
-      fieldNotAssignedToUserRedesign:
         'The selected Yes/No field has not been assigned to this person',
     },
     addStep: 'Add step',
     complete: {
       prefix:
         'When the workflow is complete, email notifications can be sent to respondents and other parties. Set up',
-      prefixRedesign:
-        'When the workflow is done, email notifications can be sent to people and other parties. Set up',
       link: 'email notifications',
       suffix: 'in Settings.',
     },
@@ -261,6 +378,7 @@ export const enSG: Workflow = {
     header: 'Start creating a workflow for your form',
     subheader:
       'Split your form into steps and send each one to a different person in sequence. Everyone only fills in their own part.',
+    cta: 'Create workflow',
     guided: 'Start with guided setup',
     manual: 'Set up manually',
   },

@@ -6,7 +6,7 @@ import { extend, pick } from 'lodash'
 
 import { RatingFieldBase, RatingShape } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import { SingleSelect } from '~components/Dropdown'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
@@ -57,13 +57,12 @@ export const EditRating = ({ field }: EditRatingProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditRatingInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditRatingInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   return (
     <CreatePageDrawerContentContainer>

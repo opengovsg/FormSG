@@ -1,9 +1,12 @@
 import { useCallback } from 'react'
-import { useMutation, useQueryClient } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { QueryClient, useMutation, useQueryClient } from 'react-query'
+import { useParams } from 'react-router'
 
 import {
   AdminFormDto,
+  AuthFieldDeletionInput,
+  DeleteWorkflowAuthDto,
   FormResponseMode,
   FormWorkflowStepWriteDto,
 } from 'formsg-shared/types/form'
@@ -15,14 +18,31 @@ import { adminFormSettingsKeys } from '~features/admin-form/settings/queries'
 import { useAdminFeedbackStore } from '~features/workspace/components/AdminFeedbackContainer/adminFeedbackStore'
 
 import { useAdminFormWorkflow } from './hooks/useAdminFormWorkflow'
-import { useIsMrfStepLoginEnabled } from './hooks/useIsMrfStepLoginEnabled'
+import { useUsesStepLoginRules } from './hooks/useUsesStepLoginRules'
+import { isWorkflowEmailValidationError } from './utils/isWorkflowEmailValidationError'
+import {
+  setGuidedWrapUpSelector,
+  useAdminWorkflowStore,
+} from './adminWorkflowStore'
 import {
   createWorkflowStep,
   deleteWorkflow,
   deleteWorkflowStep,
   updateWorkflowStep,
 } from './FormWorkflowService'
+import { GuidedWrapUp } from './types'
 import { isWorkflowFeedbackEligible } from './workflow.utils'
+
+/** A login change can also change the form's fields and its settings. */
+export const invalidateLoginQueries = (
+  queryClient: QueryClient,
+  formId: string,
+) =>
+  Promise.all([
+    queryClient.invalidateQueries(adminFormKeys.id(formId)),
+    queryClient.invalidateQueries(adminFormSettingsKeys.id(formId)),
+    queryClient.invalidateQueries(adminFormSettingsKeys.whitelist(formId)),
+  ])
 
 export const useWorkflowMutations = () => {
   const { formId } = useParams()
@@ -31,19 +51,20 @@ export const useWorkflowMutations = () => {
   const { formWorkflow, formFields } = useAdminFormWorkflow()
   if (!formWorkflow) throw new Error('No form workflow found')
 
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const adminFormKey = adminFormKeys.id(formId)
   const toast = useToast({ status: 'success', isClosable: true })
-  const isStepLoginEnabled = useIsMrfStepLoginEnabled()
+  // Same gate as the delete modals and the API's step login rules.
+  const usesStepLoginRules = useUsesStepLoginRules()
+  const setGuidedWrapUp = useAdminWorkflowStore(setGuidedWrapUpSelector)
 
-  // A step save may also change Step 1's form-level login, which Settings
-  // reads from its own query, so both re-render from one source after a save.
+  // Under step login rules a workflow write may also change Step 1's login
+  // and delete login fields, so refetch the form and its settings.
   const invalidateFormQueries = useCallback(() => {
-    if (!isStepLoginEnabled) return
-    void queryClient.invalidateQueries(adminFormKey)
-    void queryClient.invalidateQueries(adminFormSettingsKeys.id(formId))
-    void queryClient.invalidateQueries(adminFormSettingsKeys.whitelist(formId))
-  }, [adminFormKey, formId, isStepLoginEnabled, queryClient])
+    if (!usesStepLoginRules) return
+    void invalidateLoginQueries(queryClient, formId)
+  }, [formId, usesStepLoginRules, queryClient])
 
   const handleError = useCallback(
     (error: Error) => {
@@ -54,6 +75,13 @@ export const useWorkflowMutations = () => {
       })
     },
     [toast],
+  )
+
+  const toastUnlessEmailValidationError = useCallback(
+    (error: Error) => {
+      if (!isWorkflowEmailValidationError(error)) handleError(error)
+    },
+    [handleError],
   )
 
   const createStepMutation = useMutation(
@@ -71,19 +99,27 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully created.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepCreated',
+          ),
         })
 
         if (isWorkflowFeedbackEligible(updatedWorkflow, formFields ?? [])) {
           useAdminFeedbackStore.getState().setEligible('workflow', formId)
         }
       },
-      onError: handleError,
+      onError: toastUnlessEmailValidationError,
     },
   )
 
   const deleteStepMutation = useMutation(
-    (stepNumber: number) => deleteWorkflowStep(formId, stepNumber),
+    ({
+      stepNumber,
+      confirmation,
+    }: {
+      stepNumber: number
+      confirmation?: AuthFieldDeletionInput
+    }) => deleteWorkflowStep(formId, stepNumber, confirmation),
     {
       onSuccess: (updatedWorkflow) => {
         toast.closeAll()
@@ -96,30 +132,38 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully deleted.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepDeleted',
+          ),
         })
       },
       onError: handleError,
     },
   )
 
-  const deleteWorkflowMutation = useMutation(() => deleteWorkflow(formId), {
-    onSuccess: (updatedWorkflow) => {
-      toast.closeAll()
-      queryClient.setQueryData<AdminFormDto>(adminFormKey, (prev) => {
-        if (!prev) throw new Error('Query should have been set')
-        if (prev.responseMode !== FormResponseMode.Multirespondent) {
-          throw new Error('Invalid response mode')
-        }
-        return { ...prev, workflow: updatedWorkflow }
-      })
-      invalidateFormQueries()
-      toast({
-        description: 'The workflow was successfully deleted.',
-      })
+  const deleteWorkflowMutation = useMutation(
+    (options?: DeleteWorkflowAuthDto) => deleteWorkflow(formId, options),
+    {
+      onSuccess: (updatedWorkflow) => {
+        toast.closeAll()
+        queryClient.setQueryData<AdminFormDto>(adminFormKey, (prev) => {
+          if (!prev) throw new Error('Query should have been set')
+          if (prev.responseMode !== FormResponseMode.Multirespondent) {
+            throw new Error('Invalid response mode')
+          }
+          return { ...prev, workflow: updatedWorkflow }
+        })
+        invalidateFormQueries()
+        setGuidedWrapUp(GuidedWrapUp.None)
+        toast({
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.workflowDeleted',
+          ),
+        })
+      },
+      onError: handleError,
     },
-    onError: handleError,
-  })
+  )
 
   const updateStepMutation = useMutation(
     ({
@@ -141,14 +185,16 @@ export const useWorkflowMutations = () => {
         })
         invalidateFormQueries()
         toast({
-          description: 'The step was successfully updated.',
+          description: t(
+            'features.adminForm.sidebar.workflow.mutations.stepUpdated',
+          ),
         })
 
         if (isWorkflowFeedbackEligible(updatedWorkflow, formFields ?? [])) {
           useAdminFeedbackStore.getState().setEligible('workflow', formId)
         }
       },
-      onError: handleError,
+      onError: toastUnlessEmailValidationError,
     },
   )
 

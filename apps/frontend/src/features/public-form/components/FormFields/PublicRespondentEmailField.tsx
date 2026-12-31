@@ -23,7 +23,8 @@ export const PublicRespondentEmailField = (): JSX.Element => {
     validate: {
       ...baseRules.validate,
       maxEmails: (value: string[]) =>
-        value.length <= 5 || 'Please enter a maximum of 5 emails',
+        value.length <= 5 ||
+        t('features.publicForm.components.fields.respondentEmail.maxEmails'),
     },
   }
 

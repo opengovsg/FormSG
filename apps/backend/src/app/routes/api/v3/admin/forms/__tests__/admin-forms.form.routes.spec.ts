@@ -164,7 +164,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 422 when user of given id cannot be found in the database', async () => {
@@ -680,7 +683,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 413 when a payload for created form exceeds the size limit', async () => {
@@ -816,11 +822,14 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'email', message: 'Please enter a valid email' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          { body: { key: 'email', message: 'Please enter a valid email' } },
+          { message: 'Please enter a valid email' },
+        ),
+        messageKey:
+          'features.adminForm.backendErrors.collaborators.invalidEmail',
+      })
     })
 
     it('should return 200 with true without transferring forms when the new owner is not in the database', async () => {
@@ -876,7 +885,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 422 when user of given id cannot be found in the database', async () => {
@@ -1004,7 +1016,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -1112,7 +1127,10 @@ describe('admin-form.form.routes', () => {
       // Assert
       const form = await EmailFormModel.findById(formToArchive._id)
       expect(response.status).toEqual(200)
-      expect(response.body).toEqual({ message: 'Form has been archived' })
+      expect(response.body).toEqual({
+        message: 'Form has been archived',
+        messageKey: 'features.adminForm.backendSuccess.archived',
+      })
       expect(form?.status).toEqual(FormStatus.Archived)
     })
 
@@ -1130,7 +1148,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have permissions to archive form', async () => {
@@ -1604,7 +1625,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have read permissions to form', async () => {
@@ -2074,11 +2098,14 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'email', message: 'Please enter a valid email' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          { body: { key: 'email', message: 'Please enter a valid email' } },
+          { message: 'Please enter a valid email' },
+        ),
+        messageKey:
+          'features.adminForm.backendErrors.collaborators.invalidEmail',
+      })
     })
 
     it('should return 400 when body.email contains multiple emails', async () => {
@@ -2092,11 +2119,14 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: { key: 'email', message: 'Please enter a valid email' },
-        }),
-      )
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          { body: { key: 'email', message: 'Please enter a valid email' } },
+          { message: 'Please enter a valid email' },
+        ),
+        messageKey:
+          'features.adminForm.backendErrors.collaborators.invalidEmail',
+      })
     })
 
     it('should return 400 when the new owner is not in the database', async () => {
@@ -2542,6 +2572,35 @@ describe('admin-form.form.routes', () => {
     })
   })
 
+  describe('PUT /:formId/fields/:fieldId/options-to-recipients-map', () => {
+    it('should return 400 when a recipients value is not an array', async () => {
+      // Arrange
+      const formId = new Types.ObjectId().toHexString()
+      const fieldId = new Types.ObjectId().toHexString()
+
+      // Act
+      const response = await request
+        .put(
+          `/admin/forms/${formId}/fields/${fieldId}/options-to-recipients-map`,
+        )
+        .send({
+          optionsToRecipientsMap: { option1: 'a@example.com' },
+          fieldOptions: ['option1'],
+        })
+
+      // Assert
+      expect(response.status).toEqual(400)
+      expect(response.body).toEqual(
+        buildCelebrateError({
+          body: {
+            key: 'optionsToRecipientsMap.option1',
+            message: '"optionsToRecipientsMap.option1" must be an array',
+          },
+        }),
+      )
+    })
+  })
+
   describe('POST /:formId/fields', () => {
     it('should return 200 with created form field with positional argument', async () => {
       // Arrange
@@ -2788,7 +2847,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
   })
 
@@ -2859,7 +2921,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not have permissions to update form', async () => {
@@ -3225,20 +3290,112 @@ describe('admin-form.form.routes', () => {
 
       //Assert
       expect(response.status).toBe(400)
-      expect(response.body).toEqual(
-        buildCelebrateError({
-          body: {
-            key: 'buttonLink',
-            message: 'Please enter a valid HTTP or HTTPS URI',
+      expect(response.body).toEqual({
+        ...buildCelebrateError(
+          {
+            body: {
+              key: 'buttonLink',
+              message: 'Please enter a valid HTTP or HTTPS URI',
+            },
           },
-        }),
-      )
+          { message: 'Please enter a valid HTTP or HTTPS URI' },
+        ),
+        messageKey: 'features.adminForm.backendErrors.endPage.invalidUrl',
+      })
     })
   })
 
   describe('POST /admin/forms/feedback', () => {
     const MOCK_COMMENT = 'mock comment'
     const MOCK_CSAT = 3
+
+    it.each([
+      ['easeOfUse', 'csat'],
+      ['csat', 'easeOfUse'],
+    ])(
+      'adds and edits both paired scores when %s arrives first',
+      async (first, second) => {
+        const displayId = '524ab19d-6171-419b-870d-e18fc5723cd2'
+        const metric = jest.spyOn(statsdClient, 'distribution')
+        const created = await request.post('/admin/forms/feedback').send({
+          [first]: 2,
+          formId: new Types.ObjectId().toHexString(),
+          displayId,
+          surveyVersion: 'paired',
+          triggerSource: 'publish',
+        })
+        expect(created.status).toBe(200)
+        expect(created.body.feedback[second]).toBeUndefined()
+        const path = '/admin/forms/feedback/' + created.body.feedback._id
+        expect((await request.patch(path).send({ [second]: 3 })).status).toBe(
+          200,
+        )
+        expect((await request.patch(path).send({ [first]: 5 })).status).toBe(
+          200,
+        )
+        expect(
+          (await request.patch(path).send({ comment: 'Shared comment' }))
+            .status,
+        ).toBe(200)
+        expect((await request.patch(path).send({ rating: 1 })).status).toBe(404)
+        expect(
+          await AdminFeedbackModel.findById(created.body.feedback._id),
+        ).toMatchObject({
+          [first]: 5,
+          [second]: 3,
+          displayId,
+          surveyVersion: 'paired',
+          triggerSource: 'publish',
+          comment: 'Shared comment',
+        })
+        const csatCalls = metric.mock.calls.filter(
+          ([name]) => name === 'formsg.users.feedback.csat',
+        )
+        expect(csatCalls).toEqual([
+          [
+            'formsg.users.feedback.csat',
+            first === 'csat' ? 2 : 3,
+            1,
+            {
+              triggerSource: 'publish',
+              csat: first === 'csat' ? '2' : '3',
+            },
+          ],
+        ])
+        metric.mockRestore()
+      },
+    )
+
+    it('keeps task ease separate through creation and subsequent edits', async () => {
+      const resp = await request
+        .post('/admin/forms/feedback')
+        .send({ easeOfUse: 3, triggerSource: 'workflow' })
+      expect(resp.status).toBe(200)
+      const path = '/admin/forms/feedback/' + resp.body.feedback._id
+      expect(
+        (await request.patch(path).send({ easeOfUse: 4, comment: 'Easy' }))
+          .status,
+      ).toBe(200)
+      expect((await request.patch(path).send({ csat: 5 })).status).toBe(404)
+      const saved = await AdminFeedbackModel.findById(resp.body.feedback._id)
+      expect(saved?.easeOfUse).toBe(4)
+      expect(saved?.triggerSource).toBe('workflow')
+      expect(saved?.csat).toBeUndefined()
+      expect(saved?.rating).toBeUndefined()
+    })
+
+    it.each([
+      { easeOfUse: 4 },
+      { surveyVersion: 'paired', csat: 3 },
+      { surveyVersion: 'paired', rating: 1, triggerSource: 'publish' },
+      { surveyVersion: 'other', csat: 3, triggerSource: 'publish' },
+      { easeOfUse: 6, triggerSource: 'publish' },
+      { easeOfUse: 4, csat: 4, triggerSource: 'publish' },
+    ])('rejects invalid ease feedback %o', async (body) => {
+      expect(
+        (await request.post('/admin/forms/feedback').send(body)).status,
+      ).toBe(400)
+    })
 
     it('should return 200 when the request is successful', async () => {
       // Arrange
@@ -3415,7 +3572,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(resp.status).toEqual(401)
-      expect(resp.body).toEqual({ message: 'User is unauthorized.' })
+      expect(resp.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 500 when db error occurs', async () => {
@@ -3524,7 +3684,10 @@ describe('admin-form.form.routes', () => {
 
       // Assert
       expect(resp.status).toEqual(401)
-      expect(resp.body).toEqual({ message: 'User is unauthorized.' })
+      expect(resp.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 404 when feedbackId cannot be found in database', async () => {
@@ -3558,9 +3721,8 @@ describe('admin-form.form.routes', () => {
 
     it('should return 500 when db error occurs', async () => {
       // Arrange
-      // Mock db error during updateOne
       jest
-        .spyOn(AdminFeedbackModel, 'updateOne')
+        .spyOn(AdminFeedbackModel, 'findOneAndUpdate')
         .mockRejectedValueOnce(new DatabaseError() as unknown as never)
 
       // Act

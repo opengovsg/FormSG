@@ -302,7 +302,10 @@ describe('admin-form.preview.routes', () => {
         .send(MOCK_SUBMISSION_BODY)
 
       expect(response.status).toBe(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
   })
 })

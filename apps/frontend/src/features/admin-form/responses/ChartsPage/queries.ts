@@ -1,5 +1,5 @@
 import { useQuery, UseQueryResult } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { useFeatureValue } from '@growthbook/growthbook-react'
 import { DecryptedContent } from '@opengovsg/formsg-sdk'
 
@@ -12,7 +12,10 @@ import { getAllDecryptedSubmission } from '../AdminSubmissionsService'
 import { adminFormResponsesKeys } from '../queries'
 import { useStorageResponsesContext } from '../ResponsesPage/storage'
 
-import { CHARTS_FALLBACK_MAX_RESPONSE_COUNT } from './constants'
+import {
+  CHARTS_CACHE_TIME_MS,
+  CHARTS_FALLBACK_MAX_RESPONSE_COUNT,
+} from './constants'
 
 /**
  * @precondition Must be wrapped in a Router as `useParam` is used.
@@ -40,7 +43,7 @@ export const useAllSubmissionData = (
   }
 
   return useQuery(
-    [adminFormResponsesKeys.id(formId), dateRange],
+    adminFormResponsesKeys.charts(formId, dateRange ?? []),
     () =>
       getAllDecryptedSubmission({
         formId,
@@ -52,8 +55,8 @@ export const useAllSubmissionData = (
         limit: chartsMaxResponseCount,
       }),
     {
-      // Will never update once fetched, unless daterange changes
       staleTime: Infinity,
+      cacheTime: CHARTS_CACHE_TIME_MS,
       enabled: !!secretKey,
       onError: (e) => {
         toast({

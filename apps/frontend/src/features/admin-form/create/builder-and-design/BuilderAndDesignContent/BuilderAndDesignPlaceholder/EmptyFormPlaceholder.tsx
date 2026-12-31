@@ -5,7 +5,6 @@ import {
   ButtonProps,
   Center,
   chakra,
-  Flex,
   forwardRef,
   Icon,
   Text,
@@ -13,37 +12,6 @@ import {
 
 import { BxsWidget } from '~assets/icons/BxsWidget'
 import { useIsMobile } from '~hooks/useIsMobile'
-
-import MagicFormBuilderButton from '../../MagicFormBuilder/components/MagicFormBuilderButton'
-import { useMagicFormBuilder } from '../../MagicFormBuilder/useMagicFormBuilder'
-
-const OrDivider = ({
-  isMobile,
-  orText,
-}: {
-  isMobile: boolean
-  orText: string
-}) => (
-  <Flex
-    width="100%"
-    maxW={isMobile ? '12rem' : '18rem'}
-    flexDir="row"
-    alignItems="center"
-    justifyContent="space-around"
-    verticalAlign="middle"
-  >
-    <Box flexGrow={1} height="1px" bgColor="black" />
-    <Text
-      textStyle="subhead-2"
-      color="secondary.500"
-      px="1.5rem"
-      textAlign={'center'}
-    >
-      {orText}
-    </Text>
-    <Box flexGrow={1} height="1px" bgColor="black" />
-  </Flex>
-)
 
 interface EmptyFormPlaceholderProps extends ButtonProps {
   isDraggingOver: boolean
@@ -59,8 +27,6 @@ export const EmptyFormPlaceholder = forwardRef<
   })
   const isMobile = useIsMobile()
 
-  const { toggleIsModalOpen } = useMagicFormBuilder()
-
   const placeholderText = useMemo(() => {
     if (isDraggingOver) {
       return t('dropFieldHere')
@@ -69,7 +35,7 @@ export const EmptyFormPlaceholder = forwardRef<
   }, [isDraggingOver, isMobile, t])
 
   return (
-    <Box position="relative" h="13.75rem" m={{ base: 0, lg: '1.625rem' }}>
+    <Box h="13.75rem" m={{ base: 0, lg: '1.625rem' }}>
       <chakra.button
         _hover={{
           bg: 'primary.200',
@@ -102,20 +68,8 @@ export const EmptyFormPlaceholder = forwardRef<
           >
             {placeholderText}
           </Text>
-          <OrDivider isMobile={isMobile} orText={t('or')} />
-          <Box h="2.75rem"></Box>
         </Center>
       </chakra.button>
-      <Box
-        bottom="2.375rem"
-        w="100%"
-        px={{ base: '1rem', md: '2rem' }}
-        position="absolute"
-        display="flex"
-        justifyContent="center"
-      >
-        <MagicFormBuilderButton onClick={toggleIsModalOpen} />
-      </Box>
     </Box>
   )
 })

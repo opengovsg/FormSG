@@ -14,7 +14,6 @@ import validator from 'validator'
 
 import { FormEndPage } from 'formsg-shared/types'
 
-import { REQUIRED_ERROR } from '~constants/validation'
 import { useIsMobile } from '~hooks/useIsMobile'
 import Button from '~components/Button'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
@@ -63,6 +62,9 @@ export const EndPageInput = ({
 }): JSX.Element => {
   const isMobile = useIsMobile()
   const { t } = useTranslation()
+  const { t: tFieldValidation } = useTranslation('translation', {
+    keyPrefix: 'utils.fieldValidation',
+  })
   const { endPageMutation } = useMutateFormPage()
 
   const setIsDirty = useDirtyFieldStore(setIsDirtySelector)
@@ -153,7 +155,9 @@ export const EndPageInput = ({
           <FormLabel isRequired>{t('features.common.title')}</FormLabel>
           <Input
             autoFocus
-            {...register(paymentTitle, { required: REQUIRED_ERROR })}
+            {...register(paymentTitle, {
+              required: tFieldValidation('required'),
+            })}
           />
           <FormErrorMessage>{errors.title?.message}</FormErrorMessage>
         </FormControl>

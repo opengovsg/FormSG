@@ -31,8 +31,8 @@ import Menu from '~components/Menu'
 
 import { FilterOption } from '~features/workspace/types'
 import {
+  FILTER_OPTIONS,
   getFilterOptionLabel,
-  useDashboardFilterOptions,
 } from '~features/workspace/utils/dashboardFilter'
 
 import {
@@ -91,7 +91,7 @@ export const MobileWorkspaceSearchbar = forwardRef<
     } = useWorkspaceSearchbar(props)
 
     const isMobile = useIsMobile()
-    const filterOptions = useDashboardFilterOptions()
+    const filterOptions = FILTER_OPTIONS
 
     const { isOpen, onClose, onOpen } = useDisclosure()
 

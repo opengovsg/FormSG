@@ -1,4 +1,5 @@
 import {
+  ErrorDto,
   SeenFlags,
   SendUserContactOtpDto,
   VerifyUserContactOtpDto,
@@ -26,13 +27,13 @@ import {
   updateUserLastSeenFlagVersion,
   verifyContactOtp,
 } from './user.service'
-import { mapRouteError } from './user.utils'
+import { mapContactErrorResponse, mapRouteError } from './user.utils'
 
 const logger = createLoggerWithLabel(module)
 
 export const _handleContactSendOtp: ControllerHandler<
   unknown,
-  string,
+  string | ErrorDto,
   SendUserContactOtpDto
 > = async (req, res) => {
   // Joi validation ensures existence.
@@ -64,8 +65,8 @@ export const _handleContactSendOtp: ControllerHandler<
       meta: logMeta,
       error,
     })
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json(errorMessage)
+    const { body, statusCode } = mapContactErrorResponse(error)
+    return res.status(statusCode).json(body)
   }
 
   // Step 2: No error, send verification OTP to contact.
@@ -85,9 +86,9 @@ export const _handleContactSendOtp: ControllerHandler<
       error: sendOtpResult.error,
     })
 
-    const { statusCode, errorMessage } = mapRouteError(sendOtpResult.error)
+    const { body, statusCode } = mapContactErrorResponse(sendOtpResult.error)
 
-    return res.status(statusCode).json(errorMessage)
+    return res.status(statusCode).json(body)
   }
 
   // No errors, successfully sent SMS, return success to client.
@@ -114,7 +115,7 @@ export const handleContactSendOtp = [
 
 export const _handleContactVerifyOtp: ControllerHandler<
   unknown,
-  string | IPopulatedUser,
+  string | ErrorDto | IPopulatedUser,
   VerifyUserContactOtpDto
 > = async (req, res) => {
   // Joi validation ensures existence.
@@ -144,8 +145,8 @@ export const _handleContactVerifyOtp: ControllerHandler<
       error,
     })
 
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json(errorMessage)
+    const { body, statusCode } = mapContactErrorResponse(error)
+    return res.status(statusCode).json(body)
   }
 
   // Step 2: Contact and OTP hashes match, update user with new contact.
@@ -158,8 +159,8 @@ export const _handleContactVerifyOtp: ControllerHandler<
       error,
     })
 
-    const { errorMessage, statusCode } = mapRouteError(error)
-    return res.status(statusCode).json(errorMessage)
+    const { body, statusCode } = mapContactErrorResponse(error)
+    return res.status(statusCode).json(body)
   }
 
   // No errors, return updated user to client.

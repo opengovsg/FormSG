@@ -1,3 +1,5 @@
+/// <reference types="jest" />
+
 import expressHandler from '__tests__/unit/backend/helpers/jest-express'
 import { ObjectId } from 'bson'
 import { Request } from 'express'
@@ -40,7 +42,10 @@ import {
 import { CpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.cp'
 import { SpOidcServiceClass } from '../../../spcp/spcp.oidc.service/spcp.oidc.service.sp'
 import { CodeVerifierCookieName, JwtName } from '../../../spcp/spcp.types'
-import { generateHashedSubmitterId } from '../../../submission/submission.utils'
+import {
+  generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
+} from '../../../submission/submission.utils'
 import { FormNotFoundError, PrivateFormError } from '../../form.errors'
 import * as FormService from '../../form.service'
 import * as PublicFormController from '../public-form.controller'
@@ -855,6 +860,13 @@ describe('public-form.controller', () => {
             MOCK_SP_FORM._id,
           ),
         )
+        expect(
+          checkHasSingleSubmissionValidationFailureSpy.mock.calls[0][2],
+        ).toEqual(
+          generateLegacyHashedSubmitterId(
+            MOCK_SPCP_SESSION.userName.toUpperCase(),
+          ),
+        )
 
         // Assert that status is not set, which defaults to intended 200 ok
         expect(mockRes.status).not.toHaveBeenCalled()
@@ -941,6 +953,7 @@ describe('public-form.controller', () => {
         expect(mockRes.status).toHaveBeenCalledWith(404)
         expect(mockRes.json).toHaveBeenCalledWith({
           message: 'Form not found',
+          messageKey: 'features.publicForm.backendErrors.notFound',
         })
       })
 
@@ -1241,7 +1254,9 @@ describe('public-form.controller', () => {
         redirectURL: MOCK_REDIRECT_URL,
       })
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        CodeVerifierCookieName.SP,
+        expect.stringMatching(
+          new RegExp(`^${CodeVerifierCookieName.SP}_[0-9a-f]{32}$`),
+        ),
         MOCK_CODE_VERIFIER,
         expect.anything(),
       )
@@ -1362,7 +1377,9 @@ describe('public-form.controller', () => {
         redirectURL: MOCK_REDIRECT_URL,
       })
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        CodeVerifierCookieName.CP,
+        expect.stringMatching(
+          new RegExp(`^${CodeVerifierCookieName.CP}_[0-9a-f]{32}$`),
+        ),
         MOCK_CODE_VERIFIER,
         expect.anything(),
       )
@@ -1438,6 +1455,7 @@ describe('public-form.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
           'Please ensure that the form has authentication enabled. Please refresh and try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.authTypeMismatch',
       })
     })
 
@@ -1465,6 +1483,7 @@ describe('public-form.controller', () => {
       expect(mockRes.json).toHaveBeenCalledWith({
         message:
           'This form does not have a valid eServiceId. Please refresh and try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.noEsrvcId',
       })
     })
 
@@ -1487,6 +1506,7 @@ describe('public-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Sorry, something went wrong. Please try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.unknown',
       })
     })
 
@@ -1517,6 +1537,7 @@ describe('public-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Sorry, something went wrong. Please try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.unknown',
       })
     })
 
@@ -1547,6 +1568,7 @@ describe('public-form.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(500)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: 'Sorry, something went wrong. Please try again.',
+        messageKey: 'features.publicForm.backendErrors.auth.unknown',
       })
     })
   })

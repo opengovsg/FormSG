@@ -6,6 +6,12 @@ export interface Table {
   rowAria: string
   row: string
   rowMax: string
+  tableDescription: {
+    noAddRows: string
+    addRows: string
+    addRowsMax: string
+  }
+  removeRow: string
 }
 
 export * from './ms-sg'

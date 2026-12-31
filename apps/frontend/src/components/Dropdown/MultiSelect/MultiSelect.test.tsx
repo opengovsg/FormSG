@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { ITEM_CHECKBOX_TEST_ID } from '../components/MultiDropdownItem/ItemCheckboxIcon'
 import { ComboboxItem } from '../types'
@@ -48,5 +48,28 @@ describe('MultiSelect item checkboxes', () => {
     expect(screen.getByText('Alpha')).toBeInTheDocument()
     expect(screen.getByText('Add fields')).toBeInTheDocument()
     expect(screen.getAllByTestId(ITEM_CHECKBOX_TEST_ID)).toHaveLength(1)
+  })
+})
+
+describe('MultiSelect search', () => {
+  it('picks the match when Enter comes before the list has updated', () => {
+    const onChange = vi.fn()
+    render(
+      <MultiSelect
+        name="test-multiselect"
+        items={['Alpha', 'Bravo']}
+        values={[]}
+        onChange={onChange}
+        onBlur={() => undefined}
+      />,
+    )
+    const input = screen.getByRole('combobox')
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    // One act, so nothing renders between typing and Enter.
+    act(() => {
+      fireEvent.change(input, { target: { value: 'Bravo' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+    })
+    expect(onChange).toHaveBeenLastCalledWith(['Bravo'])
   })
 })

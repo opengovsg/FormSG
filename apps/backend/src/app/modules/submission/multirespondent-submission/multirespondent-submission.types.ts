@@ -46,8 +46,6 @@ export type ProcessedMultirespondentSubmissionHandlerType = ControllerHandler<
   { formId: string; submissionId?: string },
   SubmissionResponseDto | SubmissionErrorDto,
   Omit<ParsedMultirespondentSubmissionBody, 'responses'> & {
-    submissionSecretKey?: string
-    stepToken?: string
     responses: ParsedClearFormFieldResponsesV4
   },
   { captchaResponse?: unknown; captchaType?: unknown }
@@ -108,10 +106,7 @@ export type StrippedAttachmentResponseV4 = Omit<
   ParsedClearAttachmentFieldResponseV4,
   'answer'
 > & {
-  answer: AttachmentAnswerV4 & {
-    filename: undefined
-    content: undefined
-  }
+  answer: AttachmentAnswerV4
 }
 
 export type MrfJwtPayload = {

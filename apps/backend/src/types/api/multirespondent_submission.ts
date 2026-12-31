@@ -14,6 +14,8 @@ import { IPopulatedMultirespondentForm } from '../form'
 import { IMultirespondentSubmissionSchema } from '../submission'
 
 export type ParsedMultirespondentSubmissionBody = {
+  submissionSecretKey?: string
+  stepToken?: string
   responses: FieldResponsesV4
   responseMetadata?: ResponseMetadata
   version: number
@@ -28,6 +30,7 @@ export type SnapshottedFormDef = Pick<
   IPopulatedMultirespondentForm,
   | 'emails'
   | 'stepOneEmailNotificationFieldId'
+  | 'stepOneEmailNotificationFieldIds'
   | 'stepsToNotify'
   | 'admin'
   | 'webhook'
@@ -75,6 +78,7 @@ export type MultirespondentSubmissionDto = {
   responseMetadata?: ResponseMetadata
   workflowStep: number
   hashedSubmitterId?: string
+  legacyHashedSubmitterId?: string
   submitterId?: string
   myInfoReadOnlyFields?: string[]
   responses: FieldResponsesV4

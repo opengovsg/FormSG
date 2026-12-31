@@ -9,6 +9,8 @@ import { WorkspaceDto } from 'formsg-shared/types/workspace'
 import { StatusCodes } from 'http-status-codes'
 
 import { createLoggerWithLabel } from '../../config/logger'
+import { buildErrorDto } from '../../utils/i18n'
+import { ErrorPrefix, i18nKey } from '../../utils/i18n/prefix'
 import { ControllerHandler } from '../core/core.types'
 
 import * as WorkspaceService from './workspace.service'
@@ -52,8 +54,8 @@ export const getWorkspaces: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -87,8 +89,8 @@ export const handleCreateWorkspace: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -128,6 +130,7 @@ export const handleUpdateWorkspaceTitle: ControllerHandler<
             : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                 message:
                   'Sorry something went wrong, we are unable to update the workspace title',
+                messageKey: i18nKey(ErrorPrefix.Workspace, 'renameFailed'),
               }),
       ),
     )
@@ -142,8 +145,8 @@ export const handleUpdateWorkspaceTitle: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -188,6 +191,7 @@ export const deleteWorkspace: ControllerHandler<
           : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
               message:
                 'Sorry something went wrong, we are unable to delete the workspace',
+              messageKey: i18nKey(ErrorPrefix.Workspace, 'deleteFailed'),
             })
       }),
     )
@@ -202,8 +206,8 @@ export const deleteWorkspace: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -241,6 +245,7 @@ export const moveFormsToWorkspace: ControllerHandler<
         : res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
             message:
               'Sorry something went wrong, we are unable to move the forms to another workspace',
+            messageKey: i18nKey(ErrorPrefix.Workspace, 'moveFormsFailed'),
           }),
     )
     .mapErr((error) => {
@@ -255,8 +260,8 @@ export const moveFormsToWorkspace: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }
 
@@ -292,7 +297,7 @@ export const removeFormsFromWorkspaces: ControllerHandler<
         error,
       })
 
-      const { statusCode, errorMessage } = mapRouteError(error)
-      return res.status(statusCode).json({ message: errorMessage })
+      const { statusCode, ...errorResponse } = mapRouteError(error)
+      return res.status(statusCode).json(buildErrorDto(errorResponse))
     })
 }

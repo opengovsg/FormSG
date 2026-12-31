@@ -118,18 +118,6 @@ describe('Attachment validation', () => {
   })
 
   describe('Validation of attachment size', () => {
-    it('should allow attachment with valid size', () => {
-      const formField = generateDefaultField(BasicField.Attachment, {
-        attachmentSize: AttachmentSize.OneMb,
-      })
-      const response = generateNewAttachmentResponse({
-        content: Buffer.alloc(1),
-      })
-      const validateResult = validateField(formId, formField, response)
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow attachment that exceeds size', () => {
       const formField = generateDefaultField(BasicField.Attachment, {
         attachmentSize: AttachmentSize.OneMb,
@@ -154,6 +142,62 @@ describe('Attachment validation', () => {
       const validateResult = validateField(formId, formField, response)
       expect(validateResult.isOk()).toBe(true)
       expect(validateResult._unsafeUnwrap()).toEqual(true)
+    })
+  })
+
+  describe('Validation of file types', () => {
+    it('should allow a file of a type the field allows, in any case', () => {
+      const formField = generateDefaultField(BasicField.Attachment, {
+        attachmentSize: AttachmentSize.OneMb,
+        allowedFileTypes: ['.pdf'],
+      })
+      const response = generateNewAttachmentResponse({
+        filename: 'Report.PDF',
+      })
+      const validateResult = validateField(formId, formField, response)
+      expect(validateResult.isOk()).toBe(true)
+    })
+
+    it('should disallow a file of a type the field does not allow', () => {
+      const formField = generateDefaultField(BasicField.Attachment, {
+        attachmentSize: AttachmentSize.OneMb,
+        allowedFileTypes: ['.pdf'],
+      })
+      const response = generateNewAttachmentResponse({
+        filename: 'photo.jpg',
+      })
+      const validateResult = validateField(formId, formField, response)
+      expect(validateResult._unsafeUnwrapErr()).toEqual(
+        new ValidateFieldError('Invalid answer submitted'),
+      )
+    })
+
+    it('checks every filename in a multi-file answer', () => {
+      const formField = generateDefaultField(BasicField.Attachment, {
+        attachmentSize: AttachmentSize.OneMb,
+        allowMultiple: true,
+        allowedFileTypes: ['.pdf'],
+      })
+      const makeResponse = (answerArray: string[]) =>
+        generateNewAttachmentResponse({
+          answer: answerArray.join(';'),
+          filename: answerArray.join(';'),
+          answerArray,
+        })
+      expect(
+        validateField(
+          formId,
+          formField,
+          makeResponse(['a.pdf', 'b.pdf']),
+        ).isOk(),
+      ).toBe(true)
+      expect(
+        validateField(
+          formId,
+          formField,
+          makeResponse(['a.pdf', 'b.jpg']),
+        ).isErr(),
+      ).toBe(true)
     })
   })
 
@@ -220,12 +264,9 @@ describe('Attachment validation', () => {
 describe('Attachment field validation V4', () => {
   const formId = new ObjectId().toHexString()
 
-  const makeAttachmentResponseV4 = (answer: {
-    value: string
-    filename: string
-    content: Buffer
-    hasBeenScanned: boolean
-  }): ParsedClearFormFieldResponseV4 =>
+  const makeAttachmentResponseV4 = (
+    answer: { filename: string; content: Buffer } & Record<string, unknown>,
+  ): ParsedClearFormFieldResponseV4 =>
     ({
       fieldType: BasicField.Attachment,
       question: 'Attachment',
@@ -387,26 +428,6 @@ describe('Attachment field validation V4', () => {
   })
 
   describe('Validation of attachment size', () => {
-    it('should allow attachment with valid size', () => {
-      const formField = generateDefaultFieldV4(BasicField.Attachment, {
-        attachmentSize: AttachmentSize.OneMb,
-      })
-      const response = makeAttachmentResponseV4({
-        content: Buffer.alloc(1),
-        value: 'Attachment answer',
-        filename: 'Attachment filename',
-        hasBeenScanned: false,
-      })
-      const validateResult = validateFieldV4({
-        formId,
-        formField,
-        response,
-        isVisible: true,
-      })
-      expect(validateResult.isOk()).toBe(true)
-      expect(validateResult._unsafeUnwrap()).toEqual(true)
-    })
-
     it('should disallow attachment that exceeds size', () => {
       const formField = generateDefaultFieldV4(BasicField.Attachment, {
         attachmentSize: AttachmentSize.OneMb,
@@ -447,6 +468,48 @@ describe('Attachment field validation V4', () => {
       })
       expect(validateResult.isOk()).toBe(true)
       expect(validateResult._unsafeUnwrap()).toEqual(true)
+    })
+  })
+
+  describe('Validation of file types', () => {
+    const filesAnswer = (names: string[]) => ({
+      ...Object.fromEntries(
+        names.map((filename, order) => [
+          `file-${order}`,
+          { order, value: { filename, hasBeenScanned: true } },
+        ]),
+      ),
+      filename: names.join(';'),
+    })
+    const validate = (answer: { filename: string } & Record<string, unknown>) =>
+      validateFieldV4({
+        formId,
+        formField: generateDefaultFieldV4(BasicField.Attachment, {
+          attachmentSize: AttachmentSize.OneMb,
+          allowMultiple: true,
+          allowedFileTypes: ['.pdf'],
+        }),
+        response: makeAttachmentResponseV4({
+          ...('value' in answer && { hasBeenScanned: false }),
+          ...answer,
+          content: Buffer.alloc(1),
+        }),
+        isVisible: true,
+      })
+
+    it('should disallow a file of a type the field does not allow', () => {
+      expect(validate({ value: 'a.pdf', filename: 'a.pdf' }).isOk()).toBe(true)
+      expect(
+        validate({
+          value: 'photo.jpg',
+          filename: 'photo.jpg',
+        })._unsafeUnwrapErr(),
+      ).toEqual(new ValidateFieldErrorV4('Invalid answer submitted'))
+    })
+
+    it('checks every filename in a multi-file answer', () => {
+      expect(validate(filesAnswer(['a.pdf'])).isOk()).toBe(true)
+      expect(validate(filesAnswer(['b.jpg', 'a.pdf'])).isErr()).toBe(true)
     })
   })
 

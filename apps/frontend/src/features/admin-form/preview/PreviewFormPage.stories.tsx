@@ -1,10 +1,8 @@
-import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
 import { Meta, StoryFn } from '@storybook/react-vite'
 import dedent from 'dedent'
 import { http, HttpResponse } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { featureFlags } from 'formsg-shared/constants'
 import { BasicField } from 'formsg-shared/types/field'
 import {
   FormAuthType,
@@ -536,27 +534,13 @@ const selectPreviewStep = async (
   stepLabel: string,
 ) => {
   const canvas = within(canvasElement)
-  await userEvent.click(canvas.getByRole('combobox', { name: 'Preview step' }))
-  await userEvent.click(
-    await within(document.body).findByRole('option', { name: stepLabel }),
-  )
-}
-
-const withWorkflowBuilderRedesign = (isOn: boolean) => {
-  const growthbook = new GrowthBook({
-    features: {
-      [featureFlags.workflowBuilderRedesign]: { defaultValue: isOn },
-    },
-  })
-  return (Story: StoryFn) => (
-    <GrowthBookProvider growthbook={growthbook}>
-      <Story />
-    </GrowthBookProvider>
-  )
+  await userEvent.click(canvas.getByRole('button', { name: /Choose preview/ }))
+  const body = within(document.body)
+  await userEvent.click(await body.findByRole('menuitem', { name: 'Form' }))
+  await userEvent.click(await body.findByRole('menuitem', { name: stepLabel }))
 }
 
 export const MultistepWorkflow = Template.bind({})
-MultistepWorkflow.decorators = [withWorkflowBuilderRedesign(true)]
 MultistepWorkflow.parameters = {
   msw: {
     handlers: { default: [...envHandlers, getMultistepPreviewFormResponse()] },
@@ -619,30 +603,4 @@ MultistepWorkflow.play = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole('textbox', { name: /Reason for request/ }),
   ).toHaveValue('')
-}
-
-export const MultistepWorkflowWithoutRedesign = Template.bind({})
-MultistepWorkflowWithoutRedesign.decorators = [
-  withWorkflowBuilderRedesign(false),
-]
-MultistepWorkflowWithoutRedesign.parameters = {
-  msw: {
-    handlers: { default: [...envHandlers, getMultistepPreviewFormResponse()] },
-  },
-}
-MultistepWorkflowWithoutRedesign.play = async ({ canvasElement }) => {
-  const canvas = within(canvasElement)
-  await expect(
-    await canvas.findByRole(
-      'textbox',
-      { name: /Reason for request/ },
-      { timeout: 5000 },
-    ),
-  ).toBeEnabled()
-  await expect(
-    canvas.getByRole('textbox', { name: /Finance decision/ }),
-  ).toBeDisabled()
-  await expect(
-    canvas.queryByRole('combobox', { name: 'Preview step' }),
-  ).not.toBeInTheDocument()
 }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import {
   Controller,
   useFieldArray,
@@ -18,7 +18,7 @@ import { pick } from 'lodash'
 
 import { BasicField, TableFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import Button from '~components/Button'
 import { SingleSelect } from '~components/Dropdown'
 import { ComboboxItem } from '~components/Dropdown/types'
@@ -62,24 +62,19 @@ export const EditTableColumns = ({
     name: 'columns',
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditTableInputs, `columns.${number}.title`>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditTableInputs,
+    `columns.${number}.title`
+  >({
+    required: true,
+  })
 
-  const columnTypeValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<
-        EditTableInputs,
-        `columns.${number}.columnType`
-      >({
-        required: true,
-      }),
-    [],
-  )
+  const columnTypeValidationRule = useBaseValidationRules<
+    EditTableInputs,
+    `columns.${number}.columnType`
+  >({
+    required: true,
+  })
 
   const handleAddColumn = useCallback(
     () => append(createShortTextColumn()),

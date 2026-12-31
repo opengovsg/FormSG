@@ -64,6 +64,43 @@ describe('isFieldResponseV4Equal', () => {
         ).toBe(true)
       },
     )
+
+    it('compares a multi-file answer file by file', () => {
+      const makeFiles = (...files: [string, string][]): FieldResponseV4 =>
+        ({
+          fieldType: 'attachment',
+          answer: Object.fromEntries(
+            files.map(([filename, md5Hash], order) => [
+              `file-${order}`,
+              { order, value: { filename, hasBeenScanned: true, md5Hash } },
+            ]),
+          ),
+          provenance: {},
+        }) as FieldResponseV4
+      const stored = makeFiles(['a.pdf', hex], ['b.pdf', otherHex])
+
+      expect(
+        isFieldResponseV4Equal(
+          makeFiles(['a.pdf', hex], ['b.pdf', otherHex]),
+          stored,
+        ),
+      ).toBe(true)
+      expect(
+        isFieldResponseV4Equal(
+          makeFiles(['a.pdf', hex], ['b.pdf', hex]),
+          stored,
+        ),
+      ).toBe(false)
+      expect(
+        isFieldResponseV4Equal(
+          makeFiles(['a.pdf', hex], ['c.pdf', otherHex]),
+          stored,
+        ),
+      ).toBe(false)
+      expect(isFieldResponseV4Equal(makeFiles(['a.pdf', hex]), stored)).toBe(
+        false,
+      )
+    })
   })
 
   describe('table fields', () => {

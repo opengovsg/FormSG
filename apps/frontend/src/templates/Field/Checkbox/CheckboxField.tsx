@@ -40,7 +40,7 @@ export const CheckboxField = ({
   colorTheme = FormColorTheme.Blue,
   isHighContrast,
 }: CheckboxFieldProps): JSX.Element => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const fieldColorScheme = useMemo(
     () => `theme-${colorTheme}` as const,
     [colorTheme],
@@ -88,11 +88,13 @@ export const CheckboxField = ({
             currCheckedVals.includes(CHECKBOX_OTHERS_INPUT_VALUE)
           ) ||
           !!value ||
-          'Please specify a value for the "others" option'
+          t(
+            'features.publicForm.components.fields.option.otherInvalidInputError',
+          )
         )
       },
     }),
-    [checkboxInputName, getValues],
+    [checkboxInputName, getValues, t],
   )
   return (
     <FieldContainer
@@ -106,7 +108,25 @@ export const CheckboxField = ({
           control={control}
           rules={validationRules}
           render={({ field: { ref, onBlur, value, ...field } }) => (
-            <CheckboxGroup {...field} value={value}>
+            <CheckboxGroup
+              {...field}
+              value={value}
+              // Chakra appends in click order. Store selections in the
+              // form's option order (Others last) so responses read the
+              // same no matter the order respondents clicked in.
+              onChange={(selected) => {
+                const order = [
+                  ...englishCheckboxOptions,
+                  CHECKBOX_OTHERS_INPUT_VALUE,
+                ]
+                field.onChange(
+                  [...selected].sort(
+                    (a, b) =>
+                      order.indexOf(String(a)) - order.indexOf(String(b)),
+                  ),
+                )
+              }}
+            >
               {fieldOptions.map((o, idx) => (
                 <Checkbox
                   name={checkboxInputName}
@@ -154,7 +174,9 @@ export const CheckboxField = ({
                     />
                     <Checkbox.OthersInput
                       colorScheme={fieldColorScheme}
-                      aria-label='"Other" response'
+                      aria-label={t(
+                        'features.publicForm.components.fields.option.othersResponseAriaLabel',
+                      )}
                       // Grey out the "Others" input when the user has selected
                       // option(s) that do not include "Others", to make it clear
                       // that text typed here will not be submitted.

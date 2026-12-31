@@ -408,11 +408,24 @@ export const optionalVarsSchema: Schema<IOptionalVarsSchema> = {
     },
   },
   rateLimit: {
+    loadTestBypassKey: {
+      doc: 'Shared secret that lets load test requests past the per-IP rate limits. Only honoured on UAT and in local dev.',
+      format: String,
+      default: '',
+      env: 'LOAD_TEST_BYPASS_KEY',
+      sensitive: true,
+    },
     submissions: {
       doc: 'Per-minute, per-IP, per-instance request limit for submissions endpoints',
       format: 'int',
       default: 80,
       env: 'SUBMISSIONS_RATE_LIMIT',
+    },
+    publicSubmissionFailedRequests: {
+      doc: 'Per-minute, per-IP, per-instance limit on 4xx and 5xx responses from public submission endpoints; successful requests are not counted',
+      format: 'int',
+      default: 30,
+      env: 'PUBLIC_SUBMISSION_FAILED_REQUESTS_RATE_LIMIT',
     },
     sendAuthOtp: {
       doc: 'Per-minute, per-IP request limit for OTPs to log in to the admin console or mobile / email field verifications',
@@ -479,6 +492,12 @@ export const optionalVarsSchema: Schema<IOptionalVarsSchema> = {
       format: 'int',
       default: 60,
       env: 'ANALYTICS_EVENTS_RATE_LIMIT',
+    },
+    postalCodeLookup: {
+      doc: 'Per-minute, per-IP, per-instance request limit for postal code address lookups',
+      format: 'int',
+      default: 30,
+      env: 'POSTAL_CODE_LOOKUP_RATE_LIMIT',
     },
   },
   iacMigration: {

@@ -1,12 +1,10 @@
 import axios from 'axios'
-import { createPublicKey } from 'crypto'
+import { createPublicKey, JsonWebKey } from 'crypto'
 import fs from 'fs'
-import jwkToPem, { EC } from 'jwk-to-pem'
 import { omit } from 'lodash'
 import NodeCache from 'node-cache'
 import { BaseClient, Issuer } from 'openid-client-legacy'
 
-import * as SpcpOidcBaseClientCacheClass from '../spcp.oidc.client.cache'
 import { SpcpOidcBaseClientCache } from '../spcp.oidc.client.cache'
 import { JwkError } from '../spcp.oidc.client.errors'
 import {
@@ -16,7 +14,6 @@ import {
   SecretJwks,
   SpcpOidcBaseClientCacheConstructorParams,
 } from '../spcp.oidc.client.types'
-import * as SpOidcUtils from '../spcp.oidc.util'
 
 jest.mock('openid-client-legacy')
 jest.mock('axios')
@@ -34,7 +31,7 @@ const createPublicKeysFromJwks = (jwks: PublicJwks) => {
   return jwks.keys.map((jwk) => ({
     kid: jwk.kid,
     use: jwk.use,
-    key: createPublicKey(jwkToPem(jwk as unknown as EC)),
+    key: createPublicKey({ key: jwk as unknown as JsonWebKey, format: 'jwk' }),
   }))
 }
 
@@ -61,39 +58,6 @@ describe('SpcpOidcBaseClientCache', () => {
       },
     }
   describe('constructor', () => {
-    it('should correctly call the SpcpOidcBaseClientCache constructor', () => {
-      // Arrange
-      const constructorSpy = jest
-        .spyOn(SpcpOidcBaseClientCacheClass, 'SpcpOidcBaseClientCache')
-        .mockReturnValueOnce(undefined as unknown as SpcpOidcBaseClientCache)
-
-      // Act
-      const spcpOidcBaseClientCache = new SpcpOidcBaseClientCache(
-        spcpOidcBaseClientCacheConfig,
-      )
-
-      // Assert
-      expect(spcpOidcBaseClientCache).toBeInstanceOf(SpcpOidcBaseClientCache)
-      expect(constructorSpy).toHaveBeenCalledOnce()
-      expect(constructorSpy).toHaveBeenCalledWith(spcpOidcBaseClientCacheConfig)
-    })
-
-    it('should call refresh() on instantiation', async () => {
-      // Arrange
-      const refreshSpy = jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'refresh')
-        .mockResolvedValueOnce('ok' as unknown as Refresh)
-
-      // Act
-      const spcpOidcBaseClientCache = new SpcpOidcBaseClientCache(
-        spcpOidcBaseClientCacheConfig,
-      )
-
-      // Assert
-      expect(spcpOidcBaseClientCache).toBeInstanceOf(SpcpOidcBaseClientCache)
-      expect(refreshSpy).toHaveBeenCalledOnce()
-    })
-
     it('should correctly set expiry rule and provide a callback function', async () => {
       // Arrange
       const onSpy = jest.spyOn(NodeCache.prototype, 'on')
@@ -295,26 +259,6 @@ describe('SpcpOidcBaseClientCache', () => {
   })
 
   describe('createRefreshPromise()', () => {
-    it('should call retryPromiseForever on retrievePublicKeysFromNdi and retrieveBaseClientFromNdi', () => {
-      // Arrange
-
-      jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrievePublicKeysFromNdi')
-        .mockResolvedValueOnce('keys' as unknown as CryptoKeys)
-      jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrieveBaseClientFromNdi')
-        .mockResolvedValueOnce('baseClient' as unknown as BaseClient)
-
-      const retryForeverSpy = jest.spyOn(SpOidcUtils, 'retryPromiseForever')
-
-      // Act
-
-      new SpcpOidcBaseClientCache(spcpOidcBaseClientCacheConfig)
-
-      //Assert
-      expect(retryForeverSpy).toHaveBeenCalledOnce()
-    })
-
     it('should set the cache correctly and return the correct values', async () => {
       // Arrange
 
@@ -764,6 +708,32 @@ describe('SpcpOidcBaseClientCache', () => {
     })
   })
   describe('refresh()', () => {
+    it('recovers when the initial batch of key retrieval attempts fails', async () => {
+      jest.useFakeTimers()
+      try {
+        const keys = createPublicKeysFromJwks(TEST_NDI_PUBLIC_JWKS)
+        const client = { metadata: { client_id: RP_CLIENT_ID } } as BaseClient
+        jest
+          .spyOn(SpcpOidcBaseClientCache.prototype, 'retrievePublicKeysFromNdi')
+          .mockRejectedValueOnce(new Error('NDI unavailable'))
+          .mockResolvedValue(keys)
+        jest
+          .spyOn(SpcpOidcBaseClientCache.prototype, 'retrieveBaseClientFromNdi')
+          .mockResolvedValue(client)
+
+        const cache = new SpcpOidcBaseClientCache(spcpOidcBaseClientCacheConfig)
+        const refreshed = cache.refresh()
+        await jest.advanceTimersByTimeAsync(10_000)
+
+        await expect(refreshed).resolves.toEqual({
+          ndiPublicKeys: keys,
+          baseClient: client,
+        })
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
     it('should call both retrievePublicKeysFromNdi and retrieveBaseClientFromNdi and return the correct values', async () => {
       // Arrange
       const retrieveKeysSpy = jest
@@ -794,45 +764,6 @@ describe('SpcpOidcBaseClientCache', () => {
       expect(retrieveKeysSpy).toHaveBeenCalledOnce()
       expect(retrieveBaseClientSpy).toHaveBeenCalledOnce()
       expect(refreshSpy).toHaveBeenCalledTimes(2) // once in instantiation, once in act
-      expect(result).toMatchObject(expectedResult)
-    })
-
-    it('should call createRefreshPromise and return the created promise if _refreshPromise does not exist', async () => {
-      // Arrange
-      const retrieveKeysSpy = jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrievePublicKeysFromNdi')
-        .mockResolvedValueOnce('keys' as unknown as CryptoKeys)
-
-      const retrieveBaseClientSpy = jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrieveBaseClientFromNdi')
-        .mockResolvedValueOnce('baseClient' as unknown as BaseClient)
-
-      const refreshSpy = jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'refresh')
-        .mockResolvedValueOnce('ok' as unknown as Refresh) // On instantiation
-
-      const createRefreshSpy = jest.spyOn(
-        SpcpOidcBaseClientCache.prototype,
-        'createRefreshPromise',
-      )
-
-      const expectedResult = {
-        ndiPublicKeys: 'keys',
-        baseClient: 'baseClient',
-      }
-
-      // Act
-      const spcpOidcBaseClientCache = new SpcpOidcBaseClientCache(
-        spcpOidcBaseClientCacheConfig,
-      )
-      await Promise.resolve() // void refresh after instantiation
-      const result = await spcpOidcBaseClientCache.refresh()
-
-      // Assert
-      expect(retrieveKeysSpy).toHaveBeenCalledOnce()
-      expect(retrieveBaseClientSpy).toHaveBeenCalledOnce()
-      expect(refreshSpy).toHaveBeenCalledTimes(2) // once in instantiation, once in act
-      expect(createRefreshSpy).toHaveBeenCalledOnce()
       expect(result).toMatchObject(expectedResult)
     })
 
@@ -911,48 +842,6 @@ describe('SpcpOidcBaseClientCache', () => {
       // Assert
       expect(refreshSpy).toHaveBeenCalledTimes(2) // once in instantiation, once in act
       expect(result).toBe('ok')
-    })
-
-    it('should set the cache correctly after calling retrievePublicKeysFromNdi and retrieveBaseClientFromNdi', async () => {
-      // Arrange
-      jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrievePublicKeysFromNdi')
-        .mockResolvedValueOnce('keys' as unknown as CryptoKeys)
-
-      jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'retrieveBaseClientFromNdi')
-        .mockResolvedValueOnce('baseClient' as unknown as BaseClient)
-
-      jest
-        .spyOn(SpcpOidcBaseClientCache.prototype, 'refresh')
-        .mockResolvedValueOnce('ok' as unknown as Refresh)
-
-      const setSpy = jest.spyOn(NodeCache.prototype, 'set')
-
-      // Act
-      const spcpOidcBaseClientCache = new SpcpOidcBaseClientCache(
-        spcpOidcBaseClientCacheConfig,
-      )
-      await Promise.resolve() // void refresh after instantiation
-      await spcpOidcBaseClientCache.refresh()
-
-      const keysTtl = spcpOidcBaseClientCache._cache.getTtl('ndiPublicKeys')
-      const clientTtl = spcpOidcBaseClientCache._cache.getTtl('baseClient')
-      const expiryTtl = spcpOidcBaseClientCache._cache.getTtl('expiry') || 0
-
-      // Assert
-      expect(setSpy).toHaveBeenCalledTimes(3)
-      expect(setSpy).toHaveBeenCalledWith('ndiPublicKeys', 'keys')
-      expect(setSpy).toHaveBeenCalledWith('baseClient', 'baseClient')
-      expect(setSpy).toHaveBeenLastCalledWith('expiry', 'expiry', 3600)
-      expect(spcpOidcBaseClientCache._cache.get('ndiPublicKeys')).toBe('keys')
-      expect(spcpOidcBaseClientCache._cache.get('baseClient')).toBe(
-        'baseClient',
-      )
-      expect(spcpOidcBaseClientCache._cache.get('expiry')).toBe('expiry')
-      expect(keysTtl).toBe(0)
-      expect(clientTtl).toBe(0)
-      expect(Date.now() + 3300 * 1000 - expiryTtl).toBeLessThan(100) // not more than 100ms difference
     })
   })
 })

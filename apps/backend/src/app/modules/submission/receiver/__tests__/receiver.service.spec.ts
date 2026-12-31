@@ -187,8 +187,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream.emit('data', VALID_UTF8_FILE_CONTENT)
@@ -230,8 +232,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream.emit('data', VALID_FILE_CONTENT_1)
@@ -277,8 +281,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream.emit('data', VALID_FILE_CONTENT_1)
@@ -338,8 +344,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream1.emit('data', VALID_FILE_CONTENT_1)
@@ -403,8 +411,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream1.emit('data', VALID_FILE_CONTENT_1)
@@ -460,8 +470,10 @@ describe('receiver.service', () => {
           fileSize: 7 * MB,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       fileStream.emit('data', Buffer.alloc(7 * MB + 1))
@@ -480,8 +492,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
 
       realBusboy.emit('error', new Error())
@@ -498,8 +512,10 @@ describe('receiver.service', () => {
           'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
         },
       })
-      const resultPromise =
-        EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+      const resultPromise = EmailSubmissionReceiver.configureMultipartReceiver(
+        realBusboy,
+        FormResponseMode.Email,
+      )
       form.pipe(realBusboy)
       form.emit('end')
 
@@ -531,7 +547,10 @@ describe('receiver.service', () => {
           },
         })
         const resultPromise =
-          EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+          EmailSubmissionReceiver.configureMultipartReceiver(
+            realBusboy,
+            FormResponseMode.Multirespondent,
+          )
         form.pipe(realBusboy)
 
         const result = await resultPromise
@@ -575,7 +594,10 @@ describe('receiver.service', () => {
             },
           })
           const resultPromise =
-            EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+            EmailSubmissionReceiver.configureMultipartReceiver(
+              realBusboy,
+              FormResponseMode.Multirespondent,
+            )
           form.pipe(realBusboy)
 
           const result = await resultPromise
@@ -592,12 +614,63 @@ describe('receiver.service', () => {
           },
         })
         const resultPromise =
-          EmailSubmissionReceiver.configureMultipartReceiver(realBusboy)
+          EmailSubmissionReceiver.configureMultipartReceiver(
+            realBusboy,
+            FormResponseMode.Multirespondent,
+          )
         form.pipe(realBusboy)
 
         const result = await resultPromise
         expect(result._unsafeUnwrapErr()).toEqual(new MultipartError())
       })
+    })
+
+    describe('stale V3 multirespondent bodies', () => {
+      const TEXT_FIELD_ID = String(new ObjectId())
+      const createV3Body = () => ({
+        version: 3,
+        responses: {
+          [TEXT_FIELD_ID]: { fieldType: BasicField.ShortText, answer: 'hello' },
+        },
+      })
+      const receiveV3Body = (responseMode: FormResponseMode) => {
+        const form = new FormData()
+        form.append('body', JSON.stringify(createV3Body()))
+        const realBusboy = RealBusboy({
+          headers: {
+            'content-type': `multipart/form-data; boundary=${form.getBoundary()}`,
+          },
+        })
+        const resultPromise =
+          EmailSubmissionReceiver.configureMultipartReceiver(
+            realBusboy,
+            responseMode,
+          )
+        form.pipe(realBusboy)
+        return resultPromise
+      }
+
+      it('should adapt the responses to V4 on the multirespondent receiver', async () => {
+        const result = await receiveV3Body(FormResponseMode.Multirespondent)
+
+        expect(result._unsafeUnwrap().responses).toEqual({
+          [TEXT_FIELD_ID]: {
+            fieldType: BasicField.ShortText,
+            question: '',
+            answer: { value: 'hello' },
+            provenance: {},
+          },
+        })
+      })
+
+      it.each([FormResponseMode.Email, FormResponseMode.Encrypt])(
+        'should leave the responses untouched on the %s receiver',
+        async (responseMode) => {
+          const result = await receiveV3Body(responseMode)
+
+          expect(result._unsafeUnwrap()).toEqual(createV3Body())
+        },
+      )
     })
   })
 })

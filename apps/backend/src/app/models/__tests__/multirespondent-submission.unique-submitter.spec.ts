@@ -12,6 +12,7 @@ const EncryptSubmission = getEncryptSubmissionModel(mongoose)
 const MultirespondentSubmission = getMultirespondentSubmissionModel(mongoose)
 
 const SUBMITTER_ID = 'hashed-submitter-id'
+const LEGACY_SUBMITTER_ID = 'legacy-hashed-submitter-id'
 
 const buildMrfContent = (formId: ObjectId) =>
   ({
@@ -37,9 +38,7 @@ const buildMrfContent = (formId: ObjectId) =>
   >[3]
 
 describe('MultirespondentSubmission.saveIfSubmitterIdIsUnique', () => {
-  beforeAll(() =>
-    replSetDbHandler.connect([MultirespondentSubmission, EncryptSubmission]),
-  )
+  beforeAll(() => replSetDbHandler.connect())
   afterEach(() => replSetDbHandler.clearDatabase())
   afterAll(() => replSetDbHandler.closeDatabase())
 
@@ -96,6 +95,30 @@ describe('MultirespondentSubmission.saveIfSubmitterIdIsUnique', () => {
       SUBMITTER_ID,
       0,
       buildMrfContent(formId),
+    )
+
+    expect(saved).toBeNull()
+    await expect(
+      MultirespondentSubmission.countDocuments({ form: formId }),
+    ).resolves.toBe(0)
+  })
+
+  it('refuses step 1 when the submitter has a pre-migration storage response under the legacy hash', async () => {
+    const formId = new ObjectId()
+    await EncryptSubmission.create({
+      form: formId,
+      submissionType: SubmissionType.Encrypt,
+      encryptedContent: 'content',
+      version: 1,
+      submitterId: LEGACY_SUBMITTER_ID,
+    })
+
+    const saved = await MultirespondentSubmission.saveIfSubmitterIdIsUnique(
+      String(formId),
+      SUBMITTER_ID,
+      0,
+      buildMrfContent(formId),
+      LEGACY_SUBMITTER_ID,
     )
 
     expect(saved).toBeNull()

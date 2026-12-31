@@ -5,7 +5,7 @@ import { extend, pick } from 'lodash'
 
 import { MobileFieldBase } from 'formsg-shared/types/field'
 
-import { createBaseValidationRules } from '~utils/fieldValidation'
+import { useBaseValidationRules } from '~utils/fieldValidation'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 import Input from '~components/Input'
@@ -54,13 +54,12 @@ export const EditMobile = ({ field }: EditMobileProps): JSX.Element => {
     },
   })
 
-  const requiredValidationRule = useMemo(
-    () =>
-      createBaseValidationRules<EditMobileInputs, 'title'>({
-        required: true,
-      }),
-    [],
-  )
+  const requiredValidationRule = useBaseValidationRules<
+    EditMobileInputs,
+    'title'
+  >({
+    required: true,
+  })
 
   const showOTPText = watch('isVerifiable')
 

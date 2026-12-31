@@ -8,21 +8,53 @@ export const enSG = {
   general,
   singpass: {
     title: 'Singpass',
+    loginTitle: 'Login',
+    description: 'Authenticate respondents via Singpass.',
+    learnMore: 'Learn more about Singpass authentication',
+    learnMoreMyinfo: 'Learn more about Singpass and Myinfo',
+    closeFormToEditLogin:
+      'To change login settings, close your form to new responses.',
+    esrvcHelperText: {
+      contact: 'Contact',
+      partnerSupport: 'Singpass partner support',
+      forEsrvcId: 'for your e-service ID',
+    },
+    singleSubmission: {
+      label: 'Limit each unique NRIC/FIN/UEN to one response',
+      paymentsBefore: 'To allow only one submission per NRIC/FIN/UEN,',
+      paymentsLink: 'disconnect your stripe account',
+      paymentsAfter:
+        '. Doing this will also remove all payment fields from your form.',
+    },
+    authToggle: {
+      label: 'Enable Singpass authentication',
+      description:
+        'Respondents must log in with Singpass before filling in your form. [Learn more]({link})',
+    },
+    whitelist: {
+      title: 'Restrict form to eligible NRIC/FIN/UENs only',
+      description: 'Upload a CSV file with the NRIC/FIN/UENs in one column.',
+      templateLink:
+        '[Download a template](https://go.gov.sg/formsg-whitelist-respondents-sample-csv).',
+      invalidHeader:
+        'Your CSV file should only contain a single column with the header "Respondent".',
+    },
     submitterIdCollection: {
       toggleLabel: 'Collect NRIC/FIN/UENs with form submissions',
+      addNricField: 'Add an NRIC/FIN Field',
       convert: 'Switch to using fields',
       learnMore: 'Learn more',
       stopCollecting: 'Stop collecting',
       makeTheSwitch: 'Make the switch',
       closeFormToConvert: 'Close your form to convert.',
       loginFieldsLockAuth:
-        'To change your Singpass authentication mode, remove the existing login-filled fields.',
+        'To change login settings, first delete the fields filled in by login.',
       removeIdentityFieldsFirst:
         'Your form already collects NRIC/FIN/UENs through form fields. To use this setting instead, remove those fields first.',
       autoConvertNotice:
         'Your form will automatically switch by end-June 2027.',
       otherFormsAutoConvertNotice:
-        'Forms that still collect these through settings will automatically switch to form fields by end-June 2027.',
+        'Forms will automatically switch to the fields by end-June 2027.',
       preview: {
         howYouCollect: 'Example',
         automationWarning:
@@ -42,7 +74,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN, you’ll need to add it as a field in your form.',
         movedToFields:
-          'NRIC/FIN collection has moved from settings to Singpass form fields.',
+          'NRIC/FIN collection has moved from settings to Singpass fields.',
         modalTitle: 'You’ll start collecting NRIC/FIN using form fields',
         outputTitle: 'NRIC/FIN will appear differently in new responses',
         collectionExplanation:
@@ -57,7 +89,7 @@ export const enSG = {
         stopDescription:
           'The next time you want to collect NRIC/FIN and UEN, you’ll need to add them as fields in your form.',
         movedToFields:
-          'NRIC/FIN and UEN collection has moved from settings to Corppass form fields.',
+          'NRIC/FIN and UEN collection has moved from settings to Corppass fields.',
         modalTitle:
           'You’ll start collecting NRIC/FIN and UEN using form fields',
         outputTitle:
@@ -86,7 +118,7 @@ export const enSG = {
     ackLabel:
       'If I lose my key, I will not be able to activate my form and all my responses will be lost permanently',
     activation: {
-      modalTitle: 'Activate your form',
+      modalTitle: 'Enter your secret key to activate your form.',
       submitButton: 'Activate form',
     },
     whitelistCsv: {
@@ -132,6 +164,10 @@ export const enSG = {
         'Email notifications for issues reported are now enabled on your form.',
       disabled:
         'Email notifications for issues reported are now disabled on your form.',
+    },
+    emailJson: {
+      enabled: 'JSON for email notifications is now enabled on your form.',
+      disabled: 'JSON for email notifications is now disabled on your form.',
     },
     formTitleUpdated: "Your form's title has been updated.",
     inactiveMessageUpdated: "Your form's inactive message has been updated.",

@@ -1,4 +1,5 @@
 import { KeyboardEvent, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { IconType } from 'react-icons/lib'
 import {
   Box,
@@ -52,6 +53,7 @@ interface YesNoOptionProps extends UseRadioProps {
  */
 export const YesNoOption = forwardRef<YesNoOptionProps, 'input'>(
   ({ leftIcon, label, ...props }, ref) => {
+    const { t } = useTranslation()
     const styles = useMultiStyleConfig(YESNO_THEME_KEY, props)
 
     const { getInputProps, getCheckboxProps } = useRadio(props)
@@ -97,9 +99,12 @@ export const YesNoOption = forwardRef<YesNoOptionProps, 'input'>(
         ml={props.side === 'right' ? '-1px' : undefined}
         role="button"
         ref={ref}
-        aria-label={`${props.title} ${label} option, ${
-          props.isChecked ? 'selected' : 'unselected'
-        }`}
+        aria-label={t(
+          props.isChecked
+            ? 'features.publicForm.components.fields.yesNo.optionSelected'
+            : 'features.publicForm.components.fields.yesNo.optionUnselected',
+          { title: props.title, label },
+        )}
       >
         <input
           {...inputProps}

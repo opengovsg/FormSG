@@ -11,7 +11,7 @@ const assert = require('node:assert/strict')
 const Module = require('node:module')
 const path = require('node:path')
 
-const SECRET_PATH = '/stg-alt3/CRON_SCHEDULED_CLOSURE_API_SECRET'
+const SECRET_PATH = '/stg-alt/CRON_SCHEDULED_CLOSURE_API_SECRET'
 const AUTH_HEADER = 'x-formsg-cron-scheduled-closure-secret'
 const INDEX = path.join(__dirname, '..', 'index.js')
 
@@ -61,7 +61,7 @@ const captureConsole = () => {
   }
 }
 
-const load = (siteName = 'stg-alt3') => {
+const load = (siteName = 'stg-alt') => {
   delete require.cache[INDEX]
   process.env.AWS_REGION = 'ap-southeast-1'
   process.env.SSM_ENV_SITE_NAME = siteName
@@ -107,7 +107,7 @@ test('sends the secret as the auth header to the environment host', async () => 
 
   assert.equal(
     calls[0].url,
-    'https://stg-alt3.form.gov.sg/api/v3/cron/close-expired-forms',
+    'https://stg-alt.form.gov.sg/api/v3/cron/close-expired-forms',
   )
   assert.equal(calls[0].init.method, 'POST')
   assert.equal(calls[0].init.headers[AUTH_HEADER], 'sekret')

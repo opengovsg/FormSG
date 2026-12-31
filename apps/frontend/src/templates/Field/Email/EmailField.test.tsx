@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event'
 
 import { enSG } from '~/i18n/locales/features/public-form/fields'
 
-import { INVALID_EMAIL_ERROR, REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './EmailField.stories'
 
 const { ValidationRequired, ValidationOptional, ValidationAllowedDomain } =
@@ -23,7 +21,7 @@ describe('validation required', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).not.toBeNull()
+    expect(screen.getByText('This field is required')).not.toBeNull()
   })
 
   it('renders success when field has valid email when submitted', async () => {
@@ -50,7 +48,7 @@ describe('validation required', () => {
     expect(
       screen.getByText(`You have submitted: ${expectedValue}`),
     ).not.toBeNull()
-    expect(screen.queryByText(REQUIRED_ERROR)).toBeNull()
+    expect(screen.queryByText('This field is required')).toBeNull()
   })
 })
 
@@ -95,7 +93,7 @@ describe('validation optional', () => {
     expect(
       screen.getByText(`You have submitted: ${expectedValue}`),
     ).not.toBeNull()
-    expect(screen.queryByText(REQUIRED_ERROR)).toBeNull()
+    expect(screen.queryByText('This field is required')).toBeNull()
   })
 })
 
@@ -120,7 +118,7 @@ describe('email validation', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(INVALID_EMAIL_ERROR)).not.toBeNull()
+    expect(screen.getByText('Please enter a valid email')).not.toBeNull()
   })
 
   it('renders error when email with disallowed email domain is submitted', async () => {

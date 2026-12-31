@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react'
 import { Box, Container } from '@chakra-ui/react'
 
+import { AuthenticationDraftNotice } from '../common/AuthenticationDraftNotice'
 import { useSidebarWidth } from '../common/CreatePageSidebarContext'
+import { useAuthenticationPublishErrors } from '../common/useAuthenticationPublishErrors'
 
 import { EmptyWorkflow } from './components/EmptyWorkflow'
 import { WelcomeCard } from './components/GuidedCreation'
@@ -22,7 +24,11 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
     }, []),
   )
   // Refresh cross-tab webhook changes while the workflow page is mounted.
-  const { isLoading, formWorkflow } = useAdminFormWorkflow({ staleTime: 0 })
+  const { form, isLoading, formWorkflow } = useAdminFormWorkflow({
+    staleTime: 0,
+  })
+  const { messages: authenticationErrors } =
+    useAuthenticationPublishErrors(form)
   const sidebarWidth = useSidebarWidth()
 
   const isEmptyWorkflow = useMemo(
@@ -53,6 +59,7 @@ export const CreatePageWorkflowTab = (): JSX.Element => {
       pr={{ base: '1.5rem', md: `calc(3.75rem + ${sidebarWidth}px)` }}
     >
       <Container p={0} maxW="42.5rem">
+        <AuthenticationDraftNotice errors={authenticationErrors} />
         {isOnWelcomeCard ? (
           <WelcomeCard />
         ) : isEmptyWorkflow ? (

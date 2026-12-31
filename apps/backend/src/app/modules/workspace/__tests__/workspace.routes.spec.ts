@@ -110,7 +110,10 @@ describe('workspaces.routes', () => {
       const response = await request.get(GET_WORKSPACES_ENDPOINT)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 500 when database errors occur', async () => {
@@ -172,7 +175,10 @@ describe('workspaces.routes', () => {
       const response = await request.post(CREATE_WORKSPACE_ENDPOINT)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 500 when database errors occur', async () => {
@@ -242,7 +248,10 @@ describe('workspaces.routes', () => {
       const response = await request.put(UPDATE_WORKSPACE_ENDPOINT)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user has no permissions to update the workspace title', async () => {
@@ -340,7 +349,10 @@ describe('workspaces.routes', () => {
         .send(deleteWorkspaceParam)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not own the workspace', async () => {
@@ -448,7 +460,10 @@ describe('workspaces.routes', () => {
         .send(moveWorkspaceParams)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 403 when user does not own the workspace', async () => {
@@ -561,7 +576,10 @@ describe('workspaces.routes', () => {
         .send(removeFormParams)
 
       expect(response.status).toEqual(401)
-      expect(response.body).toEqual({ message: 'User is unauthorized.' })
+      expect(response.body).toEqual({
+        message: 'User is unauthorized.',
+        messageKey: 'features.login.backendErrors.unauthorized',
+      })
     })
 
     it('should return 500 when database errors occur for removing form from workspace', async () => {

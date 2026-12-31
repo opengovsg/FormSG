@@ -9,12 +9,18 @@ import crypto from 'crypto'
 import {
   AttachmentPresignedPostDataMapType,
   AttachmentSizeMapType,
+  BasicField,
   FormResponseMode,
   SubmissionMetadata,
   SubmissionMetadataList,
   SubmissionPaymentDto,
   SubmissionType,
 } from 'formsg-shared/types'
+import {
+  isMultiAttachmentField,
+  parseAttachmentId,
+} from 'formsg-shared/utils/attachment'
+import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { applyMyInfoPrefixToFormFields } from 'formsg-shared/utils/myinfo-prefix'
 import { StatusCodes } from 'http-status-codes'
 import omit from 'lodash/omit'
@@ -43,7 +49,7 @@ import {
   ParsedClearFormFieldResponse,
 } from '../../../types/api'
 import { aws as AwsConfig } from '../../config/config'
-import { createLoggerWithLabel } from '../../config/logger'
+import { createLoggerWithLabel, CustomLoggerParams } from '../../config/logger'
 import getPendingSubmissionModel from '../../models/pending_submission.server.model'
 import getSubmissionModel from '../../models/submission.server.model'
 import MailService from '../../services/mail/mail.service'
@@ -106,6 +112,7 @@ import {
   fileSizeLimitBytes,
   getEncryptedSubmissionModelByResponseMode,
   getInvalidFileExtensions,
+  isValidAttachmentId,
   mapAttachmentsFromResponses,
 } from './submission.utils'
 
@@ -422,6 +429,8 @@ export const downloadCleanFile = (
   )
 }
 
+export type AttachmentUploadTarget = { bucket: string; keyPrefix: string }
+
 type AttachmentReducerData = {
   attachmentMetadata: AttachmentMetadata // type alias for Map<string, string>
   attachmentUploadPromises: Promise<PutObjectCommandOutput>[]
@@ -432,7 +441,7 @@ type AttachmentReducerData = {
  *
  * @param formId the id of the form to upload attachments for
  * @param attachmentData Attachment blob data from the client (including the attachment)
- * @param bucket the bucket to upload to, defaulting to the default attachmentS3Bucket.
+ * @param target the bucket to upload to and the prefix leading every object key, defaulting to the attachmentS3Bucket with no prefix
  *
  * @returns ok(AttachmentMetadata) A map of field id to the s3 key of the uploaded attachment
  * @returns err(AttachmentUploadError) if the upload has failed
@@ -440,7 +449,10 @@ type AttachmentReducerData = {
 export const uploadAttachments = (
   formId: string,
   attachmentData: Record<string, unknown>,
-  bucket: string = AwsConfig.attachmentS3Bucket,
+  { bucket, keyPrefix }: AttachmentUploadTarget = {
+    bucket: AwsConfig.attachmentS3Bucket,
+    keyPrefix: '',
+  },
 ): ResultAsync<AttachmentMetadata, AttachmentUploadError> => {
   const { attachmentMetadata, attachmentUploadPromises } = Object.keys(
     attachmentData,
@@ -453,8 +465,7 @@ export const uploadAttachments = (
         .update(individualAttachment)
         .digest('hex')
 
-      const uploadKey =
-        formId + '/' + crypto.randomBytes(20).toString('hex') + '/' + hashStr
+      const uploadKey = `${keyPrefix}${formId}/${crypto.randomBytes(20).toString('hex')}/${hashStr}`
 
       accumulator.attachmentMetadata.set(fieldId, uploadKey)
       accumulator.attachmentUploadPromises.push(
@@ -509,7 +520,6 @@ export const sendEmailConfirmations = <S extends ISubmissionSchema>({
   recipientData,
   pdfAttachment,
   isPaymentEnabled,
-  useStandardisedEmailTemplate,
 }: {
   form: IPopulatedForm
   submission: S
@@ -518,7 +528,6 @@ export const sendEmailConfirmations = <S extends ISubmissionSchema>({
   recipientData: AutoReplyMailData[]
   pdfAttachment?: Mail.Attachment
   isPaymentEnabled: boolean
-  useStandardisedEmailTemplate?: boolean
 }): ResultAsync<true, SendEmailConfirmationError> => {
   const logMeta = {
     action: 'sendEmailConfirmations',
@@ -536,7 +545,6 @@ export const sendEmailConfirmations = <S extends ISubmissionSchema>({
     autoReplyMailDatas: recipientData,
     pdfAttachment,
     isPaymentEnabled,
-    useStandardisedEmailTemplate,
   })
   return ResultAsync.fromPromise(sentEmailsPromise, (error) => {
     logger.error({
@@ -644,7 +652,7 @@ export const getSubmissionMetadataList = (
   formId: string,
   page?: number,
   pageSize?: number,
-  dateRange: { startDate?: string; endDate?: string } = {},
+  dateRange: { startDate?: string; endDate?: string; before?: string } = {},
 ): ResultAsync<SubmissionMetadataList, ResponseModeError | DatabaseError> =>
   getEncryptedSubmissionModelByResponseMode(responseMode).asyncAndThen(() =>
     ResultAsync.fromPromise(
@@ -742,6 +750,7 @@ export const getSubmissionCursor = (
   dateRange: {
     startDate?: string
     endDate?: string
+    before?: string
   } = {},
   isSortByLatest?: boolean,
   limit?: number,
@@ -1125,7 +1134,7 @@ export const validateAttachments = (
     return errAsync(new AttachmentTooLargeError())
   }
   return ResultAsync.fromPromise(
-    getInvalidFileExtensions(attachments),
+    getInvalidFileExtensions(attachments, createZipBudget()),
     (error) => {
       logger.error({
         message: 'Error while validating attachment file extensions',
@@ -1149,16 +1158,33 @@ export const validateAttachments = (
   })
 }
 
+const attachmentFieldsById = (form: Pick<IPopulatedForm, 'form_fields'>) =>
+  new Map(
+    (form.form_fields ?? [])
+      .filter((field) => field.fieldType === BasicField.Attachment)
+      .map((field) => [String(field._id), isMultiAttachmentField(field)]),
+  )
+
+const isUploadForAttachmentField = (
+  id: string,
+  attachmentFields: Map<string, boolean>,
+) => {
+  const parsed = parseAttachmentId(id)
+  if (!parsed || parsed.fileId !== undefined) return false
+  const allowMultiple = attachmentFields.get(parsed.fieldId)
+  if (allowMultiple === undefined) return false
+  return parsed.index === undefined || allowMultiple
+}
+
 export const getQuarantinePresignedPostData = (
+  form: Pick<IPopulatedForm, 'form_fields'>,
   attachmentSizes: AttachmentSizeMapType[],
 ): ResultAsync<
   AttachmentPresignedPostDataMapType[],
-  CreatePresignedPostError
+  | CreatePresignedPostError
+  | InvalidFieldIdError
+  | AttachmentSizeLimitExceededError
 > => {
-  // List of attachments is looped over twice to avoid side effects of mutating variables
-  // to check if the attachment limits have been exceeded.
-
-  // Step 1: Check for the total attachment size
   const totalAttachmentSizeLimit = fileSizeLimitBytes(FormResponseMode.Encrypt)
   const totalAttachmentSize = attachmentSizes
     .map(({ size }) => size)
@@ -1166,28 +1192,29 @@ export const getQuarantinePresignedPostData = (
   if (totalAttachmentSize > totalAttachmentSizeLimit)
     return errAsync(new AttachmentSizeLimitExceededError())
 
-  const fileKeys: string[] = attachmentSizes.map(() => crypto.randomUUID()) //set fileKeys to be same for both flows
+  const attachmentFields = attachmentFieldsById(form)
+  if (
+    !attachmentSizes.every(
+      ({ id }) =>
+        isValidAttachmentId(id) &&
+        isUploadForAttachmentField(id, attachmentFields),
+    )
+  )
+    return errAsync(new InvalidFieldIdError())
 
-  // Step 2: Create presigned post data for each attachment for guardduty quarantine bucket
-  const guarddutyQuarantineBucketPost = ResultAsync.combine(
-    attachmentSizes.map(({ id, size }, index) => {
-      // Check if id is a valid ObjectId
-      if (!mongoose.isValidObjectId(id))
-        return errAsync(new InvalidFieldIdError())
-
-      return createPresignedPostDataPromise({
+  return ResultAsync.combine(
+    attachmentSizes.map(({ id, size }) =>
+      createPresignedPostDataPromise({
         bucketName: AwsConfig.guarddutyQuarantineS3Bucket,
         expiresSeconds: PRESIGNED_ATTACHMENT_POST_EXPIRY_SECS,
         size,
-        key: fileKeys[index],
+        key: crypto.randomUUID(),
       }).map((presignedPostData) => ({
         id,
         presignedPostData,
-      }))
-    }),
+      })),
+    ),
   )
-
-  return guarddutyQuarantineBucketPost
 }
 
 /**
@@ -1263,7 +1290,7 @@ export const triggerGuardDutyScanning = (
   if (!validate(quarantineFileKey)) {
     logger.error({
       message: 'GUARDDUTY Invalid quarantine file key - not a valid uuid',
-      meta,
+      meta: omit(meta, 'quarantineFileKey'),
     })
 
     return errAsync(new GuardDutyInvalidFileKeyError())
@@ -1401,10 +1428,11 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
   response: ParsedClearAttachmentFieldResponseV4,
   formId: string,
 ): ResultAsync<
-  ParsedClearAttachmentFieldResponseV4,
+  ParsedClearAttachmentFieldResponseV4 & { answer: { content: Buffer } },
   TriggerGuardDutyScanThenDownloadCleanFileChainError
 > => {
-  const quarantineFileKey = response.answer.value
+  // Before scanning, `value` is the quarantine key the respondent sent.
+  const quarantineFileKey = response.answer.value as string
   const logMeta = {
     action: 'triggerGuardDutyScanThenDownloadCleanFileChainV4',
     formId,
@@ -1435,25 +1463,15 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
         cleanAttachment.cleanFileKey,
         cleanAttachment.destinationVersionId,
         AwsConfig.guarddutyCleanS3Bucket,
-      ).map(
-        (attachmentBuffer) =>
-          ({
-            ...response,
-            answer: {
-              ...response.answer,
-              content: attachmentBuffer,
-              filename: response.answer.filename,
-              // Promote the real filename into `value` (the canonical, durable
-              // answer field). Until now `value` held the quarantine bucket key
-              // (a bare UUID); every downstream sink — email/PDF Q&A, response
-              // JSON, the V4->V3 webhook adapter, the encrypted-at-rest answer,
-              // and the admin CSV/attachment download name — reads `value`, so
-              // leaving it as the UUID drops the filename (and its extension).
-              // This mirrors the V3 chain's `answer: response.filename`.
-              value: response.answer.filename,
-            },
-          }) as ParsedClearAttachmentFieldResponseV4,
-      ),
+      ).map((attachmentBuffer) => ({
+        ...response,
+        answer: {
+          value: response.answer.filename,
+          hasBeenScanned: true,
+          content: attachmentBuffer,
+          filename: response.answer.filename,
+        },
+      })),
     )
     .mapErr((error) => {
       if (error instanceof DownloadCleanFileFailedError) {
@@ -1464,4 +1482,40 @@ export const triggerGuardDutyScanThenDownloadCleanFileChainV4 = (
       }
       return error
     })
+}
+
+export const logPreviousFormatSubmitterIdMatch = async ({
+  formId,
+  legacySubmitterId,
+  logMeta,
+}: {
+  formId: string
+  legacySubmitterId?: string
+  logMeta: CustomLoggerParams['meta']
+}): Promise<void> => {
+  if (!legacySubmitterId) return
+  try {
+    const match = await SubmissionModel.findOne(
+      {
+        form: formId,
+        submissionType: SubmissionType.Encrypt,
+        submitterId: legacySubmitterId,
+      },
+      { _id: 1 },
+    )
+      .lean()
+      .exec()
+    if (!match) return
+    logger.warn({
+      message:
+        'Single submission check matched a submitter id in the previous hash format',
+      meta: { ...logMeta, formId, submissionId: String(match._id) },
+    })
+  } catch (error) {
+    logger.error({
+      message: 'Failed to look up previous-format submitter id match',
+      meta: { ...logMeta, formId },
+      error,
+    })
+  }
 }

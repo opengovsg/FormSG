@@ -1,30 +1,30 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Badge,
   Icon,
+  ListItem,
   ModalBody,
   ModalFooter,
   ModalHeader,
   Stack,
   Text,
-  Wrap,
+  UnorderedList,
 } from '@chakra-ui/react'
-import simplur from 'simplur'
 
 import { BxsCheckCircle, BxsXCircle } from '~assets/icons'
 import { useIsMobile } from '~hooks/useIsMobile'
 import { useMdComponents } from '~hooks/useMdComponents'
 import Button from '~components/Button'
+import InlineMessage from '~components/InlineMessage'
 import { MarkdownText } from '~components/MarkdownText'
 import { ModalCloseButton } from '~components/Modal'
 
 import { DownloadResult } from '../../types'
+import { getFailedDownloadsSummary } from '../../utils/failedDownloads'
 
 interface CompleteScreenProps {
   isWithAttachments: boolean
   onClose: () => void
-  isBeta?: boolean
   downloadMetadata?: DownloadResult
 }
 
@@ -32,7 +32,6 @@ export const CompleteScreen = ({
   isWithAttachments,
   onClose,
   downloadMetadata,
-  isBeta = true,
 }: CompleteScreenProps): JSX.Element => {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
@@ -40,58 +39,78 @@ export const CompleteScreen = ({
 
   const completionMessage = useMemo(() => {
     if (!downloadMetadata) return ''
-    const { successCount, expectedCount } = downloadMetadata
+    const { successCount, expectedCount, failedDownloads } = downloadMetadata
+    if (failedDownloads?.length) {
+      return successCount >= expectedCount
+        ? t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.allResponsesSomeFilesFailed',
+          )
+        : t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesSomeFilesFailed',
+            {
+              count: successCount,
+            },
+          )
+    }
     if (successCount >= expectedCount) {
-      return `All responses${
-        isWithAttachments ? ' and attachments' : ''
-      } have been downloaded successfully.`
+      return t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.allFilesDownloaded',
+      )
     }
     // Success count is less than expected count.
     // This means some responses were not downloaded successfully.
     // Show the user the number of responses that were not downloaded.
-    // Not inlining conditional since simplur seems to not work with inlined conditionals.
     if (isWithAttachments) {
-      return simplur`**${successCount.toLocaleString()}** ${[
-        successCount,
-      ]}response[|s] and attachment[|s] ha[s|ve] been downloaded successfully, refer to the downloaded CSV file for more details.`
+      return t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesAndAttachmentsDownloaded',
+        {
+          count: successCount,
+        },
+      )
     }
-    return simplur`**${successCount.toLocaleString()}** ${[
-      successCount,
-    ]}response[|s] ha[s|ve] been downloaded successfully, refer to the downloaded CSV file for more details.`
-  }, [downloadMetadata, isWithAttachments])
+    return t(
+      'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesDownloaded',
+      {
+        count: successCount,
+      },
+    )
+  }, [downloadMetadata, isWithAttachments, t])
+
+  const failedDownloadsSummary = useMemo(
+    () =>
+      downloadMetadata?.failedDownloads?.length
+        ? getFailedDownloadsSummary(t, downloadMetadata.failedDownloads)
+        : undefined,
+    [downloadMetadata?.failedDownloads, t],
+  )
 
   const attachmentErrorMessage = useMemo(() => {
     if (!downloadMetadata?.errorCount) return ''
 
-    // Not inlining conditional since simplur seems to not work with inlined conditionals.
     if (isWithAttachments) {
-      return simplur`**${downloadMetadata.errorCount}** response[|s] and attachment[|s] could not be downloaded.`
+      return t(
+        'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesAndAttachmentsFailed',
+        {
+          count: downloadMetadata.errorCount,
+        },
+      )
     }
 
-    return simplur`**${downloadMetadata.errorCount}** response[|s] could not be downloaded.`
-  }, [downloadMetadata?.errorCount, isWithAttachments])
+    return t(
+      'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.someResponsesFailed',
+      {
+        count: downloadMetadata.errorCount,
+      },
+    )
+  }, [downloadMetadata?.errorCount, isWithAttachments, t])
 
   return (
     <>
       <ModalCloseButton />
       <ModalHeader color="secondary.700" pr="4.5rem">
-        <Wrap shouldWrapChildren direction="row" align="center">
-          <Text>
-            {t(
-              'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.downloadComplete',
-            )}
-          </Text>
-          {isBeta ? (
-            <Badge
-              w="fit-content"
-              colorScheme="primary"
-              variant="subtle"
-              color="secondary.500"
-            >
-              {t('features.common.betaBadgeLabel')}
-            </Badge>
-          ) : null}
-        </Wrap>
+        {t(
+          'features.adminForm.responses.responsesPage.storage.unlockedResponses.progressModal.completeScreen.downloadComplete',
+        )}
       </ModalHeader>
       <ModalBody whiteSpace="pre-wrap" color="secondary.500">
         <Stack spacing="1rem">
@@ -107,6 +126,20 @@ export const CompleteScreen = ({
               {completionMessage}
             </MarkdownText>
           </Stack>
+          {failedDownloadsSummary ? (
+            <InlineMessage variant="warning">
+              <Stack spacing="0.5rem" minW={0}>
+                <Text>{failedDownloadsSummary.message}</Text>
+                <UnorderedList styleType="disc" ms="1.25rem" spacing="0.25rem">
+                  {failedDownloadsSummary.items.map((item, index) => (
+                    <ListItem key={index} wordBreak="break-word">
+                      {item}
+                    </ListItem>
+                  ))}
+                </UnorderedList>
+              </Stack>
+            </InlineMessage>
+          ) : null}
           {attachmentErrorMessage && (
             <Stack direction="row" spacing="0.5rem">
               <Icon

@@ -1,7 +1,7 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useQuery } from 'react-query'
 import { Box, Container, Flex, Grid, Stack, Text } from '@chakra-ui/react'
-import simplur from 'simplur'
 
 import Pagination from '~/components/Pagination'
 
@@ -52,6 +52,7 @@ export const BillCharges = ({
   setDateRange,
   onSubmitEsrvcId,
 }: BillChargesProps): JSX.Element => {
+  const { t } = useTranslation()
   const [currentPage, setCurrentPage] = useState<number>(1)
 
   // Query for billing info
@@ -82,11 +83,6 @@ export const BillCharges = ({
         return acc + total
       }, 0) ?? 0,
     [loginStats],
-  )
-
-  const prettifiedLoginCount = useMemo(
-    () => simplur` ${[loginCount]}login[|s] for `,
-    [loginCount],
   )
 
   const isLoadingOrRefetching = useMemo(
@@ -127,9 +123,9 @@ export const BillCharges = ({
       <Stack spacing="2rem">
         <Stack spacing="0.5rem">
           <Text as="h2" textStyle="h2" whiteSpace="pre-wrap">
-            Singpass transactions
+            {t('features.user.billing.title')}
           </Text>
-          <Text>Export monthly transactions</Text>
+          <Text>{t('features.user.billing.subtitle')}</Text>
         </Stack>
         <Flex flexDir="column" h="100%">
           <Grid
@@ -149,20 +145,17 @@ export const BillCharges = ({
           >
             <Box gridArea="logincount">
               <Text textStyle="h4" mb="0.5rem">
-                {isLoadingOrRefetching ? (
-                  'Loading logins for '
-                ) : (
-                  <>
-                    <Text as="span" color="primary.500">
-                      {loginCount}
-                    </Text>
-                    {prettifiedLoginCount}
-                  </>
-                )}
-                <Text as="span" color="primary.500">
-                  {esrvcId}
-                </Text>
-                {isLoadingOrRefetching ? '...' : ''}
+                <Trans
+                  i18nKey={
+                    isLoadingOrRefetching
+                      ? 'features.user.billing.loadingLoginCount'
+                      : 'features.user.billing.loginCount'
+                  }
+                  values={{ count: loginCount, esrvcId }}
+                  components={{
+                    highlight: <Text as="span" color="primary.500" />,
+                  }}
+                />
               </Text>
             </Box>
 
@@ -177,7 +170,7 @@ export const BillCharges = ({
                   isExpanded={isExpanded}
                   onExpandIconClick={handleExpansion}
                   onCollapseIconClick={handleCollapse}
-                  placeholder="Search an e-service ID"
+                  placeholder={t('features.user.billing.searchPlaceholder')}
                 ></Searchbar>
               </Flex>
             </Box>

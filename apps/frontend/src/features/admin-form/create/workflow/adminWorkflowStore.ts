@@ -5,7 +5,11 @@ import { AdminEditWorkflowState, CreateOrEditData, GuidedWrapUp } from './types'
 
 type AdminWorkflowStore = {
   setToCreating: () => void
+  openStep: (stepNumber: number) => void
+  startManualSetup: () => void
+  isManualSetupOverride: boolean
   setToEditing: (stepNumber: number) => void
+  openForFieldLogin: (stepNumber?: number) => void
   setToEditingEmailCard: () => void
   continueToEmailCard: () => void
   setToInactive: () => void
@@ -29,13 +33,14 @@ type AdminWorkflowStore = {
   setGuidedWrapUp: (stage: GuidedWrapUp) => void
 }
 
-export const DEFAULT_IS_GUIDED_SETUP = true
+export const DEFAULT_IS_GUIDED_SETUP = false
 
 const INITIAL_STATE = {
   createOrEditData: null,
   pendingSwitchTo: null,
   completedStepNumber: null,
   isOnWelcomeCard: false,
+  isManualSetupOverride: false,
 }
 
 export const isCreatingStateSelector = (state: AdminWorkflowStore) =>
@@ -54,8 +59,7 @@ export const editDataSelector = (state: AdminWorkflowStore) => {
 export const setToCreatingSelector = (state: AdminWorkflowStore) =>
   state.setToCreating
 
-export const setToEditingSelector = (state: AdminWorkflowStore) =>
-  state.setToEditing
+export const openStepSelector = (state: AdminWorkflowStore) => state.openStep
 
 export const isEditingEmailCardSelector = (state: AdminWorkflowStore) =>
   state.createOrEditData?.state === AdminEditWorkflowState.EditingEmailCard
@@ -71,9 +75,6 @@ export const setToInactiveSelector = (state: AdminWorkflowStore) =>
 
 export const pendingSwitchToSelector = (state: AdminWorkflowStore) =>
   state.pendingSwitchTo
-
-export const requestSwitchToSelector = (state: AdminWorkflowStore) =>
-  state.requestSwitchTo
 
 export const requestSwitchToEmailCardSelector = (state: AdminWorkflowStore) =>
   state.requestSwitchToEmailCard
@@ -97,7 +98,7 @@ export const dismissCompletedStepSelector = (state: AdminWorkflowStore) =>
   state.dismissCompletedStep
 
 export const isGuidedSetupSelector = (state: AdminWorkflowStore) =>
-  state.isGuidedSetup
+  state.isGuidedSetup && !state.isManualSetupOverride
 
 export const setGuidedSetupSelector = (state: AdminWorkflowStore) =>
   state.setGuidedSetup
@@ -126,6 +127,13 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
     isOnWelcomeCard: false,
     guidedWrapUp: GuidedWrapUp.None,
     setGuidedWrapUp: (stage) => set({ guidedWrapUp: stage }),
+    isManualSetupOverride: false,
+    startManualSetup: () =>
+      set({
+        isManualSetupOverride: true,
+        createOrEditData: { state: AdminEditWorkflowState.CreatingStep },
+        completedStepNumber: null,
+      }),
     setToCreating: () =>
       set({
         createOrEditData: {
@@ -133,12 +141,35 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
         },
         completedStepNumber: null,
       }),
+    openStep: (stepNumber) => {
+      const { createOrEditData, requestSwitchTo, setToEditing } = get()
+      if (!createOrEditData) return setToEditing(stepNumber)
+      if (
+        createOrEditData.state === AdminEditWorkflowState.EditingStep &&
+        createOrEditData.stepNumber === stepNumber
+      ) {
+        return
+      }
+      requestSwitchTo(stepNumber)
+    },
     setToEditing: (stepNumber) =>
       set({
         createOrEditData: {
           state: AdminEditWorkflowState.EditingStep,
           stepNumber,
         },
+        completedStepNumber: null,
+      }),
+    openForFieldLogin: (stepNumber) =>
+      set({
+        createOrEditData:
+          stepNumber === undefined
+            ? { state: AdminEditWorkflowState.CreatingStep, openLogin: true }
+            : {
+                state: AdminEditWorkflowState.EditingStep,
+                stepNumber,
+                openLogin: true,
+              },
         completedStepNumber: null,
       }),
     setToEditingEmailCard: () =>
@@ -156,7 +187,8 @@ export const useAdminWorkflowStore = create<AdminWorkflowStore>()(
       }),
     setCompletedStep: (stepNumber) => set({ completedStepNumber: stepNumber }),
     dismissCompletedStep: () => set({ completedStepNumber: null }),
-    setGuidedSetup: (isGuidedSetup) => set({ isGuidedSetup }),
+    setGuidedSetup: (isGuidedSetup) =>
+      set({ isGuidedSetup, isManualSetupOverride: false }),
     showWelcomeCard: () => set({ isOnWelcomeCard: true }),
     startBuildingFromWelcome: () =>
       set({

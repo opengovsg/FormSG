@@ -15,6 +15,8 @@ import {
   getIsPaymentsForm,
   getNetAmount,
   getReminderButtonState,
+  getResponseCells,
+  isSameFieldColumnSources,
 } from '../utils'
 
 describe('getIsPaymentsForm', () => {
@@ -257,5 +259,53 @@ describe('getFieldColumnSources', () => {
     })
 
     expect(result).toEqual([])
+  })
+})
+
+describe('getResponseCells', () => {
+  const response = (overrides: Partial<FormField>) =>
+    ({
+      _id: 'a',
+      question: 'A',
+      fieldType: BasicField.ShortText,
+      answer: 'first',
+      ...overrides,
+    }) as FormField
+
+  it('keys cell text by field, keeping the first response for a field', () => {
+    const cells = getResponseCells([
+      response({}),
+      response({ answer: 'second' }),
+      response({
+        _id: 'b',
+        fieldType: BasicField.Checkbox,
+        answer: undefined,
+        answerArray: ['x', 'y'],
+      }),
+    ])
+
+    expect(cells.get('a')).toBe('first')
+    expect(cells.get('b')).toBe('x; y')
+  })
+
+  it('builds the cells once per responses array', () => {
+    const responses = [response({})]
+
+    expect(getResponseCells(responses)).toBe(getResponseCells(responses))
+    expect(getResponseCells([response({})])).not.toBe(
+      getResponseCells(responses),
+    )
+  })
+})
+
+describe('isSameFieldColumnSources', () => {
+  const source = { id: 'a', title: 'A', fieldType: BasicField.ShortText }
+
+  it('matches sources with the same ids, titles and types in order', () => {
+    expect(isSameFieldColumnSources([source], [{ ...source }])).toBe(true)
+    expect(
+      isSameFieldColumnSources([source], [{ ...source, title: 'Renamed' }]),
+    ).toBe(false)
+    expect(isSameFieldColumnSources([source], [source, source])).toBe(false)
   })
 })

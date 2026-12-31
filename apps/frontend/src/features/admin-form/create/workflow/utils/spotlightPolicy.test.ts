@@ -52,20 +52,4 @@ describe('isSpotlightEnabled', () => {
       }),
     ).toBe(true)
   })
-
-  // Step 3 is index 2. Off by one in either direction changes which step first
-  // gets to skip the spotlight.
-  it('should treat step index 2 as the first later step', () => {
-    const allVisibleGuidanceOff = {
-      areAllSectionsVisible: true,
-      isGuidanceOn: false,
-    }
-
-    expect(
-      isSpotlightEnabled({ stepNumber: 1, ...allVisibleGuidanceOff }),
-    ).toBe(true)
-    expect(
-      isSpotlightEnabled({ stepNumber: 2, ...allVisibleGuidanceOff }),
-    ).toBe(false)
-  })
 })

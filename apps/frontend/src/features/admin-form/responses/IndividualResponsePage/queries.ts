@@ -1,5 +1,5 @@
 import { useQuery } from 'react-query'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 
 import { FormResponseMode } from 'formsg-shared/types'
 
@@ -27,9 +27,11 @@ export const useIndividualSubmission = () => {
 export const useGetIndividualDecryptedSubmission = ({
   formId,
   submissionId,
+  enabled = true,
 }: {
   formId: string
   submissionId: string
+  enabled?: boolean
 }) => {
   const toast = useToast({
     status: 'danger',
@@ -47,7 +49,7 @@ export const useGetIndividualDecryptedSubmission = ({
             0
           : // Otherwise, response Will never update once fetched.
             Infinity,
-      enabled: !!secretKey,
+      enabled: !!secretKey && enabled,
       onError: (e) => {
         toast({
           description: String(e),

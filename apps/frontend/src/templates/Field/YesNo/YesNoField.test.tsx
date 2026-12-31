@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './YesNoField.stories'
 
 const { ValidationOptional, ValidationRequired } = composeStories(stories)
@@ -20,7 +18,7 @@ describe('ValidationRequired', () => {
 
     // Assert
     // Should show error message.
-    const error = screen.getByText(REQUIRED_ERROR)
+    const error = screen.getByText('This field is required')
     expect(error).not.toBeNull()
   })
 

@@ -9,7 +9,8 @@
       "cpu": "<FORMSG_APP_RESERVED_CPU>",
       "environment": [
         { "name": "DD_SERVICE", "value": "formsg" },
-        { "name": "DD_ENV", "value": "<DD_ENV>" }
+        { "name": "DD_ENV", "value": "<DD_ENV>" },
+        { "name": "DD_TAGS", "value": "product:formsg" }
       ],
       "secrets": [
         {
@@ -100,6 +101,14 @@
         {
           "name": "GOGOV_API_KEY",
           "valueFrom": "/<ENVIRONMENT_SITE_NAME>/GOGOV_API_KEY"
+        },
+        {
+          "name": "ONEMAP_EMAIL",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONEMAP_EMAIL"
+        },
+        {
+          "name": "ONEMAP_PASSWORD",
+          "valueFrom": "/<ENVIRONMENT_SITE_NAME>/ONEMAP_PASSWORD"
         },
         {
           "name": "CRON_PAYMENT_API_SECRET",
@@ -493,7 +502,9 @@
         { "name": "DD_SERVICE", "value": "formsg" },
         { "name": "DD_ENV", "value": "<DD_ENV>" },
         { "name": "DD_LOGS_INJECTION", "value": "true" },
-        { "name": "DD_RUNTIME_METRICS_ENABLED", "value": "true" }
+        { "name": "DD_RUNTIME_METRICS_ENABLED", "value": "true" },
+        { "name": "DD_EXTRA_TAGS", "value": "product:formsg" },
+        { "name": "DD_DOGSTATSD_TAGS", "value": "product:formsg" }
       ],
       "mountPoints": [],
       "volumesFrom": [],

@@ -57,6 +57,31 @@ describe('admin-forms.analytics-events.routes', () => {
     const post = (formId: string, body: object) =>
       request.post(`/admin/forms/${formId}/analytics-events`).send(body)
 
+    it('stores the paired display with its authenticated admin and form', async () => {
+      const content = {
+        displayId: '524ab19d-6171-419b-870d-e18fc5723cd2',
+        triggerSource: 'publish',
+      }
+      const response = await post(form._id, {
+        type: AnalyticsEventType.PairedFeedbackDisplayed,
+        content,
+      })
+      expect(response.status).toBe(204)
+      expect(await AnalyticsEventModel.findOne().lean()).toMatchObject({
+        admin: defaultUser._id,
+        form: form._id,
+        content,
+      })
+    })
+
+    it('rejects an invalid paired display ID', async () => {
+      const response = await post(form._id, {
+        type: AnalyticsEventType.PairedFeedbackDisplayed,
+        content: { triggerSource: 'publish', displayId: 'invalid' },
+      })
+      expect(response.status).toBe(400)
+    })
+
     it('should return 204 and store a download event with its content', async () => {
       const content = {
         dashboardVersion: 'v2',
@@ -65,6 +90,9 @@ describe('admin-forms.analytics-events.routes', () => {
         savedViewId: new Types.ObjectId().toHexString(),
         isSavedViewModified: true,
         responsesCount: 42,
+        dateRange: { startDate: '2026-01-01', endDate: '2026-01-31' },
+        columnFilters: [{ columnId: 'a', type: 'values' }],
+        downloadVersion: 'v1',
       }
 
       const response = await post(form._id, {
@@ -81,6 +109,34 @@ describe('admin-forms.analytics-events.routes', () => {
           admin: defaultUser._id,
           content,
           created: expect.any(Date),
+        }),
+      ])
+    })
+
+    it('should return 204 and store a download finished event', async () => {
+      const content = {
+        downloadVersion: 'v2',
+        formats: ['attachments'],
+        outcome: 'partial',
+        durationMs: 1200,
+        expectedCount: 3,
+        successCount: 2,
+        errorCount: 1,
+        failedDownloadCount: 1,
+        zipBytes: 4096,
+      }
+
+      const response = await post(form._id, {
+        type: AnalyticsEventType.ResultsDownloadFinished,
+        content,
+      })
+
+      expect(response.status).toEqual(204)
+      const events = await AnalyticsEventModel.find().lean()
+      expect(events).toEqual([
+        expect.objectContaining({
+          type: AnalyticsEventType.ResultsDownloadFinished,
+          content,
         }),
       ])
     })
@@ -166,6 +222,24 @@ describe('admin-forms.analytics-events.routes', () => {
         { direction: 'dsc', columnId: 'submissionTime' },
       ],
       [AnalyticsEventType.ResultsColumnToggled, { visible: true }],
+      [
+        AnalyticsEventType.ResultsDownload,
+        {
+          dashboardVersion: 'v2',
+          formats: ['csv'],
+          scope: 'bulk',
+          columnFilters: [{ columnId: 'a', type: 'text', text: 'S1234567D' }],
+        },
+      ],
+      [
+        AnalyticsEventType.ResultsDownload,
+        {
+          dashboardVersion: 'v2',
+          formats: ['csv'],
+          scope: 'bulk',
+          dateRange: { startDate: '01/01/2026', endDate: '2026-01-31' },
+        },
+      ],
     ])('should return 400 for a %s event with %j', async (type, content) => {
       const response = await post(form._id, { type, content })
 

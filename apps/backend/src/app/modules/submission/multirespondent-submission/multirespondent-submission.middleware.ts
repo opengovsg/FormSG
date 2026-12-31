@@ -1,13 +1,19 @@
-import type { FieldResponsesV4 } from '@opengovsg/formsg-sdk'
+import {
+  ADDRESS_SUBFIELD_KEYS,
+  type FieldResponsesV4,
+  type FieldResponseV4,
+} from '@opengovsg/formsg-sdk'
 import {
   adaptV3ToV4,
   adaptV4ToV3,
   isFieldResponsesV4,
 } from '@opengovsg/formsg-sdk/adapters'
 import { celebrate, Joi, Segments } from 'celebrate'
-import crypto from 'crypto'
 import { NextFunction } from 'express'
-import { featureFlags } from 'formsg-shared/constants'
+import {
+  featureFlags,
+  MAX_WORKFLOW_REMARKS_LENGTH,
+} from 'formsg-shared/constants'
 import {
   BasicField,
   FieldResponsesV3,
@@ -18,6 +24,7 @@ import {
   isPaymentsProducts,
   SubmissionType,
 } from 'formsg-shared/types'
+import { createZipBudget } from 'formsg-shared/utils/file-validation'
 import { isLoginIdentityField } from 'formsg-shared/utils/login-identity'
 import {
   formUsesAuthType,
@@ -36,17 +43,16 @@ import {
 
 import {
   ParsedClearAttachmentFieldResponseV4,
-  ParsedClearFormFieldResponsesV4,
   ParsedClearFormFieldResponseV4,
 } from '../../../../types/api'
 import {
   MultirespondentFormLoadedDto,
   SnapshottedFormDef,
 } from '../../../../types/api/multirespondent_submission'
-import { isDev } from '../../../config/config'
 import { paymentConfig } from '../../../config/features/payment.config'
 import formsgSdk from '../../../config/formsg-sdk'
 import { createLoggerWithLabel } from '../../../config/logger'
+import { ErrorPrefix, i18nKey } from '../../../utils/i18n/prefix'
 import {
   getLogicUnitPreventingSubmitV3,
   getVisibleFieldIdsV3,
@@ -66,6 +72,19 @@ import { getOidcService } from '../../spcp/spcp.oidc.service'
 import { createNdiResponsesV4FromRecord } from '../../spcp/spcp.util'
 import * as VerifiedContentService from '../../verified-content/verified-content.service'
 import { VerifiedContentV3 } from '../../verified-content/verified-content.types'
+import { attachmentHash } from '../attachment-content'
+import {
+  addAttachmentFiles,
+  attachmentShapeV4,
+  getAttachmentFieldIds,
+  getMultiAttachmentFieldIds,
+  getMultiAttachmentQuestionNumbers,
+  nameMultiAttachmentAnswersV4,
+  scanAttachmentResponse,
+  scanAttachments,
+  toEmailAttachments,
+  toStoredAttachmentAnswer,
+} from '../attachments'
 import { FormsgReqBodyExistsError } from '../encrypt-submission/encrypt-submission.errors'
 import { CreateFormsgAndRetrieveFormMiddlewareHandlerType } from '../encrypt-submission/encrypt-submission.types'
 import {
@@ -73,24 +92,30 @@ import {
   getLoginIdentityValuesFromCookies,
 } from '../login-identity-answers'
 import {
+  AttachmentTooLargeError,
   InvalidSubmissionTypeError,
   MissingSubmitterIdError,
+  MrfStepLoginSuspendedError,
   MrfWorkflowOverflowError,
   MrfWorkflowStoppedError,
   ProcessingError,
   StepTokenVerificationError,
   SubmissionEncryptionVerificationError,
   SubmissionNotFoundError,
+  ValidateFieldErrorV4,
 } from '../submission.errors'
 import * as SubmissionService from '../submission.service'
 import {
+  areAttachmentsMoreThanLimit,
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getEncryptedAttachmentsMapFromAttachmentsMap,
   isAttachmentResponseV4,
   mapRouteError,
   sendRouteError,
 } from '../submission.utils'
 
+import { checkFixKeepsWorkflowPath, isFixingStep } from './fix-step'
 import {
   checkFormIsMultirespondent,
   getMultirespondentSubmission,
@@ -111,9 +136,11 @@ import {
   validateMrfFieldResponses,
 } from './multirespondent-submission.utils'
 import { resolveMrfMyInfoReadOnlyFields } from './myinfo-read-only-fields'
+import { createRetainedAttachmentReader } from './retained-attachments'
 import {
   clearMrfStepAuthCookie,
   getLoginIdentityValue,
+  isMrfStepLoginSuspended,
   ResolvedMrfStepAuth,
   resolveMrfStepAuth,
   verifyMrfStepAuthCookie,
@@ -122,12 +149,51 @@ import * as stepToken from './step-token'
 
 const logger = createLoggerWithLabel(module)
 
+const answerEntriesSchema = Joi.object().pattern(
+  Joi.string(),
+  Joi.object({ value: Joi.object().required() }).unknown(),
+)
+
+const addressAnswerSchema = Joi.object(
+  Object.fromEntries(
+    ADDRESS_SUBFIELD_KEYS.map((key) => [key, Joi.object().required()]),
+  ),
+).unknown()
+
+const stringAnswerSchema = Joi.object({
+  value: Joi.string().allow('').required(),
+  signature: Joi.string().allow('', null),
+}).unknown()
+
+/**
+ * Checks only the shape that adaptV4ToV3, form logic and field validation read
+ * without checking. Whether a value is valid is left to field validation, which
+ * knows the form field.
+ */
+const answerSchema = Joi.when('fieldType', {
+  switch: [
+    // addAttachmentToResponses has already checked attachment answers.
+    { is: BasicField.Attachment, then: Joi.required() },
+    {
+      is: Joi.valid(BasicField.Table, BasicField.Children).required(),
+      then: answerEntriesSchema.required(),
+    },
+    { is: BasicField.Address, then: addressAnswerSchema.required() },
+    // Field validation checks that these values are arrays.
+    {
+      is: Joi.valid(BasicField.Checkbox, BasicField.Signature).required(),
+      then: Joi.object().required(),
+    },
+  ],
+  otherwise: stringAnswerSchema.required(),
+})
+
 const multirespondentSubmissionBodySchema = Joi.object({
   responses: Joi.object().pattern(
     /^[a-fA-F0-9]{24}$/,
     Joi.object({
       fieldType: Joi.string().valid(...Object.values(BasicField)),
-      answer: Joi.required(),
+      answer: answerSchema,
       question: Joi.any().strip(),
       // Provenance is server-owned: strip every client-supplied key. In
       // particular myinfoVerified is stamped after the MyInfo hash check and
@@ -183,7 +249,13 @@ export const validateUpdateMultirespondentSubmissionParams = celebrate({
 })
 
 export const validateMultirespondentRemindBody = celebrate({
-  [Segments.BODY]: multirespondentSubmissionKeySchema,
+  [Segments.BODY]: multirespondentSubmissionKeySchema.keys({
+    remarks: Joi.string()
+      .trim()
+      .allow('')
+      .max(MAX_WORKFLOW_REMARKS_LENGTH)
+      .optional(),
+  }),
 })
 
 const retrieveMultirespondentSubmissionIfExists = (
@@ -212,6 +284,8 @@ const getSnapshottedFormDef = (
   emails: currentFormDef.emails,
   stepOneEmailNotificationFieldId:
     currentFormDef.stepOneEmailNotificationFieldId,
+  stepOneEmailNotificationFieldIds:
+    currentFormDef.stepOneEmailNotificationFieldIds,
   stepsToNotify: currentFormDef.stepsToNotify,
   hasStatusTracker: currentFormDef.hasStatusTracker,
 })
@@ -309,6 +383,10 @@ export const createFormsgAndRetrieveForm = (
                 logger.warn({ message, meta: logMeta })
                 return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                   message,
+                  messageKey: i18nKey(
+                    ErrorPrefix.Submission,
+                    'missingPublicKey',
+                  ),
                 })
               }
 
@@ -321,12 +399,39 @@ export const createFormsgAndRetrieveForm = (
                 ...existingAttributes,
                 formId,
                 adminEmail: formsg.formDef.admin.email,
+                adminAgency: formsg.formDef.admin.agency?.shortName,
               })
 
               return next()
             })
         })
     })
+}
+
+/**
+ * Blocks submissions on a workflow with a later-step login while the kill
+ * switch is on. A new submission checks the live form and an update checks its
+ * saved workflow, so in-flight submissions are blocked too.
+ */
+export const ensureMrfStepLoginNotSuspended = (
+  req: ProcessedMultirespondentSubmissionHandlerRequest,
+  res: Parameters<ProcessedMultirespondentSubmissionHandlerType>[1],
+  next: NextFunction,
+) => {
+  const { formDef, mrfSubmission } = req.formsg
+  const workflow = mrfSubmission?.workflow ?? formDef.workflow
+  if (!hasLaterStepLogin(workflow) || !isMrfStepLoginSuspended(req.growthbook))
+    return next()
+  logger.warn({
+    message: 'Blocked MRF submission: mrf-step-login-kill-switch is on',
+    meta: {
+      action: 'ensureMrfStepLoginNotSuspended',
+      formId: String(formDef._id),
+      submissionId: mrfSubmission ? String(mrfSubmission._id) : undefined,
+      ...createReqMeta(req),
+    },
+  })
+  return sendRouteError(res, mapRouteError(new MrfStepLoginSuspendedError()))
 }
 
 /**
@@ -445,73 +550,8 @@ export const fillLoginIdentityResponses = (
 type IdTaggedParsedClearAttachmentResponseV4 =
   ParsedClearAttachmentFieldResponseV4 & { id: string }
 
-/**
- * Asynchronous virus scanning for storage submissions v2.1+. This is used for non-dev environments.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const asyncVirusScanning = (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): ResultAsync<
-  IdTaggedParsedClearAttachmentResponseV4,
-  SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
->[] => {
-  return responses.map((response) => {
-    // we'll invoke both lambdas and one of them will be in-shadow in order
-    // for us to compare the reliability of the services
-
-    // use guardduty scan results
-    const { id, ...attachmentResponse } = response
-    return SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-      attachmentResponse,
-      formId,
-    ).map(
-      (scannedResponse) =>
-        ({
-          ...scannedResponse,
-          id,
-        }) as IdTaggedParsedClearAttachmentResponseV4,
-    )
-  })
-}
-
-/**
- * Synchronous virus scanning for storage submissions v2.1+. This is used for dev environment.
- * @param responses all responses in the storage submissions v2.1+ request.
- * @returns all responses with clean attachments and their filename populated for any attachment fields.
- */
-const devModeSyncVirusScanning = async (
-  responses: IdTaggedParsedClearAttachmentResponseV4[],
-  formId: string,
-): Promise<
-  Result<
-    IdTaggedParsedClearAttachmentResponseV4,
-    SubmissionService.TriggerGuardDutyScanThenDownloadCleanFileChainError
-  >[]
-> => {
-  const results = []
-  for (const response of responses) {
-    // await to pause for...of loop until the virus scanning and downloading of clean file is completed.
-    const { id, ...attachmentResponse } = response
-    const scannedResult =
-      await SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
-        attachmentResponse,
-        formId,
-      )
-    if (scannedResult.isErr()) {
-      results.push(err(scannedResult.error))
-      break
-    }
-    results.push(
-      ok({
-        ...scannedResult.value,
-        id,
-      } as IdTaggedParsedClearAttachmentResponseV4),
-    )
-  }
-  return results
-}
+const isStepTokenValid = (hash?: string, token?: string) =>
+  !hash || (!!token && stepToken.verify(token, hash))
 
 /**
  * Scan attachments on quarantine bucket and retrieve attachments from the clean bucket.
@@ -548,26 +588,55 @@ export const scanAndRetrieveAttachments = async (
           value !== null,
       )
 
-  // Step 2: For each attachment, trigger lambda to scan and if it succeeds, retrieve attachment from clean bucket. Do this asynchronously.
-  const scanAndRetrieveFilesResult =
-    // On the local development environment, there is only 1 lambda and the virus scanning service WILL CRASH if multiple lambda invocations are
-    // attempted at the same time. Reference: https://www.notion.so/opengov/Encryption-Boundary-Shift-the-journey-so-far-dfc6e15fc65f45eba3dd6a9af48eebea?pvs=4#d0944ba61aad45ce988ed0474f131e59
-    // As such, in dev mode, we want to run the virus scanning synchronously. In non-dev mode, as we'll be using the lambdas on AWS, we should
-    // run the virus scanning asynchronously for better performance (lower latency).
-    // Note on .combine: if any scans or downloads error out, it will short circuit and return the first error.
-    isDev
-      ? Result.combine(
-          await devModeSyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? req.formsg.formDef
+  const attachmentFieldIds = getAttachmentFieldIds(respondentFormDef)
+  const unknownAttachment = attachmentResponsesToRetrieve.find(
+    ({ id }) => !attachmentFieldIds.has(id),
+  )
+  if (unknownAttachment) {
+    const error = new ProcessingError(
+      'Attachment response does not match an attachment field',
+    )
+    logger.error({
+      message: 'Rejected attachment responses before scanning',
+      meta: { ...logMeta, fieldId: unknownAttachment.id },
+      error,
+    })
+    return sendRouteError(res, mapRouteError(error))
+  }
+  const multi = getMultiAttachmentFieldIds(respondentFormDef)
+  const formId = String(req.formsg.formDef._id)
+  const previous = req.formsg.mrfSubmission
+  const { submissionSecretKey, stepToken: token } = req.body
+  if (multi.size && !isStepTokenValid(previous?.stepTokenHash, token))
+    return sendRouteError(res, mapRouteError(new StepTokenVerificationError()))
+  const readRetained =
+    previous && submissionSecretKey
+      ? createRetainedAttachmentReader({
+          previous,
+          formId,
+          secretKey: submissionSecretKey,
+        })
+      : undefined
+  const zipBudget = createZipBudget()
+  const scanAndRetrieveFilesResult = await scanAttachments(
+    attachmentResponsesToRetrieve,
+    ({ id, ...response }) =>
+      scanAttachmentResponse({
+        id,
+        response,
+        isMulti: multi.has(id),
+        shape: attachmentShapeV4,
+        scan: (file) =>
+          SubmissionService.triggerGuardDutyScanThenDownloadCleanFileChainV4(
+            file,
+            formId,
           ),
-        )
-      : await ResultAsync.combine(
-          asyncVirusScanning(
-            attachmentResponsesToRetrieve,
-            req.formsg.formDef._id.toString(),
-          ),
-        )
+        retained:
+          readRetained && ((fileId, name) => readRetained(id, fileId, name)),
+        zipBudget,
+      }).map((scanned) => ({ ...scanned, id })),
+  )
 
   if (scanAndRetrieveFilesResult.isErr()) {
     logger.error({
@@ -584,20 +653,37 @@ export const scanAndRetrieveAttachments = async (
     meta: logMeta,
   })
 
+  const attachments = scanAndRetrieveFilesResult.value.flatMap(
+    ({ id, answer }) =>
+      toEmailAttachments({
+        fieldId: id,
+        filename: answer.filename,
+        content: answer.content,
+      }),
+  )
+  if (
+    areAttachmentsMoreThanLimit(attachments, FormResponseMode.Multirespondent)
+  )
+    return sendRouteError(res, mapRouteError(new AttachmentTooLargeError()))
+
+  const namedResult = nameMultiAttachmentAnswersV4(
+    respondentFormDef,
+    scanAndRetrieveFilesResult.value,
+  )
+  if (namedResult.isErr()) {
+    return sendRouteError(res, mapRouteError(namedResult.error))
+  }
+
   // Step 3: Update responses with new values.
-  for (const idTaggedAttachmentResponse of scanAndRetrieveFilesResult.value) {
-    const { id, ...attachmentResponseRaw } = idTaggedAttachmentResponse
-    const attachmentResponse =
-      attachmentResponseRaw as ParsedClearAttachmentFieldResponseV4
-    // TODO: FRM-1839 Skip scanning if attachment has already been scanned
-    attachmentResponse.answer.hasBeenScanned = true
-    // Store the md5 hash in the DB as well for comparison later on.
-    attachmentResponse.answer.md5Hash = crypto
-      .createHash('md5')
-      .update(Buffer.from(attachmentResponse.answer.content))
-      .digest('hex')
-    req.body.responses[id] =
-      attachmentResponse as unknown as FieldResponsesV4[string]
+  for (const idTaggedAttachmentResponse of namedResult.value) {
+    const { id, ...attachmentResponse } = idTaggedAttachmentResponse
+    const { answer } = attachmentResponse
+    // A multi-file answer keeps these on each file instead.
+    if ('hasBeenScanned' in answer && Buffer.isBuffer(answer.content)) {
+      answer.hasBeenScanned = true
+      answer.md5Hash = attachmentHash(answer.content)
+    }
+    req.body.responses[id] = attachmentResponse
   }
 
   return next()
@@ -650,15 +736,8 @@ export const validateMultirespondentSubmission = async (
     ok(mrfSubmission)
       // Step 0a: Verify write permissions by verifying step bearer token if exists
       .andThen((mrfSubmission) => {
-        if (mrfSubmission?.stepTokenHash) {
-          const presentedToken = req.body.stepToken
-          if (
-            !presentedToken ||
-            !stepToken.verify(presentedToken, mrfSubmission.stepTokenHash)
-          ) {
-            return err(new StepTokenVerificationError())
-          }
-        }
+        if (!isStepTokenValid(mrfSubmission?.stepTokenHash, req.body.stepToken))
+          return err(new StepTokenVerificationError())
         return ok(mrfSubmission)
       })
       .andThen((mrfSubmission) =>
@@ -794,20 +873,15 @@ export const validateMultirespondentSubmission = async (
                  * meta — question text and myInfo on the adapted response are
                  * unused; downstream consumers source both from the form field.
                  */
-                const previousResponses = (() => {
-                  const responses = previousSubmissionDecryptedContent.responses
-                  if (
-                    !isFieldResponsesV4(responses as Record<string, unknown>)
-                  ) {
-                    // Response is in V3 format, adapt to V4
-                    return adaptV3ToV4(responses, {
+                const { responses } = previousSubmissionDecryptedContent
+                const previousResponses: FieldResponsesV4 = isFieldResponsesV4(
+                  responses,
+                )
+                  ? responses
+                  : adaptV3ToV4(responses, {
                       formFields: {},
                       provenance: {},
-                    }) as ParsedClearFormFieldResponsesV4
-                  }
-                  // Response is in V4 format, return as is
-                  return responses as unknown as ParsedClearFormFieldResponsesV4
-                })()
+                    })
 
                 const previousNonEditableFieldIdsWithResponses = Object.keys(
                   previousResponses,
@@ -839,21 +913,24 @@ export const validateMultirespondentSubmission = async (
                     Result.combine(
                       nonEditableFieldIdsWithResponses.map((fieldId) => {
                         const incomingResField = req.body.responses[fieldId]
-                        const prevResField = previousResponses[fieldId]
+                        const prevResField: FieldResponseV4 | undefined =
+                          previousResponses[fieldId]
 
-                        const resp = isFieldResponseV4Equal(
-                          incomingResField as FieldResponsesV4[string],
-                          prevResField as FieldResponsesV4[string],
-                        )
-
-                        if (!resp) {
+                        if (
+                          !prevResField ||
+                          !isFieldResponseV4Equal(
+                            incomingResField,
+                            prevResField,
+                          )
+                        ) {
                           logger.info({
                             message:
                               'Submitted response on a non-editable field which did not match previous response',
                             meta: {
                               ...logMeta,
+                              fieldId,
                               incomingResFieldType: incomingResField.fieldType,
-                              prevResFieldType: prevResField.fieldType,
+                              prevResFieldType: prevResField?.fieldType,
                             },
                           })
 
@@ -879,11 +956,14 @@ export const validateMultirespondentSubmission = async (
                         /**
                          * Files are verified to have the same md5 hash, so we can safely assume that the files are the same.
                          * We should also ignore attachment names from submissions as handleDuplicatesInAttachments may rename files
+                         * A multi-file answer has no `value`, and its names were matched above
                          */
                         if (
                           incomingResField.fieldType ===
                             BasicField.Attachment &&
-                          prevResField.fieldType === BasicField.Attachment
+                          prevResField.fieldType === BasicField.Attachment &&
+                          typeof (prevResField.answer as { value?: unknown })
+                            .value === 'string'
                         ) {
                           ;(
                             incomingResField.answer as { value: string }
@@ -899,6 +979,18 @@ export const validateMultirespondentSubmission = async (
                     }),
                   )
               })
+              .andThen((previousResponses) =>
+                mrfSubmission &&
+                previousResponses &&
+                isFixingStep(mrfSubmission)
+                  ? checkFixKeepsWorkflowPath({
+                      form: { ...formPropertiesForLogicComputation, workflow },
+                      workflowStep,
+                      previousResponses,
+                      responses: req.body.responses as FieldResponsesV4,
+                    }).map(() => previousResponses)
+                  : ok(previousResponses),
+              )
               .andThen((previousResponses) => {
                 return validateMrfFieldResponses({
                   formId,
@@ -931,7 +1023,10 @@ export const validateMultirespondentSubmission = async (
       .mapErr((error) => {
         logger.error({
           message: 'Validation failed on incoming multirespondent submission',
-          meta: logMeta,
+          meta: {
+            ...logMeta,
+            ...(error instanceof ValidateFieldErrorV4 && error.fieldMeta),
+          },
           error,
         })
 
@@ -973,6 +1068,7 @@ export const validatePaymentSubmission = async (
       return res.status(StatusCodes.BAD_REQUEST).json({
         message:
           'The payment settings in this form have been updated. Please refresh and try again.',
+        messageKey: i18nKey(ErrorPrefix.Submission, 'payment.settingsUpdated'),
       })
     }
     return PaymentsService.validatePaymentProducts(
@@ -986,10 +1082,7 @@ export const validatePaymentSubmission = async (
           meta: logMeta,
           error,
         })
-        const { statusCode, errorMessage } = mapRouteError(error)
-        return res.status(statusCode).json({
-          message: errorMessage,
-        })
+        return sendRouteError(res, mapRouteError(error))
       })
   }
   return next()
@@ -1302,6 +1395,11 @@ export const encryptSubmission = async (
   > = {}
 
   const unencryptedAttachments: IAttachmentInfo[] = []
+  const respondentFormDef = req.formsg.snapshottedFormDef ?? formDef
+  const questionNumbers = getMultiAttachmentQuestionNumbers(
+    respondentFormDef,
+    respondentFormDef.form_fields,
+  )
 
   // Populate attachment map
   for (const id of Object.keys(responses)) {
@@ -1310,26 +1408,23 @@ export const encryptSubmission = async (
       strippedAttachmentResponses[id] = response
       continue
     }
-    attachmentsMap[id] = response.answer.content
-    const attachmentRes = response as ParsedClearAttachmentFieldResponseV4
+    addAttachmentFiles(attachmentsMap, id, response.answer.content)
+    const { answer } = response
     const strippedAttachment = {
-      ...attachmentRes,
-      answer: {
-        value: attachmentRes.answer.value,
-        hasBeenScanned: attachmentRes.answer.hasBeenScanned,
-        md5Hash: attachmentRes.answer.md5Hash,
-        filename: undefined,
-        content: undefined,
-      },
-    } as unknown as StrippedAttachmentResponseV4
+      ...response,
+      answer: toStoredAttachmentAnswer(answer),
+    } satisfies StrippedAttachmentResponseV4
     strippedAttachmentResponses[id] = strippedAttachment
 
     // collect unencrypted attachments to include in email notifications
-    unencryptedAttachments.push({
-      filename: response.answer.filename,
-      content: response.answer.content,
-      fieldId: id,
-    })
+    unencryptedAttachments.push(
+      ...toEmailAttachments({
+        filename: response.answer.filename,
+        content: response.answer.content,
+        fieldId: id,
+        questionNumber: questionNumbers.get(id),
+      }),
+    )
   }
 
   if (req.formsg) {
@@ -1341,7 +1436,7 @@ export const encryptSubmission = async (
 
   const responsesToEncrypt = useV4Encryption
     ? strippedAttachmentResponses
-    : adaptV4ToV3(strippedAttachmentResponses as unknown as FieldResponsesV4)
+    : adaptV4ToV3(strippedAttachmentResponses)
 
   const {
     encryptedContent,
@@ -1371,6 +1466,7 @@ export const encryptSubmission = async (
     })
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: 'An error occurred while processing your submission',
+      messageKey: i18nKey(ErrorPrefix.Submission, 'processingFailed'),
     })
   }
 
@@ -1508,8 +1604,10 @@ export const handleNdiResponses = async (
         return sendRouteError(res, {
           statusCode: StatusCodes.BAD_REQUEST,
           errorMessage: 'Invalid data was found. Please submit again.',
-          errorMessageKey:
-            'features.publicForm.backendErrors.submission.validation.invalidData',
+          errorMessageKey: i18nKey(
+            ErrorPrefix.Submission,
+            'validation.invalidData',
+          ),
         })
       }
 
@@ -1520,6 +1618,8 @@ export const handleNdiResponses = async (
       }
       const hashedSubmitterId = generateHashedSubmitterId(submitterId, formId)
       req.formsg.encryptedPayload.hashedSubmitterId = hashedSubmitterId
+      req.formsg.encryptedPayload.legacyHashedSubmitterId =
+        generateLegacyHashedSubmitterId(submitterId)
       req.formsg.encryptedPayload.submitterId = submitterId
       verifiedContent = verifiedContentResult.value
     }
@@ -1557,8 +1657,10 @@ export const handleNdiResponses = async (
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey:
-          'features.publicForm.backendErrors.submission.validation.invalidData',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       })
     }
   }
@@ -1587,8 +1689,10 @@ export const handleNdiResponses = async (
       return sendRouteError(res, {
         statusCode: StatusCodes.BAD_REQUEST,
         errorMessage: 'Invalid data was found. Please submit again.',
-        errorMessageKey:
-          'features.publicForm.backendErrors.submission.validation.invalidData',
+        errorMessageKey: i18nKey(
+          ErrorPrefix.Submission,
+          'validation.invalidData',
+        ),
       })
     } else {
       req.formsg.encryptedPayload.verifiedContent =

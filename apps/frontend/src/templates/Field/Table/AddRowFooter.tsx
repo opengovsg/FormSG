@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { BiPlus } from 'react-icons/bi'
 import { Box, Stack, Text, VisuallyHidden } from '@chakra-ui/react'
 
+import { FormColorTheme } from 'formsg-shared/types'
+
 import Button from '~components/Button'
 
 interface AddRowFooterProps {
@@ -10,6 +12,7 @@ interface AddRowFooterProps {
   handleAddRow: () => void
   currentRows: number
   maxRows: number | ''
+  colorTheme: FormColorTheme
 }
 
 export const AddRowFooter = ({
@@ -17,6 +20,7 @@ export const AddRowFooter = ({
   currentRows,
   maxRows,
   handleAddRow: handleAddRowProp,
+  colorTheme,
 }: AddRowFooterProps): JSX.Element => {
   const { t } = useTranslation()
 
@@ -49,6 +53,7 @@ export const AddRowFooter = ({
         leftIcon={<BiPlus fontSize="1.5rem" />}
         type="button"
         onClick={handleAddRow}
+        colorScheme={`theme-${colorTheme}`}
       >
         {t('features.publicForm.components.table.addAnotherRow')}
         <VisuallyHidden>

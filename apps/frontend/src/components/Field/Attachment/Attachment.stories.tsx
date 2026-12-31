@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { FormControl } from '@chakra-ui/react'
 import { Meta, StoryFn } from '@storybook/react-vite'
+
+import { MAX_ATTACHMENTS_PER_FIELD } from 'formsg-shared/constants'
+import { MB } from 'formsg-shared/constants/file'
 
 import Button from '~components/Button'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import FormLabel from '~components/FormControl/FormLabel'
 
 import { Attachment, AttachmentProps } from './Attachment'
+import { MultiAttachment } from './MultiAttachment'
 
 export default {
   title: 'Components/Field/Attachment',
@@ -52,6 +57,28 @@ WithUploadedFile.args = {
     { value: 1100 * 1000 },
   ),
   onChange: () => console.log('delete button pressed'),
+}
+
+export const MultipleFiles = () => {
+  const [files, setFiles] = useState<File[]>([])
+  const [error, setError] = useState('')
+  return (
+    <FormControl isInvalid={!!error}>
+      <FormLabel>Supporting documents</FormLabel>
+      <MultiAttachment
+        name="documents"
+        value={files}
+        maxTotalSize={MB}
+        maxFiles={MAX_ATTACHMENTS_PER_FIELD}
+        onError={setError}
+        onChange={(next) => {
+          setError('')
+          setFiles(next)
+        }}
+      />
+      <FormErrorMessage>{error}</FormErrorMessage>
+    </FormControl>
+  )
 }
 
 export const Playground: StoryFn<AttachmentProps> = ({

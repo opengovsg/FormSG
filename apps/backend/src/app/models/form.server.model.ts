@@ -37,6 +37,7 @@ import {
   LogicDto,
   LogicType,
   MultirespondentFormSettings,
+  PaymentCardBrands,
   PaymentChannel,
   PaymentType,
   PublicMultirespondentFormDto,
@@ -45,6 +46,7 @@ import {
   StorageFormSettings,
   WorkflowType,
 } from 'formsg-shared/types'
+import { getPublicKeyFingerprint } from 'formsg-shared/utils/crypto'
 import { reorder } from 'formsg-shared/utils/immutable-array-fns'
 import { getApplicableIfStates } from 'formsg-shared/utils/logic'
 import {
@@ -136,6 +138,7 @@ import WorkflowStepSchema, {
   ESRVC_ID_SCHEMA,
   WorkflowStepConditionalSchema,
   WorkflowStepDynamicSchema,
+  WorkflowStepHybridSchema,
   WorkflowStepStaticSchema,
 } from './form_workflow_step.server.schema'
 import {
@@ -154,6 +157,7 @@ const FORM_SCHEMA_COMMON_DUPLICATE_PARAMS = [
   'endPage',
   'authType',
   'isSaveDraftEnabled',
+  'isEmailJsonDisabled',
   'isSubmitterIdCollectionEnabled',
   'isSingleSubmission',
   'inactiveMessage',
@@ -255,6 +259,19 @@ export const formPaymentsChannelSchema = {
     type: [String],
     default: [],
   },
+  mcc_by_card_brand: Object.fromEntries(
+    PaymentCardBrands.map((brand) => [
+      brand,
+      {
+        type: String,
+        validate: [
+          (value: string | null | undefined) =>
+            value == null || /^\d{4}$/.test(value),
+          `mcc_by_card_brand.${brand} must be a four-digit merchant category code.`,
+        ],
+      },
+    ]),
+  ),
 }
 
 export const formBusinessSchema = {
@@ -530,6 +547,11 @@ const MultirespondentFormSchema = new Schema<IMultirespondentFormSchema>({
     type: String,
     default: '',
   },
+  // Read with getCompletionEmailFieldIds. No default, so old forms stay unset.
+  stepOneEmailNotificationFieldIds: {
+    type: [String],
+    default: undefined,
+  },
   hasStatusTracker: {
     type: Boolean,
     default: false,
@@ -619,6 +641,10 @@ MultirespondentFormWorkflowPath.discriminator(
 MultirespondentFormWorkflowPath.discriminator(
   WorkflowType.Conditional,
   WorkflowStepConditionalSchema,
+)
+MultirespondentFormWorkflowPath.discriminator(
+  WorkflowType.Hybrid,
+  WorkflowStepHybridSchema,
 )
 
 // Payments on multirespondent forms are only supported when the form behaves
@@ -900,6 +926,11 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       hasIssueNotification: {
         type: Boolean,
         default: true,
+      },
+
+      // No default: Mongoose writes defaults on save(), so old forms would gain a false no admin chose
+      isEmailJsonDisabled: {
+        type: Boolean,
       },
 
       savedViews: {
@@ -1238,6 +1269,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       const encryptedFormPublicView = {
         ...encryptFormPublicViewFields,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')
@@ -1266,6 +1298,7 @@ const compileFormModel = (db: Mongoose): IFormModel => {
         ...mrfPublicViewFields,
         workflow: strippedWorkflow,
         form_fields: strippedFormFields,
+        publicKeyFingerprint: getPublicKeyFingerprint(this.publicKey),
       } as PublicForm
 
       const isAdminPopulated = this.populated('admin')
@@ -1731,8 +1764,8 @@ const compileFormModel = (db: Mongoose): IFormModel => {
       form_fields: this.form_fields,
       workflow: this.get('workflow'),
     }
-    // Step login rules apply only to forms with a later-step login, which
-    // only an admin with mrf-singpass-all-steps on can add.
+    // Step login rules apply only to forms with a later-step login. Only an
+    // admin with mrf-singpass-all-steps on can add a form's first one.
     const loginIdentityErrors = !hasLaterStepLogin(loginConfig.workflow)
       ? getLoginIdentityConfigErrors(loginConfig)
       : this.status === FormStatus.Public

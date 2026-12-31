@@ -1,11 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Flex, Stack, Text } from '@chakra-ui/react'
 
 import {
-  AdminCsatScore,
-  AdminFeedbackDto,
+  AdminFeedbackQuestionType,
+  AdminFeedbackRatingValue,
   AdminFeedbackTriggerSource,
 } from 'formsg-shared/types'
 
@@ -20,6 +20,10 @@ import Textarea from '~components/Textarea'
 
 import { useAdminFeedbackMutation } from '~features/workspace/mutations'
 
+import { easeTask } from '../AdminFeedbackContainer/feedbackQuestion'
+
+import { createFeedbackSaver, Ratings } from './createFeedbackSaver'
+
 type AdminFeedbackCommentForm = {
   comment: string
 }
@@ -33,30 +37,41 @@ const getCommentLabel = (
   return labels.mid
 }
 
+type AdminFeedbackBoxProps = {
+  onClose: () => void
+  formId?: string
+  displayId?: string
+} & (
+  | { question?: 'csat'; triggerSource?: AdminFeedbackTriggerSource }
+  | { question: 'paired'; triggerSource: AdminFeedbackTriggerSource }
+)
+
 export const AdminFeedbackBox = ({
+  question,
   onClose,
+  displayId,
   triggerSource,
   formId,
-}: {
-  onClose: () => void
-  triggerSource?: AdminFeedbackTriggerSource
-  formId?: string
-}) => {
+}: AdminFeedbackBoxProps) => {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const toast = useToast({ isClosable: true })
-  const [ratingValue, setRatingValue] = useState(0)
-  const [feedbackId, setFeedbackId] = useState('')
+  const [ratings, setRatings] = useState<Ratings>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { createAdminFeedbackMutation, updateAdminFeedbackMutation } =
     useAdminFeedbackMutation()
   const { handleSubmit, register } = useForm<AdminFeedbackCommentForm>()
 
-  const { prompt, fieldTitle } = t('features.workspace.feedback.rating', {
+  const satisfaction = t('features.workspace.feedback.rating', {
     returnObjects: true,
   })
+  const isPaired = question === 'paired'
+  const showMobileCloseRow = isPaired && isMobile
+  const ease = t('features.workspace.feedback.ease', { returnObjects: true })
+  const easePrompt = isPaired ? ease[easeTask[triggerSource]] : undefined
   const {
     label: commentLabels,
+    pairedLabel,
     placeholder,
     aria: { close: closeAriaLabel },
   } = t('features.workspace.feedback.comment', { returnObjects: true })
@@ -74,142 +89,83 @@ export const AdminFeedbackBox = ({
     [toast, successMessage],
   )
 
-  // `feedbackId` is only set once the create resolves, so it is empty for a
-  // moment after the first star click. Anything firing in that window must reuse
-  // the in-flight create rather than starting a second one, or we write a
-  // duplicate row and a duplicate `.csat` metric. Correcting a rating (3 then 4)
-  // lands in that window routinely, so this is the common path, not an edge case.
-  const createPromiseRef = useRef<Promise<AdminFeedbackDto> | null>(null)
-  const latestRatingRef = useRef(0)
-
-  const syncRating = useCallback(
-    (id: string) =>
-      updateAdminFeedbackMutation
-        .mutateAsync({
-          feedbackId: id,
-          csat: latestRatingRef.current as AdminCsatScore,
-        })
-        .catch(() => undefined),
-    [updateAdminFeedbackMutation],
-  )
-
-  const handleRatingChange = useCallback(
-    (newRating: number | undefined) => {
-      if (!newRating) return
-      setRatingValue(newRating)
-      latestRatingRef.current = newRating
-
-      if (feedbackId) {
-        syncRating(feedbackId)
-        return
-      }
-
-      // A create is already covering this prompt; its handler syncs the final
-      // rating once it lands.
-      if (createPromiseRef.current) return
-
-      const pending = createAdminFeedbackMutation.mutateAsync({
-        csat: newRating as AdminCsatScore,
-        triggerSource,
-        formId,
-      })
-      createPromiseRef.current = pending
-      pending
-        .then((created) => {
-          setFeedbackId(created._id)
-          // The admin may have moved the rating while this was in flight.
-          if (latestRatingRef.current !== newRating) syncRating(created._id)
-        })
-        // Deliberately silent. The admin did not ask to save yet, so a failure
-        // here should not interrupt them. Submit retries the create, so a
-        // transient failure repairs itself.
-        .catch(() => {
-          createPromiseRef.current = null
-        })
-    },
-    [
-      feedbackId,
-      createAdminFeedbackMutation,
-      syncRating,
-      triggerSource,
-      formId,
-    ],
-  )
-
-  const handleCommentSubmit = useCallback(
-    (data: AdminFeedbackCommentForm) => {
-      if (isSubmitting) return
-      setIsSubmitting(true)
-
-      // The box closes on success, so the confirmation has to outlive it. That
-      // rules out an inline success state and is why this is a toast. On
-      // failure the box stays open so nothing typed is lost.
-      const onSaved = () => {
-        showSuccess()
-        onClose()
-      }
-      const onFailed = () => {
-        showSubmitError()
-        setIsSubmitting(false)
-      }
-      const addComment = (id: string): Promise<void> =>
-        data.comment
-          ? updateAdminFeedbackMutation
-              .mutateAsync({ feedbackId: id, comment: data.comment })
-              .then(() => undefined)
-          : Promise.resolve()
-
-      if (feedbackId) {
-        addComment(feedbackId).then(onSaved).catch(onFailed)
-        return
-      }
-
-      // Still creating. Wait for that record rather than starting a second one.
-      const pending = createPromiseRef.current
-      if (pending) {
-        pending
-          .then((created) => addComment(created._id))
-          .then(onSaved)
-          .catch(onFailed)
-        return
-      }
-
-      // No record and nothing in flight, so the star click's create never
-      // landed. Create it now with the rating and comment together rather than
-      // reporting a failure the admin was never told about.
-      createAdminFeedbackMutation
-        .mutateAsync({
-          csat: ratingValue as AdminCsatScore,
-          comment: data.comment || undefined,
+  // A box is mounted for one prompt, with a fixed question and trigger.
+  const [save] = useState(() =>
+    createFeedbackSaver({
+      create: async (score) => {
+        const answer = await createAdminFeedbackMutation.mutateAsync({
+          ...score,
           triggerSource,
           formId,
+          ...(isPaired && { surveyVersion: 'paired' as const, displayId }),
         })
-        .then((created) => {
-          setFeedbackId(created._id)
-          onSaved()
+        return answer._id
+      },
+      update: async (feedbackId, score, comment) => {
+        await updateAdminFeedbackMutation.mutateAsync({
+          feedbackId,
+          ...score,
+          comment,
         })
-        .catch(onFailed)
-    },
-    [
-      isSubmitting,
-      feedbackId,
-      ratingValue,
-      createAdminFeedbackMutation,
-      updateAdminFeedbackMutation,
-      triggerSource,
-      formId,
-      onClose,
-      showSuccess,
-      showSubmitError,
-    ],
+      },
+    }),
+  )
+
+  const handleRatingChange = (
+    key: AdminFeedbackQuestionType,
+    newRating: number | undefined,
+  ) => {
+    if (!newRating || isSubmitting) return
+    const score = { [key]: newRating as AdminFeedbackRatingValue }
+    setRatings((previous) => ({ ...previous, ...score }))
+    void save(score).catch(() => undefined)
+  }
+
+  const handleCommentSubmit = async ({ comment }: AdminFeedbackCommentForm) => {
+    if (isSubmitting) return
+    setIsSubmitting(true)
+    try {
+      await save(ratings, comment || undefined)
+    } catch {
+      showSubmitError()
+      setIsSubmitting(false)
+      return
+    }
+    showSuccess()
+    onClose()
+  }
+
+  const renderRating = (key: AdminFeedbackQuestionType, fieldTitle: string) => (
+    <Rating
+      name={isPaired ? `admin-feedback-${key}` : 'admin-feedback-rating'}
+      numberOfRatings={5}
+      value={ratings[key] ?? 0}
+      onChange={(value) => handleRatingChange(key, value)}
+      variant="star"
+      isDisabled={isSubmitting}
+      isRequired={false}
+      fieldTitle={fieldTitle}
+    />
   )
 
   return (
-    <BottomHugBox>
-      <Stack w={isMobile ? undefined : '28.5rem'}>
-        <Flex justifyContent="space-between" alignItems="center">
-          <Text textStyle="h6">{prompt}</Text>
+    <BottomHugBox alignRight={isPaired && !isMobile}>
+      <Stack
+        pb={isPaired ? '0.5rem' : undefined}
+        w={isMobile ? undefined : '28.5rem'}
+        minW={isPaired && isMobile ? 'calc(100vw - 4rem)' : undefined}
+        maxW={isPaired ? 'calc(100vw - 4rem)' : undefined}
+        maxH={isPaired ? 'calc(100dvh - 5rem)' : undefined}
+        overflowY={isPaired ? 'auto' : undefined}
+      >
+        <Flex
+          direction={showMobileCloseRow ? 'column-reverse' : 'row'}
+          justifyContent="space-between"
+          alignItems={showMobileCloseRow ? 'stretch' : 'center'}
+        >
+          <Text textStyle="h6">{easePrompt ?? satisfaction.prompt}</Text>
           <IconButton
+            alignSelf={showMobileCloseRow ? 'flex-end' : undefined}
             aria-label={closeAriaLabel}
             icon={<BxX />}
             variant="clear"
@@ -217,23 +173,32 @@ export const AdminFeedbackBox = ({
             onClick={onClose}
           />
         </Flex>
-
-        <Rating
-          name="admin-feedback-rating"
-          numberOfRatings={5}
-          value={ratingValue}
-          onChange={handleRatingChange}
-          variant="star"
-          isRequired={false}
-          fieldTitle={fieldTitle}
-        />
-
-        {ratingValue > 0 && (
-          <Stack mt="0.5rem">
-            <Text textStyle="subhead-2">
-              {getCommentLabel(ratingValue, commentLabels)}
+        {easePrompt && (
+          <>
+            {renderRating('easeOfUse', easePrompt)}
+            <Text textStyle="h6" pt="0.5rem">
+              {satisfaction.prompt}
             </Text>
-            <Textarea {...register('comment')} placeholder={placeholder} />
+          </>
+        )}
+        {renderRating('csat', satisfaction.fieldTitle)}
+        {(ratings.csat || ratings.easeOfUse) && (
+          <Stack mt="0.5rem">
+            <Text
+              as="label"
+              htmlFor="admin-feedback-comment"
+              textStyle="subhead-2"
+            >
+              {isPaired
+                ? pairedLabel
+                : getCommentLabel(ratings.csat ?? 0, commentLabels)}
+            </Text>
+            <Textarea
+              id="admin-feedback-comment"
+              {...register('comment')}
+              placeholder={placeholder}
+              isReadOnly={isSubmitting}
+            />
             <Flex alignItems="flex-end" flexDirection="column">
               <Button
                 mt="0.5rem"

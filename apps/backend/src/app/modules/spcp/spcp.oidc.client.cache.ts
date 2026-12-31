@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { createPublicKey } from 'crypto'
-import jwkToPem from 'jwk-to-pem'
 import NodeCache from 'node-cache'
 import { BaseClient, Issuer } from 'openid-client-legacy'
 import { timeout, TimeoutError } from 'promise-timeout'
@@ -214,9 +213,7 @@ export class SpcpOidcBaseClientCache {
       return {
         kid: jwk.kid,
         use: jwk.use,
-        // Conversion to pem is necessary because in node 14, crypto does not support import of JWK directly
-        // TODO (#4021): load JWK directly after node upgrade
-        key: createPublicKey(jwkToPem(jwk)),
+        key: createPublicKey({ key: { ...jwk }, format: 'jwk' }),
       }
     })
   }

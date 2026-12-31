@@ -164,3 +164,17 @@ export const DayOfMonth = forwardRef<DayOfMonthProps, 'button'>(
     )
   },
 )
+
+/**
+ * An invisible cell the same size as a date, for padding short months to six
+ * weeks. Its box must match DayOfMonth's above, as date sizes shrink on
+ * narrow screens.
+ */
+export const DayOfMonthPlaceholder = (): JSX.Element => {
+  const styles = useMultiStyleConfig('Calendar', {})
+  return (
+    <Flex px="2px" visibility="hidden">
+      <chakra.span sx={styles.dayOfMonth} />
+    </Flex>
+  )
+}

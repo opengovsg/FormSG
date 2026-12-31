@@ -47,12 +47,12 @@ export const FormSectionsProvider = ({
   const { form, isAuthRequired } = usePublicFormContext()
 
   useEffect(() => {
-    // On page load render, if the form does not support multi-langugage
-    // set the language preference to be English.
-    if (!form?.hasMultiLang) {
+    // Once the form has loaded, show it in English if it does not support
+    // multi-language. Waiting for the form keeps the respondent's language.
+    if (form && !form.hasMultiLang) {
       i18n.changeLanguage(Language.ENGLISH)
     }
-  }, [form?.hasMultiLang, i18n])
+  }, [form, i18n])
 
   const [visibleFieldIds, setVisibleFieldIds] = useState<FieldIdSet>()
 

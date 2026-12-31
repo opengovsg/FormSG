@@ -5,6 +5,12 @@ import { SideMenu } from './side-menu'
 export * from './en-sg'
 
 export interface Workspace {
+  backendErrors: {
+    unexpected: string
+    deleteFailed: string
+    moveFormsFailed: string
+    renameFailed: string
+  }
   common: {
     createForm: string
   }
@@ -29,8 +35,7 @@ export interface Workspace {
       title: string
       subText: string
     }
-    // TODO [MRF-CUTOVER]: Remove after cutover. Label for the Legacy filter
-    // option shown while the flag is on (other options render their enum value).
+    // Label for the Legacy filter option (other options render their enum value).
     legacyFilterLabel: string
   }
   actions: {
@@ -45,11 +50,18 @@ export interface Workspace {
     metadata: string
   }
   feedback: {
+    ease: {
+      building: string
+      publishing: string
+      workflow: string
+      responses: string
+    }
     rating: {
       prompt: string
       fieldTitle: string
     }
     comment: {
+      pairedLabel: string
       label: {
         low: string
         mid: string
@@ -67,12 +79,6 @@ export interface Workspace {
   }
   workspacePage: {
     defaultTitle: string
-    // TODO [MRF-CUTOVER]: Remove after cutover. Shown only when the flag is on
-    // and the admin has a legacy (Encrypt) form to migrate.
-    migrationInfobox: {
-      message: string
-      learnMore: string
-    }
   }
   sideMenu: SideMenu
   header: Header

@@ -1,4 +1,5 @@
 import { HTMLProps, KeyboardEvent, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Box,
   BoxProps,
@@ -7,7 +8,6 @@ import {
   useMultiStyleConfig,
   useRadio,
 } from '@chakra-ui/react'
-import simplur from 'simplur'
 
 import { BxHeart, BxsHeart, BxsStar, BxStar } from '~assets/icons'
 import { RATING_THEME_KEY } from '~theme/components/Field/Rating'
@@ -182,6 +182,7 @@ export const RatingOption = forwardRef<RatingOptionProps, 'input'>(
 
     const inputProps = getInputProps()
     const radioProps = getCheckboxProps()
+    const { t } = useTranslation()
 
     const isChecked = value === selectedValue
 
@@ -210,7 +211,12 @@ export const RatingOption = forwardRef<RatingOptionProps, 'input'>(
         <input
           type="radio"
           aria-checked={isChecked}
-          aria-label={simplur`${value} ${variant}${[value]}[|s]`}
+          aria-label={t(
+            `features.publicForm.components.fields.rating.${variant}`,
+            {
+              count: value,
+            },
+          )}
           {...(isChecked ? { 'data-checked': '' } : {})}
           {...inputProps}
           data-testid={inputProps.id}

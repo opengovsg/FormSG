@@ -7,6 +7,7 @@ export const enSG: HeaderAndInstructions = {
     default: 'Default',
     none: 'None',
     custom: 'Upload custom logo (jpg, png, or gif)',
+    title: 'Logo',
   },
   themeColour: {
     title: 'Theme colour',

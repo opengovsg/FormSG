@@ -25,6 +25,7 @@ import * as MyInfoUtil from 'src/app/modules/myinfo/myinfo.util'
 import * as OidcService from 'src/app/modules/spcp/spcp.oidc.service/index'
 import { OidcServiceType } from 'src/app/modules/spcp/spcp.oidc.service/spcp.oidc.service.types'
 import * as EncryptSubmissionService from 'src/app/modules/submission/encrypt-submission/encrypt-submission.service'
+import * as SubmissionService from 'src/app/modules/submission/submission.service'
 import * as VerifiedContentService from 'src/app/modules/verified-content/verified-content.service'
 import {
   EncryptVerificationContentParams,
@@ -41,28 +42,21 @@ import { EncryptSubmissionDto, FormCompleteDto } from 'src/types/api'
 
 import {
   generateHashedSubmitterId,
+  generateLegacyHashedSubmitterId,
   getCookieNameByAuthType,
 } from '../../submission.utils'
-import { submitEncryptModeFormForTest } from '../encrypt-submission.controller'
+import {
+  handleStorageSubmission,
+  submitEncryptModeFormForTest,
+} from '../encrypt-submission.controller'
+import { ensureFormSubmittable } from '../encrypt-submission.ensures'
+import { scanAndRetrieveAttachments } from '../encrypt-submission.middleware'
 import {
   EncryptSubmissionContent,
   SubmitEncryptModeFormHandlerRequest,
 } from '../encrypt-submission.types'
 
 jest.mock('src/app/modules/datadog/datadog.utils')
-jest.mock('src/app/utils/pipeline-middleware', () => {
-  const MockPipeline = jest.fn().mockImplementation(() => {
-    return {
-      execute: jest.fn(() => {
-        return okAsync(true)
-      }),
-    }
-  })
-
-  return {
-    Pipeline: MockPipeline,
-  }
-})
 jest.mock('src/app/modules/spcp/spcp.oidc.service')
 jest.mock('src/app/modules/myinfo/myinfo.util')
 jest.mock('src/app/modules/myinfo/myinfo.service')
@@ -96,6 +90,18 @@ describe('encrypt-submission.controller', () => {
     jest.clearAllMocks()
   })
   afterAll(async () => await dbHandler.closeDatabase())
+
+  describe('handleStorageSubmission', () => {
+    it('checks the form is submittable before scanning any attachment', () => {
+      const ensureIndex = handleStorageSubmission.indexOf(ensureFormSubmittable)
+      const scanIndex = handleStorageSubmission.indexOf(
+        scanAndRetrieveAttachments as never,
+      )
+
+      expect(ensureIndex).toBeGreaterThan(-1)
+      expect(scanIndex).toBeGreaterThan(ensureIndex)
+    })
+  })
 
   describe('submitterId', () => {
     const MOCK_JWT_PAYLOAD = {
@@ -285,6 +291,9 @@ describe('encrypt-submission.controller', () => {
       const saveIfSubmitterIdIsUniqueSpy = jest
         .spyOn(EncryptSubmission, 'saveIfSubmitterIdIsUnique')
         .mockResolvedValueOnce(null)
+      const logMatchSpy = jest
+        .spyOn(SubmissionService, 'logPreviousFormatSubmitterIdMatch')
+        .mockResolvedValueOnce()
 
       const mockFormId = new ObjectId()
       const mockSpAuthTypeAndIsSingleSubmissionEnabledForm = {
@@ -335,6 +344,18 @@ describe('encrypt-submission.controller', () => {
           String(mockFormId),
         ),
       )
+      expect(saveIfSubmitterIdIsUniqueSpy.mock.calls[0][3]).toEqual(
+        generateLegacyHashedSubmitterId(
+          MOCK_JWT_PAYLOAD.userName.toUpperCase(),
+        ),
+      )
+      expect(logMatchSpy).toHaveBeenCalledWith({
+        formId: String(mockFormId),
+        legacySubmitterId: generateLegacyHashedSubmitterId(
+          MOCK_JWT_PAYLOAD.userName.toUpperCase(),
+        ),
+        logMeta: expect.any(Object),
+      })
     })
 
     it('should hash submitterId for CP form', async () => {

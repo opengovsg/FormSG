@@ -1,13 +1,10 @@
 /* eslint-disable playwright/expect-expect -- assertions are in helper */
-import mongoose from 'mongoose'
 import {
   BasicField,
   FormAuthType,
   FormResponseMode,
   MyInfoAttribute,
 } from 'formsg-shared/types'
-
-import { IFormModel } from 'src/types'
 
 import {
   ALL_FIELDS,
@@ -29,36 +26,21 @@ import {
   createBlankVersion,
   createMyInfoField,
   createOptionalVersion,
-  deleteDocById,
   getEmailSettings,
-  makeModel,
-  makeMongooseFixtures,
 } from './utils'
 
 const runEmailSubmissionTest = createSubmissionTestRunnerForResponseMode(
   FormResponseMode.Email,
 )
 
-let db: mongoose.Connection
-let Form: IFormModel
-
 test.describe('Email form submission', () => {
-  test.beforeAll(async () => {
-    // Create models
-    db = (await makeMongooseFixtures()).connection
-    Form = makeModel(db, 'form.server.model', 'Form')
-
-    await createFeedbackForm()
-  })
-
-  test.afterAll(async () => {
-    // Clean up db
-    await db.dropCollection(Form.collection.name)
-    await db.close()
+  test.beforeAll(async ({ db }) => {
+    await createFeedbackForm(db)
   })
 
   test('Create and submit email mode form with all fields', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -67,7 +49,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -76,6 +58,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with all fields optional', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -86,7 +69,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -95,6 +78,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with identical attachment names', async ({
     page,
+    testForm,
   }) => {
     // Define
     const baseField = SAMPLE_FIELD[BasicField.Attachment]
@@ -111,7 +95,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -120,6 +104,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with optional and required attachments', async ({
     page,
+    testForm,
   }) => {
     // Define
     const baseField = SAMPLE_FIELD[BasicField.Attachment]
@@ -145,7 +130,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -154,6 +139,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with Singpass authentication', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -164,7 +150,7 @@ test.describe('Email form submission', () => {
     })
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -173,6 +159,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with Corppass authentication', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -183,7 +170,7 @@ test.describe('Email form submission', () => {
     })
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -192,6 +179,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with MyInfo fields', async ({
     page,
+    testForm,
   }) => {
     // Define
     const formFields = [
@@ -212,7 +200,7 @@ test.describe('Email form submission', () => {
     })
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -221,6 +209,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with all fields shown by logic', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
     // Define
@@ -228,7 +217,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -237,6 +226,7 @@ test.describe('Email form submission', () => {
 
   test('Create and submit email mode form with a field hidden by logic', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
 
@@ -245,7 +235,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    await runEmailSubmissionTest(page, Form, {
+    await runEmailSubmissionTest(page, testForm, {
       formFields,
       formLogics,
       formSettings,
@@ -254,6 +244,7 @@ test.describe('Email form submission', () => {
 
   test('Create email mode form with submission disabled by chained logic', async ({
     page,
+    testForm,
   }) => {
     test.setTimeout(60 * 1000)
 
@@ -263,7 +254,7 @@ test.describe('Email form submission', () => {
     const formSettings = getEmailSettings()
 
     // Test
-    const { form } = await createForm(page, Form, FormResponseMode.Email, {
+    const { form } = await createForm(page, testForm, FormResponseMode.Email, {
       formFields,
       formLogics,
       formSettings,
@@ -273,6 +264,5 @@ test.describe('Email form submission', () => {
       { form, formFields, formSettings },
       preventSubmitMessage,
     )
-    await deleteDocById(Form, form._id)
   })
 })

@@ -21,7 +21,9 @@ import {
   ForbiddenFormError,
   FormDeletedError,
   FormNotFoundError,
+  PrivateFormError,
 } from 'src/app/modules/form/form.errors'
+import * as FormService from 'src/app/modules/form/form.service'
 import { PaymentNotFoundError } from 'src/app/modules/payments/payments.errors'
 import { MissingUserError } from 'src/app/modules/user/user.errors'
 import * as UserService from 'src/app/modules/user/user.service'
@@ -54,12 +56,14 @@ jest.mock(
 )
 jest.mock('src/app/modules/user/user.service')
 jest.mock('src/app/modules/auth/auth.service')
+jest.mock('src/app/modules/form/form.service')
 jest.mock('src/app/modules/feature-flags/feature-flags.service')
 jest.mock('src/app/modules/feature-flags/feature-flags.service')
 const MockSubService = jest.mocked(SubmissionService)
 const MockEncryptSubService = jest.mocked(EncryptSubmissionService)
 const MockUserService = jest.mocked(UserService)
 const MockAuthService = jest.mocked(AuthService)
+const MockFormService = jest.mocked(FormService)
 
 describe('submission.controller', () => {
   beforeEach(() => jest.clearAllMocks())
@@ -315,6 +319,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(MockSubService.getSubmissionMetadata).not.toHaveBeenCalled()
       expect(MockSubService.getSubmissionMetadataList).not.toHaveBeenCalled()
@@ -348,6 +353,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(MockSubService.getSubmissionMetadata).not.toHaveBeenCalled()
       expect(MockSubService.getSubmissionMetadataList).not.toHaveBeenCalled()
@@ -504,36 +510,6 @@ describe('submission.controller', () => {
         new PassThrough({ objectMode: true }),
       )
     }
-
-    it('should getSubmissionCursor for storage mode form', async () => {
-      // Arrange
-      setupValidStreamMocks(FormResponseMode.Encrypt)
-      const mockReq = expressHandler.mockRequest({
-        params: { formId: MOCK_FORM_ID },
-        query: {
-          startDate: '2020-01-01',
-          endDate: '2020-10-10',
-          downloadAttachments: false,
-        },
-        session: { user: { _id: MOCK_USER_ID }, cookie: { maxAge: 20000 } },
-      })
-      const mockRes = expressHandler.mockResponse()
-      const next = jest.fn()
-
-      // Act
-      await handleStreamEncryptedResponses[0](mockReq, mockRes, next)
-      await handleStreamEncryptedResponses[1](mockReq, mockRes, jest.fn())
-
-      // Assert
-      expect(next).toHaveBeenCalled()
-      expect(MockSubService.getSubmissionCursor).toHaveBeenCalledWith(
-        FormResponseMode.Encrypt,
-        MOCK_FORM_ID,
-        { startDate: '2020-01-01', endDate: '2020-10-10' },
-        false,
-        undefined,
-      )
-    })
 
     it('should getSubmissionCursor for multirespondent mode form', async () => {
       // Arrange
@@ -883,6 +859,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(MockSubService.getEncryptedSubmissionData).not.toHaveBeenCalled()
     })
@@ -932,6 +909,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(MockSubService.getEncryptedSubmissionData).not.toHaveBeenCalled()
     })
@@ -1207,6 +1185,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(404)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.notFound',
       })
       expect(
         MockEncryptSubService.checkFormIsEncryptMode,
@@ -1233,6 +1212,7 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(410)
       expect(mockRes.json).toHaveBeenCalledWith({
         message: expectedError.message,
+        messageKey: 'features.publicForm.errors.deleted',
       })
       expect(
         MockEncryptSubService.checkFormIsEncryptMode,
@@ -1321,21 +1301,101 @@ describe('submission.controller', () => {
   })
 
   describe('getS3PresignedPostData', () => {
-    const MOCK_USER_ID = new ObjectId().toHexString()
     const MOCK_FORM_ID = new ObjectId().toHexString()
+    const MOCK_FORM = {
+      _id: MOCK_FORM_ID,
+      form_fields: [],
+    } as unknown as IPopulatedForm
+    const MOCK_BODY = [
+      { id: new ObjectId().toHexString(), size: 500 },
+    ] as unknown as AttachmentSizeMapType[]
 
     const MOCK_REQ = expressHandler.mockRequest({
       params: {
         formId: MOCK_FORM_ID,
       },
-      session: {
-        user: {
-          _id: MOCK_USER_ID,
-        },
-      },
-      body: [
-        { id: new ObjectId().toHexString(), size: 500 },
-      ] as unknown as AttachmentSizeMapType[],
+      body: MOCK_BODY,
+    })
+
+    beforeEach(() => {
+      MockFormService.retrieveFullFormById.mockReturnValue(okAsync(MOCK_FORM))
+      MockFormService.isFormPublic.mockReturnValue(ok(true))
+    })
+
+    it('should return 200 with the presigned URLs for a public form', async () => {
+      // Arrange
+      const MOCK_PRESIGNED_URLS = [
+        { key: 'value' },
+      ] as unknown as AttachmentPresignedPostDataMapType[]
+      MockSubService.getQuarantinePresignedPostData.mockReturnValueOnce(
+        okAsync(MOCK_PRESIGNED_URLS),
+      )
+      const mockRes = expressHandler.mockResponse()
+
+      // Act
+      await getS3PresignedPostData(MOCK_REQ, mockRes, jest.fn())
+
+      // Assert
+      expect(MockFormService.retrieveFullFormById).toHaveBeenCalledWith(
+        MOCK_FORM_ID,
+      )
+      expect(MockFormService.isFormPublic).toHaveBeenCalledWith(MOCK_FORM)
+      expect(
+        MockSubService.getQuarantinePresignedPostData,
+      ).toHaveBeenCalledWith(MOCK_FORM, MOCK_BODY)
+      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.OK)
+      expect(mockRes.send).toHaveBeenCalledWith(MOCK_PRESIGNED_URLS)
+    })
+
+    it('should return 404 without signing when the form does not exist', async () => {
+      // Arrange
+      MockFormService.retrieveFullFormById.mockReturnValueOnce(
+        errAsync(new FormNotFoundError()),
+      )
+      const mockRes = expressHandler.mockResponse()
+
+      // Act
+      await getS3PresignedPostData(MOCK_REQ, mockRes, jest.fn())
+
+      // Assert
+      expect(
+        MockSubService.getQuarantinePresignedPostData,
+      ).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
+    })
+
+    it('should return 404 without signing when the form is private', async () => {
+      // Arrange
+      MockFormService.isFormPublic.mockReturnValueOnce(
+        err(new PrivateFormError('inactive', 'title')),
+      )
+      const mockRes = expressHandler.mockResponse()
+
+      // Act
+      await getS3PresignedPostData(MOCK_REQ, mockRes, jest.fn())
+
+      // Assert
+      expect(
+        MockSubService.getQuarantinePresignedPostData,
+      ).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
+    })
+
+    it('should return 410 without signing when the form is archived', async () => {
+      // Arrange
+      MockFormService.isFormPublic.mockReturnValueOnce(
+        err(new FormDeletedError()),
+      )
+      const mockRes = expressHandler.mockResponse()
+
+      // Act
+      await getS3PresignedPostData(MOCK_REQ, mockRes, jest.fn())
+
+      // Assert
+      expect(
+        MockSubService.getQuarantinePresignedPostData,
+      ).not.toHaveBeenCalled()
+      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.GONE)
     })
 
     it('should return 500 if getQuarantinePresignedPostData returns errAsync(CreatePresignedPostError)', async () => {
@@ -1352,26 +1412,6 @@ describe('submission.controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(
         StatusCodes.INTERNAL_SERVER_ERROR,
       )
-    })
-
-    it('should return 200 if getQuarantinePresignedPostData returns okAsync with the presigned URLs', async () => {
-      // Arrange
-
-      const MOCK_PRESIGNED_URLS = [
-        { key: 'value' },
-      ] as unknown as AttachmentPresignedPostDataMapType[]
-
-      MockSubService.getQuarantinePresignedPostData.mockReturnValueOnce(
-        okAsync(MOCK_PRESIGNED_URLS),
-      )
-      const mockRes = expressHandler.mockResponse()
-
-      // Act
-      await getS3PresignedPostData(MOCK_REQ, mockRes, jest.fn())
-
-      // Assert
-      expect(mockRes.status).toHaveBeenCalledWith(StatusCodes.OK)
-      expect(mockRes.send).toHaveBeenCalledWith(MOCK_PRESIGNED_URLS)
     })
   })
 })

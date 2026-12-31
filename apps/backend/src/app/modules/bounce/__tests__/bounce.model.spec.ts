@@ -397,6 +397,29 @@ describe('Bounce Model', () => {
         })
       })
 
+      it('should keep hasBounced false when an Undetermined bounce follows a delivery', () => {
+        // SES reports Undetermined when the receiving server accepted the mail
+        // and then sent back something it could not parse as a DSN.
+        const formId = new ObjectId()
+        const bounce = new Bounce({
+          formId,
+          bounces: [{ email: MOCK_EMAIL, hasBounced: false }],
+        })
+        const snsInfo = makeBounceNotification({
+          formId,
+          recipientList: [MOCK_EMAIL],
+          bouncedList: [MOCK_EMAIL],
+          bounceType: BounceType.Undetermined,
+          bounceSubType: 'Undetermined',
+        })
+        const updated = bounce.updateBounceInfo(snsInfo)
+        expect(pick(updated.toObject(), ['formId', 'bounces'])).toEqual({
+          formId,
+          bounces: [{ email: MOCK_EMAIL, hasBounced: false }],
+        })
+        expect(updated.isCriticalBounce()).toBe(false)
+      })
+
       it('should keep existing delivery info when bouncedRecipients does not contain email', () => {
         const formId = new ObjectId()
         const bounce = new Bounce({
@@ -606,6 +629,26 @@ describe('Bounce Model', () => {
           hasAutoSmsed: false,
         })
         expect(actual!.expireAt).toBeInstanceOf(Date)
+      })
+
+      it('should not mark emails as bounced when bounce type is Undetermined', () => {
+        const formId = new ObjectId()
+        const notification = makeBounceNotification({
+          formId,
+          recipientList: [MOCK_EMAIL],
+          bouncedList: [MOCK_EMAIL],
+          bounceType: BounceType.Undetermined,
+          bounceSubType: 'Undetermined',
+        })
+
+        const actual = Bounce.fromSnsNotification(notification, String(formId))
+        expect(omit(extractBounceObject(actual!), 'expireAt')).toEqual({
+          formId,
+          bounces: [{ email: MOCK_EMAIL, hasBounced: false }],
+          hasAutoEmailed: false,
+          hasAutoSmsed: false,
+        })
+        expect(actual!.isCriticalBounce()).toBe(false)
       })
 
       it('should create documents correctly when transient bounce notification is valid', () => {

@@ -7,7 +7,7 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import {
   CellProps,
   Column,
@@ -30,6 +30,7 @@ import {
   Th,
   Thead,
   Tr,
+  VisuallyHidden,
 } from '@chakra-ui/react'
 import { useFeatureIsOn } from '@growthbook/growthbook-react'
 
@@ -38,14 +39,10 @@ import { SavedViewColumnFilter, SubmissionMetadata } from 'formsg-shared/types'
 import { centsToDollars } from 'formsg-shared/utils/payments'
 
 import { useAdminForm } from '~features/admin-form/common/queries'
-import {
-  formatResponseForCell,
-  isDescribedFieldType,
-} from '~features/admin-form/responses/common/utils/formatResponseForCell'
+import { isDescribedFieldType } from '~features/admin-form/responses/common/utils/formatResponseForCell'
 import {
   getPendingResponseAtString,
   getWorkflowStatusText,
-  hasWorkflowSteps,
   hasWorkflowSubmission,
   MRF_STATUS,
 } from '~features/admin-form/responses/common/utils/mrfSubmissionView'
@@ -58,8 +55,8 @@ import {
   MRF_WORKFLOW_STATUS_LABEL,
 } from '~features/admin-form/responses/constants'
 import { useIsDelightfulDashboard } from '~features/admin-form/responses/hooks'
-import { useDecryptedResponsesBySubmissionId } from '~features/admin-form/responses/queries'
 
+import { getAttachmentQuestionLabel } from '../../utils/attachmentQuestionLabel'
 import {
   EXPORT_FEES_COLUMN_ID,
   EXPORT_PAID_AMOUNT_COLUMN_ID,
@@ -72,6 +69,7 @@ import { useColumnVirtualizer } from '../hooks/useColumnVirtualizer'
 import { RESPONSE_NUMBER_COLUMN_ID } from '../savedViews'
 import { useUnlockedResponses } from '../UnlockedResponsesProvider'
 
+import { ResponseRowActions } from './ResponseRowActions'
 import { SendReminderButton } from './SendReminderButton'
 import {
   FieldColumnSource,
@@ -79,6 +77,8 @@ import {
   getIsPaymentsForm,
   getNetAmount,
   getReminderButtonState,
+  getResponseCells,
+  isSameFieldColumnSources,
 } from './utils'
 
 type ResponseColumnData = SubmissionMetadata
@@ -361,13 +361,13 @@ export const ResponsesTable = () => {
     sortColumnId,
     sortDirection,
     setVisibleSubmissionIds,
+    responsesBySubmissionId,
+    isDecrypting,
+    registerRowValueGetter,
   } = useUnlockedResponses()
   const isDelightfulDashboard = useIsDelightfulDashboard()
   const { t } = useTranslation()
   const verifiedLabel = t('features.common.verified')
-
-  const { data: responsesBySubmissionId, isFetching: isDecrypting } =
-    useDecryptedResponsesBySubmissionId({ enabled: isDelightfulDashboard })
 
   const navigate = useNavigate()
 
@@ -376,12 +376,13 @@ export const ResponsesTable = () => {
     [currentPage1Indexed],
   )
 
-  const hasWorkflow = useMemo(
-    () => hasWorkflowSteps(form) && hasWorkflowSubmission(metadata),
-    [form, metadata],
-  )
+  // Keyed on the loaded submissions, not the form's current steps, so
+  // deleting every step does not hide the workflow data responses still carry.
+  const hasWorkflow = useMemo(() => hasWorkflowSubmission(metadata), [metadata])
 
   const isWorkflowActionsOn = useFeatureIsOn(featureFlags.workflowActions)
+  const keepV4ResponseFormat = useFeatureIsOn(featureFlags.keepV4ResponseFormat)
+  const isRowActionsOn = useFeatureIsOn(featureFlags.workflowActionsMenu)
 
   const metadataToUse = useMemo(() => {
     const rows = submissionId ? filteredMetadata : metadata
@@ -405,13 +406,21 @@ export const ResponsesTable = () => {
     return BASE_RESPONSE_TABLE_COLUMNS
   }, [hasWorkflow, isPaymentsForm])
 
+  const previousFieldColumnSources = useRef<FieldColumnSource[]>([])
   const fieldColumnSources = useMemo(() => {
-    if (!isDelightfulDashboard || !form) return []
-    return getFieldColumnSources({
-      formFields: form.form_fields,
-      responsesBySubmissionId,
-      submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
-    })
+    const next =
+      !isDelightfulDashboard || !form
+        ? []
+        : getFieldColumnSources({
+            formFields: form.form_fields,
+            responsesBySubmissionId,
+            submissionIdsNewestFirst: metadata.map(({ refNo }) => refNo),
+          })
+    if (isSameFieldColumnSources(next, previousFieldColumnSources.current)) {
+      return previousFieldColumnSources.current
+    }
+    previousFieldColumnSources.current = next
+    return next
   }, [form, isDelightfulDashboard, metadata, responsesBySubmissionId])
 
   // A field still on the form is labelled as the drawer labels it; a deleted
@@ -419,11 +428,15 @@ export const ResponsesTable = () => {
   const getFieldColumnLabel = useCallback(
     (source: FieldColumnSource) => {
       const formField = form?.form_fields.find(({ _id }) => _id === source.id)
-      return formField
-        ? getFieldColumnHeader(formField, verifiedLabel)
-        : source.title
+      return getAttachmentQuestionLabel({
+        question: formField
+          ? getFieldColumnHeader(formField, verifiedLabel)
+          : source.title,
+        fieldType: source.fieldType,
+        keepV4ResponseFormat,
+      })
     },
-    [form, verifiedLabel],
+    [form, verifiedLabel, keepV4ResponseFormat],
   )
 
   const prefixColumns = useMemo(() => {
@@ -440,9 +453,7 @@ export const ResponsesTable = () => {
       accessor: ({ refNo }: ResponseColumnData) => {
         const responses = responsesBySubmissionId?.get(refNo)
         if (!responses) return undefined
-        return formatResponseForCell(
-          responses.find((response) => response._id === formField.id),
-        )
+        return getResponseCells(responses).get(formField.id) ?? ''
       },
       Cell: ({ value }: { value?: string }) => (
         <Skeleton isLoaded={value !== undefined || !isDecrypting} w="100%">
@@ -468,10 +479,58 @@ export const ResponsesTable = () => {
     responsesBySubmissionId,
   ])
 
+  const handleRowClick = useCallback(
+    (submissionId: string, responseNumber: number) => {
+      onRowClick()
+      return navigate(submissionId, {
+        state: {
+          responseNumber,
+        },
+      })
+    },
+    [navigate, onRowClick],
+  )
+
+  const rowActionsColumn = useMemo(
+    (): Column<ResponseColumnData> => ({
+      id: 'rowActions',
+      Header: () => (
+        <VisuallyHidden>
+          {t(
+            'features.adminForm.responses.responsesPage.storage.unlockedResponses.responsesTable.rowActions.heading',
+          )}
+        </VisuallyHidden>
+      ),
+      Cell: ({ row }: CellProps<ResponseColumnData>) => (
+        <ResponseRowActions
+          // Rows are keyed by position, so give each response its own menu.
+          key={row.original.refNo}
+          submissionId={row.original.refNo}
+          responseNumber={row.original.number}
+          mrf={row.original.mrf}
+          onView={() => handleRowClick(row.original.refNo, row.original.number)}
+        />
+      ),
+      width: 56,
+      minWidth: 56,
+      maxWidth: 56,
+      disableResizing: true,
+    }),
+    [handleRowClick, t],
+  )
+
   const columns = useMemo(() => {
     if (!isDelightfulDashboard) return legacyColumns
-    return prefixColumns.concat(fieldColumns)
-  }, [fieldColumns, isDelightfulDashboard, legacyColumns, prefixColumns])
+    if (!isRowActionsOn) return prefixColumns.concat(fieldColumns)
+    return [rowActionsColumn].concat(prefixColumns, fieldColumns)
+  }, [
+    fieldColumns,
+    isDelightfulDashboard,
+    isRowActionsOn,
+    legacyColumns,
+    prefixColumns,
+    rowActionsColumn,
+  ])
 
   // RATIONALE: react-table's global filter carries the column filters, as its
   // per-column filters would each need wiring to a header control we do not
@@ -523,6 +582,27 @@ export const ResponsesTable = () => {
   useEffect(() => {
     setColumnOptions(columnOptions)
   }, [columnOptions, setColumnOptions])
+
+  useEffect(() => {
+    const prefixColumnsById = new Map(
+      prefixColumns.map((column) => [getColumnId(column), column]),
+    )
+    registerRowValueGetter((row, responses, columnId) => {
+      const column = prefixColumnsById.get(columnId)
+      if (!column) {
+        return responses
+          ? (getResponseCells(responses).get(columnId) ?? '')
+          : undefined
+      }
+      const value =
+        typeof column.accessor === 'function'
+          ? column.accessor(row, 0, { subRows: [], depth: 0, data: [row] })
+          : typeof column.accessor === 'string'
+            ? row[column.accessor as keyof ResponseColumnData]
+            : undefined
+      return typeof value === 'string' ? value : undefined
+    })
+  }, [prefixColumns, registerRowValueGetter])
 
   const {
     prepareRow,
@@ -696,18 +776,6 @@ export const ResponsesTable = () => {
     [columnIndexById, isDelightfulDashboard],
   )
 
-  const handleRowClick = useCallback(
-    (submissionId: string, responseNumber: number) => {
-      onRowClick()
-      return navigate(submissionId, {
-        state: {
-          responseNumber,
-        },
-      })
-    },
-    [navigate, onRowClick],
-  )
-
   const headerViewportRef = useRef<HTMLDivElement>(null)
   const syncHeaderScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
     if (headerViewportRef.current) {
@@ -797,7 +865,11 @@ export const ResponsesTable = () => {
                       transitionProperty="background"
                       transitionDuration="normal"
                       _groupHover={{ bg: 'primary.100' }}
-                      _groupActive={{ bg: 'primary.200' }}
+                      sx={{
+                        // Pressing the row's menu doesn't open the row.
+                        '[role=group]:active:not(:has([aria-haspopup]:active)) &':
+                          { bg: 'primary.200' },
+                      }}
                       h={ROW_HEIGHT}
                       py={0}
                     >
@@ -853,7 +925,14 @@ export const ResponsesTable = () => {
               overflow="hidden"
             >
               {isDelightfulDashboard ? (
-                <Text isTruncated title={String(column.Header)}>
+                <Text
+                  isTruncated
+                  title={
+                    typeof column.Header === 'string'
+                      ? column.Header
+                      : undefined
+                  }
+                >
                   {column.render('Header')}
                 </Text>
               ) : (

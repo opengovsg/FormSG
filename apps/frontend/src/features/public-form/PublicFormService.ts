@@ -43,7 +43,6 @@ import {
   createClearSubmissionFormData,
   createClearSubmissionWithVirusScanningFormData,
   createClearSubmissionWithVirusScanningFormDataV4,
-  getAttachmentsMap,
 } from './utils/createSubmission'
 import { convertEncryptedAttachmentToFileContent } from './utils/decryptSubmission'
 import { filterHiddenInputs } from './utils/filterHiddenInputs'
@@ -563,24 +562,6 @@ export const submitFormIssue = async (
     `${PUBLIC_FORMS_ENDPOINT}/${formId}/issue`,
     issueToPost,
   ).then(({ data }) => data)
-}
-
-export const getAttachmentSizes = async ({
-  formFields,
-  formInputs,
-}: {
-  formFields: FormFieldDto[]
-  formInputs: FormFieldValues
-}) => {
-  const attachmentsMap = getAttachmentsMap(formFields, formInputs)
-  const attachmentSizes: AttachmentSizeMapType[] = []
-  for (const id in attachmentsMap) {
-    // Check if id is a valid ObjectId. mongoose.isValidaObjectId cannot be used as it will throw a Reference Error.
-    const isValidObjectId = new RegExp(/^[0-9a-fA-F]{24}$/).test(id)
-    if (!isValidObjectId) throw new Error(`Invalid attachment id: ${id}`)
-    attachmentSizes.push({ id, size: attachmentsMap[id].size })
-  }
-  return attachmentSizes
 }
 
 /**

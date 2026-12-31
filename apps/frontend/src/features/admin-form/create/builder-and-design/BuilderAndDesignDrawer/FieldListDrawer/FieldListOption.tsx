@@ -1,5 +1,6 @@
 import { CSSProperties, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BiIdCard } from 'react-icons/bi'
 import { Box, BoxProps, forwardRef, Icon, Stack, Text } from '@chakra-ui/react'
 import {
   Draggable,
@@ -22,6 +23,7 @@ import {
   BASICFIELD_TO_DRAWER_META,
   MYINFO_FIELD_TO_DRAWER_META,
 } from '~features/admin-form/create/constants'
+import { useUsesStepLoginRules } from '~features/admin-form/create/workflow/hooks/useUsesStepLoginRules'
 
 import { useCreateTabForm } from '../../useCreateTabForm'
 import {
@@ -48,6 +50,26 @@ const getDraggableAnimationProps = (
     : 'translate(0px, 0px)',
 })
 
+const openModalOnDragProps = (openModal: () => void): BoxProps => ({
+  draggable: true,
+  onPointerDown: (event) => {
+    event.currentTarget.draggable = event.pointerType === 'mouse'
+  },
+  onDragStart: (event) => {
+    event.preventDefault()
+    openModal()
+  },
+})
+
+const setupButtonProps = (isDisabled?: boolean) =>
+  ({
+    as: 'button',
+    type: 'button',
+    disabled: isDisabled,
+    w: '100%',
+    textAlign: 'left',
+  }) as const
+
 interface FieldOptionProps extends BoxProps {
   isActive?: boolean
   isDisabled?: boolean
@@ -58,6 +80,7 @@ interface BasicFieldOptionProps extends FieldOptionProps {
 }
 
 interface MyInfoFieldOptionProps extends FieldOptionProps {
+  onSetup?: () => void
   fieldType: AllowedMyInfoFieldOption
 }
 
@@ -75,6 +98,7 @@ interface DraggableMyInfoFieldOptionProps extends Omit<
 > {
   index: number
   fieldType: AllowedMyInfoFieldOption
+  onSetup?: () => void
 }
 
 export const DraggableBasicFieldListOption = ({
@@ -125,6 +149,7 @@ interface DraggableLoginIdentityFieldOptionProps extends Omit<
 > {
   index: number
   isDragDisabled?: boolean
+  onSetup?: () => void
   onConvert?: () => void
   attr: LoginIdentityAttribute
 }
@@ -179,7 +204,7 @@ export const DraggableMyInfoFieldListOption = ({
 }: DraggableMyInfoFieldOptionProps): JSX.Element => (
   <Draggable
     index={index}
-    isDragDisabled={isDisabled}
+    isDragDisabled={!!props.onSetup || isDisabled}
     disableInteractiveElementBlocking
     draggableId={fieldType}
   >
@@ -255,7 +280,7 @@ export const BasicFieldOption = forwardRef<BasicFieldOptionProps, 'button'>(
 )
 
 export const MyInfoFieldOption = forwardRef<MyInfoFieldOptionProps, 'button'>(
-  ({ fieldType, isDisabled, ...props }, ref) => {
+  ({ fieldType, isDisabled, onSetup, ...props }, ref) => {
     const meta = useMemo(
       () => MYINFO_FIELD_TO_DRAWER_META[fieldType],
       [fieldType],
@@ -271,13 +296,17 @@ export const MyInfoFieldOption = forwardRef<MyInfoFieldOptionProps, 'button'>(
     const updateCreateState = useFieldBuilderStore(updateCreateStateSelector)
 
     const handleClick = useCallback(() => {
-      if (!isDisabled) updateCreateState(newFieldMeta, numFields)
-    }, [newFieldMeta, numFields, updateCreateState, isDisabled])
+      if (isDisabled) return
+      if (onSetup) onSetup()
+      else updateCreateState(newFieldMeta, numFields)
+    }, [newFieldMeta, numFields, updateCreateState, isDisabled, onSetup])
 
     return (
       <FieldListOption
         {...props}
+        {...(onSetup ? setupButtonProps(isDisabled) : {})}
         isDisabled={isDisabled}
+        {...(onSetup && !isDisabled ? openModalOnDragProps(handleClick) : {})}
         onClick={handleClick}
         ref={ref}
       >
@@ -289,6 +318,7 @@ export const MyInfoFieldOption = forwardRef<MyInfoFieldOptionProps, 'button'>(
 )
 
 interface LoginIdentityFieldOptionProps extends FieldOptionProps {
+  onSetup?: () => void
   onConvert?: () => void
   attr: LoginIdentityAttribute
 }
@@ -296,30 +326,50 @@ interface LoginIdentityFieldOptionProps extends FieldOptionProps {
 export const LoginIdentityFieldOption = forwardRef<
   LoginIdentityFieldOptionProps,
   'button'
->(({ attr, isDisabled, onConvert, ...props }, ref) => {
+>(({ attr, isDisabled, onSetup, onConvert, ...props }, ref) => {
   const { t } = useTranslation()
   const { data: form } = useCreateTabForm()
   const numFields = form?.form_fields?.length ?? 0
 
   const newFieldMeta = useMemo(() => createLoginIdentityField(attr), [attr])
   const meta = BASICFIELD_TO_DRAWER_META[newFieldMeta.fieldType]
+  const isStepLoginEnabled = useUsesStepLoginRules()
 
   const updateCreateState = useFieldBuilderStore(updateCreateStateSelector)
 
   const handleClick = useCallback(() => {
     if (isDisabled) return
-    if (onConvert) onConvert()
+    if (onSetup) onSetup()
+    else if (onConvert) onConvert()
     else updateCreateState(newFieldMeta, numFields)
-  }, [newFieldMeta, numFields, updateCreateState, isDisabled, onConvert])
+  }, [
+    newFieldMeta,
+    numFields,
+    updateCreateState,
+    isDisabled,
+    onConvert,
+    onSetup,
+  ])
 
   return (
     <FieldListOption
       {...props}
+      {...(onSetup ? setupButtonProps(isDisabled) : {})}
       isDisabled={isDisabled}
+      {...((onSetup || onConvert) && !isDisabled
+        ? openModalOnDragProps(handleClick)
+        : {})}
       onClick={handleClick}
       ref={ref}
     >
-      <Icon fontSize="1.5rem" as={meta.icon} />
+      <Icon
+        fontSize="1.5rem"
+        as={
+          isStepLoginEnabled && newFieldMeta.fieldType === BasicField.Nric
+            ? BiIdCard
+            : meta.icon
+        }
+      />
       <Stack direction="row" spacing="0.5rem" align="center">
         <Text textStyle="body-1">{LOGIN_IDENTITY_LABELS[attr]}</Text>
         {form?.isSubmitterIdCollectionEnabled && (

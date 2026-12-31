@@ -17,11 +17,9 @@ import {
   MailSendError,
 } from './mail.errors'
 import {
-  AutoreplyHtmlData,
   AutoreplySummaryRenderData,
   BounceNotificationHtmlData,
   IssueReportedNotificationData,
-  SubmissionToAdminHtmlData,
 } from './mail.types'
 
 const logger = createLoggerWithLabel(module)
@@ -48,8 +46,6 @@ const safeRenderFile = (
   )
 }
 
-export const safeRenderFileForTest = safeRenderFile
-
 export const generateLoginOtpHtml = (htmlData: {
   otpPrefix: string
   otp: string
@@ -63,24 +59,6 @@ export const generateLoginOtpHtml = (htmlData: {
     message: 'generateLoginOtpHtml',
     meta: {
       action: 'generateLoginOtpHtml',
-      pathToTemplate,
-      __dirname,
-      cwd: process.cwd(),
-    },
-  })
-
-  return safeRenderFile(pathToTemplate, htmlData)
-}
-
-export const generateSubmissionToAdminHtml = (
-  htmlData: SubmissionToAdminHtmlData,
-): ResultAsync<string, MailGenerationError> => {
-  const pathToTemplate = `${__dirname}/../../views/templates/submit-form-email.server.view.html`
-
-  logger.info({
-    message: 'generateSubmissionToAdminHtml',
-    meta: {
-      action: 'generateSubmissionToAdminHtml',
       pathToTemplate,
       __dirname,
       cwd: process.cwd(),
@@ -184,22 +162,6 @@ export const generateAutoreplyPdf = (
       )
     },
   )
-}
-
-export const generateAutoreplyHtml = (
-  htmlData: AutoreplyHtmlData,
-): ResultAsync<string, MailGenerationError> => {
-  const pathToTemplate = `${__dirname}/../../views/templates/submit-form-autoreply.server.view.html`
-  logger.info({
-    message: 'generateAutoreplyHtml',
-    meta: {
-      action: 'generateAutoreplyHtml',
-      pathToTemplate,
-      __dirname,
-      cwd: process.cwd(),
-    },
-  })
-  return safeRenderFile(pathToTemplate, htmlData)
 }
 
 export const isToFieldValid = (addresses: string | string[]): boolean => {

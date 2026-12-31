@@ -33,6 +33,7 @@ export default defineConfig((configEnv) => {
             extends: true,
             test: {
               name: 'unit',
+              execArgv: ['--no-experimental-webstorage'],
               setupFiles: ['./vitest-setup.ts'],
               globals: true,
               environment: 'jsdom', // For storybook tests to work properly

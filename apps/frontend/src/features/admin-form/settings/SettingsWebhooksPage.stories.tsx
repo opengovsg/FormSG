@@ -1,5 +1,5 @@
 import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
-import { Meta, StoryFn } from '@storybook/react-vite'
+import { Decorator, Meta, StoryFn } from '@storybook/react-vite'
 import { http, HttpResponse } from 'msw'
 
 import { featureFlags } from 'formsg-shared/constants'
@@ -55,30 +55,6 @@ StorageModeEmpty.parameters = {
   },
 }
 
-const mrfCutoverOnGrowthBook = new GrowthBook({
-  features: { [featureFlags.mrfCutover]: { defaultValue: true } },
-})
-
-export const StorageModeMrfCutoverOn = Template.bind({})
-StorageModeMrfCutoverOn.decorators = [
-  (Story) => (
-    <GrowthBookProvider growthbook={mrfCutoverOnGrowthBook}>
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-StorageModeMrfCutoverOn.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Encrypt,
-        },
-      }),
-    },
-  },
-}
-
 export const StorageModePlumberConnected = Template.bind({})
 StorageModePlumberConnected.parameters = {
   msw: {
@@ -114,38 +90,6 @@ StorageModeRetryEnabled.parameters = {
   },
 }
 
-export const UnsupportedEmailMode = Template.bind({})
-
-export const PlumberConnectedEmailMode = Template.bind({})
-PlumberConnectedEmailMode.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Email,
-          webhook: {
-            url: 'https://plumber.gov.sg/webhooks/abc',
-            isRetryEnabled: false,
-          },
-        },
-      }),
-    },
-  },
-}
-
-export const UnsupportedMultirespondentMode = Template.bind({})
-UnsupportedMultirespondentMode.parameters = {
-  msw: {
-    handlers: {
-      default: buildMswRoutes({
-        overrides: {
-          responseMode: FormResponseMode.Multirespondent,
-        },
-      }),
-    },
-  },
-}
-
 export const Loading = Template.bind({})
 Loading.parameters = {
   msw: { handlers: { default: buildMswRoutes({ delay: 'infinite' }) } },
@@ -167,9 +111,7 @@ Error.parameters = {
   },
 }
 
-const mrfWebhooksGrowthBook = new GrowthBook({
-  features: { [featureFlags.enableMrfWebhooks]: { defaultValue: true } },
-})
+const mrfWebhooksGrowthBook = new GrowthBook()
 
 const webhookWorkflowParameters = (
   stepCount: number,
@@ -256,7 +198,6 @@ const withV4Webhooks = (Story: StoryFn) => (
     growthbook={
       new GrowthBook({
         features: {
-          [featureFlags.enableMrfWebhooks]: { defaultValue: true },
           [featureFlags.mrfWebhooksV4]: { defaultValue: true },
         },
       })
@@ -297,31 +238,12 @@ StorageModeV4RolloutOnWithWebhook.parameters = {
   },
 }
 
-export const StorageModeV4RolloutOnMrfCutover = Template.bind({})
-StorageModeV4RolloutOnMrfCutover.decorators = [
-  (Story) => (
-    <GrowthBookProvider
-      growthbook={
-        new GrowthBook({
-          features: {
-            [featureFlags.mrfWebhooksV4]: { defaultValue: true },
-            [featureFlags.mrfCutover]: { defaultValue: true },
-          },
-        })
-      }
-    >
-      <Story />
-    </GrowthBookProvider>
-  ),
-]
-StorageModeV4RolloutOnMrfCutover.parameters =
-  StorageModeV4RolloutOnWithWebhook.parameters
-
 export const V4Webhook = Template.bind({})
 V4Webhook.decorators = [withV4Webhooks]
 V4Webhook.parameters = webhookWorkflowParameters(
   1,
   'https://webhook.site/c0b42763-e934-4a48-9b1e-745690a10f81',
+  'v4',
 )
 
 export const MultiStepV4Webhook = Template.bind({})
@@ -339,3 +261,22 @@ V4WebhookRolloutOff.parameters = webhookWorkflowParameters(
   'https://example.com/webhook',
   'v4',
 )
+
+const withIntegrations: Decorator = (Story) => (
+  <GrowthBookProvider
+    growthbook={
+      new GrowthBook({
+        features: {
+          [featureFlags.settingsIntegrations]: { defaultValue: true },
+          [featureFlags.settingsIntegrationsJson]: { defaultValue: true },
+        },
+      })
+    }
+  >
+    <Story />
+  </GrowthBookProvider>
+)
+
+export const IntegrationsStorageMode = Template.bind({})
+IntegrationsStorageMode.decorators = [withIntegrations]
+IntegrationsStorageMode.parameters = StorageModeEmpty.parameters

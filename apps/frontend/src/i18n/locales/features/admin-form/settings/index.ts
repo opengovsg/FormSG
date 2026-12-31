@@ -23,8 +23,35 @@ type SubmitterIdCollectionLoginStrings = {
 }
 
 export interface SingpassSettingsStrings extends HasTitle {
+  loginTitle: string
+  description: string
+  learnMore: string
+  learnMoreMyinfo: string
+  closeFormToEditLogin: string
+  esrvcHelperText: {
+    contact: string
+    partnerSupport: string
+    forEsrvcId: string
+  }
+  singleSubmission: {
+    label: string
+    paymentsBefore: string
+    paymentsLink: string
+    paymentsAfter: string
+  }
+  authToggle: {
+    label: string
+    description: string
+  }
+  whitelist: {
+    title: string
+    description: string
+    templateLink: string
+    invalidHeader: string
+  }
   submitterIdCollection: {
     toggleLabel: string
+    addNricField: string
     convert: string
     learnMore: string
     stopCollecting: string
@@ -104,6 +131,10 @@ export interface SettingsMutationsStrings {
     disabled: string
   }
   issueNotification: {
+    enabled: string
+    disabled: string
+  }
+  emailJson: {
     enabled: string
     disabled: string
   }

@@ -5,7 +5,6 @@ const mockRequest = <P extends Record<string, string>, B, Q = any>({
   body,
   session,
   query,
-  secure,
   cookies,
   others = {},
 }: {
@@ -13,7 +12,6 @@ const mockRequest = <P extends Record<string, string>, B, Q = any>({
   body?: B
   session?: Record<string, unknown>
   query?: Q
-  secure?: boolean
   cookies?: Record<string, string>
   others?: Partial<Omit<Record<keyof Request, unknown>, 'query'>>
 } = {}): Request<P, unknown, B, Q & Request['query']> => {
@@ -22,10 +20,9 @@ const mockRequest = <P extends Record<string, string>, B, Q = any>({
     params: params ?? {},
     session: session ?? {},
     query: query ?? {},
-    secure: secure ?? true,
     cookies: cookies ?? {},
-    get(name: string) {
-      if (name === 'cf-connecting-ip') return 'MOCK_IP'
+    ip: 'MOCK_IP',
+    get() {
       return undefined
     },
     ...others,

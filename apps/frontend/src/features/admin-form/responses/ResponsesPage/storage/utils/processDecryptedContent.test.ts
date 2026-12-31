@@ -33,6 +33,44 @@ describe('processDecryptedContentV4', () => {
     expect(result.map((field) => field._id)).toEqual([FIELD_ID])
   })
 
+  it('lists the files of a multi-file answer with their IDs, in order', () => {
+    const [field] = processDecryptedContentV4(
+      [
+        {
+          _id: FIELD_ID,
+          fieldType: BasicField.Attachment,
+          title: 'Docs',
+          allowMultiple: true,
+        },
+      ] as unknown as FormFieldDto[],
+      [],
+      {
+        [FIELD_ID]: {
+          fieldType: BasicField.Attachment,
+          question: 'Docs',
+          answer: {
+            fileB: {
+              order: 1,
+              value: { filename: 'b.pdf', hasBeenScanned: true },
+            },
+            fileA: {
+              order: 0,
+              value: { filename: 'a.pdf', hasBeenScanned: true },
+            },
+          },
+        },
+      } as unknown as FieldResponsesV4,
+    )
+
+    expect(field).toMatchObject({
+      answerArray: ['a.pdf', 'b.pdf'],
+      attachmentFiles: [
+        { id: 'fileA', filename: 'a.pdf' },
+        { id: 'fileB', filename: 'b.pdf' },
+      ],
+    })
+  })
+
   it('appends the Singpass verified NRIC after the form fields', () => {
     const result = processDecryptedContentV4(FORM_FIELDS, [], RESPONSES, {
       'uinFin (Step 1)': 'S1234567A',

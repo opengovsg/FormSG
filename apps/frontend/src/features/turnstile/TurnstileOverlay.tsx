@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   Modal,
   ModalBody,
@@ -38,6 +39,9 @@ const TurnstileOverlay = ({
   onLoadingError,
   turnstileSiteKey,
 }: TurnstileOverlayProps) => {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'features.turnstile',
+  })
   const modalSize = useBreakpointValue({
     base: 'mobile',
     xs: 'mobile',
@@ -49,9 +53,7 @@ const TurnstileOverlay = ({
       <ModalOverlay />
       <ModalContent>
         <ModalCloseButton />
-        <ModalHeader>
-          Complete this security verification to continue
-        </ModalHeader>
+        <ModalHeader>{t('title')}</ModalHeader>
         <ModalBody py="2rem" display="flex" justifyContent="center">
           {turnstileSiteKey ? (
             <Turnstile

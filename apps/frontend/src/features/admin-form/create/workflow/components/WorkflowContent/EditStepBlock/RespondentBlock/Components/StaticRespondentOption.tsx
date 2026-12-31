@@ -6,11 +6,10 @@ import isEmail from 'validator/lib/isEmail'
 
 import { WorkflowType } from 'formsg-shared/types'
 
+import { EmailListInput } from '~components/EmailListInput'
 import FormErrorMessage from '~components/FormControl/FormErrorMessage'
 import Radio from '~components/Radio'
-import { TagInput } from '~components/TagInput'
 
-import { useIsWorkflowBuilderRedesign } from '../../../../../hooks/useIsWorkflowBuilderRedesign'
 import { useIsWorkflowSavePermissive } from '../../../../../hooks/useIsWorkflowSavePermissive'
 
 import { useWorkflowTypeValidation } from './hooks'
@@ -31,7 +30,6 @@ export const StaticRespondentOption = ({
 
   const { t } = useTranslation()
   const workflowTypeValidation = useWorkflowTypeValidation()
-  const isRedesign = useIsWorkflowBuilderRedesign()
   const isSavePermissive = useIsWorkflowSavePermissive()
   return (
     <>
@@ -48,7 +46,9 @@ export const StaticRespondentOption = ({
           },
         }}
       >
-        <Text>{isRedesign ? 'Specific emails' : 'Specific email(s)'}</Text>
+        <Text>
+          {t('features.adminForm.sidebar.workflow.staticRespondent.label')}
+        </Text>
         {selectedWorkflowType === WorkflowType.Static ? (
           <FormControl
             pt="0.5rem"
@@ -67,24 +67,25 @@ export const StaticRespondentOption = ({
                   required: (emails) => {
                     if (isSavePermissive) return true
                     return !emails || emails.length === 0
-                      ? 'You must enter at least one email to receive responses'
+                      ? t(
+                          'features.adminForm.sidebar.workflow.staticRespondent.required',
+                        )
                       : true
                   },
                   isEmails: (emails) =>
                     !emails ||
                     emails.every((email) => isEmail(email)) ||
-                    (isRedesign
-                      ? t(
-                          'features.adminForm.sidebar.workflow.staticRespondent.invalidEmailsRedesign',
-                        )
-                      : 'Please enter valid email(s) (e.g. me@example.com) separated by commas, as invalid emails will not be saved'),
+                    t(
+                      'features.adminForm.sidebar.workflow.staticRespondent.invalidEmails',
+                    ),
                 },
               }}
               render={({ field }) => (
-                <TagInput
+                <EmailListInput
                   isDisabled={isLoading}
-                  placeholder="me@example.com"
-                  tagValidation={isEmail}
+                  placeholder={t(
+                    'features.adminForm.sidebar.workflow.staticRespondent.placeholder',
+                  )}
                   {...field}
                 />
               )}
@@ -92,7 +93,7 @@ export const StaticRespondentOption = ({
             <FormErrorMessage>{staticTagInputErrorMessage}</FormErrorMessage>
             {!staticTagInputErrorMessage ? (
               <Text textStyle="body-2" color="secondary.400" mt="0.5rem">
-                Separate multiple emails with a comma
+                {t('features.adminForm.sidebar.workflow.staticRespondent.hint')}
               </Text>
             ) : null}
           </FormControl>

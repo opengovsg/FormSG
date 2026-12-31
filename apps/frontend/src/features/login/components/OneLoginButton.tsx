@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flex, Text } from '@chakra-ui/react'
+import { Flex, Stack, Text } from '@chakra-ui/react'
 import { delay } from 'lodash'
 
 import { API_BASE_URL } from '~services/ApiService'
@@ -26,18 +26,24 @@ export const OneLoginButton = (): JSX.Element | null => {
   }
 
   return (
-    <Button
-      isFullWidth
-      isLoading={isNavigating}
-      type="submit"
-      color="primary"
-      onClick={handleOneLogin}
-      variant="outline"
-      aria-label={t('loginText')}
-    >
-      <Flex align="center" flexDirection="row" aria-hidden>
-        <Text color="primary.500">{t('loginText')}</Text>
-      </Flex>
-    </Button>
+    <Stack spacing="0.5rem">
+      <Button
+        isFullWidth
+        isLoading={isNavigating}
+        type="submit"
+        color="primary"
+        onClick={handleOneLogin}
+        variant="outline"
+        aria-describedby="one-login-description"
+        aria-label={t('loginText')}
+      >
+        <Flex align="center" flexDirection="row" aria-hidden>
+          <Text color="primary.500">{t('loginText')}</Text>
+        </Flex>
+      </Button>
+      <Text id="one-login-description" textStyle="body-2" textAlign="center">
+        {t('description')}
+      </Text>
+    </Stack>
   )
 }

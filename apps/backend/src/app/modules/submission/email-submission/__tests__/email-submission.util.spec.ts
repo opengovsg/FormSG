@@ -8,7 +8,6 @@ import {
   generateNewSingleAnswerResponse,
   generateNewTableResponse,
 } from '__tests__/unit/backend/helpers/generate-form-data'
-import { ObjectId } from 'bson'
 import { types as basicTypes } from 'formsg-shared/constants/field/basic'
 import {
   BasicField,
@@ -17,30 +16,13 @@ import {
   TableRow,
 } from 'formsg-shared/types'
 
-import { SingleAnswerFieldResponse } from '../../../../../types'
-import { ProcessedFieldResponse } from '../../submission.types'
 import {
   ATTACHMENT_PREFIX,
   MYINFO_PREFIX,
   TABLE_PREFIX,
   VERIFIED_PREFIX,
 } from '../email-submission.constants'
-import { ResponseFormattedForEmail } from '../email-submission.types'
-import {
-  getFormDataPrefixedQuestion,
-  getJsonPrefixedQuestion,
-  SubmissionEmailObj,
-} from '../email-submission.util'
-
-const MOCK_ANSWER = 'mockAnswer'
-
-const getResponse = (_id: string, answer: string): SingleAnswerFieldResponse =>
-  ({
-    _id,
-    fieldType: BasicField.Attachment,
-    question: 'mockQuestion',
-    answer,
-  }) as unknown as SingleAnswerFieldResponse
+import { SubmissionEmailObj } from '../email-submission.util'
 
 const ALL_SINGLE_SUBMITTED_RESPONSES = basicTypes
   // Attachments are special cases, requiring filename and content
@@ -54,48 +36,6 @@ const ALL_SINGLE_SUBMITTED_RESPONSES = basicTypes
 
 describe('email-submission.util', () => {
   describe('Submission Email Object', () => {
-    const response1 = getResponse(
-      String(new ObjectId()),
-      MOCK_ANSWER,
-    ) as ProcessedFieldResponse
-
-    const response2 = getResponse(
-      String(new ObjectId()),
-      '',
-    ) as ProcessedFieldResponse
-
-    const response3 = getResponse(
-      String(new ObjectId()),
-      '',
-    ) as ProcessedFieldResponse
-
-    const response4 = getResponse(
-      String(new ObjectId()),
-      '',
-    ) as ProcessedFieldResponse
-
-    response1.fieldType = BasicField.YesNo
-    response2.fieldType = BasicField.ShortText
-    response1.isVisible = true
-    response2.isVisible = true
-    response3.fieldType = BasicField.LongText
-    response3.isVisible = false
-    response4.fieldType = BasicField.Mobile
-    response4.isVisible = undefined
-
-    const hashedFields = new Set([
-      new ObjectId().toHexString(),
-      new ObjectId().toHexString(),
-      new ObjectId().toHexString(),
-      new ObjectId().toHexString(),
-    ])
-    const authType = FormAuthType.NIL
-    const submissionEmailObj = new SubmissionEmailObj(
-      [response1, response2, response3, response4],
-      hashedFields,
-      authType,
-    )
-
     it('should return email data correctly for all single answer field types', () => {
       const emailData = new SubmissionEmailObj(
         ALL_SINGLE_SUBMITTED_RESPONSES,
@@ -126,58 +66,59 @@ describe('email-submission.util', () => {
       ])
     })
 
-    it('should exclude non-visible fields from formData', () => {
-      const response = generateNewSingleAnswerResponse(BasicField.ShortText, {
-        isVisible: false,
-      })
-
+    it('keeps hidden answers in JSON but omits them from the email, preserving order and blank answers', () => {
       const emailData = new SubmissionEmailObj(
-        [response],
+        [
+          generateNewSingleAnswerResponse(BasicField.ShortText, {
+            question: 'Name',
+            answer: 'Alex',
+            isVisible: true,
+          }),
+          generateNewSingleAnswerResponse(BasicField.ShortText, {
+            question: 'Nickname',
+            answer: '',
+            isVisible: true,
+          }),
+          generateNewSingleAnswerResponse(BasicField.LongText, {
+            question: 'Notes',
+            answer: 'Hidden',
+            isVisible: false,
+          }),
+          generateNewSingleAnswerResponse(BasicField.Mobile, {
+            question: 'Phone',
+            answer: '',
+            isVisible: undefined,
+          }),
+        ],
         new Set(),
         FormAuthType.NIL,
       )
 
       expect(emailData.dataCollationData).toEqual([
-        generateSingleAnswerJson(response),
-      ])
-      expect(emailData.formData).toEqual([])
-    })
-
-    it('should include undefined isVisible fields from formData', () => {
-      const response = generateNewSingleAnswerResponse(BasicField.ShortText, {
-        isVisible: undefined,
-      })
-
-      const emailData = new SubmissionEmailObj(
-        [response],
-        new Set(),
-        FormAuthType.NIL,
-      )
-
-      expect(emailData.dataCollationData).toEqual([
-        generateSingleAnswerJson(response),
+        { question: 'Name', answer: 'Alex' },
+        { question: 'Nickname', answer: '' },
+        { question: 'Notes', answer: 'Hidden' },
+        { question: 'Phone', answer: '' },
       ])
       expect(emailData.formData).toEqual([
-        generateSingleAnswerFormData(response),
-      ])
-    })
-
-    it('should include isVisible true fields from formData', () => {
-      const response = generateNewSingleAnswerResponse(BasicField.ShortText, {
-        isVisible: true,
-      })
-
-      const emailData = new SubmissionEmailObj(
-        [response],
-        new Set(),
-        FormAuthType.NIL,
-      )
-
-      expect(emailData.dataCollationData).toEqual([
-        generateSingleAnswerJson(response),
-      ])
-      expect(emailData.formData).toEqual([
-        generateSingleAnswerFormData(response),
+        {
+          question: 'Name',
+          answer: 'Alex',
+          answerTemplate: ['Alex'],
+          fieldType: BasicField.ShortText,
+        },
+        {
+          question: 'Nickname',
+          answer: '',
+          answerTemplate: [''],
+          fieldType: BasicField.ShortText,
+        },
+        {
+          question: 'Phone',
+          answer: '',
+          answerTemplate: [''],
+          fieldType: BasicField.Mobile,
+        },
       ])
     })
 
@@ -271,6 +212,28 @@ describe('email-submission.util', () => {
       expect(emailData.formData).toEqual(expectedFormData)
     })
 
+    it('lists each file in a multi-file answer', () => {
+      const response = {
+        ...generateNewAttachmentResponse(),
+        answer: 'a.pdf;b.jpg',
+        answerArray: ['a.pdf', 'b.jpg'],
+      }
+
+      const emailData = new SubmissionEmailObj(
+        [response],
+        new Set(),
+        FormAuthType.NIL,
+      )
+
+      expect(emailData.formData[0]).toMatchObject({
+        answer: 'a.pdf;b.jpg',
+        answerTemplate: ['a.pdf;b.jpg'],
+      })
+      expect(emailData.dataCollationData[0]).toMatchObject({
+        answer: 'a.pdf;b.jpg',
+      })
+    })
+
     it('should split single answer fields by newline', () => {
       const answer = 'first line\nsecond line'
       const response = generateNewSingleAnswerResponse(BasicField.ShortText, {
@@ -290,7 +253,7 @@ describe('email-submission.util', () => {
         {
           question,
           answer,
-          answerTemplate: answer.split('\n'),
+          answerTemplate: ['first line', 'second line'],
           fieldType,
         },
       ]
@@ -322,7 +285,7 @@ describe('email-submission.util', () => {
         {
           question: `${TABLE_PREFIX}${question}`,
           answer,
-          answerTemplate: answer.split('\n'),
+          answerTemplate: ['firstLine', 'secondLine,thirdLine', 'fourthLine'],
           fieldType,
         },
       ]
@@ -349,7 +312,7 @@ describe('email-submission.util', () => {
         {
           question,
           answer,
-          answerTemplate: answer.split('\n'),
+          answerTemplate: ['firstLine', 'secondLine, thirdLine', 'fourtLine'],
           fieldType,
         },
       ]
@@ -436,78 +399,6 @@ describe('email-submission.util', () => {
 
       expect(emailData.dataCollationData).toEqual(expectedDataCollationData)
       expect(emailData.formData).toEqual(expectedFormData)
-    })
-
-    it('should return the response in correct json format when dataCollationData() method is called', () => {
-      const correctJson = [
-        {
-          question: getJsonPrefixedQuestion(
-            response1 as ResponseFormattedForEmail,
-          ),
-          answer: (response1 as ResponseFormattedForEmail).answer,
-        },
-        {
-          question: getJsonPrefixedQuestion(
-            response2 as ResponseFormattedForEmail,
-          ),
-          answer: (response2 as ResponseFormattedForEmail).answer,
-        },
-        // Data collation data stil includes isVisible false fields
-        {
-          question: getJsonPrefixedQuestion(
-            response3 as ResponseFormattedForEmail,
-          ),
-          answer: (response3 as ResponseFormattedForEmail).answer,
-        },
-        // Data collation data stil includes isVisible undefined fields
-        {
-          question: getJsonPrefixedQuestion(
-            response4 as ResponseFormattedForEmail,
-          ),
-          answer: (response4 as ResponseFormattedForEmail).answer,
-        },
-      ]
-      expect(submissionEmailObj.dataCollationData).toEqual(correctJson)
-    })
-
-    it('should return the response in correct admin response format when formData() method is called', () => {
-      const correctFormData = [
-        {
-          question: getFormDataPrefixedQuestion(
-            response1 as ResponseFormattedForEmail,
-            hashedFields,
-          ),
-          answerTemplate: (response1 as ResponseFormattedForEmail).answer.split(
-            '\n',
-          ),
-          answer: (response1 as ResponseFormattedForEmail).answer,
-          fieldType: response1.fieldType,
-        },
-        {
-          question: getFormDataPrefixedQuestion(
-            response2 as ResponseFormattedForEmail,
-            hashedFields,
-          ),
-          answerTemplate: (response2 as ResponseFormattedForEmail).answer.split(
-            '\n',
-          ),
-          answer: (response2 as ResponseFormattedForEmail).answer,
-          fieldType: response2.fieldType,
-        },
-        // Form data stil includes isVisible undefined fields
-        {
-          question: getFormDataPrefixedQuestion(
-            response4 as ResponseFormattedForEmail,
-            hashedFields,
-          ),
-          answerTemplate: (response2 as ResponseFormattedForEmail).answer.split(
-            '\n',
-          ),
-          answer: (response4 as ResponseFormattedForEmail).answer,
-          fieldType: response4.fieldType,
-        },
-      ]
-      expect(submissionEmailObj.formData).toEqual(correctFormData)
     })
   })
 })

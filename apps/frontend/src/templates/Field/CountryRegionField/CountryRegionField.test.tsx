@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import { SORTED_COUNTRY_OPTIONS } from './CountryRegionField'
 import * as stories from './CountryRegionField.stories'
 
@@ -20,7 +18,7 @@ describe('required field', () => {
 
     // Assert
     // Should show error message.
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 
   it('renders success when a valid option is typed', async () => {
@@ -135,6 +133,6 @@ describe('dropdown validation', () => {
     await user.click(submitButton)
 
     // Assert
-    expect(screen.getByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(screen.getByText('This field is required')).toBeInTheDocument()
   })
 })

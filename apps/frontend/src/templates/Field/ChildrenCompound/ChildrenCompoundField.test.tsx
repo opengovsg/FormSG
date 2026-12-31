@@ -2,8 +2,6 @@ import { composeStories } from '@storybook/react-vite'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { REQUIRED_ERROR } from '~constants/validation'
-
 import * as stories from './ChildrenCompoundField.stories'
 
 const {
@@ -22,7 +20,7 @@ describe('editable children field', () => {
 
     await user.click(submitButton)
 
-    const error = screen.getAllByText(REQUIRED_ERROR)
+    const error = screen.getAllByText('This field is required')
     expect(error.length).toBeGreaterThan(0)
   })
 })
@@ -112,7 +110,9 @@ describe('record missing a sub-field', () => {
     await pickRecord(user, 1)
     await user.click(screen.getByText('Submit'))
 
-    expect(await screen.findByText(REQUIRED_ERROR)).toBeInTheDocument()
+    expect(
+      await screen.findByText('This field is required'),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/You have submitted:/)).not.toBeInTheDocument()
   })
 })

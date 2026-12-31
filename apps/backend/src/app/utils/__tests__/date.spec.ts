@@ -1,7 +1,6 @@
-import moment from 'moment-timezone'
-
 import {
   createQueryWithDateParam,
+  createQueryWithDateParamBefore,
   getStartOfDay,
   isMalformedDate,
 } from 'src/app/utils/date'
@@ -37,6 +36,52 @@ describe('Date Util', () => {
     })
   })
 
+  describe('createQueryWithDateParamBefore', () => {
+    const before = '2019-09-05T10:00:00.000Z'
+
+    it('should return the date range alone without a cursor', () => {
+      expect(
+        createQueryWithDateParamBefore('2019-09-01', '2019-09-10'),
+      ).toEqual({
+        created: {
+          $gte: new Date('2019-08-31T16:00:00.000Z'),
+          $lte: new Date('2019-09-10T15:59:59.999Z'),
+        },
+      })
+    })
+
+    it('should cap the range at the cursor when the cursor is earlier', () => {
+      const result = createQueryWithDateParamBefore(
+        '2019-09-01',
+        '2019-09-10',
+        before,
+      )
+
+      expect(result).toEqual({
+        created: {
+          $gte: new Date('2019-08-31T16:00:00.000Z'),
+          $lte: new Date(before),
+        },
+      })
+    })
+
+    it('should keep the end of the range when it is earlier than the cursor', () => {
+      const result = createQueryWithDateParamBefore(
+        '2019-09-01',
+        '2019-09-02',
+        before,
+      )
+
+      expect(result.created?.$lte).toEqual(new Date('2019-09-02T15:59:59.999Z'))
+    })
+
+    it('should filter by the cursor alone without a range', () => {
+      expect(
+        createQueryWithDateParamBefore(undefined, undefined, before),
+      ).toEqual({ created: { $lte: new Date(before) } })
+    })
+  })
+
   describe('createQueryWithDateParam', () => {
     it('should return empty object if startDate and endDate not provided', () => {
       // Act
@@ -60,8 +105,8 @@ describe('Date Util', () => {
       const result = createQueryWithDateParam(startDate, endDate)
       // Assert
       const expected = {
-        startDateStartOfDay: moment('2020-08-16T16:00:00.000Z').toDate(),
-        endDateEndOfDay: moment('2020-09-18T15:59:59.999Z').toDate(),
+        startDateStartOfDay: new Date('2020-08-16T16:00:00.000Z'),
+        endDateEndOfDay: new Date('2020-09-18T15:59:59.999Z'),
       }
       expect(result).toEqual({
         created: {

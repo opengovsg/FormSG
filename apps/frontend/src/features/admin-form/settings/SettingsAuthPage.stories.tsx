@@ -1,15 +1,24 @@
-import { Meta, StoryFn } from '@storybook/react-vite'
+import { GrowthBook, GrowthBookProvider } from '@growthbook/growthbook-react'
+import { Meta, StoryFn, StoryObj } from '@storybook/react-vite'
+import { http, HttpResponse } from 'msw'
 
-import { PaymentChannel } from 'formsg-shared/types'
+import { featureFlags } from 'formsg-shared/constants'
+import { BasicField, PaymentChannel } from 'formsg-shared/types'
 import {
+  AdminFormDto,
+  AdminMultirespondentFormDto,
   FormAuthType,
   FormResponseMode,
   FormSettings,
   FormStatus,
+  FormWorkflowStepWriteDto,
+  MultirespondentFormSettings,
+  WorkflowType,
 } from 'formsg-shared/types/form'
 
 import {
   createFormBuilderMocks,
+  createMockForm,
   getAdminFormSettings,
   MOCK_FORM_FIELDS_WITH_MYINFO,
   patchAdminFormSettings,
@@ -334,7 +343,181 @@ PrivateStorageMyInfoUpdateWhitelistValidationErrorForm.parameters = {
   },
 }
 
+const stepLoginOn = new GrowthBook({
+  features: {
+    [featureFlags.mrfStepLogin]: { defaultValue: true },
+    [featureFlags.isNricFieldEnabled]: { defaultValue: true },
+  },
+})
+
+const withStepLoginOn = (Story: StoryFn) => (
+  <GrowthBookProvider growthbook={stepLoginOn}>
+    <Story />
+  </GrowthBookProvider>
+)
+
+const MRF_STEP_LOGIN_FORM: Partial<AdminFormDto> = {
+  responseMode: FormResponseMode.Multirespondent,
+  authType: FormAuthType.MyInfo,
+  form_fields: [
+    {
+      title: 'Short answer',
+      description: '',
+      required: true,
+      disabled: false,
+      fieldType: BasicField.ShortText,
+      _id: '6200e1534ad4f00012848d90',
+      ValidationOptions: { customVal: null, selectedValidation: null },
+      allowPrefill: false,
+    },
+  ],
+  workflow: [
+    {
+      _id: '61e6857c9c794b0012f1c6f8',
+      workflow_type: WorkflowType.Static,
+      emails: [],
+      edit: ['6200e1534ad4f00012848d90'],
+      step_name: 'Applicant',
+    },
+    {
+      _id: '61e6857c9c794b0012f1c6f9',
+      workflow_type: WorkflowType.Static,
+      emails: ['test_1@tech.gov.sg'],
+      step_name: 'Approving officer',
+      edit: [],
+      auth: { auth_type: FormAuthType.CP, esrvc_id: 'STORYBOOK-TEST' },
+    },
+    {
+      _id: '61e6857c9c794b0012f1c6fa',
+      workflow_type: WorkflowType.Static,
+      emails: ['test_2@tech.gov.sg'],
+      step_name: 'Processing officer',
+      edit: [],
+    },
+  ],
+}
+
+const buildMrfStepLoginMswRoutes = (overrides: Partial<FormSettings>) => {
+  let current = createMockForm({
+    ...MRF_STEP_LOGIN_FORM,
+    status: overrides.status ?? FormStatus.Private,
+  }).form as AdminMultirespondentFormDto
+  return [
+    http.get('/api/v3/admin/forms/:formId', () =>
+      HttpResponse.json({ form: current }),
+    ),
+    http.get('/api/v3/admin/forms/:formId/settings', () =>
+      HttpResponse.json(current),
+    ),
+    http.put(
+      '/api/v3/admin/forms/:formId/workflow/:stepIndex',
+      async ({ params, request }) => {
+        const input = (await request.json()) as FormWorkflowStepWriteDto
+        const stepIndex = Number(params.stepIndex)
+        if (input.expected_last_modified !== current.lastModified) {
+          return HttpResponse.json(
+            { message: 'Form changed. Review the latest version.' },
+            { status: 409 },
+          )
+        }
+        const deleted = new Set(input.delete_auth_field_ids ?? [])
+        current = {
+          ...current,
+          ...(input.first_step_login
+            ? {
+                authType: input.first_step_login.auth_type,
+                esrvcId: input.first_step_login.esrvc_id,
+              }
+            : {}),
+          form_fields: current.form_fields.filter(
+            (field) => !deleted.has(field._id),
+          ),
+          workflow: current.workflow.map((step, index) => {
+            const next =
+              index === stepIndex
+                ? { ...step, ...input, auth: input.auth ?? undefined }
+                : step
+            return { ...next, edit: next.edit.filter((id) => !deleted.has(id)) }
+          }),
+          lastModified:
+            new Date().toISOString() as AdminMultirespondentFormDto['lastModified'],
+        }
+        return HttpResponse.json(current.workflow)
+      },
+    ),
+    http.patch('/api/v3/admin/forms/:formId/settings', async ({ request }) => {
+      const patch =
+        (await request.json()) as Partial<MultirespondentFormSettings>
+      current = {
+        ...current,
+        ...patch,
+        lastModified:
+          new Date().toISOString() as AdminMultirespondentFormDto['lastModified'],
+      }
+      return HttpResponse.json(current)
+    }),
+    http.put(
+      '/api/v3/admin/forms/:formId/settings/whitelist',
+      async ({ request }) => {
+        const body = (await request.json()) as {
+          whitelistCsvString: string | null
+        }
+        current = {
+          ...current,
+          whitelistedSubmitterIds: {
+            isWhitelistEnabled: body.whitelistCsvString !== null,
+          },
+          lastModified:
+            new Date().toISOString() as AdminMultirespondentFormDto['lastModified'],
+        }
+        return HttpResponse.json(current)
+      },
+    ),
+    ...createFormBuilderMocks({
+      ...MRF_STEP_LOGIN_FORM,
+      status: overrides.status ?? FormStatus.Private,
+    }),
+    patchAdminFormSettings({
+      overrides: { authType: FormAuthType.MyInfo, ...overrides },
+      mode: FormResponseMode.Multirespondent,
+    }),
+  ]
+}
+
+export const PrivateMrfStepLoginCards = Template.bind({})
+PrivateMrfStepLoginCards.decorators = [withStepLoginOn]
+PrivateMrfStepLoginCards.parameters = {
+  msw: {
+    handlers: {
+      default: buildMrfStepLoginMswRoutes({ status: FormStatus.Private }),
+    },
+  },
+}
+
+export const PublicMrfStepLoginCards = Template.bind({})
+PublicMrfStepLoginCards.decorators = [withStepLoginOn]
+PublicMrfStepLoginCards.parameters = {
+  msw: {
+    handlers: {
+      default: buildMrfStepLoginMswRoutes({ status: FormStatus.Public }),
+    },
+  },
+}
+
 export const Loading = Template.bind({})
 Loading.parameters = {
   msw: { handlers: { default: [getAdminFormSettings({ delay: 'infinite' })] } },
+}
+
+export const LegacySingpassLoginOnly: StoryObj<typeof SettingsAuthPage> = {
+  parameters: {
+    msw: {
+      handlers: {
+        default: buildEmailModeMswRoutes({
+          status: FormStatus.Private,
+          authType: FormAuthType.SP,
+        }),
+      },
+    },
+  },
 }

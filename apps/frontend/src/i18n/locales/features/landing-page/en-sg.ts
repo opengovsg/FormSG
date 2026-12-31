@@ -26,9 +26,9 @@ export const enSG: LandingPage = {
           'Create dynamic forms that show or hide specific fields based on previous responses',
       },
       emailConfirmation: {
-        title: 'Email confirmation',
+        title: 'Email acknowledgement',
         description:
-          'Send confirmation emails to your respondents along with a copy of their responses',
+          'Send acknowledgement emails to your respondents along with a copy of their responses',
       },
       workflow: {
         title: 'Workflow and approvals',

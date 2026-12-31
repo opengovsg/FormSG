@@ -15,9 +15,9 @@ export const getLogicFieldLabel = (field: FormFieldWithQuestionNo) => {
       title = field.name
       break
     case BasicField.Email:
-      // Inform admins if email confirmation will be sent
+      // Inform admins if an acknowledgement email will be sent
       if (field.autoReplyOptions.hasAutoReply) {
-        title = title + ' (confirmation will be sent)'
+        title = title + ' (acknowledgement will be sent)'
       }
       break
     default:

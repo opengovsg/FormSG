@@ -3,46 +3,104 @@ import nacl from 'tweetnacl'
 
 import {
   areAttachmentFieldIdsValid,
+  AttachmentFilenames,
   convertEncryptedAttachmentToFileContent,
   generateKeypair,
 } from './util/crypto'
 import { decodeBase64, encodeBase64 } from './util/encoding'
 import { AttachmentDecryptionError } from './errors'
 import {
-  DecryptedAttachments,
+  DecryptedFile,
   EncryptedAttachmentContent,
-  EncryptedAttachmentRecords,
   EncryptedFileContent,
 } from './types'
 
+type KeyedStrings = string | string[] | Record<string, string>
+type DecryptedFiles =
+  | DecryptedFile
+  | DecryptedFile[]
+  | Record<string, DecryptedFile>
+
+const shapeOf = (strings: unknown) => {
+  if (typeof strings === 'string') return 'single'
+  if (Array.isArray(strings)) return 'list'
+  if (typeof strings === 'object' && strings !== null) return 'record'
+  return undefined
+}
+
+const toKeyedRecord = (
+  strings: KeyedStrings | AttachmentFilenames[string]
+): Record<string, string | undefined> =>
+  typeof strings === 'string' ? { '': strings } : { ...(strings as object) }
+
+// Caps parallel downloads so a webhook with many files doesn't open them all at once.
+const MAX_CONCURRENT_DOWNLOADS = 4
+
 export default class CryptoBase {
-  protected decryptAttachments = async (
+  protected decryptAttachments = async <
+    T extends Record<string, DecryptedFiles>,
+  >(
     secretKey: string,
-    urls: EncryptedAttachmentRecords,
-    filenames: Record<string, string>
-  ): Promise<DecryptedAttachments | null> => {
-    const fieldIds = Object.keys(urls)
-    if (!areAttachmentFieldIdsValid(fieldIds, filenames)) return null
-    const attachments: DecryptedAttachments = {}
-    try {
-      await Promise.all(
-        fieldIds.map(async (fieldId) => {
-          const { data } = await axios.get<EncryptedAttachmentContent>(
-            urls[fieldId],
-            { responseType: 'json' }
-          )
+    urls: Record<string, KeyedStrings> | undefined,
+    filenames: AttachmentFilenames
+  ): Promise<T | null> => {
+    if (!urls) return {} as T
+    // Every URL must belong to an attachment question in the answers.
+    if (!areAttachmentFieldIdsValid(Object.keys(urls), filenames)) return null
+    const attachments: Record<string, DecryptedFiles> = {}
+    const downloads: Array<() => Promise<void>> = []
+    for (const [id, value] of Object.entries(urls)) {
+      const shape = shapeOf(value)
+      if (!shape || shape !== shapeOf(filenames[id])) return null
+      const links = toKeyedRecord(value)
+      const labels = toKeyedRecord(filenames[id])
+      const keys = Object.keys(links)
+      if (!keys.length || keys.length !== Object.keys(labels).length)
+        return null
+      const files: Record<string, DecryptedFile> | DecryptedFile[] =
+        shape === 'list' ? [] : {}
+      if (shape !== 'single') attachments[id] = files
+      for (const key of keys) {
+        const url = links[key]
+        const filename = labels[key]
+        if (
+          typeof url !== 'string' ||
+          !url ||
+          typeof filename !== 'string' ||
+          !filename
+        )
+          return null
+        // Each job writes into its own slot, so answer order survives out-of-order downloads.
+        downloads.push(async () => {
+          const { data } = await axios.get<EncryptedAttachmentContent>(url, {
+            responseType: 'json',
+          })
           const content = await this.decryptFile(
             secretKey,
             convertEncryptedAttachmentToFileContent(data)
           )
           if (!content) throw new AttachmentDecryptionError()
-          attachments[fieldId] = { filename: filenames[fieldId], content }
+          const file = { filename, content }
+          if (shape === 'single') attachments[id] = file
+          else (files as Record<string, DecryptedFile>)[key] = file
         })
+      }
+    }
+    // Workers share one queue and stop after the first failure, which returns null, never partial results.
+    let failed = false
+    try {
+      let next = 0
+      const worker = async () => {
+        while (!failed && next < downloads.length) await downloads[next++]()
+      }
+      await Promise.all(
+        Array.from({ length: MAX_CONCURRENT_DOWNLOADS }, worker)
       )
+      return attachments as T
     } catch {
+      failed = true
       return null
     }
-    return attachments
   }
 
   /**
